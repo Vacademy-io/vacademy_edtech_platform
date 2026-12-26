@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type {
     AiClassDoubt,
     AiClassGivenReport,
+    AiClassItem,
     AiClassLessons,
     AiClassSetup,
 } from '../-services/ai-class';
@@ -24,6 +25,8 @@ import {
     sortDoubts,
     tallyRound,
     toggleLesson,
+    partsWanted,
+    upsertItem,
     wholeMinutes,
     type PickedLesson,
 } from './ai-class';
@@ -35,6 +38,21 @@ const lesson = (slideId: string, minutes: number | null = 5, unprepared = false)
     unprepared,
 });
 const ids = (lessons: PickedLesson[]) => lessons.map((l) => l.slideId);
+const item = (id: string, over: Partial<AiClassItem> = {}): AiClassItem => ({
+    id,
+    kind: 'topic',
+    title: 'Introduction',
+    language: 'en',
+    spec: {},
+    status: 'READY',
+    error: null,
+    revision: 1,
+    parts: [],
+    parts_wanted: 4,
+    parts_ready: 4,
+    minutes: 19,
+    ...over,
+});
 
 describe('isAiClassLinkType', () => {
     it('knows the AI class whatever its case, and nothing else', () => {
@@ -51,6 +69,14 @@ describe('picking lessons', () => {
         const two = toggleLesson([lesson('a')], lesson('b'), 8);
         expect(ids(two)).toEqual(['a', 'b']);
         expect(ids(toggleLesson(two, lesson('a'), 8))).toEqual(['b']);
+    });
+
+    it('stops at the most things a class can do, counting topics and quizzes', () => {
+        const topic = { ...lesson('item:1'), itemId: '1' };
+        const full = [lesson('a'), topic];
+        expect(toggleLesson(full, lesson('b'), 8, 2)).toBe(full);
+        // a topic does not count towards the course lessons
+        expect(ids(toggleLesson(full, lesson('b'), 2))).toEqual(['a', 'item:1', 'b']);
     });
 
     it('takes no more than the limit, but still lets one go', () => {
@@ -99,7 +125,9 @@ describe('the saved setup', () => {
     it('comes back into the form and goes out again unchanged', () => {
         const sent = setupRequest(picksFromSetup({ ...saved, quiz_seconds: { mcq: 25 } }));
         expect(sent).toEqual({
-            slide_ids: saved.slide_ids,
+            agenda: saved.slide_ids.map((slide_id) => ({ kind: 'lesson', slide_id })),
+            assistants: [],
+            wait_for_assistant: false,
             package_session_id: saved.package_session_id,
             language: saved.language,
             face: saved.face,
@@ -115,7 +143,7 @@ describe('the saved setup', () => {
             not_ready: ['gone'],
         });
         expect(picks.lessons.map((l) => l.unprepared)).toEqual([false, true]);
-        expect(setupRequest(picks).slide_ids).toEqual([first]);
+        expect(setupRequest(picks).agenda).toEqual([{ kind: 'lesson', slide_id: first }]);
     });
 
     it('takes titles and lengths from the course, and leaves an unchanged list alone', () => {
@@ -131,7 +159,51 @@ describe('the saved setup', () => {
             },
         ]);
         expect(refreshLessons(fresh, chapters)).toBe(fresh);
-        expect(refreshLessons([lesson('gone')], chapters)[0]?.unprepared).toBe(true);
+        // a lesson of another course, or a topic, is not this list's to judge
+        const others = [lesson('elsewhere'), { ...lesson('item:1'), itemId: '1' }];
+        expect(refreshLessons(others, chapters)).toBe(others);
+    });
+
+    it('reads the whole agenda, with its topics, quizzes and assistants', () => {
+        const picks = picksFromSetup({
+            ...saved,
+            package_session_id: null,
+            agenda: [
+                { kind: 'lesson', slide_id: 's1', title: 'Speed', ready: true, minutes: 5 },
+                { kind: 'topic', item_id: 't1', item: item('t1') },
+                { kind: 'quiz', item_id: 'q1', item: item('q1', { kind: 'quiz' }) },
+            ],
+            assistants: ['u1'],
+            wait_for_assistant: true,
+        });
+        expect(ids(picks.lessons)).toEqual(['s1', 'item:t1', 'item:q1']);
+        expect(estimateLessons(picks.lessons, 1).minutes).toBe(43);
+        const sent = setupRequest(picks);
+        expect(sent.agenda).toEqual([
+            { kind: 'lesson', slide_id: 's1' },
+            { kind: 'topic', item_id: 't1' },
+            { kind: 'quiz', item_id: 'q1' },
+        ]);
+        expect(sent.assistants).toEqual(['u1']);
+        expect(sent.wait_for_assistant).toBe(true);
+        expect(sent).not.toHaveProperty('package_session_id');
+    });
+
+    it('keeps an item that is not ready in view, unsent, and waits for nobody', () => {
+        const lessons = upsertItem([], item('t1', { status: 'PREPARING', minutes: null }));
+        expect(lessons[0]).toMatchObject({ slideId: 'item:t1', unprepared: true });
+        const picks = { ...picksFromSetup(saved), lessons, waitForAssistant: true };
+        expect(setupRequest(picks).agenda).toEqual([]);
+        expect(setupRequest(picks).wait_for_assistant).toBe(false);
+        const ready = upsertItem(lessons, item('t1'));
+        expect(ready).toHaveLength(1);
+        expect(ready[0]?.unprepared).toBe(false);
+        expect(upsertItem(ready, item('t1'))).toBe(ready);
+    });
+
+    it('charges preparing by the part', () => {
+        expect(partsWanted(20, 5)).toBe(4);
+        expect(partsWanted(2, 5)).toBe(1);
     });
 
     it('knows a class that is being given, whose lessons can no longer be changed', () => {

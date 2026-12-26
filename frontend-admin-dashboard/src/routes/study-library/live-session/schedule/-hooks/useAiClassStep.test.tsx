@@ -32,6 +32,8 @@ const picks = {
     lessons: [{ slideId: 'slide-1', title: 'Speed', minutes: 5 }],
     language: 'en',
     face: false,
+    assistants: [],
+    waitForAssistant: false,
 };
 const saved = samples.setup_put.body;
 
@@ -133,7 +135,9 @@ describe('saving what the class teaches', () => {
         });
         expect(put.mock.calls[0]?.[0]).toMatch(/\/tutor-class\/v1\/setup\/live-1$/);
         expect(put.mock.calls[0]?.[1]).toEqual({
-            slide_ids: ['slide-1'],
+            agenda: [{ kind: 'lesson', slide_id: 'slide-1' }],
+            assistants: [],
+            wait_for_assistant: false,
             package_session_id: 'batch-1',
             language: 'en',
             face: false,

@@ -20,6 +20,96 @@ export interface AiClassAvailability {
     credits_per_hour?: number;
     max_lessons?: number;
     languages?: string[];
+    /** Staff only, when the feature is on. */
+    max_agenda?: number;
+    max_assistants?: number;
+    topic?: {
+        min_minutes: number;
+        max_minutes: number;
+        part_minutes: number;
+        credits_per_part: number;
+    };
+    quiz?: { max_questions: number };
+    /** The institute's own AI teacher, who gives a class that takes no course lesson. */
+    teacher?: AiClassTeacher;
+}
+
+export type AiClassItemKind = 'topic' | 'quiz';
+export type AiClassItemStatus = 'DRAFT' | 'PREPARING' | 'READY' | 'FAILED' | 'REJECTED';
+
+export interface AiClassTopicSpec {
+    brief: string;
+    minutes: number;
+    audience?: string;
+    material?: string;
+}
+
+export interface AiClassQuizQuestion {
+    stem: string;
+    options?: string[];
+    /** Index into options; left out for a poll, which has no right answer. */
+    correct?: number;
+    /** For a question with no options. */
+    answer?: string;
+    explanation?: string;
+}
+
+export interface AiClassQuizSpec {
+    questions: AiClassQuizQuestion[];
+}
+
+export type AiClassItemRequest = { title: string; language?: AiClassLanguage } & (
+    | { kind: 'topic'; spec: AiClassTopicSpec }
+    | { kind: 'quiz'; spec: AiClassQuizSpec }
+);
+
+/** A topic or a quiz written on the schedule screen, and how far its preparation is. */
+export interface AiClassItem {
+    id: string;
+    kind: AiClassItemKind;
+    title: string;
+    language: AiClassLanguage | null;
+    spec: Partial<AiClassTopicSpec & AiClassQuizSpec>;
+    status: AiClassItemStatus;
+    error: string | null;
+    revision: number;
+    parts: {
+        n: number;
+        title: string;
+        slide_id: string;
+        ready: boolean;
+        minutes: number | null;
+    }[];
+    parts_wanted: number;
+    parts_ready: number;
+    minutes: number | null;
+}
+
+export interface AiClassMaterial {
+    text: string;
+    chars: number;
+    cut: boolean;
+}
+
+export type AiClassSetupAgendaEntry =
+    | {
+          kind: 'lesson';
+          slide_id: string;
+          title: string;
+          ready: boolean;
+          minutes: number | null;
+      }
+    | { kind: AiClassItemKind; item_id: string; item: AiClassItem };
+
+export type AiClassAgendaEntry =
+    | { kind: 'lesson'; slide_id: string }
+    | { kind: AiClassItemKind; item_id: string };
+
+export interface AiClassAssistTicket {
+    ticket: string;
+    expires_in: number;
+    /** A page of the learner portal. */
+    path: string;
 }
 
 export interface AiClassSlide {
@@ -30,6 +120,7 @@ export interface AiClassSlide {
     teachable: boolean;
     minutes: number | null;
     language: string | null;
+    kind?: 'lesson' | 'quiz';
 }
 
 export interface AiClassChapter {
@@ -75,6 +166,11 @@ export interface AiClassSetup {
     quiz_seconds: Partial<Record<AiClassQuestionKind, number>>;
     ready: boolean;
     lessons: { slide_id: string; title: string }[];
+    /** What the class does, in order. */
+    agenda?: AiClassSetupAgendaEntry[];
+    /** User ids of the staff who run this class. */
+    assistants?: string[];
+    wait_for_assistant?: boolean;
     /** Slide ids that were picked but have no prepared lesson any more: the class skips them. */
     not_ready: string[];
     estimate: AiClassEstimate | null;
@@ -86,7 +182,9 @@ export interface AiClassSetup {
 }
 
 export interface AiClassSetupRequest {
-    slide_ids: string[];
+    agenda: AiClassAgendaEntry[];
+    assistants: string[];
+    wait_for_assistant: boolean;
     package_session_id?: string;
     language?: string;
     face?: boolean;
@@ -225,6 +323,66 @@ export const getAiClassReport = async (scheduleId: string) =>
         )
     ).data;
 
+export const getAiClassItem = async (itemId: string) =>
+    (
+        await authenticatedAxiosInstance.get<AiClassItem>(
+            `${BASE}/items/${encodeURIComponent(itemId)}`
+        )
+    ).data;
+
+export const createAiClassItem = async (body: AiClassItemRequest) =>
+    (await authenticatedAxiosInstance.post<AiClassItem>(`${BASE}/items`, body)).data;
+
+export const updateAiClassItem = async (itemId: string, body: AiClassItemRequest) =>
+    (
+        await authenticatedAxiosInstance.put<AiClassItem>(
+            `${BASE}/items/${encodeURIComponent(itemId)}`,
+            body
+        )
+    ).data;
+
+/** Try again after a preparation that failed. */
+export const prepareAiClassItem = async (itemId: string) =>
+    (
+        await authenticatedAxiosInstance.post<AiClassItem>(
+            `${BASE}/items/${encodeURIComponent(itemId)}/prepare`
+        )
+    ).data;
+
+/** An AI draft of quiz questions for staff to look over. Nothing is saved. */
+export const draftAiClassQuestions = async (body: {
+    topic: string;
+    count: number;
+    language?: AiClassLanguage;
+}) =>
+    (
+        await authenticatedAxiosInstance.post<{ questions: AiClassQuizQuestion[] }>(
+            `${BASE}/item-questions`,
+            body
+        )
+    ).data.questions;
+
+/** The words of a PDF or of a YouTube video, as notes for a topic. */
+export const readAiClassMaterial = async (source: { file: File } | { url: string }) => {
+    const form = new FormData();
+    if ('file' in source) form.append('file', source.file);
+    else form.append('url', source.url);
+    const { data } = await authenticatedAxiosInstance.post<AiClassMaterial>(
+        `${BASE}/item-material`,
+        form,
+        { headers: { 'Content-Type': 'multipart/form-data' } }
+    );
+    return data;
+};
+
+/** A link for a member of staff to run the class with the AI teacher. */
+export const getAiClassAssistTicket = async (scheduleId: string) =>
+    (
+        await authenticatedAxiosInstance.post<AiClassAssistTicket>(
+            `${BASE}/classes/${encodeURIComponent(scheduleId)}/assist-ticket`
+        )
+    ).data;
+
 const setupKey = (liveSessionId: string) => ['ai-class', 'setup', liveSessionId];
 
 /** Keeps what the server answered to a save, so the next screen shows it without asking again. */
@@ -256,6 +414,23 @@ export const useAiClassSetup = (liveSessionId: string | undefined) =>
         enabled: !!liveSessionId,
         staleTime: 30 * 1000,
         retry: false,
+    });
+
+export const aiClassItemKey = (itemId: string) => ['ai-class', 'item', itemId];
+
+const PREPARING_REFRESH_MS = 3000;
+
+/** A topic or quiz; with `poll`, asked again every few seconds until it is no longer preparing. */
+export const useAiClassItem = (itemId: string | undefined, { poll = false } = {}) =>
+    useQuery({
+        queryKey: aiClassItemKey(itemId ?? ''),
+        queryFn: () => getAiClassItem(itemId ?? ''),
+        enabled: !!itemId,
+        retry: false,
+        refetchInterval: (query) => {
+            const status = query.state.data?.status;
+            return poll && (!status || status === 'PREPARING') ? PREPARING_REFRESH_MS : false;
+        },
     });
 
 const RUNNING_REFRESH_MS = 30 * 1000;

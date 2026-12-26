@@ -8,8 +8,13 @@ import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
 
-const { get, put } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
-vi.mock('@/lib/auth/axiosInstance', () => ({ default: { get, put } }));
+const { get, put, post } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn() }));
+vi.mock('@/lib/auth/axiosInstance', () => ({ default: { get, put, post } }));
+vi.mock('@/routes/settings/-components/absence-followup/staff-options', () => ({
+    useAbsenceStaffOptions: () => ({
+        staff: [{ id: 'u1', name: 'Meera Nair', email: 'meera@example.com' }],
+    }),
+}));
 vi.mock('@/lib/auth/instituteUtils', () => ({ getCurrentInstituteId: () => 'inst-1' }));
 vi.mock('@/services/upload_file', () => ({ getPublicUrl: vi.fn(async () => '') }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
@@ -71,6 +76,33 @@ const course = {
         },
     ],
 };
+
+const availability = {
+    ...samples.availability_staff.body,
+    max_agenda: 12,
+    max_assistants: 10,
+    topic: { min_minutes: 5, max_minutes: 90, part_minutes: 5, credits_per_part: 2 },
+    quiz: { max_questions: 30 },
+    teacher: { name: 'Asha', avatar_file_id: null, languages: ['en', 'hi'], face_available: false },
+};
+
+const item = (over: Record<string, unknown> = {}) => ({
+    id: 't1',
+    kind: 'topic',
+    title: 'Introduction',
+    language: 'en',
+    spec: { brief: 'Welcome the class and explain the term.', minutes: 20 },
+    status: 'PREPARING',
+    error: null,
+    revision: 1,
+    parts: [],
+    parts_wanted: 4,
+    parts_ready: 1,
+    minutes: null,
+    ...over,
+});
+const type = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 /** What the server answers, by the end of the address; a function may refuse. */
 let answers: Record<string, () => unknown>;
@@ -142,7 +174,9 @@ const show = (values: Partial<FormValues> = {}, opened?: FormValues) =>
         ),
     });
 const text = () => document.body.textContent ?? '';
-const chooseBatch = async (name: string) => {
+const chooseCourse = async (name: string) => {
+    const open = await screen.findByRole('button', { name: english.form.addLessons });
+    if (open.getAttribute('aria-expanded') !== 'true') fireEvent.click(open);
     const picker = screen
         .getAllByRole('combobox')
         .find((el) => /Choose a|Physics/.test(el.textContent ?? ''))!;
@@ -155,7 +189,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     answers = {
-        '/availability': () => samples.availability_staff.body,
+        '/availability': () => availability,
         '/lessons': () => course,
         '/setup/live-1': () => samples.setup_get.body,
     };
@@ -167,10 +201,10 @@ beforeEach(() => {
 });
 
 describe('scheduling a new AI class', () => {
-    it('picks a batch, then lessons in order, and shows what it will cost', async () => {
+    it('picks a course, then lessons in order, and shows what it will cost', async () => {
         show();
-        expect(text()).toContain('to see its lessons');
-        await chooseBatch('Morning');
+        expect(await screen.findByText(english.form.nothingYet)).toBeTruthy();
+        await chooseCourse('Morning');
 
         fireEvent.click(await screen.findByRole('checkbox', { name: /Graphs/ }));
         fireEvent.click(screen.getByRole('checkbox', { name: /Speed/ }));
@@ -186,39 +220,159 @@ describe('scheduling a new AI class', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Remove Graphs' }));
         expect(lessonIds()).toEqual(['slide-speed']);
         // The teacher's own first language, until staff choose another.
-        expect(form.getValues('aiClass.language')).toBe('en');
-        expect(text()).not.toMatch(/(form|estimate|saved)\.\w|\{\{/);
+        await waitFor(() => expect(form.getValues('aiClass.language')).toBe('en'));
+        expect(text()).not.toMatch(/(form|estimate|saved|assistants)\.\w|\{\{/);
     });
 
-    it('lets go of the picks when the batch changes, and says so', async () => {
+    it('keeps what is already in the list when the course changes', async () => {
         show();
-        await chooseBatch('Morning');
+        await chooseCourse('Morning');
         fireEvent.click(await screen.findByRole('checkbox', { name: /Speed/ }));
-        await chooseBatch('Evening');
-        expect(form.getValues('aiClass')).toMatchObject({
-            packageSessionId: 'batch-2',
-            lessons: [],
-        });
-        expect(text()).toContain('were removed');
-        fireEvent.click(await screen.findByRole('checkbox', { name: /Speed/ }));
-        expect(text()).not.toContain('were removed');
+        await chooseCourse('Evening');
+        expect(form.getValues('aiClass')).toMatchObject({ packageSessionId: 'batch-2' });
+        expect(lessonIds()).toEqual(['slide-speed']);
     });
 
-    it('asks for what is missing next to the field, and stops asking once it is there', async () => {
+    it('leaves the DEFAULT placeholders out of the course names', async () => {
+        render(<div />);
+        const { batchOptions } = await import('../../-components/calendar/calendar-utils');
+        const plain = batchOptions(
+            [
+                {
+                    ...batch('b', 'DEFAULT'),
+                    session: { session_name: 'default' },
+                } as unknown as CalendarBatch,
+            ],
+            ''
+        );
+        expect(plain[0]?.label).toBe('Physics');
+    });
+
+    it('asks for something to do, and stops asking once it is there', async () => {
         show();
         fireEvent.click(screen.getByText('Next'));
-        await waitFor(() => expect(form.formState.errors.aiClass?.packageSessionId).toBeTruthy());
-        await chooseBatch('Morning');
         await waitFor(() => expect(form.formState.errors.aiClass?.lessons).toBeTruthy());
-        expect(form.formState.errors.aiClass?.packageSessionId).toBeFalsy();
+        await chooseCourse('Morning');
         fireEvent.click(await screen.findByRole('checkbox', { name: /Speed/ }));
         await waitFor(() => expect(form.formState.errors.aiClass).toBeFalsy());
+    });
+
+    it('adds a quiz from pasted questions, with no course at all', async () => {
+        post.mockResolvedValue({
+            data: item({
+                id: 'q1',
+                kind: 'quiz',
+                title: 'Warm up',
+                status: 'READY',
+                parts_wanted: 1,
+                minutes: 3,
+            }),
+        });
+        show();
+        fireEvent.click(await screen.findByRole('button', { name: english.form.addQuiz }));
+        type(english.quiz.title, 'Warm up');
+        type(english.quiz.paste, '1. Capital of France?\nA) Rome\nB) *Paris');
+        fireEvent.click(screen.getByRole('button', { name: english.quiz.pasteAdd }));
+        fireEvent.click(screen.getByRole('button', { name: english.quiz.submit }));
+
+        await waitFor(() => expect(lessonIds()).toEqual(['item:q1']));
+        expect(post.mock.calls[0]?.[1]).toEqual({
+            kind: 'quiz',
+            title: 'Warm up',
+            language: 'en',
+            spec: {
+                questions: [{ stem: 'Capital of France?', options: ['Rome', 'Paris'], correct: 1 }],
+            },
+        });
+        expect(await screen.findByText('Ready · about 3 minutes')).toBeTruthy();
+        put.mockResolvedValue({ data: samples.setup_put.body });
+        await act(async () => {
+            expect(await step.save('live-1', form.getValues())).toBe(true);
+        });
+        expect(put.mock.calls[0]?.[1]).toEqual({
+            agenda: [{ kind: 'quiz', item_id: 'q1' }],
+            assistants: [],
+            wait_for_assistant: false,
+            language: 'en',
+            face: true,
+        });
+    });
+
+    it('prepares a topic, says the cost first, and follows it until it is ready', async () => {
+        post.mockResolvedValue({ data: item() });
+        answers['/items/t1'] = () => item({ status: 'READY', parts_ready: 4, minutes: 19 });
+        let release: () => void = () => undefined;
+        const asked = new Promise<void>((resolve) => (release = resolve));
+        const plain = get.getMockImplementation()!;
+        get.mockImplementation(async (url: string) => {
+            if (url.endsWith('/items/t1')) await asked;
+            return plain(url);
+        });
+
+        show();
+        fireEvent.click(await screen.findByRole('button', { name: english.form.addTopic }));
+        expect(text()).toContain('Preparing this topic costs about 8 credits.');
+        fireEvent.click(screen.getByRole('button', { name: english.topic.submit }));
+        expect(screen.getByRole('alert').textContent).toBe(english.topic.needTitle);
+        type(english.topic.title, 'Introduction');
+        type(english.topic.brief, 'Welcome the class and explain the term.');
+        fireEvent.click(screen.getByRole('button', { name: english.topic.submit }));
+
+        expect(await screen.findByText('Preparing… 1 of 4 parts')).toBeTruthy();
+        expect(text()).toContain(english.estimate.preparing);
+        fireEvent.click(screen.getByText('Next'));
+        await waitFor(() => expect(form.formState.errors.aiClass?.lessons?.message).toBeTruthy());
+
+        await act(async () => release());
+        expect(
+            await screen.findByText('Ready · about 19 minutes', {}, { timeout: 5000 })
+        ).toBeTruthy();
+        await waitFor(() => expect(form.formState.errors.aiClass).toBeFalsy());
+    });
+
+    it('shows why a topic failed, and tries it again', async () => {
+        answers['/setup/live-1'] = () => ({
+            ...samples.setup_get.body,
+            package_session_id: null,
+            agenda: [
+                {
+                    kind: 'topic',
+                    item_id: 't1',
+                    item: item({ status: 'FAILED', error: 'The AI did not answer.' }),
+                },
+            ],
+        });
+        post.mockResolvedValue({ data: item({ status: 'READY', minutes: 19 }) });
+        show({ id: 'live-1' });
+        expect(
+            await screen.findByText('Could not be prepared: The AI did not answer.')
+        ).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: english.form.tryAgain }));
+        expect(await screen.findByText('Ready · about 19 minutes')).toBeTruthy();
+        expect(post.mock.calls[0]?.[0]).toMatch(/\/items\/t1\/prepare$/);
+    });
+
+    it('takes assistants, and can then wait for one to start the class', async () => {
+        show();
+        const wait = await screen.findByRole('switch', { name: english.assistants.wait });
+        expect((wait as HTMLButtonElement).disabled).toBe(true);
+        fireEvent.click(
+            screen
+                .getAllByRole('combobox')
+                .find((el) => el.textContent?.includes(english.assistants.placeholder))!
+        );
+        fireEvent.click(await screen.findByRole('option', { name: /Meera Nair/ }));
+        fireEvent.click(screen.getByRole('switch', { name: english.assistants.wait }));
+        expect(form.getValues('aiClass')).toMatchObject({
+            assistants: ['u1'],
+            waitForAssistant: true,
+        });
     });
 
     it('explains a course with nothing prepared, and a list that fails, with a way on', async () => {
         answers['/lessons'] = refuse(404, samples.lessons_wrong_batch.body);
         show();
-        await chooseBatch('Morning');
+        await chooseCourse('Morning');
         expect(await screen.findByText('Batch not found in this institute')).toBeTruthy();
         answers['/lessons'] = () => ({
             ...course,
@@ -230,7 +384,7 @@ describe('scheduling a new AI class', () => {
 
     it('shows a lesson the server refused as no longer prepared', async () => {
         show();
-        await chooseBatch('Morning');
+        await chooseCourse('Morning');
         fireEvent.click(await screen.findByRole('checkbox', { name: /Speed/ }));
         put.mockRejectedValue({
             response: { status: 422, data: samples.setup_put_not_prepared.body },
@@ -297,9 +451,10 @@ describe('opening a saved AI class', () => {
         answers['/setup/live-1'] = () => ({ ...samples.setup_get.body, locked: true });
         show({ id: 'live-1' });
         expect(await screen.findByText(english.form.locked)).toBeTruthy();
-        expect(within(document.body).getByText('Speed, distance and time')).toBeTruthy();
-        expect(text()).not.toContain(english.form.lessons);
+        expect(screen.getByRole('listitem').textContent).toContain('Speed');
+        expect(screen.queryByRole('button', { name: english.form.addLessons })).toBeNull();
         expect(screen.queryByRole('checkbox')).toBeNull();
+        expect(screen.queryByRole('switch')).toBeNull();
         expect(screen.queryByRole('button', { name: /^Remove / })).toBeNull();
         await act(async () => {
             expect(await form.trigger()).toBe(true);

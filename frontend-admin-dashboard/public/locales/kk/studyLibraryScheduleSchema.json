@@ -37,7 +37,8 @@
             "paidClass": "ақылы сабақта — шот-фактура соған жазылып, жіберіледі"
         },
         "selectAudienceList": "Кемінде бір аудитория тізімін таңдаңыз немесе ауыстырып-қосқышты өшіріңіз.",
-        "aiClassBatchRequired": "Choose the {{batch}} this AI class is for",
-        "aiClassLessonRequired": "Pick at least one prepared lesson for the AI class"
+        "aiClassLessonRequired": "Add at least one thing for the AI teacher to do",
+        "aiClassTopicPreparing": "A topic is still being prepared. Wait until it is ready, then save.",
+        "aiClassItemNotPrepared": "A topic or quiz is not prepared. Try again, change it or remove it."
     }
 }

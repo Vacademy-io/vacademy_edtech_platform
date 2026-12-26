@@ -37,7 +37,8 @@
             "paidClass": "पेड क्लास पर — चालान शिक्षार्थी के ईमेल पर बिल किया और भेजा जाता है"
         },
         "selectAudienceList": "कम से कम एक ऑडियंस सूची चुनें, या टॉगल बंद करें।",
-        "aiClassBatchRequired": "Choose the {{batch}} this AI class is for",
-        "aiClassLessonRequired": "Pick at least one prepared lesson for the AI class"
+        "aiClassLessonRequired": "Add at least one thing for the AI teacher to do",
+        "aiClassTopicPreparing": "A topic is still being prepared. Wait until it is ready, then save.",
+        "aiClassItemNotPrepared": "A topic or quiz is not prepared. Try again, change it or remove it."
     }
 }

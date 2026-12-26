@@ -17,13 +17,17 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from ....models.teaching_plan import TeachingPlan
-from .. import plan_store
+from .. import class_items, plan_store
 from ..runtime import state as sm
 from . import rounds
 
 logger = logging.getLogger(__name__)
 
+# Course lessons that can be picked for one class, and the most pieces a
+# class is put together from once topics written on the schedule screen are
+# counted in (a topic is prepared as several parts).
 MAX_LESSONS = 8
+MAX_PARTS = 40
 # How fast the teacher's voice reads (same figure the one-to-one tutor uses),
 # and what else a class spends time on. Used only to estimate, never to run.
 SPOKEN_CHARS_PER_SECOND = 14.0
@@ -42,13 +46,14 @@ def slide_titles(db: Session, slide_ids: Sequence[str]) -> Dict[str, str]:
     if not ids:
         return {}
     rows = db.execute(text("SELECT id, title FROM slide WHERE id = ANY(:ids)"), {"ids": ids}).fetchall()
-    return {r[0]: (r[1] or "") for r in rows}
+    # Parts of a topic or quiz written on the schedule screen have no slide: their own titles.
+    return {**{r[0]: (r[1] or "") for r in rows}, **class_items.part_titles(db, ids)}
 
 
 def ready_plans(db: Session, slide_ids: Sequence[str]) -> List[Tuple[str, TeachingPlan]]:
     """(slide id, its newest teachable plan) for each slide that has one, in
     the order given."""
-    ids = [s for s in dict.fromkeys(slide_ids) if s][:MAX_LESSONS]
+    ids = [s for s in dict.fromkeys(slide_ids) if s][:MAX_PARTS]
     found = plan_store.latest_plans_for_slides(db, ids, ready_only=True)
     return [(sid, found[sid]) for sid in ids if sid in found]
 
@@ -80,7 +85,7 @@ def load(db: Session, slide_ids: Sequence[str], plan_ids: Sequence[str]) -> Opti
     when nothing is left to teach."""
     titles = slide_titles(db, slide_ids)
     lessons: List[sm.LessonPlan] = []
-    for i, slide_id in enumerate(list(slide_ids)[:MAX_LESSONS]):
+    for i, slide_id in enumerate(list(slide_ids)[:MAX_PARTS]):
         plan = None
         wanted = plan_ids[i] if i < len(plan_ids) else None
         if wanted:
@@ -157,5 +162,5 @@ def quick_minutes(db: Session, plan_ids: Sequence[str]) -> Dict[str, int]:
     return out
 
 
-__all__ = ["MAX_LESSONS", "estimate_seconds", "load", "merge", "minutes_of", "quick_minutes", "ready_plans",
+__all__ = ["MAX_LESSONS", "MAX_PARTS", "estimate_seconds", "load", "merge", "minutes_of", "quick_minutes", "ready_plans",
            "slide_titles"]

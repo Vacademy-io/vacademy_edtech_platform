@@ -296,9 +296,14 @@ def watch(schedule_id: str, live_session_id: str) -> Tuple[Optional[ScheduleFact
     return facts, (setup or {}).get("updated_at"), now
 
 
-def seat_for(db: Session, *, class_id: str, user_id: str, name: str, staff: bool) -> str:
+# A seat's role: LEARNER, STAFF (looking in) or ASSISTANT (staff who run the class).
+_STAFF_ROLES = ("STAFF", "ASSISTANT")
+
+
+def seat_for(db: Session, *, class_id: str, user_id: str, name: str, staff: bool, assistant: bool = False) -> str:
     """This person's seat id in the class: the same one every time they come
-    back (so their marks follow them), made the first time."""
+    back (so their marks follow them), made the first time. `assistant` =
+    staff who run this class with the AI teacher."""
     row = db.execute(text(f"""
         INSERT INTO tutor_class_member (id, class_id, user_id, identity, name, role, joined_at, last_join_at)
         VALUES (:id, :c, :u, :identity, :name, :role, {_UTC_NOW}, {_UTC_NOW})
@@ -307,7 +312,7 @@ def seat_for(db: Session, *, class_id: str, user_id: str, name: str, staff: bool
             role = EXCLUDED.role
         RETURNING identity
     """), {"id": str(uuid4()), "c": class_id, "u": user_id, "identity": tokens.new_identity(), "name": name,
-           "role": "STAFF" if staff else "LEARNER"}).first()
+           "role": ("ASSISTANT" if assistant else "STAFF") if staff else "LEARNER"}).first()
     return row[0]
 
 
@@ -316,12 +321,14 @@ def is_member(db: Session, class_id: str, user_id: str) -> bool:
                       {"c": class_id, "u": user_id}).first() is not None
 
 
-def seat_of(class_id: str, identity: str) -> Optional[Tuple[str, bool]]:
-    """(name, is staff) of a seat id, or None for a seat this class never gave out."""
+def seat_of(class_id: str, identity: str) -> Optional[Tuple[str, bool, bool]]:
+    """(name, is staff, runs the class) of a seat id, or None for a seat this
+    class never gave out."""
     with db_session() as db:
         row = db.execute(text("SELECT name, role FROM tutor_class_member WHERE class_id = :c AND identity = :i"),
                          {"c": class_id, "i": identity}).first()
-    return ((row[0] or ""), (row[1] or "") == "STAFF") if row else None
+    role = (row[1] or "") if row else ""
+    return ((row[0] or ""), role in _STAFF_ROLES, role == "ASSISTANT") if row else None
 
 
 # ── which server runs a class ────────────────────────────────────────────────
@@ -506,8 +513,9 @@ def staff_report(db: Session, class_id: str) -> Dict[str, Any]:
     """), {"c": class_id}).fetchall()
     return {
         "learners": [{"user_id": m[0], "name": m[1] or "", "joined_at": m[3].isoformat() + "Z" if m[3] else None,
-                      "result": m[4]} for m in members if (m[2] or "") != "STAFF"],
-        "staff": [{"user_id": m[0], "name": m[1] or ""} for m in members if (m[2] or "") == "STAFF"],
+                      "result": m[4]} for m in members if (m[2] or "") not in _STAFF_ROLES],
+        "staff": [{"user_id": m[0], "name": m[1] or "", "assistant": (m[2] or "") == "ASSISTANT"}
+                  for m in members if (m[2] or "") in _STAFF_ROLES],
         "rounds": [_public_round(r[0]) for r in rounds if isinstance(r[0], dict)],
     }
 

@@ -124,6 +124,7 @@ const PUBLIC_ROUTES = [
   "/pay/dues", // "Pay all my dues" links from fee reminders
   "/leaderboard", // Public shareable course leaderboard
   "/site-assistant-embed", // Site Assistant iframe on institutes' own websites
+  "/ai-class-assist", // Staff run an AI class here, let in by a ticket from the admin app (no learner sign-in)
   // Learner home builder preview. Renders only inside the admin's named
   // preview frame with a draft from an allowed admin origin; anywhere else it
   // redirects to /dashboard. It carries no data of its own.
@@ -952,6 +953,7 @@ const RootComponent = () => {
   const isInAppLiveClass =
     pathname.startsWith("/study-library/live-class/classroom") ||
     pathname.startsWith("/study-library/live-class/ai-class") ||
+    pathname.startsWith("/ai-class-assist") ||
     (import.meta.env.DEV && pathname.startsWith("/dev/ai-class"));
   const hideChatbot =
     pathname.startsWith("/admission") || isLiveTestActive || isSiteAssistantEmbed || isInAppLiveClass;

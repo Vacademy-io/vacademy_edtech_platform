@@ -93,6 +93,30 @@ export function recordingForm(recording: Blob): FormData {
   return form;
 }
 
+/**
+ * The same calls for a member of staff who runs a class with the AI teacher.
+ * They come from the admin app with a ticket for this one class (the class
+ * screen itself is not signed in), so every call carries the ticket and
+ * nothing else. An assistant has no voice answers and no report of their own.
+ */
+export function createAssistApi(ticket: string, client: Pick<AxiosInstance, "post">): AiClassApi {
+  const url = (call: string) => `${AI_SERVICE_BASE_URL}/tutor-class/v1/assist/${call}`;
+  const ask = async <T>(call: string): Promise<T> => {
+    try {
+      return (await client.post<T>(url(call), { ticket })).data;
+    } catch (e: unknown) {
+      const response = (e as { response?: { status?: number; data?: unknown } } | null)?.response;
+      throw classErrorFrom(response?.status ?? null, response?.data);
+    }
+  };
+  return {
+    status: () => ask<ClassStatus>("status"),
+    join: () => ask<ClassJoin>("join"),
+    speechToText: () => Promise.reject(new ClassRequestError(404)),
+    myReport: () => Promise.reject(new ClassRefusedError({ reason: "not_found" }, 404)),
+  };
+}
+
 export function createAiClassApi(client: AxiosInstance = authenticatedAxiosInstance): AiClassApi {
   const url = (scheduleId: string, call: string) =>
     `${AI_SERVICE_BASE_URL}/tutor-class/v1/classes/${encodeURIComponent(scheduleId)}/${call}`;

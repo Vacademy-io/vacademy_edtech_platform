@@ -8,7 +8,8 @@
  * sense) and keeps its identity between renders.
  */
 import type { ClassState } from "./class-state";
-import type { ClassDoorState, ClassReaction, ClassRefusalDetail } from "./protocol";
+import type { ClassDoorState, ClassReaction, ClassRefusalDetail, ClassRole, QuestionNow } from "./protocol";
+import type { Publishing } from "./room";
 
 /** Where this visit stands. */
 export type ClassStage =
@@ -90,6 +91,60 @@ export interface ClassFaceView {
 export const canSpeak = (controller: Pick<AiClassController, "voiceLeft" | "state">): boolean =>
   controller.voiceLeft && controller.state.snapshotSeen && controller.state.phase !== "lobby" && controller.state.phase !== "ended";
 
+/** The picture of the assistant who is speaking to the room (`state.speaker`). */
+export interface ClassSpeakerView {
+  /** There is a picture to show right now (they chose to be seen, and it has arrived). */
+  video: boolean;
+  /** Put the picture into this element (it fills it); null to take it out. */
+  mount(container: HTMLElement | null): void;
+}
+
+/**
+ * What an assistant can do: staff who run the class with the AI teacher
+ * (`state.assistant`). For everyone else every function does nothing.
+ */
+export interface ClassAssist {
+  /** none = the AI teacher has the room; asking = taking it; mine = this person is speaking to the class. */
+  floor: "none" | "asking" | "mine";
+  /** This device's microphone and camera, as they are being sent. `problem`: the browser would not give one. */
+  publishing: Publishing;
+  /** Begin the class now (in the lobby). */
+  start(): void;
+  pause(): void;
+  resume(): void;
+  /** End the class for everyone. */
+  end(): void;
+  /** Speak to the class in place of the AI teacher. Call it from a tap (the browser asks for the microphone). */
+  takeFloor(camera: boolean): Promise<void>;
+  /** Switch this person's camera on or off while speaking. */
+  setCamera(on: boolean): Promise<void>;
+  /** Hand the room back to the AI teacher. */
+  giveBack(): void;
+  /** Leave out the rest of the explanation being given (and its question). */
+  skip(): void;
+  /** Have the explanation being given said once more. */
+  repeat(): void;
+  /** This doubt was answered aloud by the assistant. */
+  answerDoubt(doubtId: string): void;
+  /** Take a doubt off the room's list. */
+  removeDoubt(doubtId: string): void;
+  /** Put a question to the whole class now. */
+  askNow(question: QuestionNow): void;
+  /** Where this person sees their own camera; null to take it out. */
+  mountOwn(container: HTMLElement | null): void;
+}
+
+const nothing = (): void => undefined;
+
+/** For a screen with no room behind it (a recording): nobody is speaking, and nothing can be run. */
+export const NO_SPEAKER_VIEW: ClassSpeakerView = { video: false, mount: nothing };
+export const NO_ASSIST: ClassAssist = {
+  floor: "none", publishing: { mic: false, camera: false, problem: null },
+  start: nothing, pause: nothing, resume: nothing, end: nothing, takeFloor: async () => undefined,
+  setCamera: async () => undefined, giveBack: nothing, skip: nothing, repeat: nothing, answerDoubt: nothing,
+  removeDoubt: nothing, askNow: nothing, mountOwn: nothing,
+};
+
 export interface AiClassController {
   stage: ClassStage;
   connection: ClassConnection;
@@ -98,7 +153,7 @@ export interface AiClassController {
   refusal: ClassRefusalDetail | null;
   door: ClassDoor | null;
   details: ClassDetails | null;
-  role: "staff" | "learner" | null;
+  role: ClassRole | null;
   /** This person's name as the class knows it. Known after joining. */
   myName: string | null;
   /** The class itself, see `class-state.ts`. */
@@ -114,6 +169,8 @@ export interface AiClassController {
   /** The teacher's voice is heard right now. */
   teacherSpeaking: boolean;
   face: ClassFaceView;
+  speakerView: ClassSpeakerView;
+  assist: ClassAssist;
 
   /** The server's clock now, for countdowns against any `…Ms` time of the class. Not a render value: read it on a timer. */
   serverNow(): number;

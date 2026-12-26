@@ -3,12 +3,15 @@
 The room server (LiveKit, self-hosted) lets a person in on a signed pass. A
 pass is a plain HS256 token, so this needs no room kit in the main service.
 
-Three kinds of seat:
+Four kinds of seat:
   * the teacher   (the conductor's own seat: speaks, sends the timeline)
   * the face      (the avatar's stream, published on the teacher's behalf)
   * a learner     (watches and listens, sends taps and short text; can never
                    publish sound or video, so classmates never see or hear
                    each other)
+  * an assistant  (a member of staff who runs the class with the AI teacher:
+                   may speak to the room and show their camera, when they
+                   choose to)
 
 A learner's pass carries no name: everyone in a room is told the seat list,
 so a seat is a random id and the name stays on the server.
@@ -18,6 +21,8 @@ of them missing the whole feature stays dark.
 """
 from __future__ import annotations
 
+import hashlib
+import hmac
 import os
 import secrets
 import time
@@ -36,6 +41,10 @@ NOT_BEFORE_SLACK_SECONDS = 10
 # a device that reconnects after it expires simply asks for a new one.
 LEARNER_TTL_SECONDS = 4 * 60 * 60
 TEACHER_TTL_SECONDS = 6 * 60 * 60
+# A ticket lets one member of staff run one class from the class screen (it
+# is opened from the admin app, which is signed in; the class screen is not).
+ASSIST_TICKET_TTL_SECONDS = 6 * 60 * 60
+_ASSIST_AUDIENCE = "ai-class-assist"
 
 
 @dataclass(frozen=True)
@@ -106,12 +115,53 @@ def learner_token(server: RoomServer, room: str, identity: str, *, ttl_seconds: 
                  grant={"canPublish": False, "canSubscribe": True, "canPublishData": True})
 
 
+def assistant_token(server: RoomServer, room: str, identity: str, *, ttl_seconds: int = LEARNER_TTL_SECONDS) -> str:
+    """The seat of a member of staff who runs the class with the AI teacher:
+    it may send a microphone and a camera, which learners' devices play only
+    while the class says this person is speaking to the room."""
+    if not is_learner_identity(identity):
+        raise ValueError("not a seat id")
+    return _sign(server, identity=identity, room=room, ttl_seconds=ttl_seconds,
+                 grant={"canPublish": True, "canSubscribe": True, "canPublishData": True,
+                        "canPublishSources": ["camera", "microphone"]})
+
+
+def _assist_key(platform_secret: bytes) -> bytes:
+    # Its own key, made from the platform's: a ticket can never pass for a sign-in.
+    return hmac.new(platform_secret, _ASSIST_AUDIENCE.encode(), hashlib.sha256).digest()
+
+
+def assist_ticket(platform_secret: bytes, *, schedule_id: str, institute_id: str, user_id: str, name: str,
+                  ttl_seconds: int = ASSIST_TICKET_TTL_SECONDS) -> str:
+    """A ticket for one member of staff to run one scheduled class."""
+    now = int(time.time())
+    return jwt.encode({"aud": _ASSIST_AUDIENCE, "sub": user_id, "cls": schedule_id, "ins": institute_id,
+                       "name": (name or "")[:120], "iat": now, "exp": now + int(ttl_seconds)},
+                      _assist_key(platform_secret), algorithm="HS256")
+
+
+def read_assist_ticket(platform_secret: bytes, ticket: Any) -> Optional[Dict[str, str]]:
+    """Who a ticket is for and which class, or None when it is not a good one."""
+    if not isinstance(ticket, str) or not ticket or len(ticket) > 2000:
+        return None
+    try:
+        got = jwt.decode(ticket, _assist_key(platform_secret), algorithms=["HS256"], audience=_ASSIST_AUDIENCE,
+                         options={"require": ["exp", "sub", "aud"]})
+    except Exception:  # noqa: BLE001 - expired, changed, or not a ticket at all
+        return None
+    user_id, schedule_id, institute_id = got.get("sub"), got.get("cls"), got.get("ins")
+    if not all(isinstance(v, str) and v for v in (user_id, schedule_id, institute_id)):
+        return None
+    return {"user_id": user_id, "schedule_id": schedule_id, "institute_id": institute_id,
+            "name": str(got.get("name") or "")}
+
+
 def room_name(class_id: str) -> str:
     return f"cls_{class_id}"
 
 
 __all__: List[str] = [
-    "AVATAR_IDENTITY", "CLASS_TOPIC", "LEARNER_PREFIX", "RoomServer", "TEACHER_IDENTITY", "available",
-    "avatar_token", "is_learner_identity", "learner_token", "new_identity", "room_name", "room_server",
+    "ASSIST_TICKET_TTL_SECONDS", "AVATAR_IDENTITY", "CLASS_TOPIC", "LEARNER_PREFIX", "RoomServer",
+    "TEACHER_IDENTITY", "assist_ticket", "assistant_token", "available", "avatar_token", "read_assist_ticket", "is_learner_identity", "learner_token", "new_identity", "room_name", "room_server",
     "teacher_token",
 ]

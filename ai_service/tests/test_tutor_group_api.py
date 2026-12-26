@@ -143,9 +143,13 @@ def test_nothing_answers_until_the_room_server_is_set_up_and_the_institute_is_li
     assert r.status_code == 404 and reason(r) == "off" and world.started == []
 
     monkeypatch.setenv("LIVEKIT_API_SECRET", SECRET)                # both: on, for the listed institute only
+    monkeypatch.setattr(api, "_prepare_rate", lambda db: 2.0)
     assert world.as_staff().get("/tutor-class/v1/availability").json() == {
         "enabled": True, "link_type": "ai_class", "credits_per_minute": 10.0, "credits_per_hour": 600.0, "max_lessons": 8,
-        "languages": ["en", "hi", "bn", "kn"]}
+        "languages": ["en", "hi", "bn", "kn"], "max_agenda": 12, "max_assistants": 10,
+        "topic": {"min_minutes": 5, "max_minutes": 90, "part_minutes": 5, "credits_per_part": 2.0},
+        "quiz": {"max_questions": 30},
+        "teacher": {"name": "Asha", "avatar_file_id": None, "languages": ["en", "hi"], "face_available": False}}
     assert world.as_learner().get("/tutor-class/v1/availability").json() == {"enabled": True, "link_type": "ai_class"}
     assert world.as_staff(institute=OTHER_INSTITUTE).get("/tutor-class/v1/availability").json()["enabled"] is False
     world.on.clear()
@@ -159,18 +163,36 @@ def test_the_schedule_screen_lists_prepared_lessons_with_their_length(world, mon
     with world.scratch() as db:
         ready, ready_plan = make_lesson(db, topics=2, concepts=3)
         raw = new_id("slide")
-        db.execute(text("INSERT INTO slide (id, title, source_type, status) VALUES (:s, 'Raw notes', 'DOCUMENT', 'PUBLISHED')"), {"s": raw})
+        db.execute(text("INSERT INTO slide (id, title, source_type, status, source_id) VALUES (:s, 'Raw notes', 'DOCUMENT', 'PUBLISHED', :d)"),
+                   {"s": raw, "d": "doc-" + raw})
+        db.execute(text("INSERT INTO document_slide (id, type) VALUES (:d, 'HTML')"), {"d": "doc-" + raw})
+        # things a class is never taught: an activity (a simulation), an assignment, a one-to-one AI session
+        lab, task, practice, quiz = new_id("slide"), new_id("slide"), new_id("slide"), new_id("slide")
+        for sid, kind, doc in ((lab, "DOCUMENT", "SIMULATION"), (task, "ASSIGNMENT", None), (practice, "DOCUMENT", "AI_SESSION"),
+                               (quiz, "QUIZ", None)):
+            db.execute(text("INSERT INTO slide (id, title, source_type, status, source_id) VALUES (:s, :s, :k, 'PUBLISHED', :d)"),
+                       {"s": sid, "k": kind, "d": ("doc-" + sid) if doc else None})
+            if doc:
+                db.execute(text("INSERT INTO document_slide (id, type) VALUES (:d, :t)"), {"d": "doc-" + sid, "t": doc})
+
+    def row(sid, title, kind, teachable=False):
+        return {"slide_id": sid, "title": title, "source_type": kind, "order": 1, "teachable": teachable}
     outline = [{"chapter_id": "ch1", "chapter_name": "Motion", "module_id": "m", "module_name": "Mechanics", "subject_id": "sj",
                 "subject_name": "Physics", "slides": [
-                    {"slide_id": ready, "title": "Speed", "source_type": "DOCUMENT", "order": 1, "teachable": True},
-                    {"slide_id": raw, "title": "Raw notes", "source_type": "DOCUMENT", "order": 2, "teachable": False}]}]
+                    row(ready, "Speed", "DOCUMENT", True), row(raw, "Raw notes", "DOCUMENT"), row(lab, "Lab", "DOCUMENT"),
+                    row(task, "Homework", "ASSIGNMENT"), row(practice, "Role play", "DOCUMENT"), row(quiz, "Final test", "QUIZ")]},
+               {"chapter_id": "ch2", "chapter_name": "Practice", "module_id": "m", "module_name": "Mechanics",
+                "subject_id": "sj", "subject_name": "Physics", "slides": [row(lab, "Lab", "DOCUMENT")]}]
     monkeypatch.setattr(api.svc, "course_outline", lambda db, package_session_id: json.loads(json.dumps(outline)))
     r = world.as_staff().get("/tutor-class/v1/lessons", params={"package_session_id": BATCH})
     assert r.status_code == 200
     body = r.json()
-    first, second = body["chapters"][0]["slides"]
-    assert (first["teachable"], first["language"]) == (True, "en") and first["minutes"] >= 2
+    # only what a class can be taught is listed; a chapter with nothing of the kind is left out
+    assert [ch["chapter_id"] for ch in body["chapters"]] == ["ch1"]
+    first, second, third = body["chapters"][0]["slides"]
+    assert (first["teachable"], first["language"], first["kind"]) == (True, "en", "lesson") and first["minutes"] >= 2
     assert (second["teachable"], second["minutes"], second["language"]) == (False, None, None)
+    assert (third["slide_id"], third["kind"], third["teachable"]) == (quiz, "quiz", False)
     assert body["course_name"] == "Physics" and body["credits_per_minute"] == 10.0 and body["max_lessons"] == 8
     assert body["teacher"] == {"name": "Asha", "avatar_file_id": None, "languages": ["en", "hi"], "face_available": False}
     assert world.as_learner().get("/tutor-class/v1/lessons", params={"package_session_id": BATCH}).status_code == 403
@@ -289,13 +311,15 @@ def test_a_learner_comes_in_with_a_pass_that_can_watch_and_answer_but_never_be_s
     other = world.as_learner("bela").post(f"/tutor-class/v1/classes/{ss}/join").json()
     assert other["identity"] != body["identity"] and other["name"] == "Bela Rao" and other["class"]["id"] == row["id"]
 
+    # Nobody was assigned to this class, so a member of staff who comes in runs it with the AI teacher: their pass
+    # may carry a microphone and a camera (heard and seen only while they choose to speak to the room), nothing else.
     teacher = world.as_staff().post(f"/tutor-class/v1/classes/{ss}/join").json()
-    assert (teacher["role"], teacher["name"]) == ("staff", "Meera Nair")
+    assert (teacher["role"], teacher["name"]) == ("assistant", "Meera Nair")
     staff_grant = jwt.decode(teacher["room"]["token"], SECRET, algorithms=["HS256"])["video"]
-    assert staff_grant["canPublish"] is False                       # staff looking in are not seen or heard either
+    assert staff_grant["canPublish"] is True and staff_grant["canPublishSources"] == ["camera", "microphone"]
     with world.scratch() as db:
-        assert store.seat_of(row["id"], body["identity"]) == ("Amit Shah", False)
-        assert store.seat_of(row["id"], teacher["identity"]) == ("Meera Nair", True)
+        assert store.seat_of(row["id"], body["identity"]) == ("Amit Shah", False, False)
+        assert store.seat_of(row["id"], teacher["identity"]) == ("Meera Nair", True, True)
     assert world.as_staff().get(f"/tutor-class/v1/classes/{ss}/status").json()["role"] == "staff"
 
 

@@ -27,6 +27,9 @@ vi.mock('@/lib/auth/instituteUtils', async (original) => ({
     ...(await original<object>()),
     getCurrentInstituteId: () => 'inst-1',
 }));
+vi.mock('@/routes/settings/-components/absence-followup/staff-options', () => ({
+    useAbsenceStaffOptions: () => ({ staff: [] }),
+}));
 vi.mock('@/services/upload_file', () => ({
     getPublicUrl: vi.fn(async () => ''),
     UploadFileInS3: vi.fn(),
@@ -177,9 +180,10 @@ describe('step 1: an AI class', () => {
         await typeInto('defaultLink', 'https://zoom.us/j/123');
         await choosePlatform('ai_class');
         expect(document.querySelector('input[name="defaultLink"]')).toBeNull();
+        fireEvent.click(await screen.findByRole('button', { name: 'form.addLessons' }));
         const picker = screen
             .getAllByRole('combobox')
-            .find((el) => el.textContent?.includes('form.batchPlaceholder'))!;
+            .find((el) => el.textContent?.includes('form.coursePlaceholder'))!;
         fireEvent.click(picker);
         fireEvent.click(await screen.findByRole('option', { name: /Physics/ }));
         fireEvent.click(await screen.findByRole('checkbox', { name: /Speed, distance/ }));
@@ -200,7 +204,7 @@ describe('step 1: an AI class', () => {
         });
         expect(put.mock.calls[0]?.[0]).toMatch(/\/setup\/live-1$/);
         expect(put.mock.calls[0]?.[1]).toMatchObject({
-            slide_ids: ['slide-speed'],
+            agenda: [{ kind: 'lesson', slide_id: 'slide-speed' }],
             package_session_id: 'batch-1',
             language: 'en',
         });
@@ -234,7 +238,7 @@ describe('step 1: an AI class', () => {
         first.unmount();
 
         await show();
-        await screen.findByRole('checkbox', { name: /Speed, distance/ });
+        await screen.findByRole('button', { name: 'form.remove' });
         expect(platforms()).toEqual(['ai_class']);
         await next();
         await waitFor(() => expect(createStep1).toHaveBeenCalledTimes(2));

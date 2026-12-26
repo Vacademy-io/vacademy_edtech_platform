@@ -37,7 +37,8 @@
             "paidClass": "sur un cours payant — la facture est établie et envoyée par e-mail"
         },
         "selectAudienceList": "Sélectionnez au moins une liste d'audience, ou désactivez le bouton.",
-        "aiClassBatchRequired": "Choose the {{batch}} this AI class is for",
-        "aiClassLessonRequired": "Pick at least one prepared lesson for the AI class"
+        "aiClassLessonRequired": "Add at least one thing for the AI teacher to do",
+        "aiClassTopicPreparing": "A topic is still being prepared. Wait until it is ready, then save.",
+        "aiClassItemNotPrepared": "A topic or quiz is not prepared. Try again, change it or remove it."
     }
 }

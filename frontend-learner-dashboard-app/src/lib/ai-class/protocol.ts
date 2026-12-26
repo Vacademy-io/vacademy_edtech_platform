@@ -77,6 +77,12 @@
  *   says a doubt back in her own words (`doubt_answer.question`), never the
  *   learner's. Signs that cannot be seen (direction marks, zero-width
  *   spaces) are taken out of what a learner sent.
+ * - A class may have an ASSISTANT: a member of staff who runs it with the AI
+ *   teacher. Only an assistant's seat may send sound or video, and a device
+ *   plays it ONLY while the teacher's own messages name that seat as the
+ *   speaker (`control.speaker` / `snapshot.speaker`). Sound or video from any
+ *   other seat, or from that seat at any other time, is never played or shown:
+ *   learners never see or hear each other.
  * - Times are server times in milliseconds. `snapshot.server_ms` (and `t` on
  *   every event) give the offset to the device clock; count a question down
  *   to `closes_at_ms` on the server clock, never from the moment it arrived.
@@ -289,10 +295,23 @@ export interface ProgressEvent extends ForEveryone {
   progress: ClassProgress;
 }
 
+/** The assistant who is speaking to the room in place of the AI teacher. */
+export interface ClassSpeaker {
+  /** Their seat in the room: the only seat whose sound and video may be played, and only while named here. */
+  identity: string;
+  name: string;
+  /** They chose to be seen as well as heard. */
+  camera: boolean;
+}
+
 export interface ControlEvent extends ForEveryone {
   type: "control";
   /** Staff paused the class. */
   paused: boolean;
+  /** The bell has rung and the class waits for its assistant to start it (absent means `false`). */
+  waiting?: boolean;
+  /** Who is speaking to the room in place of the AI teacher; null or absent = nobody. */
+  speaker?: ClassSpeaker | null;
   /** The class is being ended now. */
   ending: boolean;
   /**
@@ -356,6 +375,11 @@ export interface SnapshotEvent {
   paused: boolean;
   /** The "one moment" of a move to another server is on (see `ControlEvent`). */
   handover: boolean;
+  /** This seat runs the class with the AI teacher (start, pause, speak, ask a question, end). */
+  assistant?: boolean;
+  /** See `ControlEvent`. */
+  waiting?: boolean;
+  speaker?: ClassSpeaker | null;
 }
 
 export interface QuizAckEvent {
@@ -387,7 +411,8 @@ export interface QuizResultEvent {
  * Where a learner's own doubt stands: `waiting` = the teacher has it and it is being looked at; `shown` = it
  * is on the room's list; `held` = it is kept for the human teacher and is not shown or answered in class.
  */
-export type DoubtLook = "waiting" | "shown" | "held";
+/** `answered` = the assistant answered it aloud: it is done. */
+export type DoubtLook = "waiting" | "shown" | "held" | "answered";
 
 /**
  * The teacher has this learner's doubt. Sent when it arrives (`waiting`; or `shown` when the same words were
@@ -439,6 +464,49 @@ export interface ClassReport {
   joined_ms: number | null;
 }
 
+/** A doubt as the assistant sees it: also the ones waiting to be looked at and the ones held back from the room. */
+export interface DeskDoubt {
+  id: string;
+  text: string;
+  /** First name of who asked. */
+  by: string;
+  votes: number;
+  state: DoubtLook;
+  spoken: boolean;
+}
+
+/** What only an assistant is sent, whenever it changes: the room as the person running it needs to see it. */
+export interface DeskEvent {
+  type: "desk";
+  t: number;
+  doubts: DeskDoubt[];
+  doubts_open: number;
+  hands: { identity: string; name: string }[];
+  hands_up: number;
+  people: number;
+  staff: number;
+  /** Questions the assistant asked on the spot that have not been put yet. */
+  questions_waiting: number;
+  /** `can_jump`: an explanation is being given now, so it can be skipped or said again. */
+  step: { can_jump: boolean };
+}
+
+/** The teacher did not do what an assistant asked, and why. */
+export interface ControlRefusedEvent {
+  type: "control_refused";
+  t: number;
+  action: string;
+  /** someone_is_speaking | not_in_class | no_question | bad_options | too_many_waiting */
+  reason: string;
+}
+
+export interface ControlDoneEvent {
+  type: "control_done";
+  t: number;
+  action: string;
+  waiting?: number;
+}
+
 export type ClassBroadcastEvent =
   | PhaseEvent
   | BoardEvent
@@ -464,7 +532,10 @@ export type ClassPrivateEvent =
   | DoubtAckEvent
   | HandEvent
   | FloorYoursEvent
-  | ReportEvent;
+  | ReportEvent
+  | DeskEvent
+  | ControlRefusedEvent
+  | ControlDoneEvent;
 
 export type ClassEvent = ClassBroadcastEvent | ClassPrivateEvent;
 
@@ -480,8 +551,22 @@ export type ClassOutgoing =
   /** What this learner said when given the floor. One per turn; 240 characters. */
   | { type: "floor_say"; text: string }
   | { type: "reaction"; emoji: ClassReaction }
-  /** Staff only; ignored from a learner. */
-  | { type: "control"; action: "pause" | "resume" | "end" | "remove_doubt"; doubt_id?: string };
+  /** From an assistant only; ignored from anyone else. */
+  | { type: "control"; action: "pause" | "resume" | "end" | "start" | "give_back" | "skip" | "repeat" }
+  | { type: "control"; action: "remove_doubt" | "answer_doubt"; doubt_id: string }
+  /** Speak to the room in place of the AI teacher (`camera`: be seen too). Sent again to switch the camera. */
+  | { type: "control"; action: "take_floor"; camera: boolean }
+  /** A question put to the room on the spot: 2 to 6 options (with or without a right one), or none for a typed answer. */
+  | { type: "control"; action: "ask_now"; prompt: string; options: string[]; correct?: number; seconds?: number };
+
+/** A question an assistant asks on the spot. */
+export interface QuestionNow {
+  prompt: string;
+  options: string[];
+  /** Index of the right option; left out for a poll. */
+  correct?: number;
+  seconds?: number;
+}
 
 // ── HTTP (`${AI_SERVICE_BASE_URL}/tutor-class/v1`) ──────────────────────────
 
@@ -490,6 +575,9 @@ export interface ClassAvailability {
   enabled: boolean;
   link_type: typeof AI_CLASS_LINK_TYPE;
 }
+
+/** assistant = staff who run this class with the AI teacher; staff = staff looking in. */
+export type ClassRole = "assistant" | "staff" | "learner";
 
 export type ClassDoorState =
   /** Too early: doors open at `opens_at_ms` (10 minutes before the class). */
@@ -515,7 +603,7 @@ export interface ClassStatus {
   reason: string | null;
   state: ClassDoorState;
   can_join: boolean;
-  role: "staff" | "learner";
+  role: ClassRole;
   /** Known once the class has a lesson; null or absent before that. */
   teacher_name?: string | null;
   teacher_avatar_file_id?: string | null;
@@ -535,7 +623,7 @@ export interface ClassJoin {
   /** This device's seat in the room. Names are never in the room: they stay on the server. */
   identity: string;
   name: string;
-  role: "staff" | "learner";
+  role: ClassRole;
   class: {
     id: string;
     title: string;
@@ -573,7 +661,9 @@ export type ClassRefusal =
   | "cancelled"
   | "not_started"
   | "voice_busy"
-  | "voice_limit";
+  | "voice_limit"
+  /** A link to run a class that no longer works (401). */
+  | "bad_ticket";
 
 export interface ClassRefusalDetail {
   reason: ClassRefusal;

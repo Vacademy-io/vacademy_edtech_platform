@@ -34,6 +34,9 @@ _EN: Dict[str, str] = {
     "floor_given": "{name}, go ahead. Ask your question.",
     "floor_timeout": "No problem, {name}. Let's keep going.",
     "resumed": "Sorry for the pause, everyone. Let's carry on.",
+    "ask_now": "A quick question for everyone.",
+    "say_again": "Let me say that once more.",
+    "answers_in": "Thank you, everyone. Here is how the class answered.",
     "closing": "That is the end of today's class. {name} finished on top. Your own report is on your screen. Well done, everyone.",
     "closing_plain": "That is the end of today's class. Your own report is on your screen. Well done, everyone.",
 }
@@ -64,6 +67,9 @@ _HI: Dict[str, str] = {
     "floor_given": "{name}, बोलिए। अपना सवाल पूछिए।",
     "floor_timeout": "कोई बात नहीं, {name}। आगे बढ़ते हैं।",
     "resumed": "रुकावट के लिए माफ़ कीजिए। चलिए आगे बढ़ते हैं।",
+    "ask_now": "सबके लिए एक छोटा सा सवाल।",
+    "say_again": "मैं इसे एक बार फिर समझाती हूँ।",
+    "answers_in": "धन्यवाद। देखिए, कक्षा ने क्या जवाब दिए।",
     "closing": "आज की class यहीं पूरी होती है। {name} सबसे ऊपर रहे। आपकी अपनी report आपकी screen पर है। सबने बहुत अच्छा किया।",
     "closing_plain": "आज की class यहीं पूरी होती है। आपकी अपनी report आपकी screen पर है। सबने बहुत अच्छा किया।",
 }

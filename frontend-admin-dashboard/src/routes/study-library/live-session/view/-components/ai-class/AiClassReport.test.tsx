@@ -241,7 +241,7 @@ describe('AiClassSection', () => {
             data: url.endsWith('/report') ? ended : samples.setup_get.body,
         }));
         render(section, { wrapper: Wrapper });
-        expect(await screen.findByText('What it teaches')).toBeTruthy();
+        expect(await screen.findByText(english.view.teaches)).toBeTruthy();
         for (const lesson of samples.setup_get.body.lessons) {
             expect(text()).toContain(lesson.title);
         }

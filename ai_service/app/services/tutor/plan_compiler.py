@@ -28,7 +28,7 @@ from ..api_key_resolver import ApiKeyResolver
 from ..chat_llm_client import ChatLLMClient
 from ..platform_settings_service import get_platform_setting
 from . import compile_prompts as prompts
-from . import demo, plan_store
+from . import class_items, demo, plan_store
 from .plan_validator import DEFAULT_LIMITS, QUIZ_LIMITS, image_target, soft_errors, validate_plan
 from .svg_check import auto_layout_svg, structural_svg_errors
 from .quiz_compiler import compile_quiz
@@ -296,6 +296,12 @@ class PlanCompiler:
                 source = demo.load_demo_source(db, slide_id)
                 if source is None:
                     return {"type": "PLAN_ERROR", "slide_id": slide_id, "error": "Demo topic not found"}
+            elif class_items.is_item_slide(slide_id):
+                # Written on the schedule screen of a group AI class: a part of a
+                # topic, or a quiz. No course behind it; it belongs to one institute.
+                source = class_items.load_source(db, slide_id, self.institute_id)
+                if source is None:
+                    return {"type": "PLAN_ERROR", "slide_id": slide_id, "error": "Class item not found in this institute"}
             else:
                 if not slide_belongs_to_institute(db, slide_id, self.institute_id):
                     return {"type": "PLAN_ERROR", "slide_id": slide_id, "error": "Slide not found in this institute"}

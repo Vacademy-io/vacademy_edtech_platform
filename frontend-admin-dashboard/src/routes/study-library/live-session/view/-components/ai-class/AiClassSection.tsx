@@ -12,7 +12,8 @@ import {
     useAiClassSetup,
     type AiClassSetup,
 } from '../../../-services/ai-class';
-import { refusalSentence } from '../../../-utils/ai-class';
+import { picksFromSetup, refusalSentence } from '../../../-utils/ai-class';
+import { AiClassSummary } from '../../../-components/ai-class/AiClassSummary';
 import { AiClassReport } from './AiClassReport';
 
 interface AiClassSectionProps {
@@ -63,25 +64,21 @@ export function AiClassSection({ sessionId, timezone, scheduleIds }: AiClassSect
 function WhatItTeaches({ setup }: { setup: AiClassSetup | null }) {
     const { t, minutes, credits, language } = useAiClassText();
 
-    if (!setup || setup.slide_ids.length === 0) {
+    const agenda = setup ? picksFromSetup(setup).lessons : [];
+    if (!setup || agenda.length === 0) {
         return <WarningNote>{t('view.notSetUp')}</WarningNote>;
     }
+    const skipped = agenda.filter((entry) => entry.unprepared).length;
     const { teacher, estimate } = setup;
     return (
         <section className="flex flex-col gap-3">
             <h3 className="text-subtitle font-semibold text-neutral-700">{t('view.teaches')}</h3>
             {setup.enabled === false ? <WarningNote>{t('view.featureOff')}</WarningNote> : null}
-            {setup.lessons.length === 0 ? (
+            <AiClassSummary setup={setup} />
+            {skipped === agenda.length ? (
                 <WarningNote>{t('view.nothingReady')}</WarningNote>
-            ) : (
-                <ol className="flex list-decimal flex-col gap-1 pl-5 text-body text-neutral-700">
-                    {setup.lessons.map((lesson) => (
-                        <li key={lesson.slide_id}>{lesson.title}</li>
-                    ))}
-                </ol>
-            )}
-            {setup.lessons.length > 0 && setup.not_ready.length > 0 ? (
-                <WarningNote>{t('view.skipped', { count: setup.not_ready.length })}</WarningNote>
+            ) : skipped > 0 ? (
+                <WarningNote>{t('view.skipped', { count: skipped })}</WarningNote>
             ) : null}
             {teacher ? (
                 <div className="flex items-center gap-3">

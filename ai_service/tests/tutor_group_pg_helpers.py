@@ -63,6 +63,11 @@ def v866_sql() -> str:
     return next(MIGRATIONS.glob("V866__*.sql")).read_text(encoding="utf-8")
 
 
+def v869_sql() -> str:
+    """Topics and quizzes written on the schedule screen (tutor_class_item)."""
+    return next(MIGRATIONS.glob("V870__*.sql")).read_text(encoding="utf-8")
+
+
 
 
 def scratch_database():
@@ -93,6 +98,8 @@ def scratch_database():
             table.__table__.create(engine)
         with engine.begin() as c:                      # one transaction, as Flyway runs a file
             c.exec_driver_sql(v866_sql())
+        with engine.begin() as c:
+            c.exec_driver_sql(v869_sql())
     except BaseException:
         close()
         raise

@@ -8,6 +8,9 @@
   tutor_class_member  who has a seat in a class (the seat id in the room is
                       random; the name stays here), and their result
   tutor_class_round   each question asked, with the room's answers
+  tutor_class_item    (V870) something for the teacher to do that staff wrote
+                      on the schedule screen: a topic to teach from a brief,
+                      or a quiz. See services/tutor/class_items.py
 """
 from __future__ import annotations
 
@@ -99,4 +102,23 @@ class TutorClassRound(Base):
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
 
-__all__ = ["TutorClass", "TutorClassMember", "TutorClassRound", "TutorClassSetup"]
+class TutorClassItem(Base):
+    __tablename__ = "tutor_class_item"
+
+    id = Column(String(255), primary_key=True, default=_uuid)
+    institute_id = Column(String(255), nullable=False)
+    kind = Column(String(20), nullable=False)                             # topic | quiz
+    title = Column(Text, nullable=False, default="")
+    language = Column(String(20), nullable=False, default="en")
+    spec_json = Column(JSONB, nullable=False, default=dict)               # what staff wrote
+    parts_json = Column(JSONB, nullable=False, default=dict)              # {revision, parts: [{n, title, notes}]}
+    status = Column(String(20), nullable=False, default="DRAFT")          # DRAFT | PREPARING | READY | FAILED | REJECTED
+    error = Column(String(400), nullable=True)
+    revision = Column(Integer, nullable=False, default=0)
+    job_id = Column(String(64), nullable=True)
+    created_by_user_id = Column(String(255), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+__all__ = ["TutorClass", "TutorClassItem", "TutorClassMember", "TutorClassRound", "TutorClassSetup"]

@@ -27,11 +27,12 @@ institute is listed in the platform setting `tutor.class.institutes`.
 from __future__ import annotations
 
 import asyncio
+import base64
 import logging
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
-from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, Request, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -43,7 +44,7 @@ from ..services import speech_to_text as stt
 from ..services import spatius_service
 from ..services.audio_utils import base_mime
 from ..services.sarvam_service import SarvamService, SarvamSTTError
-from ..services.tutor import ai_session, plan_store
+from ..services.tutor import ai_session, class_items, plan_store
 from ..services.tutor import languages as tutor_langs
 from ..services.tutor.group import billing, lessons, runner, store, tokens
 from ..services.tutor.group.runner import CannotGive
@@ -90,6 +91,8 @@ _SENTENCES = {
     "not_started": "Voice opens when the class begins.",
     "voice_limit": "You have used all your voice answers for this class. Please type instead.",
     "voice_busy": "Voice is busy right now. Please type your answer.",
+    "not_assigned": "This class has its own assistants, and you are not one of them.",
+    "bad_ticket": "This link to the class no longer works. Open the class again from the admin app.",
 }
 
 
@@ -98,12 +101,14 @@ def _refuse(code: int, reason: str, **more: Any) -> HTTPException:
 
 
 class Caller:
-    def __init__(self, institute_id: str, user_id: str, roles: List[str], full_name: Optional[str]):
+    def __init__(self, institute_id: str, user_id: str, roles: List[str], full_name: Optional[str],
+                 *, staff: Optional[bool] = None):
         self.institute_id, self.user_id, self.roles, self.full_name = institute_id, user_id, roles, full_name
+        self._staff = staff              # known already (a ticket given to a member of staff)
 
     @property
     def is_staff(self) -> bool:
-        return is_staff(self.roles)
+        return is_staff(self.roles) if self._staff is None else self._staff
 
 
 async def _caller(request: Request, authorization: Optional[str] = Header(default=None),
@@ -137,14 +142,51 @@ def availability(caller: Caller = Depends(_caller), db: Session = Depends(db_dep
     if enabled and caller.is_staff:
         rate = _rate(db)
         out.update({"credits_per_minute": rate, "credits_per_hour": rate * 60, "max_lessons": lessons.MAX_LESSONS,
-                    "languages": list(tutor_langs.SUPPORTED_LANGS)})
+                    "languages": list(tutor_langs.SUPPORTED_LANGS), "max_agenda": runner.MAX_AGENDA,
+                    "max_assistants": runner.MAX_ASSISTANTS,
+                    # A topic written on the schedule screen: how long it may be, and what preparing it costs.
+                    "topic": {"min_minutes": class_items.TOPIC_MIN_MINUTES, "max_minutes": class_items.TOPIC_MAX_MINUTES,
+                              "part_minutes": class_items.PART_MINUTES, "credits_per_part": _prepare_rate(db)},
+                    "quiz": {"max_questions": class_items.MAX_QUESTIONS},
+                    # With no course lesson picked, the class is given by the institute's own AI teacher.
+                    "teacher": _teacher_view(db, package_id="", institute_id=caller.institute_id)})
     return out
+
+
+def _prepare_rate(db: Session) -> float:
+    """Credits it costs to prepare one part of a topic (the price of preparing a slide in Tutor Mode)."""
+    try:
+        from ..services.tool_cost_estimator import ToolCostEstimator
+        return float(ToolCostEstimator(db).estimate("tutor_compile_slide", {}).get("estimated_credits") or 0.0)
+    except Exception:  # noqa: BLE001
+        return 2.0
 
 
 def _teacher_view(db: Session, *, package_id: str, institute_id: str) -> Dict[str, Any]:
     s = resolve_settings(db, package_id=package_id, institute_id=institute_id)
     return {"name": s.teacher_name, "avatar_file_id": s.teacher_avatar_file_id, "languages": s.language_pair,
             "face_available": bool(s.avatar_provider == "spatius" and s.avatar_id and spatius_service.available())}
+
+
+# Document slides the AI tutor can be prepared for: written pages and PDFs. The
+# other kinds (a simulation, flashcards, a poll, a one-to-one AI session) are
+# activities, not something a class is taught.
+_TAUGHT_DOCUMENT_TYPES = ("HTML", "DOC", "PDF")
+
+
+def _preparable(db: Session, slides: List[Dict[str, Any]]) -> set:
+    """The slides of a course outline that Tutor Mode can prepare a lesson for."""
+    out = {s["slide_id"] for s in slides if (s.get("source_type") or "").upper() in svc.SUPPORTED}
+    docs = [s["slide_id"] for s in slides if (s.get("source_type") or "").upper() == "DOCUMENT"]
+    if docs:
+        from sqlalchemy import text
+        rows = db.execute(text("""
+            SELECT sl.id, upper(coalesce(ds.type, '')) FROM slide sl LEFT JOIN document_slide ds ON ds.id = sl.source_id
+            WHERE sl.id = ANY(:ids)
+        """), {"ids": docs}).fetchall()
+        types = {r[0]: r[1] or "" for r in rows}
+        out -= {sid for sid in docs if types.get(sid, "") not in _TAUGHT_DOCUMENT_TYPES}
+    return out
 
 
 @router.get("/lessons", summary="The prepared lessons of a batch's course that a class can teach")
@@ -159,20 +201,42 @@ def lessons_for_batch(package_session_id: str = Query(..., min_length=1, max_len
     teachable = [s["slide_id"] for ch in outline for s in ch["slides"] if s.get("teachable")]
     plans = plan_store.latest_plans_for_slides(db, teachable, ready_only=True)
     minutes = lessons.quick_minutes(db, [p.id for p in plans.values()])
+    can_be_prepared = _preparable(db, [s for ch in outline for s in ch["slides"]])
     for ch in outline:
+        shown = []
         for s in ch["slides"]:
             plan = plans.get(s["slide_id"]) if s.get("teachable") else None
             s["teachable"] = plan is not None
             s["minutes"] = minutes.get(plan.id) if plan is not None else None
             s["language"] = plan.language if plan is not None else None
+            # What it is, for the picker: a lesson or a quiz. Anything else (an assignment, a
+            # simulation, a one-to-one practice session) is not something a class is taught, and
+            # is left out rather than shown as "not prepared".
+            s["kind"] = "quiz" if (s.get("source_type") or "").upper() == "QUIZ" else "lesson"
+            if plan is not None or s["slide_id"] in can_be_prepared:
+                shown.append(s)
+        ch["slides"] = shown
+    outline = [ch for ch in outline if ch["slides"]]
     return {"package_session_id": package_session_id, "course_name": pkg[1], "chapters": outline,
             "teacher": _teacher_view(db, package_id=pkg[0], institute_id=caller.institute_id),
             "credits_per_minute": _rate(db), "max_lessons": lessons.MAX_LESSONS}
 
 
+class AgendaEntry(BaseModel):
+    kind: str = Field(..., pattern=r"^(lesson|topic|quiz)$")
+    slide_id: Optional[str] = Field(default=None, max_length=255)         # a course lesson
+    item_id: Optional[str] = Field(default=None, max_length=255)          # a topic or quiz written on the schedule screen
+
+
 class SetupRequest(BaseModel):
     # How many is checked in the handler, so staff get a sentence and not a validation list.
-    slide_ids: List[str] = Field(..., max_length=200)
+    slide_ids: List[str] = Field(default_factory=list, max_length=200)
+    # What the class does, in order. When given, `slide_ids` is not read.
+    agenda: Optional[List[AgendaEntry]] = Field(default=None, max_length=100)
+    # Staff who run this class from their own login (start, pause, speak, end), by user id.
+    assistants: Optional[List[str]] = Field(default=None, max_length=50)
+    # The class waits for one of them to start it (for a while), instead of beginning on the bell.
+    wait_for_assistant: bool = False
     package_session_id: Optional[str] = Field(default=None, max_length=255)
     language: Optional[str] = Field(default=None, pattern=r"^(en|hi|bn|kn)$")
     face: bool = True
@@ -180,10 +244,33 @@ class SetupRequest(BaseModel):
     quiz_seconds: Optional[Dict[str, int]] = None
 
 
+def _agenda_view(db: Session, institute_id: str, setup: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """What the class does, in order, as the schedule screen shows it."""
+    agenda = runner.agenda_of(setup)
+    lesson_ids = [e["slide_id"] for e in agenda if e["kind"] == "lesson"]
+    titles = lessons.slide_titles(db, lesson_ids)
+    plans = plan_store.latest_plans_for_slides(db, lesson_ids, ready_only=True)
+    for slide_id in ai_session.slide_ids(db, lesson_ids):
+        plans.pop(slide_id, None)
+    minutes = lessons.quick_minutes(db, [p.id for p in plans.values()])
+    items = class_items.get_many(db, [e["item_id"] for e in agenda if e["kind"] != "lesson"], institute_id)
+    out: List[Dict[str, Any]] = []
+    for entry in agenda:
+        if entry["kind"] == "lesson":
+            plan = plans.get(entry["slide_id"])
+            out.append({"kind": "lesson", "slide_id": entry["slide_id"], "title": titles.get(entry["slide_id"], ""),
+                        "ready": plan is not None, "minutes": minutes.get(plan.id) if plan is not None else None})
+        elif entry["item_id"] in items:
+            out.append({"kind": entry["kind"], "item_id": entry["item_id"], "item": class_items.view(db, items[entry["item_id"]])})
+    return out
+
+
 def _setup_view(db: Session, institute_id: str, setup: Dict[str, Any]) -> Dict[str, Any]:
     options = setup.get("options") or {}
     out: Dict[str, Any] = {
         "live_session_id": setup["live_session_id"], "slide_ids": list(setup["slide_ids"]),
+        "agenda": _agenda_view(db, institute_id, setup),
+        "assistants": runner.assistants_of(setup), "wait_for_assistant": bool(options.get("wait_for_assistant")),
         "package_session_id": setup.get("package_session_id"), "language": setup.get("language"),
         "face": options.get("face", True) is not False, "quiz_seconds": options.get("quiz_seconds") or {},
         "ready": False, "lessons": [], "not_ready": list(setup["slide_ids"]), "estimate": None, "teacher": None,
@@ -225,26 +312,70 @@ def save_setup(live_session_id: str, body: SetupRequest, caller: Caller = Depend
     if store.being_given(db, live_session_id):
         # Until it begins a class follows what is saved here; one that is being taught does not.
         raise _refuse(409, "started")
-    slide_ids = [s.strip() for s in dict.fromkeys(body.slide_ids) if s and s.strip()]
-    if not slide_ids:
-        raise HTTPException(status_code=422, detail="Pick at least one lesson")
-    if len(slide_ids) > lessons.MAX_LESSONS:
+    if body.agenda is not None:
+        asked = [{"kind": e.kind, "slide_id": (e.slide_id or "").strip(), "item_id": (e.item_id or "").strip()}
+                 for e in body.agenda]
+    else:
+        asked = [{"kind": "lesson", "slide_id": (s or "").strip(), "item_id": ""} for s in body.slide_ids]
+    agenda: List[Dict[str, Any]] = []
+    seen: set = set()
+    for e in asked:
+        key = (e["kind"] == "lesson", e["slide_id"] if e["kind"] == "lesson" else e["item_id"])
+        if not key[1] or key in seen:
+            continue
+        seen.add(key)
+        agenda.append({"kind": "lesson", "slide_id": e["slide_id"]} if e["kind"] == "lesson"
+                      else {"kind": e["kind"], "item_id": e["item_id"]})
+    if not agenda:
+        raise HTTPException(status_code=422, detail=("Pick at least one lesson" if body.agenda is None else
+                                                     "Say what the AI teacher does in this class: add at least one thing."))
+    if len(agenda) > runner.MAX_AGENDA:
+        raise HTTPException(status_code=422, detail=(f"An AI class can do at most {runner.MAX_AGENDA} things. "
+                                                     "Remove some, or schedule another class for the rest."))
+    lesson_ids = [e["slide_id"] for e in agenda if e["kind"] == "lesson"]
+    if len(lesson_ids) > lessons.MAX_LESSONS:
         raise HTTPException(status_code=422, detail=(f"An AI class can teach at most {lessons.MAX_LESSONS} lessons. "
                                                      "Remove some, or schedule another class for the rest."))
     if body.package_session_id:
         pkg = svc.package_of_session(db, body.package_session_id)
         if not pkg or not package_belongs_to_institute(db, pkg[0], caller.institute_id):
             raise HTTPException(status_code=404, detail="Batch not found in this institute")
-    for slide_id in slide_ids:
-        if not slide_belongs_to_institute(db, slide_id, caller.institute_id):
+    for slide_id in lesson_ids:
+        if class_items.is_item_slide(slide_id) or not slide_belongs_to_institute(db, slide_id, caller.institute_id):
             raise HTTPException(status_code=404, detail="Lesson not found in this institute")
-    titles = lessons.slide_titles(db, slide_ids)
-    ready = {sid for sid, _ in lessons.ready_plans(db, slide_ids)} - set(ai_session.slide_ids(db, slide_ids))
-    missing = [titles.get(s) or "Untitled" for s in slide_ids if s not in ready]
+    titles = lessons.slide_titles(db, lesson_ids)
+    ready = {sid for sid, _ in lessons.ready_plans(db, lesson_ids)} - set(ai_session.slide_ids(db, lesson_ids))
+    missing = [titles.get(s) or "Untitled" for s in lesson_ids if s not in ready]
     if missing:
         raise HTTPException(status_code=422, detail=("Not prepared for the AI tutor yet: " + ", ".join(missing[:5])
                                                      + ". Prepare the lesson in Tutor Mode first."))
-    options: Dict[str, Any] = {"face": bool(body.face)}
+    items = class_items.get_many(db, [e["item_id"] for e in agenda if e["kind"] != "lesson"], caller.institute_id)
+    for e in agenda:
+        if e["kind"] == "lesson":
+            continue
+        item = items.get(e["item_id"])
+        if item is None or item["kind"] != e["kind"]:
+            raise HTTPException(status_code=404, detail="That part of the class was not found in this institute")
+        if not class_items.is_ready(item):
+            what = item["title"] or ("The quiz" if item["kind"] == class_items.QUIZ else "The topic")
+            state = class_items.state_of(item)[0]
+            raise HTTPException(status_code=422, detail=(
+                f"{what} is still being prepared. Wait for it to finish, then save." if state == class_items.PREPARING
+                else f"{what} is not prepared yet. Prepare it, then save."))
+        # Which preparation of it was picked: one prepared again later changes the class.
+        e["rev"] = item["revision"]
+    slide_ids = runner.agenda_slide_ids(db, caller.institute_id, agenda)
+    if len(slide_ids) >= lessons.MAX_PARTS:
+        raise HTTPException(status_code=422, detail="This class is too long for one sitting. Make a topic shorter, "
+                                                    "or schedule another class for the rest.")
+    assistants = [u.strip() for u in dict.fromkeys(body.assistants or []) if isinstance(u, str) and u.strip()]
+    if len(assistants) > runner.MAX_ASSISTANTS:
+        raise HTTPException(status_code=422, detail=f"A class can have at most {runner.MAX_ASSISTANTS} assistants.")
+    options: Dict[str, Any] = {"face": bool(body.face), "agenda": agenda}
+    if assistants:
+        options["assistants"] = assistants
+        if body.wait_for_assistant:
+            options["wait_for_assistant"] = True
     quiz_seconds = runner.clean_quiz_seconds(body.quiz_seconds)
     if quiz_seconds:
         options["quiz_seconds"] = quiz_seconds
@@ -266,6 +397,172 @@ def get_setup(live_session_id: str, caller: Caller = Depends(_staff), db: Sessio
     if setup is None or setup["institute_id"] != caller.institute_id:
         raise HTTPException(status_code=404, detail="This live session has no AI class set up")
     return {**_setup_view(db, caller.institute_id, setup), "enabled": runner.enabled_for(db, caller.institute_id)}
+
+
+# ── a topic or a quiz written on the schedule screen ─────────────────────────
+
+MATERIAL_MAX_UPLOAD_BYTES = 15 * 1024 * 1024
+
+
+class ItemRequest(BaseModel):
+    kind: str = Field(default="topic", pattern=r"^(topic|quiz)$")
+    title: str = Field(default="", max_length=400)
+    language: Optional[str] = Field(default=None, pattern=r"^(en|hi|bn|kn)$")
+    # topic: {brief, minutes, audience, material}; quiz: {questions: [{stem, options, correct, answer, explanation}]}
+    spec: Dict[str, Any] = Field(default_factory=dict)
+
+
+class QuestionsRequest(BaseModel):
+    topic: str = Field(..., min_length=1, max_length=2000)
+    count: int = Field(default=5, ge=1, le=15)
+    language: Optional[str] = Field(default=None, pattern=r"^(en|hi|bn|kn)$")
+
+
+def _staff_on(caller: Caller, db: Session) -> None:
+    if not runner.enabled_for(db, caller.institute_id):
+        raise _refuse(404, "off")
+
+
+def _item(db: Session, caller: Caller, item_id: str) -> Dict[str, Any]:
+    item = class_items.get(db, item_id, caller.institute_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Not found in this institute")
+    return item
+
+
+async def _prepare(caller: Caller, item_id: str, kind: str) -> None:
+    """A quiz is prepared before the answer goes back (no model is asked);
+    a topic takes a minute or two, in the background."""
+    if kind == class_items.QUIZ:
+        await class_items.prepare_quiz(item_id, caller.institute_id, caller.user_id)
+    else:
+        await class_items.launch(item_id, caller.institute_id, caller.user_id)
+
+
+def _item_view(caller: Caller, item_id: str) -> Dict[str, Any]:
+    with db_session() as db:
+        return class_items.view(db, _item(db, caller, item_id))
+
+
+@router.post("/items", summary="Write a topic or a quiz for an AI class, and prepare it")
+async def create_item(body: ItemRequest, caller: Caller = Depends(_staff)) -> Dict[str, Any]:
+    check_rate_limit(f"class-item:{caller.institute_id}:{caller.user_id}")
+
+    def save() -> str:
+        with db_session() as db:
+            _staff_on(caller, db)
+            try:
+                item_id = class_items.create(db, institute_id=caller.institute_id, user_id=caller.user_id, kind=body.kind,
+                                             title=body.title, language=body.language, spec=body.spec)
+            except class_items.Refused as exc:
+                raise HTTPException(status_code=422, detail=str(exc))
+            db.commit()
+            return item_id
+    item_id = await asyncio.to_thread(save)
+    await _prepare(caller, item_id, body.kind)
+    return await asyncio.to_thread(_item_view, caller, item_id)
+
+
+@router.get("/items/{item_id}", summary="A topic or quiz of an AI class, and how far its preparation is")
+def get_item(item_id: str, caller: Caller = Depends(_staff), db: Session = Depends(db_dependency)) -> Dict[str, Any]:
+    return class_items.view(db, _item(db, caller, item_id))
+
+
+@router.put("/items/{item_id}", summary="Change a topic or quiz of an AI class (it is prepared again)")
+async def update_item(item_id: str, body: ItemRequest, caller: Caller = Depends(_staff)) -> Dict[str, Any]:
+    check_rate_limit(f"class-item:{caller.institute_id}:{caller.user_id}")
+
+    def save() -> Tuple[str, bool]:
+        with db_session() as db:
+            _staff_on(caller, db)
+            item = _item(db, caller, item_id)
+            try:
+                changed = class_items.update(db, item, title=body.title, language=body.language or item["language"],
+                                             spec=body.spec)
+            except class_items.Refused as exc:
+                raise HTTPException(status_code=422, detail=str(exc))
+            db.commit()
+            return item["kind"], changed or not class_items.is_ready(item)
+    kind, again = await asyncio.to_thread(save)
+    if again:
+        await _prepare(caller, item_id, kind)
+    return await asyncio.to_thread(_item_view, caller, item_id)
+
+
+@router.post("/items/{item_id}/prepare", summary="Prepare a topic or quiz again (after it failed)")
+async def prepare_item(item_id: str, caller: Caller = Depends(_staff)) -> Dict[str, Any]:
+    check_rate_limit(f"class-item:{caller.institute_id}:{caller.user_id}")
+
+    def look() -> Tuple[str, bool]:
+        with db_session() as db:
+            _staff_on(caller, db)
+            item = _item(db, caller, item_id)
+            return item["kind"], class_items.is_ready(item)
+    kind, ready = await asyncio.to_thread(look)
+    if not ready:
+        await _prepare(caller, item_id, kind)
+    return await asyncio.to_thread(_item_view, caller, item_id)
+
+
+@router.post("/item-questions", summary="Draft quiz questions on a topic, for staff to look over (nothing is saved)")
+async def draft_item_questions(body: QuestionsRequest, caller: Caller = Depends(_staff)) -> Dict[str, Any]:
+    check_rate_limit(f"class-item-ai:{caller.institute_id}:{caller.user_id}")
+
+    def on() -> None:
+        with db_session() as db:
+            _staff_on(caller, db)
+    await asyncio.to_thread(on)
+    try:
+        questions = await class_items.draft_questions(topic=body.topic, count=body.count, language=body.language or "en",
+                                                      institute_id=caller.institute_id, user_id=caller.user_id)
+    except class_items.Refused as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except Exception:  # noqa: BLE001
+        logger.warning("class item: questions could not be drafted", exc_info=True)
+        raise HTTPException(status_code=502, detail="Questions could not be written right now. Please try again, or type them.")
+    return {"questions": questions}
+
+
+@router.post("/item-material", summary="Read a PDF or a YouTube video's captions into text, as notes for a topic")
+async def read_item_material(file: Optional[UploadFile] = File(default=None), url: Optional[str] = Form(default=None),
+                             caller: Caller = Depends(_staff)) -> Dict[str, Any]:
+    """Multipart: `file` (a PDF with a text layer, up to 15 MB) or `url` (a
+    YouTube link with captions). The text comes back for staff to read and
+    trim; nothing is stored."""
+    from ..services.tutor import studio
+    check_rate_limit(f"class-item-ai:{caller.institute_id}:{caller.user_id}")
+
+    def on() -> None:
+        with db_session() as db:
+            _staff_on(caller, db)
+    await asyncio.to_thread(on)
+    try:
+        if file is not None:
+            data = await file.read(MATERIAL_MAX_UPLOAD_BYTES + 1)
+            if len(data) > MATERIAL_MAX_UPLOAD_BYTES:
+                raise HTTPException(status_code=413, detail="That file is too big. Use a PDF under 15 MB, or paste the text.")
+            if not data.startswith(b"%PDF"):
+                raise HTTPException(status_code=415, detail="Only a PDF can be read here. For anything else, paste the text.")
+            body = await studio.pdf_text(data)
+            if len(body.strip()) < 200:
+                raise HTTPException(status_code=422, detail="No text could be read from that PDF (a scan has none). Paste the text instead.")
+        elif (url or "").strip():
+            try:
+                body = await studio.youtube_text((url or "").strip()[:500])
+            except ValueError as exc:
+                raise HTTPException(status_code=422, detail=str(exc)[:200] or "That link could not be read.")
+            if len(body.strip()) < 200:
+                raise HTTPException(status_code=422, detail="That video has no captions to read. Paste the text instead.")
+        else:
+            raise HTTPException(status_code=422, detail="Choose a PDF or paste a YouTube link.")
+    except HTTPException:
+        raise
+    except Exception:  # noqa: BLE001
+        logger.warning("class item: material could not be read", exc_info=True)
+        raise HTTPException(status_code=502, detail="That could not be read right now. Please paste the text instead.")
+    body = body.strip()
+    return {"text": body[:class_items.MATERIAL_MAX_CHARS], "chars": len(body),
+            "cut": len(body) > class_items.MATERIAL_MAX_CHARS}
 
 
 # ── the class ────────────────────────────────────────────────────────────────
@@ -382,10 +679,67 @@ def _enter(caller: Caller, schedule_id: str) -> Dict[str, Any]:
             raise _refuse(409, "no_lesson")
         name = "" if caller.is_staff else store.person_name(db, caller.user_id)
         name = (name or (caller.full_name or "").strip() or ("Teacher" if caller.is_staff else "Learner"))[:120]
-        identity = store.seat_for(db, class_id=row["id"], user_id=caller.user_id, name=name, staff=caller.is_staff)
+        assistant = _runs_class(caller, row["config"].get("assistants"))
+        identity = store.seat_for(db, class_id=row["id"], user_id=caller.user_id, name=name, staff=caller.is_staff,
+                                  assistant=assistant)
         now = runner.db_now(db)
-        return {"row": row, "identity": identity, "name": name, "server_ms": _ms(now),
+        return {"row": row, "identity": identity, "name": name, "server_ms": _ms(now), "assistant": assistant,
                 "pass_seconds": runner.pass_seconds(row, now, runner.doors(facts)[1])}
+
+
+def _runs_class(caller: Caller, assistants: Any) -> bool:
+    """Staff who run this class with the AI teacher: the ones assigned to
+    it; when nobody is, any member of staff who comes in."""
+    if not caller.is_staff:
+        return False
+    assigned = [a for a in assistants if isinstance(a, str) and a] if isinstance(assistants, list) else []
+    return not assigned or caller.user_id in assigned
+
+
+def _platform_secret() -> bytes:
+    secret = get_settings().jwt_secret_key
+    if len(secret) % 4:
+        secret += "=" * (4 - len(secret) % 4)
+    return base64.b64decode(secret)
+
+
+class AssistJoinRequest(BaseModel):
+    ticket: str = Field(..., min_length=10, max_length=2000)
+
+
+@router.post("/classes/{schedule_id}/assist-ticket",
+             summary="A link for a member of staff to run this AI class with the AI teacher (start, pause, speak)")
+def assist_ticket(schedule_id: str, caller: Caller = Depends(_staff), db: Session = Depends(db_dependency)) -> Dict[str, Any]:
+    facts = _facts(db, caller, schedule_id)
+    if facts.cancelled:
+        raise _refuse(410, "cancelled")
+    setup = store.get_setup(db, facts.live_session_id) or {}
+    if not _runs_class(caller, runner.assistants_of(setup)):
+        raise _refuse(403, "not_assigned")
+    ticket = tokens.assist_ticket(_platform_secret(), schedule_id=schedule_id, institute_id=caller.institute_id,
+                                  user_id=caller.user_id, name=(caller.full_name or "").strip())
+    # The ticket goes after the "#": a browser never sends that part to a server.
+    return {"ticket": ticket, "expires_in": tokens.ASSIST_TICKET_TTL_SECONDS,
+            "path": f"/ai-class-assist?c={schedule_id}#t={ticket}"}
+
+
+def _ticket_caller(ticket: str) -> Tuple[Caller, str]:
+    got = tokens.read_assist_ticket(_platform_secret(), ticket)
+    if got is None:
+        raise _refuse(401, "bad_ticket")
+    return Caller(got["institute_id"], got["user_id"], [], got["name"] or None, staff=True), got["schedule_id"]
+
+
+@router.post("/assist/status", summary="Where an AI class stands, asked with a ticket")
+def assist_status(body: AssistJoinRequest, db: Session = Depends(db_dependency)) -> Dict[str, Any]:
+    caller, schedule_id = _ticket_caller(body.ticket)
+    return {**_status(db, _facts(db, caller, schedule_id)), "role": "assistant"}
+
+
+@router.post("/assist/join", summary="Come into an AI class with a ticket, to run it with the AI teacher")
+async def assist_join(body: AssistJoinRequest) -> Dict[str, Any]:
+    caller, schedule_id = _ticket_caller(body.ticket)
+    return await join_class(schedule_id, caller)
 
 
 @router.post("/classes/{schedule_id}/join", summary="Come into an AI class: a pass to the class room")
@@ -398,11 +752,14 @@ async def join_class(schedule_id: str, caller: Caller = Depends(_caller)) -> Dic
     # Whichever server has the class gives it; if none has, this one takes it.
     await runner.ensure_running(row["id"])
     face = row["config"].get("face")
+    # An assistant's pass may carry a microphone and a camera; nobody else's can.
+    make_pass = tokens.assistant_token if got["assistant"] else tokens.learner_token
     return {
         "state": "live" if row["status"] == store.LIVE else "open",
-        "room": {"url": server.url, "token": tokens.learner_token(server, row["room_name"], identity,
-                                                                  ttl_seconds=got["pass_seconds"])},
-        "identity": identity, "name": got["name"], "role": "staff" if caller.is_staff else "learner",
+        "room": {"url": server.url, "token": make_pass(server, row["room_name"], identity,
+                                                       ttl_seconds=got["pass_seconds"])},
+        "identity": identity, "name": got["name"],
+        "role": "assistant" if got["assistant"] else ("staff" if caller.is_staff else "learner"),
         "class": _class_view(row),
         "face": ({"provider": "spatius", "app_id": spatius_service.app_id(), "avatar_id": face.get("avatar_id")}
                  if isinstance(face, dict) and face.get("avatar_id") and spatius_service.available() else None),

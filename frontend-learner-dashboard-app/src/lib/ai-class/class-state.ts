@@ -25,7 +25,9 @@ import {
   type ClassPhase,
   type ClassProgress,
   type ClassReport,
+  type ClassSpeaker,
   type ClassYou,
+  type DeskEvent,
   type DoubtAckEvent,
   type DoubtLook,
   type DoubtItem,
@@ -213,6 +215,16 @@ export interface ClassState {
   reactions: ReactionBurst[];
   /** Staff paused the class. */
   paused: boolean;
+  /** This seat runs the class with the AI teacher. */
+  assistant: boolean;
+  /** The bell has rung and the class waits for its assistant to start it. */
+  waiting: boolean;
+  /** The assistant speaking to the room in place of the AI teacher. Only this seat's sound and video may be played. */
+  speaker: ClassSpeaker | null;
+  /** Assistants only: the room as the person running it needs to see it. */
+  desk: DeskEvent | null;
+  /** Assistants only: the last thing the teacher said about what they asked for. Goes away by itself. */
+  controlNote: { action: string; reason: string | null; at: number } | null;
   /** The class is moving to another server: "one moment", never "paused". */
   oneMoment: boolean;
   /** Device time "one moment" began. */
@@ -257,6 +269,7 @@ export type ClassAction =
 /** Elements tied to no sentence appear this far apart, as in the one-to-one lesson. */
 export const WRITE_EVERY_MS = 900;
 const REACTION_MS = 4000;
+const CONTROL_NOTE_MS = 6000;
 const VOIDED_MS = 6000;
 /** No word from the teacher about a doubt after this long: it was not taken. */
 const DOUBT_WAIT_MS = 6000;
@@ -296,6 +309,11 @@ export function initialClassState(): ClassState {
     people: 0,
     reactions: [],
     paused: false,
+    assistant: false,
+    waiting: false,
+    speaker: null,
+    desk: null,
+    controlNote: null,
     oneMoment: false,
     oneMomentSince: null,
     ending: false,
@@ -470,6 +488,9 @@ function fromSnapshot(state: ClassState, snap: SnapshotEvent, at: number): Class
       : HAND_DOWN,
     people: snap.people,
     paused: snap.paused,
+    assistant: snap.assistant === true,
+    waiting: snap.waiting === true && !over,
+    speaker: over ? null : sameSpeaker(state.speaker, readSpeaker(snap.speaker)),
     oneMoment: snap.handover === true && !over,
     oneMomentSince: snap.handover === true && !over ? (state.oneMomentSince ?? at) : null,
     ending: over ? false : state.ending,
@@ -715,12 +736,20 @@ function applyOne(state: ClassState, event: Exclude<ClassEvent, SnapshotEvent>, 
         ...state,
         reactions: [...state.reactions, { id: (state.reactions.at(-1)?.id ?? 0) + 1, at, counts: event.counts }].slice(-12),
       };
+    case "desk":
+      return state.assistant ? { ...state, desk: event } : state;
+    case "control_refused":
+      return { ...state, controlNote: { action: event.action, reason: event.reason, at } };
+    case "control_done":
+      return { ...state, controlNote: { action: event.action, reason: null, at } };
     case "control": {
       const oneMoment = event.handover === true && state.phase !== "ended";
       return {
         ...state,
         paused: event.paused,
         ending: event.ending,
+        waiting: event.waiting === true && !event.ending,
+        speaker: event.ending ? null : sameSpeaker(state.speaker, readSpeaker(event.speaker)),
         oneMoment,
         oneMomentSince: oneMoment ? (state.oneMomentSince ?? at) : null,
       };
@@ -807,11 +836,23 @@ function over(state: ClassState): ClassState {
     hand: HAND_DOWN,
     doubts: { ...state.doubts, answering: null },
     paused: false,
+    waiting: false,
+    speaker: null,
+    controlNote: null,
     ending: false,
     oneMoment: false,
     oneMomentSince: null,
   };
 }
+
+/** Who the teacher names as the speaker, when it is a seat a person can hold (never her own, never the face's). */
+function readSpeaker(speaker: ClassSpeaker | null | undefined): ClassSpeaker | null {
+  if (!speaker || typeof speaker.identity !== "string" || !speaker.identity.startsWith("u_")) return null;
+  return { identity: speaker.identity, name: typeof speaker.name === "string" ? speaker.name : "", camera: speaker.camera === true };
+}
+
+const sameSpeaker = (before: ClassSpeaker | null, now: ClassSpeaker | null): ClassSpeaker | null =>
+  before && now && before.identity === now.identity && before.name === now.name && before.camera === now.camera ? before : now;
 
 // ── time passing ────────────────────────────────────────────────────────────
 
@@ -833,6 +874,7 @@ function applyTick(state: ClassState, at: number): ClassState {
     next = { ...next, reactions: state.reactions.filter((r) => at - r.at <= REACTION_MS) };
   }
   if (state.voided && at - state.voided.at > VOIDED_MS) next = { ...next, voided: null };
+  if (state.controlNote && at - state.controlNote.at > CONTROL_NOTE_MS) next = { ...next, controlNote: null };
   const out = state.doubts.outgoing;
   if (out?.status === "sending" && at - out.sentAt > DOUBT_WAIT_MS) {
     next = { ...next, doubts: { ...next.doubts, outgoing: { ...out, status: "not_taken" } } };

@@ -16,6 +16,7 @@ import { useToolCostPreview } from '@/components/common/ai-credits/useToolCostPr
 import { enqueueYoutubeUpload, getYoutubeDefaults } from '@/routes/settings/-services/youtube-integration-service';
 import { AttendanceMarkingTable } from '../-components/AttendanceMarkingTable';
 import { FeedbackStats } from './-components/FeedbackStats';
+import { useTranslation } from 'react-i18next';
 import { AiClassSection } from './-components/ai-class/AiClassSection';
 import { PlatformName } from '../-components/ai-class/AiClassBits';
 import { isAiClassLinkType } from '../-utils/ai-class';
@@ -311,7 +312,8 @@ function ViewLiveSession() {
     // Host entry points live in useHostJoin so this page and the list cards
     // cannot disagree about how a provider is started. Kept as local aliases so
     // the call sites below read unchanged.
-    const { startBbb, startZoom, startMeet, startZoho } = useHostJoin();
+    const { startBbb, startZoom, startMeet, startZoho, runAiClass } = useHostJoin();
+    const { t: tAi } = useTranslation('studyLibraryAiClass');
     const handleJoinAsHost = useCallback(
         (scheduleId: string, recreate = false) => startBbb(scheduleId, recreate),
         [startBbb]
@@ -410,6 +412,9 @@ function ViewLiveSession() {
             // do not carry their own (ss.link_type is nullable).
             const linkType = session.linkType ?? sessionData?.schedule?.link_type;
             const norm = (linkType ?? '').trim().toLowerCase();
+            if (isAiClassLinkType(norm)) {
+                return () => runAiClass(session.id);
+            }
             if (isBbbSession || norm === 'bbb' || norm === 'bbb_meeting') {
                 return () => startBbb(session.id);
             }
@@ -424,7 +429,7 @@ function ViewLiveSession() {
             }
             return null;
         },
-        [isBbbSession, sessionId, sessionData, startBbb, startZoom, startMeet, startZoho]
+        [isBbbSession, sessionId, sessionData, startBbb, startZoom, startMeet, startZoho, runAiClass]
     );
 
     const groupedSchedules = useMemo(() => {
@@ -966,6 +971,7 @@ function ViewLiveSession() {
     }
 
     const { schedule, notifications } = sessionData;
+    const hostLabel = isAiClassLinkType(schedule.link_type) ? tAi('run.action') : 'Start as Host';
     const isRecurring = schedule.recurrence_type === 'weekly';
 
     /* Host action for a one-time session's single occurrence. Declared here
@@ -1175,7 +1181,7 @@ function ViewLiveSession() {
                                                         onClick={soleMeetingHostAction}
                                                     >
                                                         <MonitorPlay className="mr-2 size-4" />
-                                                        Start as Host
+                                                        {hostLabel}
                                                     </MyButton>
                                                 ) : null}
                                                 {shareableLink ? (
@@ -1246,7 +1252,7 @@ function ViewLiveSession() {
                                                                 type="button"
                                                                 className="shrink-0"
                                                             >
-                                                                Start as Host
+                                                                {hostLabel}
                                                             </MyButton>
                                                         </div>
                                                     </div>
@@ -2022,7 +2028,7 @@ function ViewLiveSession() {
                                                                                                     onClick={startAsHost}
                                                                                                     className="text-xs font-medium text-primary hover:underline"
                                                                                                 >
-                                                                                                    Start as Host →
+                                                                                                    {hostLabel} →
                                                                                                 </button>
                                                                                             ) : (
                                                                                                 <a
@@ -2128,7 +2134,11 @@ function ViewLiveSession() {
                                                 })()}
                                         </>
                                     ) : (
-                                        <SessionCalendarView schedules={groupedSchedules} getHostAction={resolveHostAction} />
+                                        <SessionCalendarView
+                                            schedules={groupedSchedules}
+                                            getHostAction={resolveHostAction}
+                                            hostLabel={hostLabel}
+                                        />
                                     )}
                                 </CardContent>
                             </Card>

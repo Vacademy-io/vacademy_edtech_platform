@@ -9,8 +9,7 @@ import {
     StreamingPlatform,
     WaitingRoomType,
 } from '../../-constants/enums';
-import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
-import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
+import { isPreparing, isStuckItem } from '../../-utils/ai-class';
 import {
     FieldRole,
     classifyFieldRole,
@@ -105,10 +104,18 @@ const aiClassPicksSchema = z.object({
             title: z.string(),
             minutes: z.number().nullable(),
             unprepared: z.boolean().optional(),
+            // A topic or quiz written on the schedule screen (no kind means a course lesson).
+            kind: z.enum(['lesson', 'topic', 'quiz']).optional(),
+            itemId: z.string().optional(),
+            status: z.enum(['DRAFT', 'PREPARING', 'READY', 'FAILED', 'REJECTED']).optional(),
+            error: z.string().nullable().optional(),
+            parts: z.object({ ready: z.number(), wanted: z.number() }).optional(),
         })
     ),
     language: z.string().optional(),
     face: z.boolean(),
+    assistants: z.array(z.string()),
+    waitForAssistant: z.boolean(),
     quizSeconds: z.record(z.number()).optional(),
     // The class is being given: its lessons can no longer be changed (nor found wanting).
     locked: z.boolean().optional(),
@@ -247,24 +254,17 @@ export const sessionFormSchema = z
             (data.sessionPlatform === 'zoom' && !!data.zoomAccountId) ||
             (data.sessionPlatform === 'google meet' && !!data.googleMeetAccountId);
 
-        if (isAiClass && data.deliveryMode !== 'IN_PERSON') {
-            if (!data.aiClass?.packageSessionId) {
-                ctx.addIssue({
-                    code: 'custom',
-                    message: t('validation.aiClassBatchRequired', {
-                        batch: getTerminology(ContentTerms.Batch, SystemTerms.Batch).toLowerCase(),
-                    }),
-                    path: ['aiClass', 'packageSessionId'],
-                });
-            } else if (
-                !data.aiClass.locked &&
-                !data.aiClass.lessons.some((lesson) => !lesson.unprepared)
-            ) {
-                ctx.addIssue({
-                    code: 'custom',
-                    message: t('validation.aiClassLessonRequired'),
-                    path: ['aiClass', 'lessons'],
-                });
+        if (isAiClass && data.deliveryMode !== 'IN_PERSON' && !data.aiClass?.locked) {
+            const agenda = data.aiClass?.lessons ?? [];
+            const problem = agenda.some(isPreparing)
+                ? t('validation.aiClassTopicPreparing')
+                : agenda.some(isStuckItem)
+                  ? t('validation.aiClassItemNotPrepared')
+                  : agenda.every((lesson) => lesson.unprepared)
+                    ? t('validation.aiClassLessonRequired')
+                    : null;
+            if (problem) {
+                ctx.addIssue({ code: 'custom', message: problem, path: ['aiClass', 'lessons'] });
             }
         }
 

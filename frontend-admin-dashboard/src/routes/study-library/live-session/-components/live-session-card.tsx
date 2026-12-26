@@ -94,6 +94,7 @@ export default function LiveSessionCard({
     canDelete,
 }: LiveSessionCardProps) {
     const { t: tCard } = useTranslation('studyLibraryLiveSessionCard');
+    const { t: tAi } = useTranslation('studyLibraryAiClass');
     const [openDialog, setOpenDialog] = useState<boolean>(false);
     const [openDeleteDialog, setOpenDeleteDialog] = useState<boolean>(false);
     const [openRescheduleDialog, setOpenRescheduleDialog] = useState<boolean>(false);
@@ -471,7 +472,12 @@ export default function LiveSessionCard({
                                 className="w-full sm:w-auto sm:!min-w-0 sm:px-5"
                                 onAsyncClick={runHostAction}
                             >
-                                {hostAction.kind === 'host' ? (
+                                {hostAction.kind === 'assist' ? (
+                                    <>
+                                        <VideoCamera size={16} weight="fill" className="me-2" />
+                                        {tAi('run.action')}
+                                    </>
+                                ) : hostAction.kind === 'host' ? (
                                     <>
                                         <VideoCamera size={16} weight="fill" className="mr-2" />
                                         {tCard('actions.startAsHost')}

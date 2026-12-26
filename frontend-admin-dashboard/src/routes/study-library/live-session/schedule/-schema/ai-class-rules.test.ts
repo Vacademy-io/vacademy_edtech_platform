@@ -6,6 +6,8 @@ const picked = (over: Record<string, unknown> = {}) => ({
     lessons: [{ slideId: 'slide-1', title: 'Speed', minutes: 5 }],
     language: 'en',
     face: false,
+    assistants: [],
+    waitForAssistant: false,
     ...over,
 });
 
@@ -36,31 +38,43 @@ const wrongPaths = (aiClass: unknown, sessionPlatform = 'ai_class') => {
 };
 
 describe('an AI class on the scheduling form', () => {
-    it('needs no link once it has a batch and a lesson', () => {
+    const gone = { slideId: 'x', title: 'Old', minutes: null, unprepared: true };
+    const topic = (status: string) => ({
+        slideId: 'item:t1',
+        itemId: 't1',
+        kind: 'topic',
+        title: 'Introduction',
+        minutes: null,
+        status,
+        unprepared: status !== 'READY',
+    });
+
+    it('needs no link, and no course, once the teacher has something to do', () => {
         expect(wrongPaths(picked())).toEqual([]);
+        expect(wrongPaths(picked({ packageSessionId: '', lessons: [topic('READY')] }))).toEqual([]);
     });
 
     it('still asks every other pasted-link platform for a link', () => {
         expect(wrongPaths(undefined, 'other')).toContain('defaultLink');
     });
 
-    it('asks for the batch first, then for a lesson', () => {
-        expect(wrongPaths(undefined)).toEqual(['aiClass.packageSessionId']);
-        expect(wrongPaths(picked({ packageSessionId: '' }))).toEqual(['aiClass.packageSessionId']);
+    it('asks for at least one thing to do', () => {
+        expect(wrongPaths(undefined)).toEqual(['aiClass.lessons']);
         expect(wrongPaths(picked({ lessons: [] }))).toEqual(['aiClass.lessons']);
+        expect(wrongPaths(picked({ lessons: [gone] }))).toEqual(['aiClass.lessons']);
     });
 
-    it('does not ask a class that is being given for lessons: they can no longer be changed', () => {
-        const gone = { slideId: 'x', title: 'Old', minutes: null, unprepared: true };
+    it('waits for a topic still being prepared, and does not drop a failed one unsaid', () => {
+        const lesson = { slideId: 'slide-1', title: 'Speed', minutes: 5 };
+        for (const status of ['PREPARING', 'FAILED', 'REJECTED']) {
+            expect(wrongPaths(picked({ lessons: [lesson, topic(status)] }))).toEqual([
+                'aiClass.lessons',
+            ]);
+        }
+    });
+
+    it('does not ask anything of a class that is being given: it can no longer be changed', () => {
         expect(wrongPaths(picked({ lessons: [gone], locked: true }))).toEqual([]);
         expect(wrongPaths(picked({ lessons: [gone], locked: false }))).toEqual(['aiClass.lessons']);
-        expect(wrongPaths(picked({ packageSessionId: '', locked: true }))).toEqual([
-            'aiClass.packageSessionId',
-        ]);
-    });
-
-    it('does not count lessons that are no longer prepared', () => {
-        const gone = { slideId: 'x', title: 'Old', minutes: null, unprepared: true };
-        expect(wrongPaths(picked({ lessons: [gone] }))).toEqual(['aiClass.lessons']);
     });
 });

@@ -1,9 +1,10 @@
 import { Robot } from '@phosphor-icons/react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LoadProblem, WarningNote } from '../../-components/ai-class/AiClassBits';
+import { AiClassSummary } from '../../-components/ai-class/AiClassSummary';
 import { useAiClassText } from '../../-components/ai-class/useAiClassText';
 import { useAiClassSetup } from '../../-services/ai-class';
-import { refusalSentence } from '../../-utils/ai-class';
+import { picksFromSetup, refusalSentence } from '../../-utils/ai-class';
 
 /** Step 2, AI class only: what was saved, what it will cost, and whether it can start. */
 export function AiClassSavedNotice({ liveSessionId }: { liveSessionId: string }) {
@@ -31,10 +32,13 @@ export function AiClassSavedNotice({ liveSessionId }: { liveSessionId: string })
                 <div className="min-w-0">
                     <p className="text-body font-semibold text-neutral-700">{t('saved.title')}</p>
                     <p className="text-body text-neutral-600">
-                        {t('saved.teaches', {
-                            count: setup.lessons.length,
+                        {t('saved.does', {
+                            count: picksFromSetup(setup).lessons.length,
                             language: language(setup.language),
-                        })}{' '}
+                        })}
+                    </p>
+                    <AiClassSummary setup={setup} />
+                    <p className="text-body text-neutral-600">
                         {t('estimate.about', {
                             minutes: minutes(estimate.minutes),
                             credits: credits(estimate.credits),

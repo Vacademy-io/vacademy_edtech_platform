@@ -11,7 +11,7 @@ import { renderHook } from '@testing-library/react';
 
 const navigate = vi.fn();
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }));
-vi.mock('@/lib/auth/axiosInstance', () => ({ default: { get: vi.fn() } }));
+vi.mock('@/lib/auth/axiosInstance', () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), info: vi.fn(), success: vi.fn() } }));
 // The app's in-app class (VacademyMeet). False by default = web / builds without the plugin.
 const { openInAppMeeting } = vi.hoisted(() => ({ openInAppMeeting: vi.fn() }));
@@ -23,6 +23,7 @@ import { useHostJoin } from './useHostJoin';
 import { isHostWindowOpen, DEFAULT_HOST_LEAD_MINUTES } from '../-utils/live-sesstions';
 
 const get = authenticatedAxiosInstance.get as unknown as Mock;
+const post = authenticatedAxiosInstance.post as unknown as Mock;
 const openSpy = vi.fn();
 
 const base = { sessionId: 'sess-1', scheduleId: 'sched-1' };
@@ -276,16 +277,42 @@ describe('useHostJoin — external links', () => {
 });
 
 describe('an AI class', () => {
-    it('has nothing for staff to host or open, even with a link on it', () => {
-        expect(resolver()({ ...base, linkType: 'ai_class' })).toBeNull();
-        expect(
-            resolver()({
-                ...base,
-                linkType: 'ai_class',
-                meetingLink: 'https://example.com/a',
-                defaultClassLink: 'https://example.com/b',
-            })
-        ).toBeNull();
+    const aiClass = { ...base, linkType: 'ai_class', meetingLink: 'https://example.com/a' };
+
+    it('offers staff to run it, never its link, and nothing without a class date', () => {
+        expect(resolver()(aiClass)?.kind).toBe('assist');
+        expect(resolver()({ ...aiClass, scheduleId: '' })).toBeNull();
+    });
+
+    it('opens the page the server names on the learner portal, in a new tab', async () => {
+        const tab = fakeTab();
+        openSpy.mockReturnValue(tab);
+        post.mockResolvedValue({ data: { path: '/ai-class-assist?c=sched-1#t=abc' } });
+
+        await resolver()(aiClass)?.run();
+
+        expect(post).toHaveBeenCalledWith(
+            expect.stringMatching(/\/tutor-class\/v1\/classes\/sched-1\/assist-ticket$/)
+        );
+        expect(tab.opener).toBeNull();
+        expect(tab.location.href).toMatch(/^https:\/\/.+\/ai-class-assist\?c=sched-1#t=abc$/);
+    });
+
+    it('says why in the server words when this person may not run it', async () => {
+        const tab = fakeTab();
+        openSpy.mockReturnValue(tab);
+        const sentence = 'This class has its own assistants, and you are not one of them.';
+        post.mockRejectedValue({
+            response: {
+                status: 403,
+                data: { detail: { reason: 'not_assigned', message: sentence } },
+            },
+        });
+
+        await resolver()(aiClass)?.run();
+
+        expect(tab.close).toHaveBeenCalled();
+        expect(toast.error).toHaveBeenCalledWith(sentence);
     });
 });
 

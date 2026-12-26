@@ -12,6 +12,8 @@ interface AiClassScreenProps {
   controller: AiClassController;
   /** Back to the learner's classes. */
   onExit(): void;
+  /** What the way out is called, when it does not lead to the learner's classes. */
+  exitLabel?: string;
 }
 
 /**
@@ -19,7 +21,7 @@ interface AiClassScreenProps {
  * the controller says and nothing else, so a recording can drive it as well as
  * a real class.
  */
-export const AiClassScreen: React.FC<AiClassScreenProps> = ({ controller, onExit }) => {
+export const AiClassScreen: React.FC<AiClassScreenProps> = ({ controller, onExit, exitLabel }) => {
   const [leaving, setLeaving] = useState(false);
   const inClass = controller.stage === "in";
   return (
@@ -27,9 +29,9 @@ export const AiClassScreen: React.FC<AiClassScreenProps> = ({ controller, onExit
       {inClass ? (
         <LiveClass controller={controller} onLeave={() => setLeaving(true)} />
       ) : controller.stage === "over" ? (
-        <EndReport controller={controller} onExit={onExit} />
+        <EndReport controller={controller} onExit={onExit} exitLabel={exitLabel} />
       ) : (
-        <DoorScreen controller={controller} onExit={onExit} />
+        <DoorScreen controller={controller} onExit={onExit} exitLabel={exitLabel} />
       )}
       {inClass && <ClassAnnouncer controller={controller} />}
       <LeaveClassDialog

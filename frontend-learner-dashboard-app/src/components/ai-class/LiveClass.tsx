@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CaretDown, ChatCircleDots, Ranking, SignOut } from "@phosphor-icons/react";
+import { CaretDown, ChatCircleDots, Faders, Ranking, SignOut } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
 import { MyButton } from "@/components/design-system/button";
@@ -9,6 +9,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import type { AiClassController } from "@/lib/ai-class/controller";
 import { cn } from "@/lib/utils";
 
+import { AssistantPanel } from "./AssistantPanel";
 import { BarButton } from "./BarButton";
 import { ClassHeader } from "./ClassHeader";
 import { ClassStage } from "./ClassStage";
@@ -19,13 +20,14 @@ import { NoticeStrips } from "./Notices";
 import { OwnCameraThumb, OwnCameraTile } from "./OwnCameraTile";
 import { ReactionButtons } from "./Reactions";
 import { Scores } from "./Scores";
-import { SpeakingBars, TeacherTile } from "./TeacherTile";
+import { SpeakerTile, TeacherSpot, useSpeakerName } from "./SpeakerTile";
+import { SpeakingBars } from "./TeacherTile";
 import { useDoubtDraft } from "./use-doubt-draft";
 import { useNumbers } from "./use-numbers";
 import { useOwnCamera } from "./use-own-camera";
 import { useScreenAwake } from "./use-screen-awake";
 
-type SheetTab = "ask" | "scores";
+type SheetTab = "ask" | "scores" | "run";
 
 /** About how fast she speaks: a long line moves up at this pace, so that what is heard stays in sight. */
 const CHARS_A_SECOND = 15;
@@ -59,7 +61,13 @@ function useFollowSpeech(text: string) {
 const Caption: React.FC<{ controller: AiClassController; teacherName: string; className?: string }> = ({ controller, teacherName, className }) => {
   const { t } = useTranslation("aiClass");
   const { state } = controller;
-  const text = state.phase === "lobby" && state.snapshotSeen ? t("lobby.caption", { name: teacherName }) : (state.caption?.text ?? "");
+  const speakerName = useSpeakerName(controller);
+  // While one of the staff speaks to the class, her last sentence is not what is being said.
+  const text = speakerName !== null
+    ? t("speaker.speaking", { name: speakerName })
+    : state.phase === "lobby" && state.snapshotSeen
+      ? t(state.waiting ? "lobby.captionWaiting" : "lobby.caption", { name: teacherName })
+      : (state.caption?.text ?? "");
   const box = useFollowSpeech(text);
   return (
     <div ref={box} aria-label={t("caption")} role="region" tabIndex={0} className={cn("overflow-y-auto text-foreground", className)}>
@@ -82,12 +90,15 @@ export const LiveClass: React.FC<{ controller: AiClassController; onLeave(): voi
   const teacherName = details?.teacherName ?? state.info?.teacher_name ?? t("teacher");
   const moment = stageMoment(state);
   const taught = state.snapshotSeen && state.phase !== "lobby";
+  // Staff who run the class: their own panel in place of what a learner has.
+  const runs = state.assistant;
+  const speakerName = useSpeakerName(controller);
 
   // A question or a turn to speak does not wait behind an open sheet. What was being written is kept.
   const calls = moment === "question" ? `q-${state.question?.round.round_id}-${state.question?.round.opens_at_ms}` : moment === "my_turn" ? "turn" : null;
   useEffect(() => {
-    if (calls) setSheet(null);
-  }, [calls]);
+    if (calls && !runs) setSheet(null);
+  }, [calls, runs]);
 
   const doubts = <DoubtsPanel controller={controller} teacherName={teacherName} draft={draft} setDraft={setDraft} />;
   const scores = <Scores state={state} myName={controller.myName} />;
@@ -118,37 +129,42 @@ export const LiveClass: React.FC<{ controller: AiClassController; onLeave(): voi
             )}
           </main>
           <aside className="flex w-80 shrink-0 flex-col gap-4 overflow-y-auto xl:w-96">
-            <TeacherTile controller={controller} teacherName={teacherName} size="wide" />
-            <OwnCameraTile camera={camera} quiet={taught} />
+            <TeacherSpot controller={controller} teacherName={teacherName} size="wide" />
+            {runs ? <AssistantPanel controller={controller} /> : <OwnCameraTile camera={camera} quiet={taught} />}
             {taught && (
               <section className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3 shadow-sm">
                 <h2 className="px-2 text-subtitle font-semibold text-foreground">{t("scores.title")}</h2>
                 {scores}
               </section>
             )}
-            <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
-              <h2 className="text-subtitle font-semibold text-foreground">{t("doubts.title")}</h2>
-              {doubts}
-            </section>
+            {!runs && (
+              <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
+                <h2 className="text-subtitle font-semibold text-foreground">{t("doubts.title")}</h2>
+                {doubts}
+              </section>
+            )}
           </aside>
         </div>
       </div>
     );
   }
 
-  const waiting = waitingDoubts(state.doubts).length;
+  const waiting = runs ? (state.desk?.doubts_open ?? 0) : waitingDoubts(state.doubts).length;
   const asking = moment === "question";
+  // On a phone the top row is too small for a person's camera: it gets a corner of the stage,
+  // except while a question or a turn to speak needs every bit of it.
+  const floating = speakerName !== null && controller.speakerView.video && moment !== "question" && moment !== "my_turn";
   return (
     <div className="flex h-full flex-col bg-canvas">
       <ClassHeader controller={controller} />
       <NoticeStrips controller={controller} />
       <div className={cn("flex shrink-0 items-center gap-3 border-b border-border bg-card px-3 sm:px-5", asking ? "py-1" : "py-2")}>
-        <TeacherTile controller={controller} teacherName={teacherName} size={asking ? "tiny" : "small"} />
+        <TeacherSpot controller={controller} teacherName={teacherName} size={asking ? "tiny" : "small"} picture={!floating} />
         {asking ? (
           // Her words are the question below: the room goes to that.
           <p className="flex min-w-0 flex-1 items-center gap-2 text-body font-semibold text-foreground">
-            <span className="truncate">{teacherName}</span>
-            <SpeakingBars on={controller.teacherSpeaking} />
+            <span className="truncate">{speakerName ?? teacherName}</span>
+            <SpeakingBars on={speakerName !== null || controller.teacherSpeaking} />
           </p>
         ) : (
           <>
@@ -158,25 +174,43 @@ export const LiveClass: React.FC<{ controller: AiClassController; onLeave(): voi
               // Three whole lines of each size: never the top half of a fourth.
               className="h-20 min-w-0 flex-1 py-1 text-body sm:py-px sm:text-subtitle"
             />
-            <OwnCameraThumb camera={camera} />
+            {!runs && <OwnCameraThumb camera={camera} />}
           </>
         )}
       </div>
-      <main className="flex min-h-0 flex-1 flex-col">
-        <ClassStage controller={controller} teacherName={teacherName} camera={camera} edgeToEdge />
+      <main className="relative flex min-h-0 flex-1 flex-col">
+        <ClassStage controller={controller} teacherName={teacherName} camera={runs ? null : camera} edgeToEdge />
+        {floating && (
+          <SpeakerTile
+            controller={controller}
+            label
+            className="absolute bottom-3 end-3 z-20 aspect-video w-40 rounded-xl shadow-md sm:w-56"
+          />
+        )}
       </main>
       {taught && moment !== "question" && moment !== "my_turn" && (
         <ReactionButtons onReact={controller.react} className="shrink-0 justify-center border-t border-border bg-card py-0.5" />
       )}
       <nav aria-label={t("header.progress")} className="flex shrink-0 items-stretch gap-1 border-t border-border bg-card px-2 pt-1 pb-safe">
         {!state.staff && taught && <HandButton controller={controller} compact />}
-        <BarButton
-          icon={<ChatCircleDots size={24} />}
-          label={t("bar.ask")}
-          hint={t("doubts.title")}
-          badge={waiting > 0 ? number(waiting) : null}
-          onClick={() => setSheet("ask")}
-        />
+        {runs ? (
+          <BarButton
+            icon={<Faders size={24} />}
+            label={t("bar.run")}
+            hint={t("assist.title")}
+            badge={waiting > 0 ? number(waiting) : null}
+            active={controller.assist.floor === "mine"}
+            onClick={() => setSheet("run")}
+          />
+        ) : (
+          <BarButton
+            icon={<ChatCircleDots size={24} />}
+            label={t("bar.ask")}
+            hint={t("doubts.title")}
+            badge={waiting > 0 ? number(waiting) : null}
+            onClick={() => setSheet("ask")}
+          />
+        )}
         {taught && <BarButton icon={<Ranking size={24} />} label={t("bar.scores")} hint={t("scores.title")} onClick={() => setSheet("scores")} />}
         <BarButton icon={<SignOut size={24} />} label={t("leave.action")} hint={t("leave.confirm")} onClick={onLeave} />
       </nav>
@@ -188,13 +222,19 @@ export const LiveClass: React.FC<{ controller: AiClassController; onLeave(): voi
           aria-describedby={undefined}
           className="flex max-h-screen-80 flex-col gap-0 rounded-t-2xl p-0 pb-safe"
         >
-          <SheetTitle className="sr-only">{t(sheet === "scores" ? "scores.title" : "doubts.title")}</SheetTitle>
-          <Tabs value={sheet ?? "ask"} onValueChange={(tab) => setSheet(tab as SheetTab)} className="flex min-h-0 flex-1 flex-col">
+          <SheetTitle className="sr-only">{t(sheet === "scores" ? "scores.title" : runs ? "assist.title" : "doubts.title")}</SheetTitle>
+          <Tabs value={sheet ?? (runs ? "run" : "ask")} onValueChange={(tab) => setSheet(tab as SheetTab)} className="flex min-h-0 flex-1 flex-col">
             <div className="flex items-center gap-2 border-b border-border p-3">
               <TabsList className="h-auto flex-1">
-                <TabsTrigger value="ask" className="h-11 flex-1">
-                  {t("doubts.title")}
-                </TabsTrigger>
+                {runs ? (
+                  <TabsTrigger value="run" className="h-11 flex-1">
+                    {t("assist.title")}
+                  </TabsTrigger>
+                ) : (
+                  <TabsTrigger value="ask" className="h-11 flex-1">
+                    {t("doubts.title")}
+                  </TabsTrigger>
+                )}
                 <TabsTrigger value="scores" className="h-11 flex-1">
                   {t("scores.title")}
                 </TabsTrigger>
@@ -212,12 +252,18 @@ export const LiveClass: React.FC<{ controller: AiClassController; onLeave(): voi
               </MyButton>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
-              <TabsContent value="ask" className="mt-0">
-                {doubts}
-              </TabsContent>
+              {runs ? (
+                <TabsContent value="run" className="mt-0">
+                  <AssistantPanel controller={controller} className="border-0 p-0 shadow-none" />
+                </TabsContent>
+              ) : (
+                <TabsContent value="ask" className="mt-0">
+                  {doubts}
+                </TabsContent>
+              )}
               <TabsContent value="scores" className="mt-0 flex flex-col gap-5">
                 {scores}
-                <OwnCameraTile camera={camera} />
+                {!runs && <OwnCameraTile camera={camera} />}
               </TabsContent>
             </div>
           </Tabs>

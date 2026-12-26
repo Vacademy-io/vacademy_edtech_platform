@@ -45,6 +45,7 @@ from ....db import db_session
 from ... import spatius_service
 from ...course_knowledge.flags import ALL_INSTITUTES, parse_allowlist
 from ...platform_settings_service import get_platform_setting
+from .. import class_items
 from .. import languages as tutor_langs
 from ..runtime import session_service as svc
 from ..runtime import state as sm
@@ -161,12 +162,74 @@ def package_for(db: Session, *, live_session_id: str, package_session_id: Option
     return ps, (pkg[0] if pkg else "")
 
 
+MAX_AGENDA = 12
+MAX_ASSISTANTS = 10
+# With "wait for the assistant" on, the class waits this long after its bell
+# for an assistant to start it, then begins by itself: a batch is never left
+# in front of a waiting screen for a whole period.
+ASSISTANT_WAIT_SECONDS = 600.0
+
+
+def agenda_of(setup: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """What the class does, in order, as it was saved: course lessons
+    ({"kind": "lesson", "slide_id"}) and things written on the schedule
+    screen ({"kind": "topic" | "quiz", "item_id"}). A class saved before
+    there were such things is its lessons."""
+    options = setup.get("options") if isinstance(setup.get("options"), dict) else {}
+    saved = options.get("agenda")
+    out: List[Dict[str, Any]] = []
+    if isinstance(saved, list):
+        for entry in saved:
+            if not isinstance(entry, dict):
+                continue
+            if entry.get("kind") == "lesson" and isinstance(entry.get("slide_id"), str) and entry["slide_id"]:
+                out.append({"kind": "lesson", "slide_id": entry["slide_id"]})
+            elif entry.get("kind") in class_items.KINDS and isinstance(entry.get("item_id"), str) and entry["item_id"]:
+                out.append({"kind": entry["kind"], "item_id": entry["item_id"]})
+        return out[:MAX_AGENDA]
+    return [{"kind": "lesson", "slide_id": s} for s in (setup.get("slide_ids") or []) if isinstance(s, str) and s]
+
+
+def agenda_slide_ids(db: Session, institute_id: str, agenda: List[Dict[str, Any]]) -> List[str]:
+    """The pieces the class is taught from, in order: a course lesson is one
+    piece, a topic is its prepared parts. Something written on the schedule
+    screen is taught whole or not at all: one that is not prepared (or was
+    changed and is being prepared again) is left out."""
+    items = class_items.get_many(db, [e["item_id"] for e in agenda if e["kind"] != "lesson"], institute_id)
+    out: List[str] = []
+    for entry in agenda:
+        if entry["kind"] == "lesson":
+            out.append(entry["slide_id"])
+            continue
+        item = items.get(entry["item_id"])
+        if item is not None and class_items.is_ready(item):
+            out.extend(class_items.part_slide_ids(item))
+    return list(dict.fromkeys(out))[:lessons.MAX_PARTS]
+
+
+def assistants_of(setup: Dict[str, Any]) -> List[str]:
+    options = setup.get("options") if isinstance(setup.get("options"), dict) else {}
+    got = options.get("assistants")
+    return [u for u in got if isinstance(u, str) and u][:MAX_ASSISTANTS] if isinstance(got, list) else []
+
+
 def plan_class(db: Session, *, institute_id: str, live_session_id: str, setup: Dict[str, Any]) -> Dict[str, Any]:
     """Everything decided about a class before it is given: the lesson
     versions, the teacher (name, voice, face), the language and how long it
     should take. Used to show the schedule screen an estimate, and frozen
     into the class when it is made. Raises CannotGive("no_lesson")."""
-    plans = lessons.ready_plans(db, setup.get("slide_ids") or [])
+    wanted_ids = agenda_slide_ids(db, institute_id, agenda_of(setup))
+    plans = lessons.ready_plans(db, wanted_ids)
+    # A topic is taught whole or not at all: with one of its parts gone, none of it is taught.
+    have = {sid for sid, _ in plans}
+
+    def item_of(slide_id: str) -> Optional[str]:
+        got = class_items.split_slide_id(slide_id)
+        return got[0] if got else None
+
+    broken = {item_of(s) for s in wanted_ids if s not in have and item_of(s)}
+    if broken:
+        plans = [(sid, p) for sid, p in plans if item_of(sid) not in broken]
     if not plans:
         raise CannotGive("no_lesson")
     slide_ids, plan_ids = [sid for sid, _ in plans], [p.id for _, p in plans]
@@ -193,6 +256,8 @@ def plan_class(db: Session, *, institute_id: str, live_session_id: str, setup: D
         "tts_provider": s.tts_provider, "tts_voice": s.tts_voice, "voice_pace": s.voice_pace,
         "llm_model": s.llm_model, "course_language": course_lang, "language": language, "face": face,
         "quiz_seconds": quiz_seconds, "est_minutes": minutes,
+        # Staff who run this class from their own login, and whether it waits for one of them to start it.
+        "assistants": assistants_of(setup), "wait_for_assistant": bool(options.get("wait_for_assistant")),
         # A class that overruns badly (a pause nobody ended) stops by itself.
         "max_minutes": min(MAX_CLASS_MINUTES, max(minutes * 2 + 20, 45)),
     }
@@ -286,6 +351,7 @@ def class_config(row: Dict[str, Any]) -> ClassConfig:
         class_id=row["id"], title=row["title"] or "", teacher_name=str(c.get("teacher_name") or "your teacher"),
         language=str(row["language"] or c.get("language") or "en"), course_language=str(c.get("course_language") or "en"),
         lobby_seconds=LOBBY_SECONDS, quiz_seconds=clean_quiz_seconds(c.get("quiz_seconds")),
+        start_wait_seconds=ASSISTANT_WAIT_SECONDS if c.get("wait_for_assistant") and c.get("assistants") else 0.0,
         max_minutes=int(cap) if isinstance(cap, (int, float)) and not isinstance(cap, bool) and cap > 0 else MAX_CLASS_MINUTES,
         starts_at_ms=ms(row["starts_at"]))
 
@@ -359,7 +425,7 @@ class ClassRun:
 
     async def _who(self, identity: str) -> Optional[Seat]:
         got = await asyncio.to_thread(store.seat_of, self.class_id, identity)
-        return Seat(name=got[0], staff=got[1]) if got else None
+        return Seat(name=got[0], staff=got[1], assistant=got[2]) if got else None
 
     async def _room_lost(self) -> None:
         if self.engine is not None:
@@ -837,7 +903,8 @@ async def shutdown() -> None:
 
 
 __all__ = [
-    "CannotGive", "ClassRun", "POD_ID", "SETTING_INSTITUTES", "class_config", "class_for_entry",
+    "ASSISTANT_WAIT_SECONDS", "CannotGive", "ClassRun", "MAX_AGENDA", "MAX_ASSISTANTS", "POD_ID", "SETTING_INSTITUTES",
+    "agenda_of", "agenda_slide_ids", "assistants_of", "class_config", "class_for_entry",
     "clean_quiz_seconds", "db_now", "doors", "enabled_for", "ensure_running", "face_config", "max_classes", "ms",
     "pass_seconds", "plan_class", "running", "server_ready", "settle_owed", "shutdown", "start",
 ]

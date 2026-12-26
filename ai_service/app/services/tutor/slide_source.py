@@ -77,6 +77,10 @@ class SlideSource:
     # interviewer), "practice" (role-play / drill). Shapes the compile persona,
     # the greeting and the live decision persona.
     style: str = "lesson"
+    # Quizzes only: "review" (a quiz slide of a course, taught one-to-one) or
+    # "class" (questions staff wrote for a group class: asked once each, as
+    # timed questions for the whole room).
+    quiz_style: str = "review"
 
 
 # ── HTML → teaching text ─────────────────────────────────────────────────────

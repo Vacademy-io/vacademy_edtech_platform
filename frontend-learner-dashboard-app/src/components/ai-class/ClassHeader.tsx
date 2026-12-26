@@ -65,7 +65,7 @@ export const ClassHeader: React.FC<{ controller: AiClassController; children?: R
           style={{ width: `${progress?.percent ?? 0}%` }}
         />
       </div>
-      {state.staff && <p className="bg-info-50 px-4 py-1 text-center text-caption text-foreground">{t("header.staff")}</p>}
+      {state.staff && <p className="bg-info-50 px-4 py-1 text-center text-caption text-foreground">{t(state.assistant ? "header.assistant" : "header.staff")}</p>}
     </header>
   );
 };

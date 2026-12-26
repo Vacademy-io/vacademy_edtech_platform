@@ -11,19 +11,24 @@
  *
  * Resolution order per session:
  *   BBB / Zoom / Google Meet / Zoho → a real host action
+ *   AI class → open the page on the learner portal where staff run it
  *   anything else with a meeting URL → open that external link
  *   nothing                          → null, caller decides the fallback
  */
 import { useCallback, useMemo } from 'react';
 import { useNavigate } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { BASE_URL } from '@/constants/urls';
 import { isNative } from '@/native/platform';
 import { openInAppMeeting } from '@/native/vacademyMeet';
 import { watchHostedClassTab } from '@/components/live-class-feedback/hostedClassWatch';
+import { getLearnerPortalUrl } from '@/lib/learner-portal-url';
+import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { StreamingPlatform } from '../-constants/enums';
-import { isAiClassLinkType } from '../-utils/ai-class';
+import { getAiClassAssistTicket } from '../-services/ai-class';
+import { isAiClassLinkType, refusalSentence } from '../-utils/ai-class';
 
 /** What the resolver needs to know about a session. Deliberately structural so
  *  both the list card (flat search row) and the detail page (schedule object)
@@ -39,10 +44,13 @@ export interface HostJoinTarget {
     defaultClassLink?: string | null;
 }
 
-export type HostActionKind = 'host' | 'external';
+export type HostActionKind = 'host' | 'external' | 'assist';
 
 export interface HostAction {
-    /** 'host' → we start the meeting as moderator. 'external' → we just open a URL. */
+    /**
+     * 'host' → we start the meeting as moderator. 'external' → we just open a URL.
+     * 'assist' → an AI class, run alongside the AI teacher.
+     */
     kind: HostActionKind;
     run: () => void | Promise<void>;
 }
@@ -98,14 +106,14 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 /** A blank tab opened inside the click. Navigating it later is not popup-blocked, whereas a
  *  window.open after the API call plus the co-host wait would be. Web only: the native app's
  *  WebView has no popup blocker, and a blank window.open there could replace the app screen. */
-const openPendingTab = (): Window | null => {
+const openPendingTab = (text = 'Opening Google Meet…'): Window | null => {
     if (isNative()) return null;
     const tab = window.open('', '_blank');
     if (!tab) return null;
     tab.opener = null;
     try {
-        tab.document.title = 'Opening Google Meet…';
-        tab.document.body.textContent = 'Opening Google Meet…';
+        tab.document.title = text;
+        tab.document.body.textContent = text;
     } catch {
         /* cosmetic only */
     }
@@ -114,6 +122,28 @@ const openPendingTab = (): Window | null => {
 
 export function useHostJoin() {
     const navigate = useNavigate();
+    const { t } = useTranslation('studyLibraryAiClass');
+
+    /** An AI class is run from the learner portal, with a short-lived ticket for this person. */
+    const runAiClass = useCallback(
+        async (scheduleId: string): Promise<void> => {
+            // Opened inside the click, so the browser does not block it after the request.
+            const pendingTab = openPendingTab(t('run.opening'));
+            try {
+                const { path } = await getAiClassAssistTicket(scheduleId);
+                const url = getLearnerPortalUrl(
+                    path,
+                    useInstituteDetailsStore.getState().instituteDetails?.learner_portal_base_url
+                );
+                if (pendingTab && !pendingTab.closed) pendingTab.location.href = url;
+                else window.open(url, '_blank', 'noopener');
+            } catch (error) {
+                pendingTab?.close();
+                toast.error(refusalSentence(error) ?? t('run.failed'));
+            }
+        },
+        [t]
+    );
 
     /**
      * BBB: the backend auto-creates the room if it doesn't exist yet, so this
@@ -251,8 +281,10 @@ export function useHostJoin() {
     const resolveHostAction = useCallback(
         (target: HostJoinTarget): HostAction | null => {
             const { sessionId, scheduleId, linkType, meetingLink, defaultClassLink } = target;
-            // The AI teacher runs this class: there is nothing for staff to host or open.
-            if (isAiClassLinkType(linkType)) return null;
+            // The AI teacher teaches; staff can run the class with it.
+            if (isAiClassLinkType(linkType)) {
+                return scheduleId ? { kind: 'assist', run: () => runAiClass(scheduleId) } : null;
+            }
             const externalLink = meetingLink || defaultClassLink;
 
             if (scheduleId) {
@@ -278,11 +310,11 @@ export function useHostJoin() {
 
             return null;
         },
-        [startBbb, startZoom, startMeet, startZoho]
+        [startBbb, startZoom, startMeet, startZoho, runAiClass]
     );
 
     return useMemo(
-        () => ({ resolveHostAction, startBbb, startZoom, startMeet, startZoho }),
-        [resolveHostAction, startBbb, startZoom, startMeet, startZoho]
+        () => ({ resolveHostAction, startBbb, startZoom, startMeet, startZoho, runAiClass }),
+        [resolveHostAction, startBbb, startZoom, startMeet, startZoho, runAiClass]
     );
 }

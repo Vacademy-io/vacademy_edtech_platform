@@ -1,0 +1,117 @@
+// @vitest-environment jsdom
+import i18n from "i18next";
+import { renderToStaticMarkup } from "react-dom/server";
+import { initReactI18next } from "react-i18next";
+import { beforeAll, describe, expect, it } from "vitest";
+
+import { classReducer, initialClassState, type ClassState } from "@/lib/ai-class/class-state";
+import { NO_ASSIST, NO_SPEAKER_VIEW, type AiClassController, type ClassAssist } from "@/lib/ai-class/controller";
+import type { ClassEvent, DeskEvent, SnapshotEvent } from "@/lib/ai-class/protocol";
+import en from "@/locales/en/aiClass.json";
+
+import { AssistantPanel } from "./AssistantPanel";
+import { LobbyCard } from "./LobbyCard";
+import { SpeakerTile } from "./SpeakerTile";
+
+const snapshot = (over: Partial<SnapshotEvent> = {}): SnapshotEvent => ({
+  type: "snapshot", t: 5_000, server_ms: 5_000, seq: 10, phase: "teaching",
+  progress: { topic_index: 0, topic_count: 1, topic_title: "Speed", done: 0, total: 2, percent: 0 },
+  starts_at_ms: 1_000, class: { id: "c", title: "Speed", teacher_name: "Riya", language: "en" },
+  board: { topic_id: "t1", ops: [] }, caption: null, round: null, reveal: null,
+  you: { points: 0, streak: 0, rank: 1, of: 1, correct: 0, answered: 0 },
+  leaderboard: [], doubts: [], my_doubts: [], people: 12, hand: false, staff: false, paused: false, handover: false, ...over,
+});
+const desk: DeskEvent = {
+  type: "desk", t: 6_000, doubts_open: 2, hands: [{ identity: "u_a", name: "Amit" }], hands_up: 1, people: 12, staff: 1,
+  questions_waiting: 1, step: { can_jump: true },
+  doubts: [
+    { id: "d1", text: "Why does it fall?", by: "Bela", votes: 2, state: "held", spoken: false },
+    { id: "d2", text: "What is g?", by: "Chetan", votes: 0, state: "shown", spoken: true },
+  ],
+};
+const RAVI = { identity: "u_ravi", name: "Ravi", camera: true };
+const state = (over: Partial<SnapshotEvent>, ...events: object[]): ClassState =>
+  events.reduce<ClassState>(
+    (s, event) => classReducer(s, { type: "event", event: event as ClassEvent, at: 6_000 }),
+    classReducer(initialClassState(), { type: "event", event: snapshot(over), at: 5_000 }),
+  );
+const controller = (s: ClassState, assist: Partial<ClassAssist> = {}, video = false) =>
+  ({
+    stage: "in", state: s, details: null, serverNow: () => 6_000, unblockSound: async () => undefined,
+    assist: { ...NO_ASSIST, ...assist }, speakerView: { ...NO_SPEAKER_VIEW, video },
+  }) as unknown as AiClassController;
+const staff = { staff: true, assistant: true };
+
+describe("what staff who run a class are shown", () => {
+  beforeAll(async () => {
+    await i18n.use(initReactI18next).init({ lng: "en", resources: { en: { aiClass: en } }, interpolation: { escapeValue: false } });
+  });
+
+  it("offers to start a class that waits for them", () => {
+    const html = renderToStaticMarkup(<AssistantPanel controller={controller(state({ ...staff, phase: "lobby", waiting: true }))} />);
+    expect(html).toContain("Start the class");
+    expect(html).toContain("Learners are waiting for you to start.");
+    expect(html).toContain("Speak to the class");
+    expect(html).toContain("End class for everyone");
+    // The lesson cannot be steered before it has begun.
+    expect(html).not.toContain("Skip this part");
+  });
+
+  it("shows the lesson's controls, learners' questions with who asked, and raised hands", () => {
+    const html = renderToStaticMarkup(<AssistantPanel controller={controller(state(staff, desk))} />);
+    for (const text of [
+      "12 learners are here", "Pause", "Ask a question", "Skip this part", "Say it again", "1 question of yours is waiting for a pause.",
+      "Learners' questions (2)", "Why does it fall?", "Bela asked", "2 votes", "Kept back for you. The AI teacher will not answer it.",
+      "What is g?", "Raised hands (1)", "Amit",
+    ]) {
+      expect(html).toContain(text.replace(/'/g, "&#x27;"));
+    }
+    expect(html).not.toContain("Start the class");
+    expect(html).not.toContain("Skip and say it again work");
+  });
+
+  it("says so while this person is live, with the way back", () => {
+    const live = controller(state(staff, desk, { type: "control", t: 1, seq: 11, paused: false, ending: false, speaker: { ...RAVI, identity: "u_me" } }), {
+      floor: "mine", publishing: { mic: true, camera: true, problem: null },
+    });
+    const html = renderToStaticMarkup(<AssistantPanel controller={live} />);
+    expect(html).toContain("You are live. Everyone hears and sees you.");
+    expect(html).toContain("Hand back to the AI teacher");
+    expect(html).toContain("Turn my camera off");
+    // Nothing to skip while a person has the room.
+    expect(html).toContain("Skip and say it again work while the AI teacher is explaining something.");
+  });
+
+  it("explains a refusal and a browser that gave no microphone", () => {
+    const refused = state(staff, { type: "control_refused", t: 1, action: "take_floor", reason: "someone_is_speaking" });
+    expect(renderToStaticMarkup(<AssistantPanel controller={controller(refused)} />)).toContain("Someone else is speaking to the class right now.");
+    const unknown = state(staff, { type: "control_refused", t: 1, action: "x", reason: "a new reason" });
+    expect(renderToStaticMarkup(<AssistantPanel controller={controller(unknown)} />)).toContain("The AI teacher could not do that just now.");
+    const noMic = controller(state(staff), { publishing: { mic: false, camera: false, problem: "mic" } });
+    expect(renderToStaticMarkup(<AssistantPanel controller={noMic} />)).toContain("We could not open your microphone.");
+  });
+});
+
+describe("what learners are shown of it", () => {
+  beforeAll(async () => {
+    if (!i18n.isInitialized) await i18n.use(initReactI18next).init({ lng: "en", resources: { en: { aiClass: en } } });
+  });
+
+  it("shows whoever the teacher names as speaking, and nobody otherwise", () => {
+    expect(renderToStaticMarkup(<SpeakerTile controller={controller(state({}))} label />)).toBe("");
+    const html = renderToStaticMarkup(<SpeakerTile controller={controller(state({ speaker: RAVI }), {}, true)} label />);
+    expect(html).toContain("Ravi");
+    expect(html).toContain("Speaking to the class");
+    // Without a picture yet, their initial stands in.
+    expect(renderToStaticMarkup(<SpeakerTile controller={controller(state({ speaker: RAVI }))} />)).toContain(">R<");
+  });
+
+  it("tells a waiting class that its teacher will start it, and gives a learner no start button", () => {
+    const waiting = state({ phase: "lobby", waiting: true });
+    const html = renderToStaticMarkup(<LobbyCard controller={controller(waiting)} camera={null} />);
+    expect(html).toContain("Waiting for your teacher to start the class");
+    expect(html).not.toContain("Start the class");
+    const mine = renderToStaticMarkup(<LobbyCard controller={controller(state({ ...staff, phase: "lobby", waiting: true }))} camera={null} />);
+    expect(mine).toContain("Start the class");
+  });
+});

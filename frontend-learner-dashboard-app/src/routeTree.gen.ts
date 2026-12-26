@@ -58,6 +58,7 @@ import { Route as AuthTransferIndexRouteImport } from './routes/auth-transfer/in
 import { Route as AudienceResponseIndexRouteImport } from './routes/audience-response/index'
 import { Route as AssessmentIndexRouteImport } from './routes/assessment/index'
 import { Route as AiSettingsIndexRouteImport } from './routes/ai-settings/index'
+import { Route as AiClassAssistIndexRouteImport } from './routes/ai-class-assist/index'
 import { Route as AccountDeletionIndexRouteImport } from './routes/account-deletion/index'
 import { Route as TagNameIndexRouteImport } from './routes/$tagName/index'
 import { Route as SubOrgRegistrationPaymentResultRouteImport } from './routes/sub-org-registration/payment-result'
@@ -391,6 +392,11 @@ const AssessmentIndexRoute = AssessmentIndexRouteImport.update({
 const AiSettingsIndexRoute = AiSettingsIndexRouteImport.update({
   id: '/ai-settings/',
   path: '/ai-settings/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AiClassAssistIndexRoute = AiClassAssistIndexRouteImport.update({
+  id: '/ai-class-assist/',
+  path: '/ai-class-assist/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AccountDeletionIndexRoute = AccountDeletionIndexRouteImport.update({
@@ -899,6 +905,7 @@ export interface FileRoutesByFullPath {
   '/sub-org-registration/payment-result': typeof SubOrgRegistrationPaymentResultRoute
   '/$tagName': typeof TagNameIndexRoute
   '/account-deletion': typeof AccountDeletionIndexRoute
+  '/ai-class-assist': typeof AiClassAssistIndexRoute
   '/ai-settings': typeof AiSettingsIndexRoute
   '/assessment': typeof AssessmentIndexRoute
   '/audience-response': typeof AudienceResponseIndexRoute
@@ -1037,6 +1044,7 @@ export interface FileRoutesByTo {
   '/sub-org-registration/payment-result': typeof SubOrgRegistrationPaymentResultRoute
   '/$tagName': typeof TagNameIndexRoute
   '/account-deletion': typeof AccountDeletionIndexRoute
+  '/ai-class-assist': typeof AiClassAssistIndexRoute
   '/ai-settings': typeof AiSettingsIndexRoute
   '/assessment': typeof AssessmentIndexRoute
   '/audience-response': typeof AudienceResponseIndexRoute
@@ -1176,6 +1184,7 @@ export interface FileRoutesById {
   '/sub-org-registration/payment-result': typeof SubOrgRegistrationPaymentResultRoute
   '/$tagName/': typeof TagNameIndexRoute
   '/account-deletion/': typeof AccountDeletionIndexRoute
+  '/ai-class-assist/': typeof AiClassAssistIndexRoute
   '/ai-settings/': typeof AiSettingsIndexRoute
   '/assessment/': typeof AssessmentIndexRoute
   '/audience-response/': typeof AudienceResponseIndexRoute
@@ -1317,6 +1326,7 @@ export interface FileRouteTypes {
     | '/sub-org-registration/payment-result'
     | '/$tagName'
     | '/account-deletion'
+    | '/ai-class-assist'
     | '/ai-settings'
     | '/assessment'
     | '/audience-response'
@@ -1455,6 +1465,7 @@ export interface FileRouteTypes {
     | '/sub-org-registration/payment-result'
     | '/$tagName'
     | '/account-deletion'
+    | '/ai-class-assist'
     | '/ai-settings'
     | '/assessment'
     | '/audience-response'
@@ -1593,6 +1604,7 @@ export interface FileRouteTypes {
     | '/sub-org-registration/payment-result'
     | '/$tagName/'
     | '/account-deletion/'
+    | '/ai-class-assist/'
     | '/ai-settings/'
     | '/assessment/'
     | '/audience-response/'
@@ -1733,6 +1745,7 @@ export interface RootRouteChildren {
   SubOrgRegistrationPaymentResultRoute: typeof SubOrgRegistrationPaymentResultRoute
   TagNameIndexRoute: typeof TagNameIndexRoute
   AccountDeletionIndexRoute: typeof AccountDeletionIndexRoute
+  AiClassAssistIndexRoute: typeof AiClassAssistIndexRoute
   AiSettingsIndexRoute: typeof AiSettingsIndexRoute
   AssessmentIndexRoute: typeof AssessmentIndexRoute
   AudienceResponseIndexRoute: typeof AudienceResponseIndexRoute
@@ -2197,6 +2210,13 @@ declare module '@tanstack/react-router' {
       path: '/ai-settings'
       fullPath: '/ai-settings'
       preLoaderRoute: typeof AiSettingsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ai-class-assist/': {
+      id: '/ai-class-assist/'
+      path: '/ai-class-assist'
+      fullPath: '/ai-class-assist'
+      preLoaderRoute: typeof AiClassAssistIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/account-deletion/': {
@@ -2873,6 +2893,7 @@ const rootRouteChildren: RootRouteChildren = {
   SubOrgRegistrationPaymentResultRoute: SubOrgRegistrationPaymentResultRoute,
   TagNameIndexRoute: TagNameIndexRoute,
   AccountDeletionIndexRoute: AccountDeletionIndexRoute,
+  AiClassAssistIndexRoute: AiClassAssistIndexRoute,
   AiSettingsIndexRoute: AiSettingsIndexRoute,
   AssessmentIndexRoute: AssessmentIndexRoute,
   AudienceResponseIndexRoute: AudienceResponseIndexRoute,

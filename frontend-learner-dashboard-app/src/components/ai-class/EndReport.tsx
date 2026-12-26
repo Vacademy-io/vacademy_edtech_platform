@@ -168,14 +168,14 @@ const NotGiven: React.FC<{ kind: NonNullable<EndingView["plain"]> }> = ({ kind }
 };
 
 /** The class is over: the podium, then this learner's own report. The same page for someone who opens it later. */
-export const EndReport: React.FC<{ controller: AiClassController; onExit(): void }> = ({ controller, onExit }) => {
+export const EndReport: React.FC<{ controller: AiClassController; onExit(): void; exitLabel?: string }> = ({ controller, onExit, exitLabel }) => {
   const { t } = useTranslation("aiClass");
   const { state, reportStatus, details, door, role, myName } = controller;
   const { ended, report } = state;
   const podium = ended?.podium ?? [];
   const hasResults = podium.length > 0 || (report !== null && report.questions > 0);
   const { title, plain, nobody, early } = endingView(ended?.reason ?? null, door?.state ?? null, ended?.given ?? null, hasResults);
-  const staff = role === "staff" || state.staff;
+  const staff = role === "staff" || role === "assistant" || state.staff;
   return (
     <div className="h-full overflow-y-auto bg-canvas pt-safe pb-safe">
       <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-8 sm:py-12">
@@ -208,7 +208,7 @@ export const EndReport: React.FC<{ controller: AiClassController; onExit(): void
           </div>
         )}
         <MyButton type="button" scale="large" onClick={onExit} className="h-12 w-full rounded-xl sm:mx-auto sm:w-auto sm:px-10">
-          {t("back")}
+          {exitLabel ?? t("back")}
         </MyButton>
       </main>
     </div>

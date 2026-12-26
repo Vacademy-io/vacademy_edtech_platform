@@ -107,6 +107,7 @@ TAIL_SECONDS = {"avatar": 0.25, "voice": 0.15}
 class Seat:
     name: str
     staff: bool = False
+    assistant: bool = False          # staff who run this class with the AI teacher
 
 
 @dataclass
@@ -485,7 +486,7 @@ class LiveKitClassRoom:
     async def _join(self, identity: str, seat: Seat) -> None:
         self._present.add(identity)
         if self._engine is not None:
-            await self._engine.on_join(identity, seat.name, staff=seat.staff)
+            await self._engine.on_join(identity, seat.name, staff=seat.staff, assistant=seat.assistant)
 
     async def _seat_in(self, identity: str, *, again: bool = False) -> bool:
         """Someone is in the room. True = they have their seat (the conductor

@@ -232,7 +232,10 @@ def test_a_seat_is_random_and_the_same_every_time_its_owner_comes_back(db):
     other = store.seat_for(db, class_id=row["id"], user_id="bela", name="Bela", staff=True)
     db.commit()
     assert other != seat
-    assert store.seat_of(row["id"], seat) == ("Amit Shah", False) and store.seat_of(row["id"], other) == ("Bela", True)
+    assert store.seat_of(row["id"], seat) == ("Amit Shah", False, False) and store.seat_of(row["id"], other) == ("Bela", True, False)
+    runs = store.seat_for(db, class_id=row["id"], user_id="chitra", name="Chitra", staff=True, assistant=True)
+    db.commit()
+    assert store.seat_of(row["id"], runs) == ("Chitra", True, True)      # staff who run the class with the AI teacher
     assert store.seat_of(row["id"], "u_0000000000000000") is None
     other_class, _ = make_class(db)
     assert store.seat_of(other_class["id"], seat) is None           # a seat belongs to its class only

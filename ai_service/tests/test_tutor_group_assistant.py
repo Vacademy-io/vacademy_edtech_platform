@@ -1,0 +1,450 @@
+"""Group AI class: a member of staff running the class with the AI teacher.
+
+The assistant starts the class, speaks to the room (the AI teacher stops in
+the middle of her sentence and says it again afterwards), has a step skipped
+or said again, asks a question on the spot, and settles doubts. Run against
+the fake room with a virtual clock (no network, no model, no database)."""
+import asyncio
+
+import pytest
+
+from app.services.tutor.group import engine as eng
+from app.services.tutor.group import lines, tokens
+from app.services.tutor.runtime.speech import tutor_segments
+from test_tutor_group_class import FakeBrain, FakeRoom, FakeStore, _cfg, _join, _plan, _right_answer, _run
+
+# The first step's explanation, long enough to be said in two pieces.
+EXPLANATION = ("A force is a push or a pull, {student_name}. It can start a thing moving, and it can also stop a thing "
+               "that is already moving along the ground. Every push has a direction and a size. We measure it in newtons.")
+FIRST, SECOND = [seg for seg, _i, _n in tutor_segments(EXPLANATION.replace("{student_name}", "everyone"))]
+
+
+def _lesson():
+    plan = _plan()
+    plan.topics[0].concepts[0].say = EXPLANATION
+    assert plan.topics[0].concepts[0].narration("en") == EXPLANATION
+    return plan
+
+
+class CuttableRoom(FakeRoom):
+    """A room whose voice can be stopped in the middle of a piece, as the
+    real one's can. `spoken` holds only what was heard to its end."""
+
+    def __init__(self):
+        super().__init__()
+        self.begun, self.hushed_at, self._speaking = [], [], None
+        self.rested_at = []
+
+    async def speak(self, text_, *, lang):
+        self.begun.append(text_)
+        done = asyncio.ensure_future(self.sleep(max(len(text_) / 15.0, 0.5)))
+        cut = asyncio.get_running_loop().create_future()
+        self._speaking = cut
+        await asyncio.wait([done, cut], return_when=asyncio.FIRST_COMPLETED)
+        self._speaking = None
+        if cut.done():
+            done.cancel()
+            return
+        self.spoken.append(text_)
+
+    async def hush(self):
+        self.hushed_at.append(self.ms)
+        if self._speaking is not None and not self._speaking.done():
+            self._speaking.set_result(None)
+
+    async def rest(self):
+        self.rested_at.append(self.ms)
+
+
+def _class(room=None, **cfg):
+    room = room or CuttableRoom()
+    store = FakeStore()
+    e = eng.ClassEngine(_lesson(), _cfg(guesses=False, **cfg), room, brain=FakeBrain(), store=store)
+    return room, store, e
+
+
+def _everyone_answers(room, e, pick=_right_answer):
+    def hook(event):
+        if event["type"] == "quiz_open":
+            for m in [m for m in e.members.values() if not m.staff and m.present]:
+                msg = {"type": "answer", "round_id": event["round_id"], **pick(event)}
+                room.at(1000, lambda ident=m.identity, msg=msg: e.on_message(ident, msg))
+    return hook
+
+
+def _chain(*hooks):
+    def hook(event):
+        for h in hooks:
+            h(event)
+    return hook
+
+
+def _when_said(text_, then, *, once=True):
+    """Call `then()` when this caption goes out (the piece is then being said)."""
+    seen = []
+
+    def hook(event):
+        if event["type"] == "say" and event["text"] == text_ and not (once and seen):
+            seen.append(1)
+            then()
+    return hook
+
+
+# ── who runs a class ─────────────────────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_staff_run_a_class_unless_it_has_its_own_assistants_and_a_learner_never_does():
+    room, _store, e = _class()
+    await _join(e, 1)
+    await e.on_join("s-any", "Any Staff", staff=True)                       # nobody assigned: staff who come in run it
+    await e.on_join("s-watch", "Watching", staff=True, assistant=False)     # others were assigned: this one looks in
+    await e.on_join("s-run", "Asha Rao", staff=True, assistant=True)
+    await e.on_join("u-sly", "Sly", staff=False, assistant=True)            # a learner's seat never runs a class
+    flags = {i: (room.to(i, "snapshot")[0]["staff"], room.to(i, "snapshot")[0]["assistant"])
+             for i in ("u0", "s-any", "s-watch", "s-run", "u-sly")}
+    assert flags == {"u0": (False, False), "s-any": (True, True), "s-watch": (True, False), "s-run": (True, True),
+                     "u-sly": (False, False)}
+    await e.on_message("s-watch", {"type": "control", "action": "pause"})
+    await e.on_message("u-sly", {"type": "control", "action": "pause"})
+    assert room.all("control") == []
+    await e.on_message("s-run", {"type": "control", "action": "pause"})
+    assert room.last("control")["paused"] is True
+    # ... and the role survives a move to another server
+    again = eng.ClassEngine(_plan(), _cfg(), FakeRoom(), resume=e.checkpoint())
+    assert {i: m.assistant for i, m in again.members.items() if m.staff} == {"s-any": True, "s-watch": False, "s-run": True}
+
+
+def test_an_assistants_pass_may_carry_a_microphone_and_a_camera_and_nothing_else():
+    import jwt
+    server = tokens.RoomServer(url="wss://rtc.example", api_key="key", api_secret="s" * 40)
+    grant = jwt.decode(tokens.assistant_token(server, "cls_1", "u_0123456789abcdef"), "s" * 40, algorithms=["HS256"])["video"]
+    assert (grant["canPublish"], grant["canSubscribe"], grant["canPublishData"]) == (True, True, True)
+    assert grant["canPublishSources"] == ["camera", "microphone"] and grant["room"] == "cls_1"
+    with pytest.raises(ValueError):
+        tokens.assistant_token(server, "cls_1", "teacher")                  # never the teacher's own seat
+
+
+def test_a_ticket_is_for_one_person_and_one_class_and_cannot_be_changed_or_used_as_a_sign_in():
+    import jwt
+    secret = b"platform-secret-of-some-length-0123456789"
+    ticket = tokens.assist_ticket(secret, schedule_id="ss-1", institute_id="inst-1", user_id="teacher-1", name="Meera")
+    assert tokens.read_assist_ticket(secret, ticket) == {"user_id": "teacher-1", "schedule_id": "ss-1",
+                                                         "institute_id": "inst-1", "name": "Meera"}
+    assert tokens.read_assist_ticket(b"another-secret-of-some-length-0123456789", ticket) is None
+    assert tokens.read_assist_ticket(secret, ticket[:-3] + "abc") is None
+    assert tokens.read_assist_ticket(secret, "") is None and tokens.read_assist_ticket(secret, None) is None
+    old = tokens.assist_ticket(secret, schedule_id="ss-1", institute_id="inst-1", user_id="teacher-1", name="", ttl_seconds=-5)
+    assert tokens.read_assist_ticket(secret, old) is None                   # past its time
+    with pytest.raises(jwt.InvalidTokenError):                              # not signed with the platform's own key
+        jwt.decode(ticket, secret, algorithms=["HS256"], options={"verify_aud": False})
+    # a platform sign-in is not a ticket either
+    sign_in = jwt.encode({"sub": "teacher-1", "user": "teacher-1", "exp": 4102444800}, secret, algorithm="HS256")
+    assert tokens.read_assist_ticket(secret, sign_in) is None
+
+
+# ── starting the class ───────────────────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_a_class_that_waits_for_its_assistant_begins_when_they_press_start():
+    room, _store, e = _class()
+    bell = room.ms + 60_000
+    e.cfg.starts_at_ms, e.cfg.start_wait_seconds = bell, 600.0
+    await _join(e, 3)
+    await e.on_join("s-run", "Asha Rao", staff=True, assistant=True)
+
+    async def learner_tries():
+        await e.on_message("u0", {"type": "control", "action": "start"})
+
+    async def start():
+        await e.on_message("s-run", {"type": "control", "action": "start"})
+
+    async def late():
+        await e.on_join("u-late", "Late Comer")
+    room.at(70_000, learner_tries)
+    room.at(80_000, late)
+    room.at(90_000, start)
+    room.on_broadcast = _everyone_answers(room, e)
+    summary = await _run(e, room)
+    assert summary["completed"] is True
+    waits = [(c["waiting"], c["t"]) for c in room.all("control")]
+    assert waits[0] == (True, bell) and waits[1][0] is False             # every screen is told, on the bell
+    assert bell + 30_000 <= waits[1][1] <= bell + 31_000                 # ... and it began when she pressed start
+    assert bell + 30_000 <= e.started_ms <= bell + 31_000
+    assert room.warmed_at and min(room.warmed_at) >= bell + 30_000       # the face is not kept up while waiting
+    assert room.to("u-late", "snapshot")[0]["waiting"] is True and room.to("u-late", "snapshot")[0]["phase"] == "lobby"
+
+
+@pytest.mark.asyncio
+async def test_a_class_nobody_starts_begins_by_itself_and_one_that_does_not_wait_begins_on_the_bell():
+    room, _store, e = _class()
+    bell = room.ms + 60_000
+    e.cfg.starts_at_ms, e.cfg.start_wait_seconds = bell, 600.0
+    await _join(e, 2)
+    room.on_broadcast = _everyone_answers(room, e)
+    assert (await _run(e, room))["completed"] is True
+    assert bell + 600_000 <= e.started_ms <= bell + 601_000
+    assert [c["waiting"] for c in room.all("control")] == [True, False]
+
+    room, _store, e = _class()
+    bell = room.ms + 60_000
+    e.cfg.starts_at_ms = bell
+    await _join(e, 2)
+    room.on_broadcast = _everyone_answers(room, e)
+    assert (await _run(e, room))["completed"] is True
+    assert bell <= e.started_ms <= bell + 1000 and room.all("control") == []
+
+
+@pytest.mark.asyncio
+async def test_an_assistant_can_start_a_class_a_little_early():
+    room, _store, e = _class()
+    bell = room.ms + 300_000
+    e.cfg.starts_at_ms = bell
+    await _join(e, 2)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+
+    async def start():
+        await e.on_message("s-run", {"type": "control", "action": "start"})
+        await e.on_message("s-run", {"type": "control", "action": "start"})     # pressed twice: once is enough
+    room.at(120_000, start)
+    room.on_broadcast = _everyone_answers(room, e)
+    assert (await _run(e, room))["completed"] is True
+    assert room.ms - 300_000 < bell and e.started_ms < bell and e.started_ms >= bell - 180_000 - 1000
+    assert e.started_ms <= bell - 179_000
+
+
+# ── speaking to the room ─────────────────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_the_ai_teacher_stops_mid_sentence_for_the_assistant_and_says_it_again_afterwards():
+    room, _store, e = _class()
+    await _join(e, 2)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+    await e.on_join("s-two", "Bala K", staff=True)
+    seen = {}
+
+    async def take():
+        await e.on_message("s-run", {"type": "control", "action": "take_floor", "camera": True})
+        seen["begun"], seen["heard"] = list(room.begun), list(room.spoken)
+
+    async def during():
+        seen["standing"], seen["said_meanwhile"] = e.standing_still, room.begun[len(seen["begun"]):]
+        await e.on_message("s-two", {"type": "control", "action": "take_floor"})   # one person at a time
+        await e.on_join("u-late", "Late Comer")
+
+    async def give_back():
+        await e.on_message("s-run", {"type": "control", "action": "give_back"})
+        seen["given_back_at"] = room.ms
+
+    room.on_broadcast = _chain(
+        _everyone_answers(room, e),
+        _when_said(SECOND, lambda: (room.at(300, take), room.at(120_000, during), room.at(240_000, give_back))))
+    summary = await _run(e, room)
+    assert summary["completed"] is True
+    # she was cut off in the middle of the piece, at once
+    assert seen["begun"][-1] == SECOND and SECOND not in seen["heard"] and len(room.hushed_at) >= 1
+    speaker_events = [c["speaker"] for c in room.all("control")]
+    assert speaker_events == [{"identity": "s-run", "name": "Asha Rao", "camera": True}, None]
+    # while the assistant speaks she says nothing, and nobody is being taught by her (so nothing is charged)
+    assert seen["said_meanwhile"] == [] and seen["standing"] is True and e.standing_still is False
+    assert room.to("s-two", "control_refused") == [{"type": "control_refused", "action": "take_floor",
+                                                    "reason": "someone_is_speaking", "t": room.to("s-two", "control_refused")[0]["t"]}]
+    assert room.to("u-late", "snapshot")[0]["speaker"] == {"identity": "s-run", "name": "Asha Rao", "camera": True}
+    # the face is put down while the assistant speaks for long, and is back before she goes on
+    assert len(room.rested_at) == 1 and room.warmed_at[-1] >= seen["given_back_at"]
+    # then the piece that was cut is said again, whole, and the lesson goes on from there
+    after = room.begun[len(seen["begun"]):]
+    assert after[0] == SECOND and room.spoken.count(SECOND) == 1 and room.spoken.count(FIRST) == 1
+    assert [r["round_id"] for r in room.all("quiz_reveal")][0] == "q1-t1c1"
+
+
+@pytest.mark.asyncio
+async def test_an_assistant_whose_connection_drops_does_not_leave_the_room_in_silence():
+    room, _store, e = _class()
+    await _join(e, 2)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+    seen = {}
+
+    async def take():
+        await e.on_message("s-run", {"type": "control", "action": "take_floor"})
+
+    async def drop():
+        await e.on_leave("s-run")
+        seen["left_at"] = room.ms
+    room.on_broadcast = _chain(_everyone_answers(room, e),
+                               _when_said(SECOND, lambda: (room.at(300, take), room.at(10_000, drop))))
+    summary = await _run(e, room)
+    assert summary["completed"] is True
+    back = room.all("control")[-1]
+    assert back["speaker"] is None and seen["left_at"] + 20_000 <= back["t"] <= seen["left_at"] + 21_000
+
+
+@pytest.mark.asyncio
+async def test_ending_the_class_while_speaking_ends_it_for_everyone():
+    room, store, e = _class()
+    await _join(e, 2)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+
+    async def take():
+        await e.on_message("s-run", {"type": "control", "action": "take_floor"})
+
+    async def end():
+        await e.on_message("s-run", {"type": "control", "action": "end"})
+    room.on_broadcast = _when_said(SECOND, lambda: (room.at(300, take), room.at(30_000, end)))
+    summary = await _run(e, room)
+    assert summary["reason"] == "ended_by_staff" and store.final is summary
+    assert room.all("control")[-1]["speaker"] is None and room.all("control")[-1]["ending"] is True
+
+
+# ── skipping a step, and saying it again ─────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_a_step_can_be_skipped_with_its_question_or_said_again():
+    room, _store, e = _class()
+    await _join(e, 2)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+
+    async def skip():
+        await e.on_message("s-run", {"type": "control", "action": "skip"})
+
+    async def repeat():
+        await e.on_message("s-run", {"type": "control", "action": "repeat"})
+    room.on_broadcast = _chain(
+        _everyone_answers(room, e),
+        _when_said(FIRST, lambda: room.at(300, skip)),
+        _when_said("Gravity pulls at 9.8.", lambda: room.at(300, repeat)))
+    summary = await _run(e, room)
+    assert summary["completed"] is True
+    opened = [r["round_id"] for r in room.all("quiz_open")]
+    assert "q1-t1c1" not in opened and any("t1c2" in r for r in opened)       # the skipped step's question went with it
+    assert SECOND not in room.begun                                           # the rest of the explanation was not said
+    said_again = lines.say("say_again", "en")
+    assert room.spoken.count(said_again) == 1 and room.spoken.count("Gravity pulls at 9.8.") == 1
+    assert room.begun.count("Gravity pulls at 9.8.") == 2                     # cut off once, then said whole
+    assert len([b for b in room.all("board") if b.get("concept_id") == "t1c2"]) == 1   # drawn once
+
+
+# ── a question asked on the spot ─────────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_a_question_asked_on_the_spot_is_timed_marked_kept_and_then_the_lesson_goes_on():
+    room, store, e = _class()
+    await _join(e, 3)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+
+    async def ask():
+        await e.on_message("s-run", {"type": "control", "action": "ask_now", "prompt": "  Which is a pull?  ",
+                                     "options": ["Kicking", "Gravity"], "correct": 1, "seconds": 15})
+
+    def pick(event):
+        if event["round_id"].startswith("now-"):
+            return {"choice": 1}
+        return _right_answer(event)
+    room.on_broadcast = _chain(_everyone_answers(room, e, pick), _when_said(SECOND, lambda: room.at(300, ask)))
+    summary = await _run(e, room)
+    assert summary["completed"] is True
+    opened = room.all("quiz_open")
+    assert opened[0]["round_id"].startswith("now-1-") and opened[0]["kind"] == "mcq" and opened[0]["seconds"] == 15
+    assert opened[0]["prompt"] == "Which is a pull?" and opened[0]["options"] == ["Kicking", "Gravity"]
+    assert opened[0]["number"] == 0                                           # not one of the lesson's numbered questions
+    reveal = room.all("quiz_reveal")[0]
+    assert (reveal["correct_index"], reveal["counts"], reveal["percent_correct"]) == (1, [0, 3], 100)
+    assert room.to("s-run", "control_done") and room.to("u0", "quiz_result")[0]["correct"] is True
+    kept = store.rounds[0]
+    assert kept["round_id"] == opened[0]["round_id"] and kept["graded"] is True and kept["correct"] == 3
+    # she said so, put the question, reacted, and picked up the sentence that was cut
+    said = room.begun
+    at = said.index(lines.say("ask_now", "en") + " Which is a pull?")
+    assert said[at - 1] == SECOND and SECOND in said[at + 1:] and room.spoken.count(SECOND) == 1
+    assert room.spoken.count(FIRST) == 1                                      # what was heard whole is not said twice
+    # the lesson's own questions follow, numbered as if nothing had happened
+    assert [r["round_id"] for r in opened[1:3]] == ["q1-t1c1", "q2-t1c2"] and summary["questions"] == 3
+    assert [p["phase"] for p in room.all("phase")][2:6] == ["teaching", "quiz", "reveal", "teaching"]
+
+
+@pytest.mark.asyncio
+async def test_while_the_assistant_speaks_their_question_is_put_without_the_ai_voice_and_a_poll_has_no_marks():
+    room, store, e = _class()
+    await _join(e, 2)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+    seen = {}
+
+    async def take():
+        await e.on_message("s-run", {"type": "control", "action": "take_floor"})
+        seen["begun"] = len(room.begun)
+
+    async def ask():
+        await e.on_message("s-run", {"type": "control", "action": "ask_now", "prompt": "Did that make sense?",
+                                     "options": ["Yes", "Not yet"]})
+
+    async def give_back():
+        seen["said_meanwhile"] = room.begun[seen["begun"]:]
+        await e.on_message("s-run", {"type": "control", "action": "give_back"})
+
+    def pick(event):
+        return {"choice": 0} if event["round_id"].startswith("now-") else _right_answer(event)
+    room.on_broadcast = _chain(
+        _everyone_answers(room, e, pick),
+        _when_said(SECOND, lambda: (room.at(300, take), room.at(10_000, ask), room.at(60_000, give_back))))
+    summary = await _run(e, room)
+    assert summary["completed"] is True and seen["said_meanwhile"] == []      # the assistant asked it in their own voice
+    poll = room.all("quiz_reveal")[0]
+    assert (poll["kind"], poll["counts"], poll["correct_index"], poll["percent_correct"]) == ("poll", [2, 0], None, None)
+    assert store.rounds[0]["graded"] is False and room.to("u0", "quiz_result")[0]["correct"] is None
+
+
+@pytest.mark.asyncio
+async def test_a_question_that_cannot_be_put_is_refused_with_the_reason():
+    room, _store, e = _class()
+    await _join(e, 1)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+    ask = lambda **more: e.on_message("s-run", {"type": "control", "action": "ask_now", **more})
+    await ask(prompt="Too early?", options=["a", "b"])                        # the class has not begun
+    assert room.to("s-run", "control_refused")[-1]["reason"] == "not_in_class"
+    e.started_ms, e.phase = room.ms, eng.TEACHING
+    for more, reason in ((dict(prompt="  "), "no_question"), (dict(prompt="One?", options=["only"]), "bad_options"),
+                         (dict(prompt="Many?", options=list("abcdefg")), "bad_options"),
+                         (dict(prompt="Blank?", options=["a", " "]), "bad_options"),
+                         (dict(prompt="Key?", options=["a", "b"], correct=2), "bad_options")):
+        await ask(**more)
+        assert room.to("s-run", "control_refused")[-1]["reason"] == reason, more
+    e.round = object()                                                        # a question is open: these wait their turn
+    for i in range(3):
+        await ask(prompt=f"Q{i}?")
+    await ask(prompt="One too many?")
+    assert room.to("s-run", "control_refused")[-1]["reason"] == "too_many_waiting" and len(e._asked_now) == 3
+    assert [q["kind"] for q in e._asked_now] == ["open"] * 3 and e._asked_now[0]["seconds"] == 45
+
+
+# ── doubts, and what the assistant sees ──────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_the_assistant_sees_every_doubt_and_raised_hand_and_can_settle_a_doubt_themselves():
+    room = CuttableRoom()
+    e = eng.ClassEngine(_lesson(), _cfg(guesses=False), room, brain=FakeBrain(unfit=("rude",)), store=FakeStore())
+    await _join(e, 3)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+    await e.on_join("s-watch", "Watching", staff=True, assistant=False)
+    seen = {}
+
+    async def ask():
+        await e.on_message("u0", {"type": "doubt", "text": "Why does a ball stop rolling?"})
+        await e.on_message("u1", {"type": "doubt", "text": "This is rude nonsense"})
+        await e.on_message("u2", {"type": "hand", "up": True})
+
+    async def settle():
+        desk = room.to("s-run", "desk")[-1]
+        seen["desk"] = desk
+        fit = next(d for d in desk["doubts"] if d["state"] == "shown")
+        await e.on_message("s-run", {"type": "control", "action": "answer_doubt", "doubt_id": fit["id"]})
+        seen["id"] = fit["id"]
+    room.on_broadcast = _chain(_everyone_answers(room, e), _when_said(FIRST, lambda: (room.at(200, ask), room.at(9000, settle))))
+    summary = await _run(e, room)
+    assert summary["completed"] is True
+    desk = seen["desk"]
+    assert {(d["by"], d["state"]) for d in desk["doubts"]} == {("Name0", "shown"), ("Name1", "held")}
+    assert desk["hands"] == [{"identity": "u2", "name": "Name2 Surname2"}] and (desk["people"], desk["staff"]) == (3, 2)
+    assert room.to("s-watch", "desk") == [] and room.to("u0", "desk") == []   # only the ones who run the class
+    assert room.to("u0", "doubt_ack")[-1] == {"type": "doubt_ack", "id": seen["id"], "state": "answered",
+                                              "t": room.to("u0", "doubt_ack")[-1]["t"]}
+    assert not any(a["id"] == seen["id"] for a in room.all("doubt_answer"))   # the AI teacher does not answer it again
+    assert next(d for d in summary["doubts"] if d["id"] == seen["id"])["answered"] is True

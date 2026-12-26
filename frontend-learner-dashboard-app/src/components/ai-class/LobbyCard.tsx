@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { SpeakerHigh, UsersThree } from "@phosphor-icons/react";
+import { HourglassMedium, Play, SpeakerHigh, UsersThree } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
 import { MyButton } from "@/components/design-system/button";
@@ -23,15 +23,30 @@ export const LobbyCard: React.FC<{ controller: AiClassController; camera: OwnCam
   return (
     <section className="mx-auto flex w-full max-w-xl flex-col items-center gap-6 text-center motion-safe:animate-in motion-safe:fade-in-0">
       <h2 className="text-balance text-h3 font-semibold text-foreground sm:text-h2">{details?.title ?? state.info?.title}</h2>
-      <div className="flex flex-col items-center gap-1" role="timer">
-        <p className="text-subtitle text-muted-foreground">{t(msLeft > 0 ? "lobby.startsIn" : "lobby.soon")}</p>
-        <p className="text-display font-bold tabular-nums text-foreground">{countdown(msLeft)}</p>
-      </div>
+      {state.waiting ? (
+        // The bell has rung: the class begins when its teacher says so, not by the clock.
+        <div className="flex flex-col items-center gap-2" role="status">
+          <HourglassMedium size={40} weight="duotone" className="text-primary-500" aria-hidden="true" />
+          <p className="text-balance text-title font-semibold text-foreground">{t(state.assistant ? "lobby.yoursToStart" : "lobby.waitingTeacher")}</p>
+          {!state.assistant && <p className="text-body text-muted-foreground">{t("lobby.waitingTeacherBody")}</p>}
+        </div>
+      ) : (
+        <div className="flex flex-col items-center gap-1" role="timer">
+          <p className="text-subtitle text-muted-foreground">{t(msLeft > 0 ? "lobby.startsIn" : "lobby.soon")}</p>
+          <p className="text-display font-bold tabular-nums text-foreground">{countdown(msLeft)}</p>
+        </div>
+      )}
       <p className="inline-flex items-center gap-2 rounded-full bg-card px-4 py-2 text-subtitle font-semibold text-foreground">
         <UsersThree size={22} weight="fill" className="text-primary-500" aria-hidden="true" />
         {t("lobby.waiting", { count: state.people, formattedCount: number(state.people) })}
       </p>
       <div className="flex w-full max-w-xs flex-col gap-3">
+        {state.assistant && (
+          <MyButton type="button" scale="large" onClick={controller.assist.start} className="min-h-12 w-full gap-2">
+            <Play size={18} weight="fill" />
+            {t("assist.start")}
+          </MyButton>
+        )}
         <MyButton
           type="button"
           buttonType="secondary"

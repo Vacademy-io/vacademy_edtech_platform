@@ -1,10 +1,9 @@
-import { ArrowDown, ArrowUp, X } from '@phosphor-icons/react';
-import { MyButton } from '@/components/design-system/button';
+import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { AiClassChapter } from '../../-services/ai-class';
 import {
-    moveLesson,
-    teachableLessons,
+    agendaCount,
+    courseLessonCount,
     toggleLesson,
     type PickedLesson,
 } from '../../-utils/ai-class';
@@ -15,16 +14,18 @@ export function LessonChecklist({
     chapters,
     picked,
     maxLessons,
+    maxAgenda,
     onChange,
 }: {
     chapters: AiClassChapter[];
     picked: PickedLesson[];
     maxLessons: number;
+    maxAgenda: number;
     onChange: (lessons: PickedLesson[]) => void;
 }) {
     const { t, minutes } = useAiClassText();
     const pickedIds = new Set(picked.map((lesson) => lesson.slideId));
-    const full = teachableLessons(picked).length >= maxLessons;
+    const full = courseLessonCount(picked) >= maxLessons || agendaCount(picked) >= maxAgenda;
 
     return (
         <div className="flex max-h-96 flex-col gap-4 overflow-y-auto rounded-md border border-neutral-200 p-3">
@@ -68,13 +69,17 @@ export function LessonChecklist({
                                                         title: slide.title,
                                                         minutes: slide.minutes,
                                                     },
-                                                    maxLessons
+                                                    maxLessons,
+                                                    maxAgenda
                                                 )
                                             )
                                         }
                                     />
                                     <span className="min-w-0 flex-1">
                                         <span className="block break-words">{title}</span>
+                                        {slide.kind === 'quiz' ? (
+                                            <Badge variant="secondary">{t('form.kind.quiz')}</Badge>
+                                        ) : null}
                                         {slide.teachable ? null : (
                                             <span className="block text-caption">
                                                 {t('form.notPrepared')}
@@ -92,94 +97,5 @@ export function LessonChecklist({
                     </fieldset>
                 ))}
         </div>
-    );
-}
-
-/** The picked lessons in teaching order. Without `onChange` they can only be read. */
-export function PickedLessons({
-    lessons,
-    onChange,
-}: {
-    lessons: PickedLesson[];
-    onChange?: (lessons: PickedLesson[]) => void;
-}) {
-    const { t, minutes } = useAiClassText();
-    if (lessons.length === 0) {
-        return (
-            <p className="rounded-md border border-dashed border-neutral-300 p-4 text-body text-neutral-500">
-                {t('form.pickedNone')}
-            </p>
-        );
-    }
-    return (
-        <ol className="flex flex-col gap-2">
-            {lessons.map((lesson, index) => {
-                const title = lesson.title || t('form.untitled');
-                return (
-                    <li
-                        key={lesson.slideId}
-                        className="flex items-start gap-3 rounded-md border border-neutral-200 p-3"
-                    >
-                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-caption text-primary-500">
-                            {index + 1}
-                        </span>
-                        <span className="min-w-0 flex-1 text-body text-neutral-700">
-                            <span className="block break-words">{title}</span>
-                            <span
-                                className={`block text-caption ${
-                                    lesson.unprepared ? 'text-warning-700' : 'text-neutral-500'
-                                }`}
-                            >
-                                {lesson.unprepared
-                                    ? t('form.noLongerPrepared')
-                                    : lesson.minutes === null
-                                      ? ''
-                                      : minutes(lesson.minutes)}
-                            </span>
-                        </span>
-                        {onChange ? (
-                            <span className="flex shrink-0 items-center gap-1">
-                                <MyButton
-                                    type="button"
-                                    buttonType="text"
-                                    scale="medium"
-                                    layoutVariant="icon"
-                                    disable={index === 0}
-                                    aria-label={t('form.moveUp', { title })}
-                                    onClick={() => onChange(moveLesson(lessons, index, -1))}
-                                >
-                                    <ArrowUp size={16} />
-                                </MyButton>
-                                <MyButton
-                                    type="button"
-                                    buttonType="text"
-                                    scale="medium"
-                                    layoutVariant="icon"
-                                    disable={index === lessons.length - 1}
-                                    aria-label={t('form.moveDown', { title })}
-                                    onClick={() => onChange(moveLesson(lessons, index, 1))}
-                                >
-                                    <ArrowDown size={16} />
-                                </MyButton>
-                                <MyButton
-                                    type="button"
-                                    buttonType="text"
-                                    scale="medium"
-                                    layoutVariant="icon"
-                                    aria-label={t('form.remove', { title })}
-                                    onClick={() =>
-                                        onChange(
-                                            lessons.filter((l) => l.slideId !== lesson.slideId)
-                                        )
-                                    }
-                                >
-                                    <X size={16} />
-                                </MyButton>
-                            </span>
-                        ) : null}
-                    </li>
-                );
-            })}
-        </ol>
     );
 }

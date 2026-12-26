@@ -52,6 +52,7 @@ interface ClassCardProps {
 export const CalendarClassCard = ({ entry, locale, portalUrl }: ClassCardProps) => {
     const { t } = useTranslation('studyLibraryLiveClassesCalendar');
     const { t: tCard } = useTranslation('studyLibraryLiveSessionCard');
+    const { t: tAi } = useTranslation('studyLibraryAiClass');
     const navigate = useNavigate();
     const { resolveHostAction } = useHostJoin();
     const [confirmEarlyStart, setConfirmEarlyStart] = useState(false);
@@ -194,7 +195,7 @@ export const CalendarClassCard = ({ entry, locale, portalUrl }: ClassCardProps) 
                 {host ? (
                     <MyButton type="button" buttonType="primary" scale="medium" onAsyncClick={join}>
                         <VideoCamera size={16} weight="fill" className="mr-2" />
-                        {t('joinClass')}
+                        {host.kind === 'assist' ? tAi('run.action') : t('joinClass')}
                     </MyButton>
                 ) : null}
             </div>

@@ -550,10 +550,7 @@ export default function ScheduleStep2() {
     useEffect(() => {
         if (hasSeededPreselect.current) return;
         if (isEditState || sessionDetails) return;
-        // An AI class starts with the batch whose lessons it teaches.
-        const aiClassBatchId = isAiClass ? step1Data?.aiClass?.packageSessionId : undefined;
-        const seedBatchIds = aiClassBatchId ? [aiClassBatchId] : preselectedBatchIds;
-        if (!seedBatchIds || seedBatchIds.length === 0) return;
+        if (!preselectedBatchIds || preselectedBatchIds.length === 0) return;
         if (!instituteDetails) return;
         const existing = form.getValues('selectedLevels') || [];
         if (existing.length > 0) {
@@ -562,7 +559,7 @@ export default function ScheduleStep2() {
         }
 
         const selectedLevels: { courseId: string; sessionId: string; levelId: string }[] = [];
-        seedBatchIds.forEach((packageSessionId) => {
+        preselectedBatchIds.forEach((packageSessionId) => {
             const matchingBatch = instituteDetails.batches_for_sessions.find(
                 (batch) => batch.id === packageSessionId
             );
@@ -590,8 +587,6 @@ export default function ScheduleStep2() {
         isEditState,
         sessionDetails,
         preselectedBatchIds,
-        isAiClass,
-        step1Data,
         instituteDetails,
         sessionList,
         form,

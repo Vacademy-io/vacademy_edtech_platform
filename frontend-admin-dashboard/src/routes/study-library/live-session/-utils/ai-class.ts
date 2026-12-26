@@ -1,6 +1,10 @@
 import type {
+    AiClassAgendaEntry,
     AiClassChapter,
     AiClassDoubt,
+    AiClassItem,
+    AiClassItemKind,
+    AiClassItemStatus,
     AiClassLearner,
     AiClassRound,
     AiClassSetup,
@@ -8,21 +12,37 @@ import type {
 } from '../-services/ai-class';
 import { StreamingPlatform } from '../-constants/enums';
 
-/** A lesson picked for a class, in the order it will be taught. */
+/**
+ * One thing the AI teacher does in a class, in order: a course lesson, or a topic or quiz written
+ * on the schedule screen.
+ */
 export interface PickedLesson {
+    /** The course slide; `item:<id>` for a topic or quiz. */
     slideId: string;
     title: string;
     minutes: number | null;
-    /** It was prepared when picked, and is not any more: the class skips it. */
+    /** It cannot be taught as it stands: a lesson no longer prepared, or an item not ready. */
     unprepared?: boolean;
+    /** Missing means a course lesson. */
+    kind?: 'lesson' | AiClassItemKind;
+    itemId?: string;
+    status?: AiClassItemStatus;
+    error?: string | null;
+    /** How far the preparation of a topic is. */
+    parts?: { ready: number; wanted: number };
 }
 
 /** What the scheduling form keeps about an AI class. */
 export interface AiClassPicks {
+    /** The course lessons are being picked from; '' when none. Not who attends. */
     packageSessionId: string;
+    /** Everything the class does, in order. */
     lessons: PickedLesson[];
     language?: string;
     face: boolean;
+    /** User ids of the staff who run the class. */
+    assistants: string[];
+    waitForAssistant: boolean;
     /** Not editable here; carried so that saving again does not lose it. */
     quizSeconds?: Record<string, number>;
     /** The class is being given: its lessons can no longer be changed. */
@@ -35,16 +55,58 @@ export const isAiClassLinkType = (linkType?: string | null): boolean =>
 export const teachableLessons = (lessons: PickedLesson[]): PickedLesson[] =>
     lessons.filter((lesson) => !lesson.unprepared);
 
+/** How many course lessons the class takes: topics and quizzes have no such limit. */
+export const courseLessonCount = (lessons: PickedLesson[]): number =>
+    teachableLessons(lessons).filter((lesson) => !lesson.itemId).length;
+
+/** How many things are in the class. A lesson the class will skip does not count. */
+export const agendaCount = (lessons: PickedLesson[]): number =>
+    lessons.filter((lesson) => lesson.itemId || !lesson.unprepared).length;
+
+export const isPreparing = (lesson: PickedLesson): boolean => lesson.status === 'PREPARING';
+
+/** A topic or quiz that will not become ready by waiting. */
+export const isStuckItem = (lesson: PickedLesson): boolean =>
+    !!lesson.itemId && !!lesson.unprepared && !isPreparing(lesson);
+
+export const itemEntry = (item: AiClassItem): PickedLesson => ({
+    slideId: `item:${item.id}`,
+    itemId: item.id,
+    kind: item.kind,
+    title: item.title,
+    minutes: item.minutes,
+    unprepared: item.status !== 'READY',
+    status: item.status,
+    error: item.error,
+    parts: { ready: item.parts_ready, wanted: item.parts_wanted },
+});
+
+/** Puts the item as it is now into the list: in its old place, or at the end when new. */
+export const upsertItem = (lessons: PickedLesson[], item: AiClassItem): PickedLesson[] => {
+    const entry = itemEntry(item);
+    const index = lessons.findIndex((lesson) => lesson.slideId === entry.slideId);
+    if (index < 0) return [...lessons, entry];
+    if (JSON.stringify(lessons[index]) === JSON.stringify(entry)) return lessons;
+    return lessons.map((lesson, i) => (i === index ? entry : lesson));
+};
+
+/** How many parts a topic of this length is prepared as, which is what preparing is charged by. */
+export const partsWanted = (minutes: number, partMinutes: number): number =>
+    Math.max(1, Math.round(minutes / partMinutes));
+
 /** Adds the lesson at the end, or takes it out. A full class takes no more. */
 export const toggleLesson = (
     lessons: PickedLesson[],
     lesson: PickedLesson,
-    maxLessons: number
+    maxLessons: number,
+    maxAgenda = Number.POSITIVE_INFINITY
 ): PickedLesson[] => {
     if (lessons.some((l) => l.slideId === lesson.slideId)) {
         return lessons.filter((l) => l.slideId !== lesson.slideId);
     }
-    return teachableLessons(lessons).length >= maxLessons ? lessons : [...lessons, lesson];
+    return courseLessonCount(lessons) >= maxLessons || agendaCount(lessons) >= maxAgenda
+        ? lessons
+        : [...lessons, lesson];
 };
 
 export const moveLesson = (
@@ -70,9 +132,11 @@ export const refreshLessons = (
     let changed = false;
     const next = lessons.map((lesson) => {
         const slide = slides.get(lesson.slideId);
-        const title = slide?.title || lesson.title;
-        const minutes = slide?.minutes ?? null;
-        const unprepared = !slide?.teachable;
+        // A topic, a quiz, or a lesson of another course: this list says nothing about it.
+        if (lesson.itemId || !slide) return lesson;
+        const title = slide.title || lesson.title;
+        const minutes = slide.minutes ?? null;
+        const unprepared = !slide.teachable;
         if (
             title === lesson.title &&
             minutes === lesson.minutes &&
@@ -81,7 +145,7 @@ export const refreshLessons = (
             return lesson;
         }
         changed = true;
-        return { slideId: lesson.slideId, title, minutes, unprepared };
+        return { ...lesson, title, minutes, unprepared };
     });
     return changed ? next : lessons;
 };
@@ -102,27 +166,50 @@ export const estimateLessons = (lessons: PickedLesson[], creditsPerMinute: numbe
 export const pickLanguage = (languages: string[], saved?: string | null): string | undefined =>
     saved && languages.includes(saved) ? saved : languages[0];
 
-export const picksFromSetup = (setup: AiClassSetup): AiClassPicks => {
+const agendaFromSetup = (setup: AiClassSetup): PickedLesson[] => {
+    if (setup.agenda) {
+        return setup.agenda.map((entry) =>
+            entry.kind === 'lesson'
+                ? {
+                      slideId: entry.slide_id,
+                      title: entry.title,
+                      minutes: entry.minutes,
+                      unprepared: !entry.ready,
+                  }
+                : itemEntry(entry.item)
+        );
+    }
     const titles = new Map(setup.lessons.map((l) => [l.slide_id, l.title]));
     const notReady = new Set(setup.not_ready);
-    return {
-        packageSessionId: setup.package_session_id ?? '',
-        lessons: setup.slide_ids.map((slideId) => ({
-            slideId,
-            title: titles.get(slideId) ?? '',
-            minutes: null,
-            unprepared: notReady.has(slideId),
-        })),
-        language: setup.language ?? undefined,
-        face: setup.face,
-        quizSeconds: setup.quiz_seconds,
-        ...(setup.locked ? { locked: true } : {}),
-    };
+    return setup.slide_ids.map((slideId) => ({
+        slideId,
+        title: titles.get(slideId) ?? '',
+        minutes: null,
+        unprepared: notReady.has(slideId),
+    }));
 };
 
+export const picksFromSetup = (setup: AiClassSetup): AiClassPicks => ({
+    packageSessionId: setup.package_session_id ?? '',
+    lessons: agendaFromSetup(setup),
+    language: setup.language ?? undefined,
+    face: setup.face,
+    assistants: setup.assistants ?? [],
+    waitForAssistant: !!setup.wait_for_assistant,
+    quizSeconds: setup.quiz_seconds,
+    ...(setup.locked ? { locked: true } : {}),
+});
+
+const agendaEntry = (lesson: PickedLesson): AiClassAgendaEntry =>
+    lesson.itemId
+        ? { kind: lesson.kind === 'quiz' ? 'quiz' : 'topic', item_id: lesson.itemId }
+        : { kind: 'lesson', slide_id: lesson.slideId };
+
 export const setupRequest = (picks: AiClassPicks): AiClassSetupRequest => ({
-    slide_ids: teachableLessons(picks.lessons).map((lesson) => lesson.slideId),
-    package_session_id: picks.packageSessionId,
+    agenda: teachableLessons(picks.lessons).map(agendaEntry),
+    assistants: picks.assistants,
+    wait_for_assistant: picks.assistants.length > 0 && picks.waitForAssistant,
+    ...(picks.packageSessionId ? { package_session_id: picks.packageSessionId } : {}),
     language: picks.language,
     face: picks.face,
     ...(picks.quizSeconds && Object.keys(picks.quizSeconds).length > 0

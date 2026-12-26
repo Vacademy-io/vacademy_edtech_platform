@@ -1,13 +1,17 @@
 /**
  * The connection to the class room, by the rules at the top of `protocol.ts`.
- * Watch and listen only: this device never publishes a track, and never shows
- * or counts anyone else in the room.
+ * A learner's device watches and listens only: it never publishes a track, and
+ * never shows or counts anyone else in the room. The one exception the class
+ * allows is its assistant (staff who run it with the AI teacher): a device
+ * plays that seat's sound and video only while the teacher names it as the
+ * speaker (`setSpeaker`), and only an assistant's own device may send its
+ * microphone and camera (`publish`; the room server refuses anyone else's).
  *
  * It knows nothing of the class itself. It hands over the teacher's messages,
  * says how the line is, plays her voice, and rebuilds the connection when her
  * face moves to another seat.
  */
-import { DisconnectReason, Room, RoomEvent, Track, type RemoteTrack } from "livekit-client";
+import { DisconnectReason, Room, RoomEvent, Track, type LocalTrack, type RemoteTrack } from "livekit-client";
 
 import { AVATAR_IDENTITY, CLASS_BIG_TOPIC, CLASS_TOPIC, TEACHER_IDENTITY, type ClassEvent, type ClassOutgoing } from "./protocol";
 import { encodeClassMessage, readClassMessage } from "./wire";
@@ -33,9 +37,22 @@ export interface ClassRoomEvents {
   onSoundBlocked(blocked: boolean): void;
   /** The face keeps changing seats, or could not be attached: carry on without it. */
   onFaceTrouble(): void;
+  /** The named speaker's picture came or went (there is something for `mountSpeaker` to show). */
+  onSpeakerVideo?(on: boolean): void;
+  /** An assistant's own microphone and camera, as they are now being sent. */
+  onPublishing?(sending: Publishing): void;
   /** True once the class is over: a face that leaves then is not coming back. */
   isOver(): boolean;
 }
+
+/** What an assistant's device is sending to the room. `problem` = the browser would not give the microphone or camera. */
+export interface Publishing {
+  mic: boolean;
+  camera: boolean;
+  problem: "mic" | "camera" | null;
+}
+
+const NOT_PUBLISHING: Publishing = { mic: false, camera: false, problem: null };
 
 const VOICES: readonly string[] = [TEACHER_IDENTITY, AVATAR_IDENTITY];
 /** Tidying up an old connection may not hold the new one back for longer than this. */
@@ -72,6 +89,17 @@ export class ClassRoom {
   /** The face's seat went: the next one needs a new connection. */
   private faceSeatLost = false;
   private rebuiltAt: number[] = [];
+  /** The seat the teacher names as speaking to the room. Nobody else's sound or video is ever played. */
+  private speaker: string | null = null;
+  /** What that seat sends, as it arrives (kept unplayed until, and unless, the seat is named). */
+  private theirs = new Map<string, { audio?: RemoteTrack; video?: RemoteTrack }>();
+  private speakerSound: { track: RemoteTrack; el: HTMLMediaElement } | null = null;
+  private speakerPicture: { track: RemoteTrack; el: HTMLMediaElement } | null = null;
+  private speakerPlace: HTMLElement | null = null;
+  /** What this device (an assistant's) should be sending; put back after a connection is made anew. */
+  private wanted: { mic: boolean; camera: boolean } = { mic: false, camera: false };
+  private ownPicture: { track: LocalTrack; el: HTMLMediaElement } | null = null;
+  private ownPlace: HTMLElement | null = null;
 
   constructor(
     private readonly events: ClassRoomEvents,
@@ -128,6 +156,38 @@ export class ClassRoom {
     }
   }
 
+  /**
+   * Who the teacher says is speaking to the room now (null = nobody). That
+   * seat's sound is played and its picture can be shown; the moment it is no
+   * longer named, both stop.
+   */
+  setSpeaker(identity: string | null): void {
+    if (identity === this.speaker) return;
+    this.speaker = identity;
+    this.showSpeaker();
+  }
+
+  /** Where the speaker's picture goes (it fills the element); null to take it out. */
+  mountSpeaker(place: HTMLElement | null): void {
+    this.speakerPlace = place;
+    this.showSpeaker();
+  }
+
+  /**
+   * An assistant's own microphone and camera: send them to the room, or stop.
+   * Resolves with what is really being sent (a browser may refuse either).
+   */
+  async publish(want: { mic: boolean; camera: boolean }): Promise<Publishing> {
+    this.wanted = { ...want };
+    return this.sendOwn();
+  }
+
+  /** Where this assistant sees their own camera; null to take it out. */
+  mountOwn(place: HTMLElement | null): void {
+    this.ownPlace = place;
+    this.showOwn();
+  }
+
   /** Call from a tap. */
   async unblockSound(): Promise<void> {
     const room = this.room ?? this.fresh;
@@ -143,7 +203,91 @@ export class ClassRoom {
   async leave(): Promise<void> {
     this.closed = true;
     this.player = null;
+    this.wanted = { mic: false, camera: false };
+    this.speaker = null;
     await this.drop();
+  }
+
+  // ── the assistant's voice and picture ────────────────────────────────────
+
+  /** Play the named speaker, and nobody else. */
+  private showSpeaker(): void {
+    const got = this.speaker ? this.theirs.get(this.speaker) : undefined;
+    const audio = got?.audio ?? null;
+    if (this.speakerSound && this.speakerSound.track !== audio) {
+      this.speakerSound.track.detach(this.speakerSound.el);
+      this.speakerSound.el.remove();
+      this.speakerSound = null;
+    }
+    if (audio && !this.speakerSound) {
+      const el = audio.attach();
+      el.autoplay = true;
+      el.hidden = true;
+      document.body.appendChild(el);
+      this.speakerSound = { track: audio, el };
+    }
+    const video = got?.video ?? null;
+    if (this.speakerPicture && (this.speakerPicture.track !== video || this.speakerPicture.el.parentElement !== this.speakerPlace)) {
+      this.speakerPicture.track.detach(this.speakerPicture.el);
+      this.speakerPicture.el.remove();
+      this.speakerPicture = null;
+    }
+    if (video && this.speakerPlace && !this.speakerPicture) {
+      const el = video.attach();
+      el.autoplay = true;
+      el.muted = true;
+      el.setAttribute("playsinline", "");
+      el.className = "size-full object-cover";
+      this.speakerPlace.appendChild(el);
+      this.speakerPicture = { track: video, el };
+    }
+    this.events.onSpeakerVideo?.(video !== null);
+  }
+
+  private async sendOwn(): Promise<Publishing> {
+    const room = this.room;
+    if (!room || !this.connected) {
+      const idle = { ...NOT_PUBLISHING };
+      this.events.onPublishing?.(idle);
+      return idle;
+    }
+    const { mic, camera } = this.wanted;
+    const local = room.localParticipant;
+    let problem: Publishing["problem"] = null;
+    try {
+      await local.setMicrophoneEnabled(mic);
+    } catch {
+      problem = "mic";
+    }
+    try {
+      await local.setCameraEnabled(camera);
+    } catch {
+      problem = problem ?? "camera";
+    }
+    if (room !== this.room) return { ...NOT_PUBLISHING };
+    const sending: Publishing = { mic: local.isMicrophoneEnabled, camera: local.isCameraEnabled, problem };
+    this.showOwn();
+    this.events.onPublishing?.(sending);
+    return sending;
+  }
+
+  private showOwn(): void {
+    const track = this.room?.localParticipant.getTrackPublication(Track.Source.Camera)?.track ?? null;
+    const live = track && !track.isMuted ? track : null;
+    if (this.ownPicture && (this.ownPicture.track !== live || this.ownPicture.el.parentElement !== this.ownPlace)) {
+      this.ownPicture.track.detach(this.ownPicture.el);
+      this.ownPicture.el.remove();
+      this.ownPicture = null;
+    }
+    if (live && this.ownPlace && !this.ownPicture) {
+      const el = live.attach();
+      el.autoplay = true;
+      el.muted = true;
+      el.setAttribute("playsinline", "");
+      el.className = "size-full -scale-x-100 object-cover";
+      this.ownPlace.appendChild(el);
+      this.ownPicture = { track: live, el };
+    }
   }
 
   // ── inside ───────────────────────────────────────────────────────────────
@@ -169,6 +313,12 @@ export class ClassRoom {
     this.sounds.forEach((el) => el.remove());
     this.sounds.clear();
     this.voices.clear();
+    this.theirs.clear();
+    this.showSpeaker();
+    if (this.ownPicture) {
+      this.ownPicture.el.remove();
+      this.ownPicture = null;
+    }
   }
 
   private async open(): Promise<void> {
@@ -211,6 +361,8 @@ export class ClassRoom {
   private settled(room: Room): void {
     this.events.onConnected();
     this.events.onTeacherSeat(room.remoteParticipants.has(TEACHER_IDENTITY));
+    // An assistant who was speaking when the connection was made anew goes on speaking.
+    if (this.wanted.mic || this.wanted.camera) void this.sendOwn();
   }
 
   /**
@@ -269,7 +421,17 @@ export class ClassRoom {
     });
 
     room.on(RoomEvent.TrackSubscribed, (track, _publication, participant) => {
-      if (track.kind !== Track.Kind.Audio || !VOICES.includes(participant.identity) || !current()) return;
+      if (!current()) return;
+      if (!VOICES.includes(participant.identity)) {
+        // Somebody else's sound or picture: kept unplayed. It is only ever played while the teacher
+        // names that very seat as the speaker (`showSpeaker`).
+        const kind = track.kind === Track.Kind.Audio ? "audio" : track.kind === Track.Kind.Video ? "video" : null;
+        if (!kind) return;
+        this.theirs.set(participant.identity, { ...this.theirs.get(participant.identity), [kind]: track });
+        if (participant.identity === this.speaker) this.showSpeaker();
+        return;
+      }
+      if (track.kind !== Track.Kind.Audio) return;
       // A seat taken again (the teacher's, after a lost line) brings a new track, and the room does not
       // always say that the old one went: its sound is put away here, so one voice is never left twice.
       const earlier = this.voices.get(participant.identity);
@@ -284,7 +446,16 @@ export class ClassRoom {
       this.sounds.set(track, el);
       this.voices.set(participant.identity, track);
     });
-    room.on(RoomEvent.TrackUnsubscribed, (track) => {
+    room.on(RoomEvent.TrackUnsubscribed, (track, _publication, participant) => {
+      const who = participant?.identity ?? "";
+      const got = this.theirs.get(who);
+      if (got && (got.audio === track || got.video === track)) {
+        const left = { audio: got.audio === track ? undefined : got.audio, video: got.video === track ? undefined : got.video };
+        if (left.audio || left.video) this.theirs.set(who, left);
+        else this.theirs.delete(who);
+        if (current()) this.showSpeaker();
+        return;
+      }
       if (track.kind !== Track.Kind.Audio) return;
       track.detach().forEach((el) => el.remove());
       this.sounds.get(track)?.remove();
@@ -298,6 +469,14 @@ export class ClassRoom {
     });
     room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
       if (current()) this.events.onSpeaking(speakers.some((s) => VOICES.includes(s.identity)));
+    });
+    room.on(RoomEvent.LocalTrackPublished, () => current() && this.showOwn());
+    room.on(RoomEvent.LocalTrackUnpublished, () => current() && this.showOwn());
+    room.on(RoomEvent.TrackMuted, (_publication, participant) => {
+      if (current() && participant.identity === this.speaker) this.showSpeaker();
+    });
+    room.on(RoomEvent.TrackUnmuted, (_publication, participant) => {
+      if (current() && participant.identity === this.speaker) this.showSpeaker();
     });
 
     room.on(RoomEvent.ParticipantConnected, (participant) => {

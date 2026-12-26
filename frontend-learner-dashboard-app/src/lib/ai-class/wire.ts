@@ -17,6 +17,7 @@ const FOR_EVERYONE: Record<ClassBroadcastEvent["type"], true> = {
 };
 const FOR_ME: Record<ClassPrivateEvent["type"], true> = {
   snapshot: true, quiz_ack: true, quiz_result: true, doubt_ack: true, hand: true, floor_yours: true, report: true,
+  desk: true, control_refused: true, control_done: true,
 };
 const knows = (table: object, key: string) => Object.prototype.hasOwnProperty.call(table, key);
 

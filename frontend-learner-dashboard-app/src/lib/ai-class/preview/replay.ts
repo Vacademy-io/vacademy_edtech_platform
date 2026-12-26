@@ -4,7 +4,7 @@
  * the way the teacher would give it; the class itself goes on as recorded.
  */
 import { classReducer, initialClassState, serverNow, type ClassAction, type ClassState } from "../class-state";
-import type { AiClassController, ClassDetails, ClassDoor, ReportStatus } from "../controller";
+import { NO_ASSIST, NO_SPEAKER_VIEW, type AiClassController, type ClassDetails, type ClassDoor, type ReportStatus } from "../controller";
 import type {
   ClassBroadcastEvent, ClassEvent, ClassPrivateEvent, ClassStatus, DoubtItem, MyClassReport, QuizResultEvent,
 } from "../protocol";
@@ -191,6 +191,8 @@ export class ReplayController {
       soundBlocked: false,
       voiceLeft: true,
       face: { status: "none", mount: this.nothing },
+      speakerView: NO_SPEAKER_VIEW,
+      assist: NO_ASSIST,
       serverNow: this.serverNow,
       join: this.join,
       retry: this.retry,

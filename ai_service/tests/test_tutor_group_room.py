@@ -191,7 +191,7 @@ class FakeEngine:
         self.stamps = []              # at_ms of every message, in order
         self.times = []               # when each message reached the conductor (monotonic clock)
 
-    async def on_join(self, identity, name="", *, staff=False):
+    async def on_join(self, identity, name="", *, staff=False, assistant=None):
         self.calls.append(("join", identity, name, staff))
 
     async def on_leave(self, identity):

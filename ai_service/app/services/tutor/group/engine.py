@@ -58,6 +58,16 @@ SAVE_FINAL_RETRY_SECONDS = (1.0,) * 5 + (2.0,) * 25 + (5.0,) * 25
 # for the rest of it (a stuck button must not flood the room).
 RATE_WINDOW_MS = 5000
 RATE_MAX = 12
+# Questions an assistant asks on the spot: this many may wait their turn, and
+# each is this long and has this many options at most.
+ASKED_NOW_MAX_WAITING = 3
+ASKED_NOW_PROMPT_CHARS = 300
+ASKED_NOW_OPTION_CHARS = 120
+ASKED_NOW_OPTIONS = 6
+ASKED_NOW_SECONDS = (5, 120)
+# What an assistant's desk shows of the room: this many doubts and raised hands.
+DESK_DOUBTS = 20
+DESK_HANDS = 20
 # "hello" asks for the class as it stands (a whole snapshot): one seat is
 # answered at most this often, however often it asks.
 HELLO_EVERY_MS = 1000
@@ -109,6 +119,15 @@ class ClassConfig:
     doors_close_ms: Optional[int] = None
     # A pause nobody ends is lifted after this long. 0 = never.
     pause_max_seconds: float = 600.0
+    # After the bell, how long the class waits for an assistant to press
+    # "start" before it begins by itself. 0 = it begins on the bell.
+    start_wait_seconds: float = 0.0
+    # An assistant who is speaking to the class and leaves the room: the
+    # lesson goes on after this long.
+    speaker_gone_seconds: float = 20.0
+    # While an assistant speaks, the face stays up this long, then is put
+    # down until the lesson goes on (it costs money only while it is on).
+    speaker_rest_seconds: float = 45.0
 
 
 @dataclass
@@ -117,6 +136,9 @@ class Member:
     name: str
     present: bool = True
     staff: bool = False
+    # Staff who run this class with the AI teacher: they may start, pause and
+    # end it, speak to the room, and ask a question on the spot.
+    assistant: bool = False
     joined_ms: int = 0
     seen_ms: int = 0                 # total time present, for attendance
     _since_ms: int = 0
@@ -184,6 +206,20 @@ class ClassEngine:
         self._reason: Optional[str] = None
         self._empty_since: Optional[int] = None
         self._starts_at_ms: Optional[int] = cfg.starts_at_ms
+        # ── the assistant (a person who runs the class with the AI teacher) ──
+        self._start_now = False            # an assistant pressed "start"
+        self._waiting = False              # the bell has rung; waiting for an assistant to start
+        self._speaker: Optional[str] = None  # the assistant speaking to the class right now
+        self._speaker_camera = False       # ... and showing their camera
+        self._speaker_gone_ms: Optional[int] = None
+        self._cuts = 0                     # times the teacher's voice was cut off for the assistant
+        self._held_for_speaker = False     # the lesson is standing still while the assistant speaks
+        self._jump: Optional[str] = None   # "skip" | "repeat": asked for the step being taught
+        self._in_step = False              # a step's explanation is being given (skip/repeat apply)
+        self._asked_now: List[Dict[str, Any]] = []   # questions an assistant asked on the spot, waiting
+        self._asked_now_n = 0
+        self._asking_now = False
+        self._desk_sent: Dict[str, Any] = {}
         self._save_lock = asyncio.Lock()   # saves reach the store one at a time, newest last
         if resume:
             self._restore(resume)
@@ -215,9 +251,9 @@ class ClassEngine:
 
     @property
     def standing_still(self) -> bool:
-        """Stopped between two steps of the lesson because staff paused the
-        class: nobody is being taught until it is resumed."""
-        return self._standing
+        """Stopped because staff paused the class, or because an assistant is
+        speaking to it: the AI teacher is teaching nobody until it goes on."""
+        return self._standing or self._held_for_speaker
 
     def move_bell(self, starts_at_ms: int) -> None:
         """The class was moved while people waited for it: the lobby now
@@ -225,19 +261,26 @@ class ClassEngine:
         if self.started_ms is None and not self._stop:
             self.cfg.starts_at_ms = int(starts_at_ms)
 
-    async def on_join(self, identity: str, name: str = "", *, staff: bool = False) -> None:
+    async def on_join(self, identity: str, name: str = "", *, staff: bool = False,
+                      assistant: Optional[bool] = None) -> None:
+        """`assistant` = may run the class. Left out, every staff member may
+        (a class with nobody assigned to it)."""
         now = self.room.now_ms()
+        runs = bool(staff) if assistant is None else bool(assistant and staff)
         m = self.members.get(identity)
         if m is None:
-            m = Member(identity=identity, name=name or "Learner", staff=staff, joined_ms=now, _since_ms=now)
+            m = Member(identity=identity, name=name or "Learner", staff=staff, assistant=runs, joined_ms=now,
+                       _since_ms=now)
             self.members[identity] = m
         else:
             if not m.present:
                 m._since_ms = now
             m.present = True
-            m.staff = staff
+            m.staff, m.assistant = staff, runs
             if name:
                 m.name = name
+        if identity == self._speaker:
+            self._speaker_gone_ms = None
         if not m.staff:
             self.scores.ensure(identity, first_name(m.name))
         self._dirty = True
@@ -295,8 +338,9 @@ class ClassEngine:
         if m is None or self.ended or not self._allowed(identity, now):
             return
         if m.staff:
-            if kind == "control":
-                await self.control(str(msg.get("action") or ""), doubt_id=msg.get("doubt_id"))
+            # Staff are never marked. Only the ones who run this class may steer it.
+            if kind == "control" and m.assistant:
+                await self.control(str(msg.get("action") or ""), doubt_id=msg.get("doubt_id"), by=identity, data=msg)
             return
         if kind == "answer":
             await self._on_answer(identity, msg, now)
@@ -346,13 +390,50 @@ class ClassEngine:
         await self._send(identity, {"type": "quiz_ack", "round_id": rnd.round_id, "status": status,
                                     "choice": a.choice if a else None, "text": a.text if a else None})
 
-    async def control(self, action: str, *, doubt_id: Any = None) -> None:
-        """Staff controls: pause, resume, end, and take a doubt off the
-        room's list."""
+    def _speaker_public(self) -> Optional[Dict[str, Any]]:
+        m = self.members.get(self._speaker) if self._speaker else None
+        if m is None:
+            return None
+        return {"identity": m.identity, "name": m.name, "camera": self._speaker_camera}
+
+    def _control_event(self, **over: Any) -> Dict[str, Any]:
+        """How the class stands, for every screen: paused, ending, between
+        servers, waiting to be started, and who (if anyone) is speaking to
+        the room instead of the AI teacher."""
+        event = {"type": "control", "paused": self._paused, "ending": self._stop, "handover": self._coming_back,
+                 "waiting": self._waiting, "speaker": self._speaker_public()}
+        event.update(over)
+        return event
+
+    async def control(self, action: str, *, doubt_id: Any = None, by: Optional[str] = None,
+                      data: Optional[Dict[str, Any]] = None) -> None:
+        """What an assistant can do: start the class, pause, resume and end
+        it; speak to the room and hand it back; have a step skipped or said
+        again; ask a question on the spot; mark a doubt answered or take it
+        off the room's list. `by` = who asked (needed to speak to the room)."""
+        data = data if isinstance(data, dict) else {}
         if action == "remove_doubt":
             if isinstance(doubt_id, str) and self.doubts.remove(doubt_id) is not None:
                 self._dirty = True
                 await self._emit({"type": "doubts", "items": self.doubts.public()})
+            return
+        if action == "answer_doubt":
+            # The assistant answered it aloud: it is done, and its author is told.
+            d = next((x for x in self.doubts.all() if x.id == doubt_id), None) if isinstance(doubt_id, str) else None
+            if d is not None and not d.answered and not d.removed:
+                self.doubts.mark_answered([d.id])
+                self._dirty = True
+                await self._send(d.by, {"type": "doubt_ack", "id": d.id, "state": "answered"})
+                await self._emit({"type": "doubts", "items": self.doubts.public()})
+            return
+        if action == "ask_now":
+            await self._take_question(by, data)
+            return
+        if action in ("skip", "repeat"):
+            # Only the explanation being given now can be skipped or said again.
+            if self._in_step and self._jump is None and not self._stop:
+                self._jump = action
+                await self._hush()
             return
         if action == "pause":
             if not self._paused:
@@ -363,10 +444,72 @@ class ClassEngine:
         elif action == "end":
             await self.end("ended_by_staff")
             return
+        elif action == "start":
+            if self.started_ms is not None or self._stop or self._start_now:
+                return
+            self._start_now, self._waiting = True, False
+        elif action == "take_floor":
+            m = self.members.get(by) if by else None
+            if m is None or not m.present or self._stop or self.phase == ENDED:
+                return
+            if self._speaker is not None and self._speaker != by:
+                # One person speaks to the room at a time.
+                await self._send(by, {"type": "control_refused", "action": action, "reason": "someone_is_speaking"})
+                return
+            first = self._speaker is None
+            self._speaker, self._speaker_camera, self._speaker_gone_ms = by, bool(data.get("camera")), None
+            if first:
+                self._cuts += 1
+                await self._emit(self._control_event())
+                await self._hush()         # she stops in the middle of her sentence, and says it again afterwards
+                return
+        elif action == "give_back":
+            if self._speaker is None:
+                return
+            self._speaker, self._speaker_camera, self._speaker_gone_ms = None, False, None
         else:
             return
-        await self._emit({"type": "control", "paused": self._paused, "ending": self._stop,
-                          "handover": self._coming_back})
+        await self._emit(self._control_event())
+
+    async def _take_question(self, by: Optional[str], data: Dict[str, Any]) -> None:
+        """A question an assistant asks on the spot: a prompt, and either
+        2 to 6 options (with or without a right one) or none (everyone
+        types a short answer). It is put to the room at the next pause in
+        the teacher's words."""
+        prompt = data.get("prompt")
+        prompt = " ".join(prompt.split())[:ASKED_NOW_PROMPT_CHARS] if isinstance(prompt, str) else ""
+        raw = data.get("options") if isinstance(data.get("options"), list) else []
+        options = [" ".join(o.split())[:ASKED_NOW_OPTION_CHARS] for o in raw if isinstance(o, str) and o.strip()]
+        correct = data.get("correct")
+        correct = correct if isinstance(correct, int) and not isinstance(correct, bool) else None
+        problem = None
+        if self._stop or self.phase in (LOBBY, ENDED) or self.started_ms is None:
+            problem = "not_in_class"
+        elif not prompt:
+            problem = "no_question"
+        elif len(options) == 1 or len(options) > ASKED_NOW_OPTIONS or len(options) != len(raw):
+            problem = "bad_options"
+        elif correct is not None and not 0 <= correct < len(options):
+            problem = "bad_options"
+        elif len(self._asked_now) >= ASKED_NOW_MAX_WAITING:
+            problem = "too_many_waiting"
+        if problem is not None:
+            if by:
+                await self._send(by, {"type": "control_refused", "action": "ask_now", "reason": problem})
+            return
+        seconds = data.get("seconds")
+        kind = (rounds.MCQ if correct is not None else rounds.POLL) if options else rounds.OPEN
+        if not (isinstance(seconds, int) and not isinstance(seconds, bool)):
+            seconds = int(self.cfg.quiz_seconds.get(kind) or rounds.DEFAULT_SECONDS[kind])
+        seconds = min(max(seconds, ASKED_NOW_SECONDS[0]), ASKED_NOW_SECONDS[1])
+        self._asked_now.append({"prompt": prompt, "options": options, "correct": correct, "kind": kind,
+                                "seconds": seconds})
+        if by:
+            await self._send(by, {"type": "control_done", "action": "ask_now", "waiting": len(self._asked_now)})
+        if self._speaker is None and self.round is None:
+            # She stops at once, puts the question, and picks her sentence up again.
+            self._cuts += 1
+            await self._hush()
 
     async def end(self, reason: str) -> None:
         """End the class now (staff said so, or the room is gone for good):
@@ -376,7 +519,8 @@ class ClassEngine:
             return                         # already over: only the goodbye is left
         self._stop, self._paused, self._suspended = True, False, False
         self._reason = reason
-        await self._emit({"type": "control", "paused": False, "ending": True})
+        self._speaker, self._speaker_camera, self._waiting = None, False, False
+        await self._emit({"type": "control", "paused": False, "ending": True, "waiting": False, "speaker": None})
         await self._hush()
 
     def set_hold(self, name: str, on: bool) -> None:
@@ -396,7 +540,10 @@ class ClassEngine:
         if self.ended or self._stop or self.phase == ENDED:
             return                         # over and stored: there is nothing to hand over
         self._suspended, self._stop, self._paused = True, True, False
-        await self._emit({"type": "control", "paused": False, "ending": False, "handover": True})
+        # Whoever was speaking to the room is asked to begin again on the next server.
+        self._speaker, self._speaker_camera = None, False
+        await self._emit({"type": "control", "paused": False, "ending": False, "handover": True,
+                          "waiting": self._waiting, "speaker": None})
         await self._hush()
 
     # ── outbound helpers ─────────────────────────────────────────────────────
@@ -428,18 +575,29 @@ class ClassEngine:
         if not text_ or self._stop:
             return
         segments = tutor_segments(text_)
-        # A room that can, gets the whole line first: it makes the voice for
-        # all of it and says it in one breath, and comes back when the first
-        # words are about to be heard, so each caption still lands on its words.
         prepare = getattr(self.room, "prepare", None)
-        if prepare is not None and segments:
-            try:
-                await prepare([seg for seg, _i, _n in segments], lang=self.lang)
-            except Exception:
-                logger.exception("class %s: the line could not be made ready", self.cfg.class_id)
-        for segment, index, count in segments:
-            if self._stop:
+        i, ready = 0, False
+        while i < len(segments):
+            if self._stop or self._jump is not None:
                 return
+            # An assistant is speaking to the room, or has asked a question
+            # on the spot: that comes first, and her words wait for it.
+            if not await self._clear_to_speak():
+                return
+            if self._stop or self._jump is not None:
+                return
+            if not ready:
+                # A room that can, gets the whole line first: it makes the voice for
+                # all of it and says it in one breath, and comes back when the first
+                # words are about to be heard, so each caption still lands on its words.
+                ready = True
+                if prepare is not None:
+                    try:
+                        await prepare([seg for seg, _i, _n in segments[i:]], lang=self.lang)
+                    except Exception:
+                        logger.exception("class %s: the line could not be made ready", self.cfg.class_id)
+            segment, index, count = segments[i]
+            cuts = self._cuts
             self._caption = segment
             await self._emit({"type": "say", "text": segment, "index": index, "count": count, "concept_id": concept_id})
             try:
@@ -451,7 +609,120 @@ class ClassEngine:
                     logger.info("class %s: a piece went out as its caption only (%s)", self.cfg.class_id, exc)
                 else:
                     logger.exception("class %s: speak failed", self.cfg.class_id)
-                await self.room.sleep(min(max(len(segment) / 14.0, 1.5), 12.0))
+                if cuts == self._cuts:
+                    await self.room.sleep(min(max(len(segment) / 14.0, 1.5), 12.0))
+            if cuts != self._cuts and not self._stop and self._jump is None:
+                # Cut off in the middle of this piece: it is said again, whole,
+                # once the room is hers again.
+                ready = False
+                continue
+            i += 1
+
+    async def _clear_to_speak(self) -> bool:
+        """Wait while an assistant is speaking to the room, and put any
+        question asked on the spot. True = the AI teacher may speak now;
+        False = the class is stopping. While she waits for the assistant,
+        nobody is being taught by her (and the class is not charged)."""
+        if self._asking_now:
+            # Inside a question asked on the spot: its own lines are simply
+            # left unsaid while the assistant is the one speaking.
+            return self._speaker is None and not self._stop
+        waited, since = False, 0
+        try:
+            while not self._stop:
+                if self._asked_now and self.round is None:
+                    self._held_for_speaker = False
+                    await self._ask_now(self._asked_now.pop(0))
+                    continue
+                if self._speaker is None:
+                    break
+                now = self.room.now_ms()
+                if not waited:
+                    waited, since = True, now
+                self._held_for_speaker = True
+                m = self.members.get(self._speaker)
+                if m is None or not m.present:
+                    # Their connection dropped: the room is not left in silence for long.
+                    self._speaker_gone_ms = self._speaker_gone_ms if self._speaker_gone_ms is not None else now
+                    if now - self._speaker_gone_ms >= self.cfg.speaker_gone_seconds * 1000:
+                        self._speaker, self._speaker_camera, self._speaker_gone_ms = None, False, None
+                        await self._emit(self._control_event())
+                        break
+                else:
+                    self._speaker_gone_ms = None
+                if self.cfg.max_minutes and self.started_ms is not None \
+                        and now - self.started_ms >= self.cfg.max_minutes * 60_000:
+                    break                  # out of time: the next step of the lesson ends the class
+                if not self._resting and now - since >= self.cfg.speaker_rest_seconds * 1000:
+                    await self._rest()
+                await self.room.sleep(TICK_SECONDS)
+        finally:
+            self._held_for_speaker = False
+        if self._stop:
+            return False
+        if waited:
+            if self._resting and self.audience() > 0:
+                await self._wake()
+            self._caption = None
+        return True
+
+    async def _ask_now(self, spec: Dict[str, Any]) -> None:
+        """Put a question an assistant asked on the spot: timed like any
+        other, marked when it has a right answer, and kept in the report.
+        Afterwards the class is where it was."""
+        before_phase, before_reveal = self.phase, self.last_reveal
+        self._asking_now = True
+        try:
+            self._asked_now_n += 1
+            now = self.room.now_ms()
+            kind = spec["kind"]
+            rnd = rounds.QuizRound(round_id=f"now-{self._asked_now_n}-{now}", kind=kind, prompt=spec["prompt"],
+                                   options=list(spec["options"]), concept_id=None, opens_at_ms=now,
+                                   closes_at_ms=now + int(spec["seconds"]) * 1000, correct_index=spec["correct"],
+                                   number=0)
+            await self._say(f"{_closed(lines.say('ask_now', self.lang))} {rnd.prompt}")
+            if self._stop or not await self._open_round(rnd):
+                self.round = None
+                return
+            rnd.grade()
+            graded = kind == rounds.MCQ
+            for a in rnd.answers.values():
+                st = self.scores.ensure(a.identity)
+                if a.correct is None:
+                    a.gained = scoring.PARTICIPATION_POINTS
+                else:
+                    a.gained = scoring.points_for(correct=bool(a.correct), elapsed_ms=a.at_ms, window_ms=rnd.window_ms,
+                                                  streak_before=st.streak, speed=True)
+                self.scores.record(a.identity, correct=a.correct, gained=a.gained, concept_id=None)
+            result = rnd.result(people=self.people())
+            self.round = None
+            self._dirty = True
+            saving = asyncio.ensure_future(self._save_round(rnd, result, graded))
+            self.last_reveal = {
+                "type": "quiz_reveal", "round_id": rnd.round_id, "kind": rnd.kind, "answered": result.answered,
+                "people": result.people, "counts": result.counts, "correct_index": result.correct_index,
+                "correct_text": result.correct_text, "percent_correct": result.percent_correct if graded else None,
+                "fastest": None,
+            }
+            await self._set_phase(REVEAL)
+            await self._emit(dict(self.last_reveal))
+            await self._private_results(rnd, concept=None, graded=graded)
+            await self._emit({"type": "leaderboard", "top": self.scores.top(self.cfg.leaderboard_top),
+                              "people": self.people()})
+            if graded and result.correct_text:
+                key = lines.reveal_key(result.percent_correct, result.answered)
+                say = lines.say("reveal_mid" if key == "reveal_low" else key, self.lang,
+                                percent=result.percent_correct, answer=result.correct_text)
+            else:
+                say = lines.say("answers_in", self.lang)
+            await self._say(say)
+            await self.room.sleep(self.cfg.reveal_pause_seconds)
+            await saving
+        finally:
+            self._asking_now = False
+            self.last_reveal = before_reveal
+            if not self._stop and self.phase != before_phase:
+                await self._set_phase(before_phase)
 
     def _ahead(self, text_: Optional[str]) -> None:
         """A line that is sure to be said soon (the question after this
@@ -511,11 +782,17 @@ class ClassEngine:
                         and now - self._paused_at >= self.cfg.pause_max_seconds * 1000:
                     # A pause nobody ended (the laptop was closed): carry on.
                     self._paused, self._paused_at = False, None
-                    await self._emit({"type": "control", "paused": False, "ending": False,
-                                      "handover": self._coming_back})
+                    await self._emit(self._control_event(paused=False, ending=False))
                     continue
+                if self._holds:
+                    await self.room.sleep(0.5)
+                    continue
+                if self._speaker is not None or (self._asked_now and self.round is None):
+                    # Also while paused: the assistant paused her to speak, or to ask something.
+                    await self._clear_to_speak()
+                    continue               # then look again: it may have been paused or ended meanwhile
                 self._standing = self._paused
-                if self._paused or self._holds:
+                if self._paused:
                     await self.room.sleep(0.5)
                     continue
                 if self.cfg.empty_end_seconds and self.audience() == 0:
@@ -579,6 +856,7 @@ class ClassEngine:
                     await self._emit({"type": "reactions", "counts": counts})
                 if self.room.now_ms() - self._doubt_checked_ms >= DOUBT_CHECK_EVERY_MS:
                     self._look_at_doubts()
+                await self._send_desks()
                 # Not before this server has begun to teach again: until then the
                 # save of the server before it stands (it may be storing an ending).
                 if self._dirty and self.phase != ENDED and not self._stop and not self._coming_back \
@@ -586,6 +864,40 @@ class ClassEngine:
                     await self._save_checkpoint()
         except asyncio.CancelledError:
             pass
+
+    def desk(self) -> Dict[str, Any]:
+        """What an assistant sees that learners do not: every open doubt
+        (also the ones waiting to be looked at and the ones held back from
+        the room, each with who asked it), the raised hands, and how the
+        class stands."""
+        open_doubts = [d for d in self.doubts.all() if not d.answered and not d.removed]
+        open_doubts.sort(key=lambda d: (-d.votes, d.at_ms))
+        hands = [m for h in self.hands if (m := self.members.get(h)) is not None and m.present]
+        return {
+            "type": "desk",
+            "doubts": [{"id": d.id, "text": d.text, "by": d.by_name, "votes": d.votes, "state": d.state,
+                        "spoken": d.spoken} for d in open_doubts[:DESK_DOUBTS]],
+            "doubts_open": len(open_doubts),
+            "hands": [{"identity": m.identity, "name": m.name} for m in hands[:DESK_HANDS]],
+            "hands_up": len(hands),
+            "people": self.people(),
+            "staff": sum(1 for m in self.members.values() if m.present and m.staff),
+            "questions_waiting": len(self._asked_now),
+            "step": {"can_jump": self._in_step and self._jump is None},
+        }
+
+    async def _send_desks(self) -> None:
+        """Each assistant in the room is sent their desk when it has changed."""
+        here = [m.identity for m in self.members.values() if m.present and m.assistant]
+        for gone in [i for i in self._desk_sent if i not in here]:
+            self._desk_sent.pop(gone, None)
+        if not here:
+            return
+        desk = self.desk()
+        for identity in here:
+            if self._desk_sent.get(identity) != desk:
+                self._desk_sent[identity] = desk
+                await self._send(identity, dict(desk))
 
     def _look_at_doubts(self) -> None:
         """Start looking at the doubts that are waiting, unless a look is
@@ -677,6 +989,12 @@ class ClassEngine:
             "hand": identity in self.hands, "staff": bool(m and m.staff), "paused": self._paused,
             # between two servers: this one is leaving, or has not begun to teach again
             "handover": self.between_servers,
+            # runs this class with the AI teacher (may start, pause, speak, ask a question)
+            "assistant": bool(m and m.assistant),
+            # the bell has rung and the class waits for an assistant to start it
+            "waiting": self._waiting,
+            # the assistant speaking to the room right now, in place of the AI teacher
+            "speaker": self._speaker_public(),
         }
 
     # ── the class ────────────────────────────────────────────────────────────
@@ -702,8 +1020,7 @@ class ClassEngine:
                 self._coming_back = False
                 if go:
                     # The "one moment" on every screen ends here, just before she speaks.
-                    await self._emit({"type": "control", "paused": self._paused, "ending": False,
-                                      "handover": False})
+                    await self._emit(self._control_event(ending=False, handover=False))
                     await self._set_phase(TEACHING)
                     await self._say(lines.say("resumed", self.lang))
                 await self._walk()
@@ -747,6 +1064,16 @@ class ClassEngine:
         give_up: Optional[int] = None
         while not self._stop:
             now, bell = self.room.now_ms(), bell_now()
+            if self._start_now and self.audience() > 0:
+                # An assistant started the class (a minute early, or after
+                # being waited for): one last look at the schedule, and it begins.
+                await self._look_first()
+                if self._stop:
+                    continue
+                if self._waiting:
+                    self._waiting = False
+                    await self._emit(self._control_event())
+                return True
             if bell != self._starts_at_ms:
                 # The class was moved while people waited: every countdown moves with it.
                 self._starts_at_ms, give_up = bell, None
@@ -761,7 +1088,9 @@ class ClassEngine:
                 left = bell - now
                 # The face costs money only while it is on: it is brought up in the
                 # last seconds before the bell, and only for people already waiting.
-                if self._warm_task is None and left <= self.cfg.face_lead_seconds * 1000 and self.audience() > 0:
+                # (Not for a class that waits to be started: nobody knows when that will be.)
+                if self._warm_task is None and left <= self.cfg.face_lead_seconds * 1000 and self.audience() > 0 \
+                        and not self.cfg.start_wait_seconds:
                     self._warm_task = asyncio.ensure_future(self._warm_up_now())
                 await self.room.sleep(min(max(left / 1000.0, 0.05), 1.0))
                 continue
@@ -775,10 +1104,23 @@ class ClassEngine:
             # The bell has rung and someone is here. One last look at the
             # schedule: a class cancelled a moment ago is not given (and not
             # charged), one moved a moment ago waits for its new time.
+            if self.cfg.start_wait_seconds > 0 and now < bell + int(self.cfg.start_wait_seconds * 1000):
+                # This class is started by its assistant. Every screen says
+                # so; if nobody starts it, it begins by itself in the end.
+                if not self._waiting:
+                    self._waiting = True
+                    await self._emit(self._control_event())
+                await self.room.sleep(0.5)
+                continue
             await self._look_first()
             if self._stop or self.room.now_ms() < bell_now():
                 continue
+            if self._waiting:
+                self._waiting = False
+                await self._emit(self._control_event())
             return True
+        if self._waiting:
+            self._waiting = False
         return False
 
     async def _look_first(self) -> None:
@@ -838,8 +1180,19 @@ class ClassEngine:
                     self._ahead(self._line_after(ti, ci))
                     if self._guess_line(concept):
                         await self._guess(concept)
-                    await self._teach(topic, concept)
-                    if concept.has_check and await self._gate():
+                    # An assistant may have this explanation said again, or skipped
+                    # (its question is then skipped with it).
+                    self._jump, self._in_step = None, True
+                    try:
+                        await self._teach(topic, concept)
+                        while self._jump == "repeat" and not self._stop:
+                            self._jump = None
+                            await self._say(lines.say("say_again", self.lang))
+                            await self._teach(topic, concept, again=True)
+                    finally:
+                        self._in_step = False
+                    skipped, self._jump = self._jump == "skip", None
+                    if concept.has_check and not skipped and await self._gate():
                         moved_on = await self._quiz(concept, after=(ti, ci + 1))
                 if self._suspended:
                     return                 # not saved as done: the next server teaches it again
@@ -936,7 +1289,8 @@ class ClassEngine:
     def checkpoint(self) -> Dict[str, Any]:
         """Everything another server needs to carry this class on."""
         now = self.room.now_ms()
-        members = [{"identity": m.identity, "name": m.name, "staff": m.staff, "joined_ms": m.joined_ms,
+        members = [{"identity": m.identity, "name": m.name, "staff": m.staff, "assistant": m.assistant,
+                    "joined_ms": m.joined_ms,
                     "seen_ms": m.seen_ms + (max(now - m._since_ms, 0) if m.present else 0)}
                    for m in self.members.values()]
         out = {"v": 1, "plan_id": self.plan.plan_id, "plan_version": self.plan.version, **self._stable,
@@ -980,7 +1334,8 @@ class ClassEngine:
                 # absent until the room says they are here
                 self.members[str(row["identity"])] = Member(
                     identity=str(row["identity"]), name=str(row.get("name") or "Learner"), present=False,
-                    staff=bool(row.get("staff")), joined_ms=_as_int(row.get("joined_ms")),
+                    staff=bool(row.get("staff")), assistant=bool(row.get("assistant", row.get("staff"))),
+                    joined_ms=_as_int(row.get("joined_ms")),
                     seen_ms=_as_int(row.get("seen_ms")))
         self.hands = [h for h in (state.get("hands") or []) if isinstance(h, str)]
         self.done, self.questions = _as_int(state.get("done")), _as_int(state.get("questions"))
@@ -1035,8 +1390,10 @@ class ClassEngine:
                 self._mcq_index[c.id] = idx
         self._answers_resolved = True
 
-    async def _teach(self, topic: sm.Topic, concept: sm.Concept) -> None:
-        await self._board(clear=False, ops=list(concept.board_ops), topic=topic, concept_id=concept.id)
+    async def _teach(self, topic: sm.Topic, concept: sm.Concept, *, again: bool = False) -> None:
+        """`again` = said a second time: what it drew is already on the board."""
+        if not again:
+            await self._board(clear=False, ops=list(concept.board_ops), topic=topic, concept_id=concept.id)
         await self._say(concept.narration(self.lang), concept_id=concept.id)
 
     async def _open_round(self, rnd: rounds.QuizRound) -> bool:

@@ -1,4 +1,6 @@
-import { ArrowLeft, CalendarX, ChatCircleDots, DoorOpen, EyeSlash, Info, Lightning, Presentation } from "@phosphor-icons/react";
+import {
+  ArrowLeft, CalendarX, ChatCircleDots, DoorOpen, EyeSlash, Faders, Info, Lightning, Microphone, Play, Presentation,
+} from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
 import { MyButton } from "@/components/design-system/button";
@@ -18,14 +20,13 @@ const DAY_MS = 86_400_000;
 const MINUTE_MS = 60_000;
 
 /** A page with one calm card in the middle and a way back above it. */
-const DoorPage: React.FC<{ onExit(): void; children: React.ReactNode }> = ({ onExit, children }) => {
-  const { t } = useTranslation("aiClass");
+const DoorPage: React.FC<{ onExit(): void; exitLabel: string; children: React.ReactNode }> = ({ onExit, exitLabel, children }) => {
   return (
     <div className="flex h-full flex-col overflow-y-auto bg-canvas pt-safe pb-safe">
       <div className="p-3 sm:p-5">
         <MyButton type="button" buttonType="text" onClick={onExit} className="min-h-11 min-w-0 gap-2 px-2">
           <ArrowLeft size={18} className="rtl:rotate-180" />
-          {t("back")}
+          {exitLabel}
         </MyButton>
       </div>
       <main className="flex flex-1 items-center justify-center px-4 pb-10">
@@ -70,14 +71,22 @@ const ClassIntro: React.FC<{ controller: AiClassController }> = ({ controller })
   );
 };
 
-const Expect: React.FC = () => {
+const Expect: React.FC<{ runs: boolean }> = ({ runs }) => {
   const { t } = useTranslation("aiClass");
-  const lines = [
-    { icon: Presentation, text: t("door.expect.watch") },
-    { icon: Lightning, text: t("door.expect.answer") },
-    { icon: ChatCircleDots, text: t("door.expect.ask") },
-    { icon: EyeSlash, text: t("door.expect.private") },
-  ];
+  // Staff who run the class are told what they can do, not what a learner can.
+  const lines = runs
+    ? [
+        { icon: Play, text: t("door.expectRun.start") },
+        { icon: Microphone, text: t("door.expectRun.speak") },
+        { icon: Faders, text: t("door.expectRun.steer") },
+        { icon: EyeSlash, text: t("door.expectRun.private") },
+      ]
+    : [
+        { icon: Presentation, text: t("door.expect.watch") },
+        { icon: Lightning, text: t("door.expect.answer") },
+        { icon: ChatCircleDots, text: t("door.expect.ask") },
+        { icon: EyeSlash, text: t("door.expect.private") },
+      ];
   return (
     <ul className="grid w-full gap-3 border-t border-border pt-6 text-start sm:grid-cols-2">
       {lines.map(({ icon: IconCmp, text }) => (
@@ -110,13 +119,14 @@ const StartsIn: React.FC<{ controller: AiClassController }> = ({ controller }) =
 };
 
 /** Every moment outside the class itself: waiting for the doors, coming in, and not being able to. */
-export const DoorScreen: React.FC<{ controller: AiClassController; onExit(): void }> = ({ controller, onExit }) => {
+export const DoorScreen: React.FC<{ controller: AiClassController; onExit(): void; exitLabel?: string }> = ({ controller, onExit, exitLabel }) => {
   const { t } = useTranslation("aiClass");
   const { stage, door, refusal, problem } = controller;
+  const back = exitLabel ?? t("back");
 
   if (stage === "loading") {
     return (
-      <DoorPage onExit={onExit}>
+      <DoorPage onExit={onExit} exitLabel={back}>
         <span role="status" className="sr-only">
           {t("loading")}
         </span>
@@ -130,7 +140,7 @@ export const DoorScreen: React.FC<{ controller: AiClassController; onExit(): voi
 
   if (stage === "error") {
     return (
-      <DoorPage onExit={onExit}>
+      <DoorPage onExit={onExit} exitLabel={back}>
         <ErrorState title={t("error.title")} message={t("error.body")} onRetry={controller.retry} className="py-0" />
       </DoorPage>
     );
@@ -140,7 +150,7 @@ export const DoorScreen: React.FC<{ controller: AiClassController; onExit(): voi
     const reason = refusal?.reason;
     const known = reason === "cancelled" || reason === "no_lesson" || reason === "off";
     return (
-      <DoorPage onExit={onExit}>
+      <DoorPage onExit={onExit} exitLabel={back}>
         <Message
           icon={reason === "cancelled" ? <CalendarX size={30} /> : <Info size={30} />}
           title={t(known ? `refused.${reason}` : "refused.title")}
@@ -153,7 +163,7 @@ export const DoorScreen: React.FC<{ controller: AiClassController; onExit(): voi
             </MyButton>
           ) : (
             <MyButton type="button" scale="large" onClick={onExit}>
-              {t("back")}
+              {back}
             </MyButton>
           )}
         </Message>
@@ -163,13 +173,13 @@ export const DoorScreen: React.FC<{ controller: AiClassController; onExit(): voi
 
   if (stage === "left") {
     return (
-      <DoorPage onExit={onExit}>
+      <DoorPage onExit={onExit} exitLabel={back}>
         <Message icon={<DoorOpen size={30} />} title={t("left.title")} body={t("left.body")}>
           <MyButton type="button" scale="large" onClick={() => void controller.join()}>
             {t("left.again")}
           </MyButton>
           <MyButton type="button" buttonType="text" className="min-h-11" onClick={onExit}>
-            {t("back")}
+            {back}
           </MyButton>
         </Message>
       </DoorPage>
@@ -178,7 +188,7 @@ export const DoorScreen: React.FC<{ controller: AiClassController; onExit(): voi
 
   const opensBefore = door?.opensAtMs && door.startsAtMs ? Math.round((door.startsAtMs - door.opensAtMs) / MINUTE_MS) : 0;
   return (
-    <DoorPage onExit={onExit}>
+    <DoorPage onExit={onExit} exitLabel={back}>
       <ClassIntro controller={controller} />
       <StartsIn controller={controller} />
       {stage === "waiting" ? (
@@ -200,7 +210,7 @@ export const DoorScreen: React.FC<{ controller: AiClassController; onExit(): voi
           </MyButton>
         </div>
       )}
-      <Expect />
+      <Expect runs={controller.role === "assistant"} />
     </DoorPage>
   );
 };

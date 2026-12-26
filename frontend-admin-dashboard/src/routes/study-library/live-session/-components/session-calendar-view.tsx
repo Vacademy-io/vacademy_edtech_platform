@@ -61,9 +61,15 @@ interface SessionCalendarViewProps {
      * left its host with no way to start the meeting.
      */
     getHostAction?: (session: Session) => (() => void) | null;
+    /** What that button says, when it is not "Start as Host". */
+    hostLabel?: string;
 }
 
-export function SessionCalendarView({ schedules, getHostAction }: SessionCalendarViewProps) {
+export function SessionCalendarView({
+    schedules,
+    getHostAction,
+    hostLabel,
+}: SessionCalendarViewProps) {
     const { t } = useTranslation('studyLibrarySessionCalendarView');
     const [currentMonth, setCurrentMonth] = useState(new Date());
     const [selectedDate, setSelectedDate] = useState<Date | null>(null);
@@ -399,7 +405,7 @@ export function SessionCalendarView({ schedules, getHostAction }: SessionCalenda
                                                 onClick={startAsHost}
                                                 className="flex w-full items-center justify-center gap-2 rounded-md bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white shadow transition-colors hover:bg-primary-600 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                                             >
-                                                <span>{t('startAsHost')}</span>
+                                                <span>{hostLabel ?? t('startAsHost')}</span>
                                                 <ArrowUpRight className="size-3.5" />
                                             </button>
                                         );

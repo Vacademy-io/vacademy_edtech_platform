@@ -28,6 +28,20 @@ _RUBRIC_MCQ = {"en": "Full credit for choosing: {answer}. No partial credit.", "
 _RUBRIC_OPEN = {"en": "Full credit when the answer matches: {answer}. Half credit for the right idea in the wrong words.", "hi": "पूरा अंक जब उत्तर मेल खाए: {answer}। सही विचार पर आधा अंक।"}
 
 
+# A quiz staff wrote for a group class (SlideSource.quiz_style == "class"): the
+# question itself is put to the room as a timed question, so the narration
+# only announces it.
+_INTRO_CLASS = {
+    "en": "Quiz time, {student_name}. {n} quick questions: answer as fast as you can.",
+    "hi": "क्विज़ का समय, {student_name}। {n} छोटे सवाल हैं: जितनी जल्दी हो सके जवाब दीजिए।",
+    "bn": "কুইজের সময়, {student_name}। {n}টি ছোট প্রশ্ন: যত তাড়াতাড়ি পারেন উত্তর দিন।",
+    "kn": "ಕ್ವಿಜ್ ಸಮಯ, {student_name}. {n} ಸಣ್ಣ ಪ್ರಶ್ನೆಗಳು: ಆದಷ್ಟು ಬೇಗ ಉತ್ತರಿಸಿ.",
+}
+_ASK_CLASS = {"en": "Question {n}.", "hi": "सवाल {n}।", "bn": "প্রশ্ন {n}।", "kn": "ಪ್ರಶ್ನೆ {n}."}
+_RUBRIC_POLL = {"en": "There is no single right answer: every answer takes part.",
+                "hi": "इसका कोई एक सही जवाब नहीं है: हर जवाब शामिल है।"}
+
+
 def _t(table: Dict[str, str], lang: str, **kw: str) -> str:
     return table.get(lang, table["en"]).format(**kw)
 
@@ -37,7 +51,52 @@ def _shorten(text: str, n: int = 140) -> str:
     return text if len(text) <= n else text[: n - 1] + "…"
 
 
+def compile_class_quiz(source: SlideSource, lang: str = "en") -> TeachingPlanDraft:
+    """Questions staff wrote for a group class, as ONE board: an opening
+    line, then a step per question whose check is the question. The teacher
+    says only "Question 3."; the class engine reads the question out and
+    starts the clock. A question with options and no right one marked is
+    asked as a poll."""
+    other = tutor_langs.second_language(lang)
+    n = len(source.questions)
+    title = _shorten(source.title or "Quiz", 60)
+    concepts: List[ConceptDraft] = [ConceptDraft(
+        id="t1c1", title="Quiz", concept_tags=["quiz.intro"],
+        board_ops=[HeadingOp(op="heading", id="t1-h", text=title),
+                   TextOp(op="text", id="t1c1-t", text=f"{n} question(s)")],
+        say=_t(_INTRO_CLASS, lang, student_name="{student_name}", n=str(n)),
+        say_i18n={other: _t(_INTRO_CLASS, other, student_name="{student_name}", n=str(n))},
+        teach_notes="The opening of a quiz. Do not teach here; the questions are the lesson.",
+        check=Check(type="none"),
+    )]
+    for i, q in enumerate(source.questions, start=1):
+        opts = [o["text"] for o in q.options if o["text"]][:6]
+        is_mcq = len(opts) >= 2
+        answer = "; ".join(q.correct_texts)
+        if is_mcq:
+            rubric = _t(_RUBRIC_MCQ, lang, answer=_shorten(answer, 200)) if answer else _t(_RUBRIC_POLL, lang)
+        else:
+            rubric = _t(_RUBRIC_OPEN, lang, answer=_shorten(answer, 200)) if answer else _t(_RUBRIC_POLL, lang)
+        concepts.append(ConceptDraft(
+            id=f"t1c{i + 1}", title=_shorten(f"Question {i}", 40), concept_tags=[f"quiz.q{i}"],
+            board_ops=[],
+            say=_t(_ASK_CLASS, lang, n=str(i)), say_i18n={other: _t(_ASK_CLASS, other, n=str(i))},
+            teach_notes=(q.explanation or "Ask, wait, then confirm the answer briefly.")[:600],
+            check=Check(type="mcq" if is_mcq else "open", prompt=_shorten(q.stem, 400), options=opts if is_mcq else [],
+                        expected=_shorten(answer, 400) or None, rubric=rubric, misconceptions=[], question_id=q.id,
+                        option_ids=[o["id"] for o in q.options if o["text"]][:6] if is_mcq else [],
+                        pass_threshold=1.0 if is_mcq else 0.7),
+        ))
+    return TeachingPlanDraft(
+        language=lang, objectives=[f"Answer {n} question(s) on {title}"],
+        key_terms=[KeyTerm(term="quiz", meaning="a quick check of understanding")],
+        topics=[TopicDraft(id="t1", title=title, estimated_seconds=20 + 45 * n, concepts=concepts, summary_ops=[])],
+    )
+
+
 def compile_quiz(source: SlideSource, lang: str = "en") -> TeachingPlanDraft:
+    if getattr(source, "quiz_style", "review") == "class":
+        return compile_class_quiz(source, lang)
     other = tutor_langs.second_language(lang)
     topics: List[TopicDraft] = [TopicDraft(
         id="t1",

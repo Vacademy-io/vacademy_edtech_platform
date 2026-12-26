@@ -1,4 +1,4 @@
-import { ArrowClockwise, CircleNotch, DeviceMobile, Info, Pause, SpeakerSlash, WifiSlash } from "@phosphor-icons/react";
+import { ArrowClockwise, CircleNotch, DeviceMobile, Info, Microphone, Pause, SpeakerSlash, WifiSlash } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
 import { MyButton } from "@/components/design-system/button";
@@ -36,6 +36,19 @@ export const NoticeStrips: React.FC<{ controller: AiClassController }> = ({ cont
         inClass && state.oneMoment && connection !== "lost" && (
           <Strip icon={<CircleNotch size={18} className="animate-spin text-warning-600" />}>{t("notice.moment")}</Strip>
         )
+      )}
+      {/* Wherever the panel is, whoever has the room knows it, and can hand it back from here. */}
+      {inClass && controller.assist.floor === "mine" && connection !== "lost" && (
+        <Strip
+          icon={<Microphone size={18} weight="fill" className="text-warning-600" />}
+          action={
+            <MyButton type="button" buttonType="secondary" onClick={controller.assist.giveBack} className="min-h-11">
+              {t("notice.floorGiveBack")}
+            </MyButton>
+          }
+        >
+          {t("notice.floorMine")}
+        </Strip>
       )}
       {state.paused && !state.oneMoment && connection !== "lost" && pauseWaits(state) && (
         <Strip icon={<Pause size={18} weight="fill" className="text-warning-600" />}>{t("notice.pausedSoon")}</Strip>
@@ -88,7 +101,8 @@ export const StageCover: React.FC<{ controller: AiClassController }> = ({ contro
       />
     );
   }
-  if (state.paused && !state.oneMoment && !pauseWaits(state)) {
+  // Whoever runs the class keeps the screen: the panel says it is paused, and has the way on.
+  if (state.paused && !state.oneMoment && !pauseWaits(state) && !state.assistant) {
     return <Cover icon={<Pause size={28} weight="fill" />} title={t("notice.paused")} body={t("notice.pausedBody")} />;
   }
   return null;
