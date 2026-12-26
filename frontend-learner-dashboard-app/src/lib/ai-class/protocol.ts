@@ -738,7 +738,8 @@ export interface ClassStatus {
 /** `POST /classes/{schedule_id}/join` */
 export interface ClassJoin {
   state: ClassDoorState;
-  room: { url: string; token: string };
+  /** `ice_servers`: a relay for a network that blocks live sound and video; not sent where there is none. */
+  room: { url: string; token: string; ice_servers?: { urls: string[]; username?: string; credential?: string }[] };
   /** This device's seat in the room. Names are never in the room: they stay on the server. */
   identity: string;
   name: string;

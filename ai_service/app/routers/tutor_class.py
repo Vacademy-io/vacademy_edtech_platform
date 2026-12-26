@@ -46,7 +46,7 @@ from ..services.audio_utils import base_mime
 from ..services.sarvam_service import SarvamService, SarvamSTTError
 from ..services.tutor import ai_session, class_items, plan_store
 from ..services.tutor import languages as tutor_langs
-from ..services.tutor.group import billing, lessons, runner, store, tokens
+from ..services.tutor.group import billing, lessons, relay, runner, store, tokens
 from ..services.tutor.group.runner import CannotGive
 from ..services.tutor.roles import is_staff, normalize_roles
 from ..services.tutor.runtime import session_service as svc
@@ -658,7 +658,13 @@ def _status(db: Session, facts: store.ScheduleFacts) -> Dict[str, Any]:
     return out
 
 
-@router.get("/classes/{schedule_id}/status", summary="Where a scheduled AI class stands (not open, open, live, over)")
+async def _relay_ready() -> None:
+    """Whoever asks about a class will soon come in: the relay's credentials are fetched ahead of them."""
+    relay.warm()
+
+
+@router.get("/classes/{schedule_id}/status", summary="Where a scheduled AI class stands (not open, open, live, over)",
+            dependencies=[Depends(_relay_ready)])
 def class_status(schedule_id: str, caller: Caller = Depends(_caller), db: Session = Depends(db_dependency)) -> Dict[str, Any]:
     facts = _facts(db, caller, schedule_id)
     return {**_status(db, facts), "role": "staff" if caller.is_staff else "learner"}
@@ -739,7 +745,8 @@ def _ticket_caller(ticket: str) -> Tuple[Caller, str]:
     return Caller(got["institute_id"], got["user_id"], [], got["name"] or None, staff=True), got["schedule_id"]
 
 
-@router.post("/assist/status", summary="Where an AI class stands, asked with a ticket")
+@router.post("/assist/status", summary="Where an AI class stands, asked with a ticket",
+             dependencies=[Depends(_relay_ready)])
 def assist_status(body: AssistJoinRequest, db: Session = Depends(db_dependency)) -> Dict[str, Any]:
     caller, schedule_id = _ticket_caller(body.ticket)
     return {**_status(db, _facts(db, caller, schedule_id)), "role": "assistant"}
@@ -759,14 +766,16 @@ async def join_class(schedule_id: str, caller: Caller = Depends(_caller)) -> Dic
     got = await asyncio.to_thread(_enter, caller, schedule_id)
     row, identity = got["row"], got["identity"]
     # Whichever server has the class gives it; if none has, this one takes it.
-    await runner.ensure_running(row["id"])
+    _, ice = await asyncio.gather(runner.ensure_running(row["id"]), relay.ice_servers())
     face = row["config"].get("face")
     # An assistant's pass may carry a microphone and a camera; nobody else's can.
     make_pass = tokens.assistant_token if got["assistant"] else tokens.learner_token
     return {
         "state": "live" if row["status"] == store.LIVE else "open",
         "room": {"url": server.url, "token": make_pass(server, row["room_name"], identity,
-                                                       ttl_seconds=got["pass_seconds"])},
+                                                       ttl_seconds=got["pass_seconds"]),
+                 # A way round a network that blocks live sound (a device uses it only when it must).
+                 **({"ice_servers": ice} if ice else {})},
         "identity": identity, "name": got["name"],
         "role": "assistant" if got["assistant"] else ("staff" if caller.is_staff else "learner"),
         "class": _class_view(row),

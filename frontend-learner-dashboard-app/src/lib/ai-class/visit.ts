@@ -375,7 +375,7 @@ export class ClassVisit {
     this.faceWaitingSince = null; // whatever is ready now goes with this connection
     const player = this.faceLoaded ? this.face : null;
     try {
-      await room.connect({ url: pass.room.url, token: pass.room.token }, player);
+      await room.connect({ url: pass.room.url, token: pass.room.token, iceServers: pass.room.ice_servers }, player);
     } catch {
       if (life === this.life && this.room === room) this.lineLost("dropped");
       return;

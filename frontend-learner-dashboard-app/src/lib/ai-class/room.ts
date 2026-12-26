@@ -103,6 +103,13 @@ const theirKind = (track: RemoteTrack): TheirKind | null => {
   return null;
 };
 
+/** `iceServers`: ways round a network that blocks live sound. The device goes straight whenever it can. */
+export interface RoomPass {
+  url: string;
+  token: string;
+  iceServers?: RTCIceServer[];
+}
+
 const VOICES: readonly string[] = [TEACHER_IDENTITY, AVATAR_IDENTITY];
 /** Tidying up an old connection may not hold the new one back for longer than this. */
 const TIDY_MS = 3000;
@@ -124,7 +131,7 @@ export class ClassRoom {
   private room: Room | null = null;
   /** Made during the learner's tap, so that the browser lets it play sound. */
   private fresh: Room | null = null;
-  private pass: { url: string; token: string } | null = null;
+  private pass: RoomPass | null = null;
   /** Draws the face, once there is one. */
   private player: RoomFacePlayer | null = null;
   /** The player that is attached to the current room: a new one needs a new connection. */
@@ -176,7 +183,7 @@ export class ClassRoom {
   }
 
   /** Rejects when the room could not be reached; `onLost` is not called for that. */
-  async connect(pass: { url: string; token: string }, player: RoomFacePlayer | null): Promise<void> {
+  async connect(pass: RoomPass, player: RoomFacePlayer | null): Promise<void> {
     this.pass = pass;
     this.player = player;
     this.busy = true;
@@ -578,7 +585,9 @@ export class ClassRoom {
     this.room = room;
     try {
       // On a crowded line the server holds pictures back before voices.
-      await room.connect(pass.url, pass.token, { subscriberAllowPause: true });
+      await room.connect(pass.url, pass.token, {
+        subscriberAllowPause: true, ...(pass.iceServers?.length ? { rtcConfig: { iceServers: pass.iceServers } } : {}),
+      });
     } catch (e) {
       await this.drop();
       throw e;

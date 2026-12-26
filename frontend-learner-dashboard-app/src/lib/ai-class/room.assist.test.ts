@@ -78,7 +78,9 @@ class FakeRoom {
   async startAudio() {
     /* allowed */
   }
-  async connect() {
+  connectedWith: unknown = null;
+  async connect(_url?: string, _token?: string, options?: unknown) {
+    this.connectedWith = options;
     this.state = "connected";
   }
   async disconnect() {
@@ -318,6 +320,13 @@ describe("ClassRoom, with staff who speak to the class", () => {
       expect(fake.localParticipant.unpublishTrack).toHaveBeenCalledWith(fake.own);
       const [, wish] = fake.localParticipant.setCameraEnabled.mock.calls.at(-1) as unknown as [boolean, object];
       expect(wish).toMatchObject({ deviceId: { ideal: "desk" } });
+    });
+
+    it("hands a relay to the connection when the class gave one", async () => {
+      expect(fake.connectedWith).toEqual({ subscriberAllowPause: true });
+      const iceServers = [{ urls: ["turns:relay.test:443"], username: "u", credential: "c" }];
+      await room.connect({ ...PASS, iceServers }, null);
+      expect(fake.connectedWith).toEqual({ subscriberAllowPause: true, rtcConfig: { iceServers } });
     });
 
     it("says how this device's line is, and the speaker's, and nobody else's", () => {
