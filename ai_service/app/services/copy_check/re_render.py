@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from ...repositories import copy_check_render_snapshot_repository as snapshots
 from . import annotator, review
+from .annotator import numbered_otherwise as _numbered_otherwise
 from .choice_groups import counted_awarded
 # The words the grading run writes beside an answer a choice group leaves out.
 from .orchestrator import NOT_COUNTED_NOTE
@@ -211,6 +212,12 @@ async def re_render(db: Session, *, process_id: str, pdf_url: str, institute_id:
     if str(placement or "").strip().upper() == "OUTSIDE":
         panel["comment_placement"] = "OUTSIDE"
         panel["question_labels"] = options.get("question_labels") or {}
+    elif not options.get("api_copy"):
+        # The inside copy names questions by the paper's own numbers when they differ
+        # (partner copies are drawn as before).
+        inside_labels = _numbered_otherwise(options.get("question_labels"), verdicts)
+        if inside_labels:
+            panel["question_labels"] = inside_labels
     if table:
         panel["evaluation_table"] = table
     style = pen_style if pen_style is not None else options.get("pen_style")
