@@ -657,6 +657,21 @@
       "dataBound": "Live blog: reads the institute's PUBLISHED posts (written in Manage Pages → Blog or by an AI app over the MCP `blog_edit` tool). Renders the post list on the page it sits on and one article at /<page>/<post-slug>, so put it on a DEDICATED page (route \"blog\"), never on the home page. Placement + look only: heading, subheading, layout grid|list, columns 2|3, pageSize, category (\"\" = all), show* toggles, allowLikes (visitor likes on cards and articles; default false, keep it off on non-blog sections such as exam guides). articleTemplate (\"\" = each post's own layout; CLASSIC|SIDEBAR_TOC|MAGAZINE|FOCUS|FULL_WIDTH forces it on every article this section opens, later posts included). Never invent posts — there are none in the page JSON."
     },
     {
+      "type": "sitePlan",
+      "templateKey": "sitePlan",
+      "exampleProps": {
+        "headerText": "Plot layout",
+        "subheading": "See which plots are available and which are booked.",
+        "planId": "",
+        "phone": "",
+        "whatsapp": "",
+        "whatsappMessage": "",
+        "note": "",
+        "showAvailableList": true
+      },
+      "dataBound": "Renders a housing colony's LIVE plot layout (which plots are available or booked). The layout is chosen by the admin, so NEVER ADD this section (one without a planId renders as nothing). When a page already has one, keep planId/phone/whatsapp exactly as they are; you may change only headerText/subheading/note/whatsappMessage."
+    },
+    {
       "type": "jobOpenings",
       "templateKey": "jobOpenings",
       "exampleProps": {

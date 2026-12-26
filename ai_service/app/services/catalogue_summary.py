@@ -57,6 +57,7 @@ COMPONENT_LABELS: Dict[str, str] = {
     "teamSection": "Team",
     "announcementFeed": "Announcements",
     "jobOpenings": "Job Openings",
+    "sitePlan": "Plot Layout",
     "imageGallery": "Image Gallery",
     "columnLayout": "Column Layout",
     "htmlBlock": "Custom HTML",

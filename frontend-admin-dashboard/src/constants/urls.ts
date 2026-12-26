@@ -1585,6 +1585,13 @@ export const CATALOGUE_BLOG_DESTINATION = (instituteId: string, destinationId: s
     `${CATALOGUE_BLOG_BASE_URL}/destinations?instituteId=${instituteId}&destinationId=${destinationId}`;
 export const CATALOGUE_BLOG_DESTINATION_REBUILD = (instituteId: string, destinationId: string) =>
     `${CATALOGUE_BLOG_BASE_URL}/destinations/rebuild?instituteId=${instituteId}&destinationId=${destinationId}`;
+// Plot layouts (the `sitePlan` page section): the drawing, and which plots are free or booked.
+const SITE_PLAN_BASE_URL = `${BASE_URL}/admin-core-service/v1/site-plan`;
+export const SITE_PLANS = (instituteId: string) => `${SITE_PLAN_BASE_URL}?instituteId=${instituteId}`;
+export const SITE_PLAN = (instituteId: string, planId: string) =>
+    `${SITE_PLAN_BASE_URL}/${planId}?instituteId=${instituteId}`;
+export const SITE_PLAN_UNITS = (instituteId: string, planId: string) =>
+    `${SITE_PLAN_BASE_URL}/${planId}/units?instituteId=${instituteId}`;
 // Site reviews — what visitors send through a `reviewCollector` block; approved
 // ones can show in any testimonials section set to read them.
 export const CATALOGUE_REVIEW_BASE_URL = `${BASE_URL}/admin-core-service/v1/catalogue-review`;

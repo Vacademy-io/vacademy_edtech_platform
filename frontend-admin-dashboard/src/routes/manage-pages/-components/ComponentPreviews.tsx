@@ -26,6 +26,7 @@ import { getTerminology } from '@/components/common/layout-container/sidebar/uti
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { FolderBrowserPreview } from './folders/FolderBrowserPreview';
 import { JobOpeningsPreview } from './jobs/JobOpeningsPreview';
+import { SitePlanPreview } from './site-plan/SitePlanPreview';
 import { AccessPassGridPreview } from './access-pass/AccessPassGridPreview';
 import { LiveSessionsPreview } from './live-sessions/LiveSessionsPreview';
 import { LearningPathPreview } from './learning-path/LearningPathPreview';
@@ -1411,6 +1412,8 @@ const ComponentPreviewSwitch: React.FC<{ component: { type: string; props: any }
             return <BlogPreview props={props} />;
         case 'jobOpenings':
             return <JobOpeningsPreview props={props} />;
+        case 'sitePlan':
+            return <SitePlanPreview props={props} />;
         case 'imageGallery':
             return <GalleryPreview props={props} />;
         case 'buyRentSection':

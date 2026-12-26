@@ -122,6 +122,7 @@ import { Route as MeetingsDashboardIndexRouteImport } from "./routes/meetings/da
 import { Route as ManageStudentsStudentsListIndexRouteImport } from "./routes/manage-students/students-list/index"
 import { Route as ManageStudentsInviteIndexRouteImport } from "./routes/manage-students/invite/index"
 import { Route as ManageStudentsEnrollRequestsIndexRouteImport } from "./routes/manage-students/enroll-requests/index"
+import { Route as ManagePagesSitePlansIndexRouteImport } from "./routes/manage-pages/site-plans/index"
 import { Route as ManagePagesSiteAssistantIndexRouteImport } from "./routes/manage-pages/site-assistant/index"
 import { Route as ManagePagesProductPagesIndexRouteImport } from "./routes/manage-pages/product-pages/index"
 import { Route as ManagePagesBlogIndexRouteImport } from "./routes/manage-pages/blog/index"
@@ -1112,6 +1113,14 @@ const ManageStudentsEnrollRequestsIndexRoute =
     import("./routes/manage-students/enroll-requests/index.lazy").then(
       (d) => d.Route,
     ),
+  )
+const ManagePagesSitePlansIndexRoute =
+  ManagePagesSitePlansIndexRouteImport.update({
+    id: "/manage-pages/site-plans/",
+    path: "/manage-pages/site-plans/",
+    getParentRoute: () => rootRouteImport,
+  } as any).lazy(() =>
+    import("./routes/manage-pages/site-plans/index.lazy").then((d) => d.Route),
   )
 const ManagePagesSiteAssistantIndexRoute =
   ManagePagesSiteAssistantIndexRouteImport.update({
@@ -3066,6 +3075,7 @@ export interface FileRoutesByFullPath {
   "/manage-pages/blog/": typeof ManagePagesBlogIndexRoute
   "/manage-pages/product-pages/": typeof ManagePagesProductPagesIndexRoute
   "/manage-pages/site-assistant/": typeof ManagePagesSiteAssistantIndexRoute
+  "/manage-pages/site-plans/": typeof ManagePagesSitePlansIndexRoute
   "/manage-students/enroll-requests/": typeof ManageStudentsEnrollRequestsIndexRoute
   "/manage-students/invite/": typeof ManageStudentsInviteIndexRoute
   "/manage-students/students-list/": typeof ManageStudentsStudentsListIndexRoute
@@ -3393,6 +3403,7 @@ export interface FileRoutesByTo {
   "/manage-pages/blog": typeof ManagePagesBlogIndexRoute
   "/manage-pages/product-pages": typeof ManagePagesProductPagesIndexRoute
   "/manage-pages/site-assistant": typeof ManagePagesSiteAssistantIndexRoute
+  "/manage-pages/site-plans": typeof ManagePagesSitePlansIndexRoute
   "/manage-students/enroll-requests": typeof ManageStudentsEnrollRequestsIndexRoute
   "/manage-students/invite": typeof ManageStudentsInviteIndexRoute
   "/manage-students/students-list": typeof ManageStudentsStudentsListIndexRoute
@@ -3723,6 +3734,7 @@ export interface FileRoutesById {
   "/manage-pages/blog/": typeof ManagePagesBlogIndexRoute
   "/manage-pages/product-pages/": typeof ManagePagesProductPagesIndexRoute
   "/manage-pages/site-assistant/": typeof ManagePagesSiteAssistantIndexRoute
+  "/manage-pages/site-plans/": typeof ManagePagesSitePlansIndexRoute
   "/manage-students/enroll-requests/": typeof ManageStudentsEnrollRequestsIndexRoute
   "/manage-students/invite/": typeof ManageStudentsInviteIndexRoute
   "/manage-students/students-list/": typeof ManageStudentsStudentsListIndexRoute
@@ -4054,6 +4066,7 @@ export interface FileRouteTypes {
     | "/manage-pages/blog/"
     | "/manage-pages/product-pages/"
     | "/manage-pages/site-assistant/"
+    | "/manage-pages/site-plans/"
     | "/manage-students/enroll-requests/"
     | "/manage-students/invite/"
     | "/manage-students/students-list/"
@@ -4381,6 +4394,7 @@ export interface FileRouteTypes {
     | "/manage-pages/blog"
     | "/manage-pages/product-pages"
     | "/manage-pages/site-assistant"
+    | "/manage-pages/site-plans"
     | "/manage-students/enroll-requests"
     | "/manage-students/invite"
     | "/manage-students/students-list"
@@ -4710,6 +4724,7 @@ export interface FileRouteTypes {
     | "/manage-pages/blog/"
     | "/manage-pages/product-pages/"
     | "/manage-pages/site-assistant/"
+    | "/manage-pages/site-plans/"
     | "/manage-students/enroll-requests/"
     | "/manage-students/invite/"
     | "/manage-students/students-list/"
@@ -5031,6 +5046,7 @@ export interface RootRouteChildren {
   ManagePagesBlogIndexRoute: typeof ManagePagesBlogIndexRoute
   ManagePagesProductPagesIndexRoute: typeof ManagePagesProductPagesIndexRoute
   ManagePagesSiteAssistantIndexRoute: typeof ManagePagesSiteAssistantIndexRoute
+  ManagePagesSitePlansIndexRoute: typeof ManagePagesSitePlansIndexRoute
   ManageStudentsEnrollRequestsIndexRoute: typeof ManageStudentsEnrollRequestsIndexRoute
   ManageStudentsInviteIndexRoute: typeof ManageStudentsInviteIndexRoute
   ManageStudentsStudentsListIndexRoute: typeof ManageStudentsStudentsListIndexRoute
@@ -5988,6 +6004,13 @@ declare module "@tanstack/react-router" {
       path: "/manage-students/enroll-requests"
       fullPath: "/manage-students/enroll-requests/"
       preLoaderRoute: typeof ManageStudentsEnrollRequestsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/manage-pages/site-plans/": {
+      id: "/manage-pages/site-plans/"
+      path: "/manage-pages/site-plans"
+      fullPath: "/manage-pages/site-plans/"
+      preLoaderRoute: typeof ManagePagesSitePlansIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/manage-pages/site-assistant/": {
@@ -7700,6 +7723,7 @@ const rootRouteChildren: RootRouteChildren = {
   ManagePagesBlogIndexRoute: ManagePagesBlogIndexRoute,
   ManagePagesProductPagesIndexRoute: ManagePagesProductPagesIndexRoute,
   ManagePagesSiteAssistantIndexRoute: ManagePagesSiteAssistantIndexRoute,
+  ManagePagesSitePlansIndexRoute: ManagePagesSitePlansIndexRoute,
   ManageStudentsEnrollRequestsIndexRoute:
     ManageStudentsEnrollRequestsIndexRoute,
   ManageStudentsInviteIndexRoute: ManageStudentsInviteIndexRoute,

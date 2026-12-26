@@ -265,6 +265,10 @@
         "backLabel": "Todas las publicaciones",
         "emptyMessage": "Aún no hay publicaciones: vuelva pronto."
     },
+    "sitePlan": {
+        "headerText": "Plano de parcelas",
+        "subheading": "Vea qué parcelas están disponibles y cuáles reservadas."
+    },
     "jobOpenings": {
         "headerText": "Vacantes actuales",
         "subheading": "Únase a nuestro equipo. Abra un puesto para leer la descripción completa y postularse.",

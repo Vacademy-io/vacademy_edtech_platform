@@ -79,6 +79,7 @@ import { DetailBlocksComponent } from "./components/DetailBlocksComponent";
 import { BlogComponent } from "./components/BlogComponent";
 import { ReviewCollector } from "./components/review/ReviewCollector";
 import { JobOpeningsComponent } from "./components/JobOpeningsComponent";
+import { SitePlanComponent } from "./components/SitePlanComponent";
 import { LeadFormComponent } from "./components/LeadFormComponent";
 import { submitWebsiteLead, isSpamSubmission } from "../-utils/website-lead";
 import { lazyNamed } from "@/lib/lazy-named";
@@ -550,6 +551,11 @@ export const JsonRenderer: React.FC<JsonRendererProps> = ({
             isPreviewMode={isPreviewMode}
           />
         );
+
+      case "sitePlan":
+        // A colony's plot layout: drawing and plot status are rows staff
+        // change in Manage Pages → Plot layouts, read live here.
+        return <SitePlanComponent key={id} {...props} isPreviewMode={isPreviewMode} />;
 
       case "leadForm":
         // An Audience campaign's form rendered inline — the form definition

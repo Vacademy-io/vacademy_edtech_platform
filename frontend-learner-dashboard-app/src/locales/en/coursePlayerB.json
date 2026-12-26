@@ -723,6 +723,35 @@
         "share": "Share",
         "shareOn": "Share on {{network}}"
     },
+    "sitePlan": {
+        "chooseLayout": "Choose a plot layout in this section's settings.",
+        "loading": "Loading the layout",
+        "loadFailed": "The layout could not be loaded. Please call us for plot availability.",
+        "filterStatus": "Filter by status",
+        "filterSize": "Filter by plot size",
+        "status": {
+            "AVAILABLE": "Available",
+            "ON_REQUEST": "Ask us",
+            "BOOKED": "Booked"
+        },
+        "size": {
+            "small": "Up to 1,000 sq ft",
+            "medium": "1,000–1,500 sq ft",
+            "large": "1,500 sq ft and above"
+        },
+        "zoomIn": "Zoom in",
+        "zoomOut": "Zoom out",
+        "plot": "Plot {{code}}",
+        "sqft": "{{area}} sq ft",
+        "tapHint": "Tap any plot on the map to see its size and status.",
+        "bookedHint": "This plot is booked. Please look at another one.",
+        "askOnWhatsapp": "Ask on WhatsApp",
+        "call": "Call",
+        "close": "Close",
+        "whatsappMessage": "Hello, I would like to know about plot {plot} ({size}).",
+        "availableList": "Available plots ({{total}})",
+        "noneAvailable": "No plot of this size is available right now."
+    },
     "jobOpenings": {
         "viewDetails": "View job description",
         "apply": "Apply now",

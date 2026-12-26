@@ -72,6 +72,7 @@ import { CampaignPicker, websiteFormFields } from './CampaignPicker';
 import { PromoPopupEditor } from './PromoPopupEditor';
 import { FolderBrowserEditor } from './folders/FolderBrowserEditor';
 import { JobOpeningsEditor } from './jobs/JobOpeningsEditor';
+import { SitePlanEditor } from './site-plan/SitePlanEditor';
 import { AccessPassGridEditor } from './access-pass/AccessPassGridEditor';
 import { LiveSessionsEditor } from './live-sessions/LiveSessionsEditor';
 import { CatalogDiscoveryEditor } from './catalog/CatalogDiscoveryEditor';
@@ -2497,6 +2498,8 @@ const ComponentEditor = ({ component, pageId, updateComponent, siteConfig }: any
             return <BlogEditor component={component} pageId={pageId} updateComponent={updateComponent} />;
         case 'jobOpenings':
             return <JobOpeningsEditor component={component} pageId={pageId} updateComponent={updateComponent} />;
+        case 'sitePlan':
+            return <SitePlanEditor component={component} pageId={pageId} updateComponent={updateComponent} />;
         case 'imageGallery':
             return <ImageGalleryEditor component={component} pageId={pageId} updateComponent={updateComponent} />;
 

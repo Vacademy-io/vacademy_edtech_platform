@@ -265,6 +265,10 @@
         "backLabel": "All posts",
         "emptyMessage": "No posts yet — check back soon."
     },
+    "sitePlan": {
+        "headerText": "Plot layout",
+        "subheading": "See which plots are available and which are booked."
+    },
     "jobOpenings": {
         "headerText": "Current openings",
         "subheading": "Join our team. Open a role to read the full description and apply.",

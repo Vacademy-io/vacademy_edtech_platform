@@ -265,6 +265,10 @@
         "backLabel": "Tous les articles",
         "emptyMessage": "Pas encore d’articles — revenez bientôt."
     },
+    "sitePlan": {
+        "headerText": "Plan des parcelles",
+        "subheading": "Voyez quelles parcelles sont disponibles et lesquelles sont réservées."
+    },
     "jobOpenings": {
         "headerText": "Postes ouverts",
         "subheading": "Rejoignez notre équipe. Ouvrez une offre pour lire la description complète et postuler.",

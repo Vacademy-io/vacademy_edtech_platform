@@ -1,0 +1,39 @@
+{
+    "title": "Plans de lotissement",
+    "status": {
+        "AVAILABLE": "Disponible",
+        "ON_REQUEST": "Nous consulter",
+        "BOOKED": "Réservée"
+    },
+    "intro": "Cliquez sur une ou plusieurs parcelles, puis choisissez leur statut. Le site l'affiche en moins d'une minute, sans publication.",
+    "none": "Aucun plan de lotissement n'a encore été ajouté à ce compte.",
+    "loadFailed": "Le plan n'a pas pu être chargé. Actualisez la page pour réessayer.",
+    "searchPlaceholder": "Numéro de parcelle, ex. B-12",
+    "search": "Trouver la parcelle",
+    "notFound": "La parcelle {{plot}} n'existe pas sur ce plan.",
+    "pickHint": "Cliquez sur une parcelle pour changer son statut. Vous pouvez en choisir plusieurs.",
+    "selected": "{{total}} parcelles sélectionnées",
+    "clear": "Effacer la sélection",
+    "markAs": "Marquer comme",
+    "note": "Note",
+    "noteHint": "Seule votre équipe voit cette note. Elle n'apparaît jamais sur le site.",
+    "saveNote": "Enregistrer la note",
+    "savedStatus": "{{plots}} : {{status}}",
+    "savedNote": "Note enregistrée pour {{plots}}",
+    "saveFailed": "Non enregistré. Vérifiez votre connexion et réessayez.",
+    "sqft": "{{area}} pi²",
+    "editor": {
+        "planId": "Plan",
+        "choose": "Choisir un plan",
+        "statusHint": "Le statut des parcelles se change sur la page des plans de lotissement, pas ici.",
+        "open": "Ouvrir les plans de lotissement",
+        "headerText": "Titre",
+        "subheading": "Texte sous le titre",
+        "phone": "Téléphone",
+        "whatsapp": "Numéro WhatsApp (si différent)",
+        "whatsappMessage": "Message WhatsApp",
+        "messageHint": "{plot}, {size} et {area} sont remplacés par la parcelle choisie.",
+        "note": "Petite note sous le plan",
+        "showAvailableList": "Lister les parcelles disponibles sous le plan"
+    }
+}

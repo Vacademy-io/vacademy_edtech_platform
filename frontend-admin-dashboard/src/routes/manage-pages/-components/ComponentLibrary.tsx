@@ -117,6 +117,7 @@ const COMPONENT_GROUPS: { title: string; keys: string[] }[] = [
             'textBlock',
             'buttonBlock',
             'mapEmbed',
+            'sitePlan',
         ],
     },
     { title: 'Custom code', keys: ['htmlBlock', 'htmlPage'] },

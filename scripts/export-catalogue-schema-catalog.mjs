@@ -283,6 +283,10 @@ const DATA_BOUND = {
         "2-5, show* toggles). For a generated course listing use courseCatalog or productPageOffer.",
     liveSessions:
         "Renders the institute's LIVE upcoming public live classes and webinars that an admin published to the catalogue (small cards with date and price; openMode decides what a card opens: 'popup' = the details with full description and a Register button, 'page' = the class's own full registration page, openInNewTab for a new tab). Sessions are scheduled by the admin, so NEVER invent class titles, dates or prices. Set ONLY title/subtitle/openMode/openInNewTab/cardLabel (the card's link text, empty = 'View details')/registerLabel (the popup's button)/columns (2-4)/limit (1-24)/days (1-90) and the showPrice toggle. Use it when the brief mentions webinars, live classes or masterclasses; it renders nothing until a public class is published to the catalogue.",
+    sitePlan:
+        "Renders a housing colony's LIVE plot layout (which plots are available or booked). The layout is chosen by the " +
+        "admin, so NEVER ADD this section (one without a planId renders as nothing). When a page already has one, keep " +
+        "planId/phone/whatsapp exactly as they are; you may change only headerText/subheading/note/whatsappMessage.",
     accessPassGrid:
         "Renders the institute's LIVE published Access Passes (one purchase that unlocks several courses) " +
         "as cards with a details dialog and a Buy button into the pass's checkout. Passes are created by the " +

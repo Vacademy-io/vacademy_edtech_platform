@@ -47,7 +47,9 @@ import { useReviewManagerStore } from '../-stores/review-manager-store';
 import { formatBadgeCount, usePendingReviewCount } from '../-hooks/use-pending-review-count';
 import { FolderLibraryDialog } from './folders/FolderLibraryDialog';
 import { useFolderLibraryStore } from '../-stores/folder-library-store';
-import { Folders } from '@phosphor-icons/react';
+import { Folders, MapTrifold } from '@phosphor-icons/react';
+import { useSitePlans } from '../-hooks/use-site-plans';
+import { useTranslation } from 'react-i18next';
 
 // Deterministic gradient from tag name
 const GRADIENTS = [
@@ -86,6 +88,8 @@ export const CatalogueList = () => {
     const openReviews = useReviewManagerStore((s) => s.open);
     const pendingReviews = usePendingReviewCount();
     const openFolders = useFolderLibraryStore((s) => s.open);
+    const { data: sitePlans } = useSitePlans();
+    const { t: tPlans } = useTranslation('sitePlans');
     // `?blog=list` / `?blog=<postId>` — deep link into the blog manager (MCP
     // hands these out). Consumed once, then stripped so closing the dialog
     // doesn't reopen it on the next render.
@@ -216,6 +220,16 @@ export const CatalogueList = () => {
                         <Folders className="size-4" />
                         Folders
                     </Button>
+                    {!!sitePlans?.length && (
+                        <Button
+                            variant="outline"
+                            onClick={() => navigate({ to: '/manage-pages/site-plans' })}
+                            className="gap-1.5"
+                        >
+                            <MapTrifold className="size-4" />
+                            {tPlans('title')}
+                        </Button>
+                    )}
                     <Button
                         onClick={() => setIsCreateDialogOpen(true)}
                         disabled={!canWrite}

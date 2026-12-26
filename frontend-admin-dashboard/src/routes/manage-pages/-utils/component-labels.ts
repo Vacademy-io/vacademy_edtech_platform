@@ -47,6 +47,7 @@ export const COMPONENT_LABELS: Record<string, string> = {
     announcementFeed: 'Announcements',
     blog: 'Blog',
     jobOpenings: 'Job Openings',
+    sitePlan: 'Plot Layout',
     imageGallery: 'Image Gallery',
     columnLayout: 'Column Layout',
     htmlBlock: 'Custom HTML',
@@ -130,6 +131,7 @@ export const COMPONENT_DESCRIPTIONS: Record<string, string> = {
     tabsAccordion: 'Your own content split across tabs or accordions',
     policyRenderer: 'Terms, refund and privacy policy text',
     mapEmbed: 'A map pin for your campus',
+    sitePlan: 'A colony plan visitors can tap, showing which plots are available or booked',
 
     // ── Raw content ──────────────────────────────────────────────────────────
     textBlock: 'A block of formatted text',

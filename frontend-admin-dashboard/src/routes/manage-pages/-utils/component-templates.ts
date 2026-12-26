@@ -587,6 +587,23 @@ export const buildComponentTemplates = (t: TFunction): Record<string, Omit<Compo
         },
     },
 
+    // Plot layout: a colony's plan with each plot's live status. The drawing
+    // and the statuses are rows (Manage Pages → Plot layouts), chosen by planId.
+    sitePlan: {
+        type: 'sitePlan',
+        enabled: true,
+        props: {
+            headerText: t('sitePlan.headerText'),
+            subheading: t('sitePlan.subheading'),
+            planId: '',
+            phone: '',
+            whatsapp: '',
+            whatsappMessage: '',
+            note: '',
+            showAvailableList: true,
+        },
+    },
+
     // Job openings (careers): a card per job, and each job as a page of its
     // own on /<site>/<page>/<slug> — the blog's address shape, no popup. Jobs
     // live in the page JSON. `template` picks one of eight looks for both the

@@ -1,0 +1,39 @@
+{
+    "title": "Plot layouts",
+    "status": {
+        "AVAILABLE": "Available",
+        "ON_REQUEST": "Ask us",
+        "BOOKED": "Booked"
+    },
+    "intro": "Click one or more plots, then choose their status. The website shows it within a minute; you don't need to publish.",
+    "none": "No plot layout has been added to this account yet.",
+    "loadFailed": "The layout could not be loaded. Refresh the page to try again.",
+    "searchPlaceholder": "Plot number, e.g. B-12",
+    "search": "Find plot",
+    "notFound": "There is no plot {{plot}} on this layout.",
+    "pickHint": "Click a plot on the map to change its status. You can pick several at once.",
+    "selected": "{{total}} plots selected",
+    "clear": "Clear selection",
+    "markAs": "Mark as",
+    "note": "Note",
+    "noteHint": "Only your team sees this note. It is never shown on the website.",
+    "saveNote": "Save note",
+    "savedStatus": "{{plots}}: {{status}}",
+    "savedNote": "Note saved for {{plots}}",
+    "saveFailed": "Not saved. Check your connection and try again.",
+    "sqft": "{{area}} sq ft",
+    "editor": {
+        "planId": "Layout",
+        "choose": "Choose a layout",
+        "statusHint": "Plots are marked available or booked on the plot layouts page, not here.",
+        "open": "Open plot layouts",
+        "headerText": "Heading",
+        "subheading": "Text under the heading",
+        "phone": "Phone number",
+        "whatsapp": "WhatsApp number (if different)",
+        "whatsappMessage": "WhatsApp message",
+        "messageHint": "{plot}, {size} and {area} are filled in for the plot the visitor picked.",
+        "note": "Small print under the map",
+        "showAvailableList": "List available plots under the map"
+    }
+}

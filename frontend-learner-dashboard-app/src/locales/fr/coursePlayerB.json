@@ -537,6 +537,35 @@
         "share": "Partager",
         "shareOn": "Partager sur {{network}}"
     },
+    "sitePlan": {
+        "chooseLayout": "Choisissez un plan de lotissement dans les réglages de cette section.",
+        "loading": "Chargement du plan",
+        "loadFailed": "Le plan n'a pas pu être chargé. Appelez-nous pour connaître les parcelles disponibles.",
+        "filterStatus": "Filtrer par statut",
+        "filterSize": "Filtrer par surface",
+        "status": {
+            "AVAILABLE": "Disponible",
+            "ON_REQUEST": "Nous consulter",
+            "BOOKED": "Réservée"
+        },
+        "size": {
+            "small": "Jusqu'à 1 000 pi²",
+            "medium": "1 000 à 1 500 pi²",
+            "large": "1 500 pi² et plus"
+        },
+        "zoomIn": "Agrandir",
+        "zoomOut": "Réduire",
+        "plot": "Parcelle {{code}}",
+        "sqft": "{{area}} pi²",
+        "tapHint": "Touchez une parcelle sur le plan pour voir sa surface et son statut.",
+        "bookedHint": "Cette parcelle est réservée. Veuillez en choisir une autre.",
+        "askOnWhatsapp": "Demander sur WhatsApp",
+        "call": "Appeler",
+        "close": "Fermer",
+        "whatsappMessage": "Bonjour, je voudrais des informations sur la parcelle {plot} ({size}).",
+        "availableList": "Parcelles disponibles ({{total}})",
+        "noneAvailable": "Aucune parcelle de cette surface n'est disponible pour le moment."
+    },
     "jobOpenings": {
         "viewDetails": "Voir la description du poste",
         "apply": "Postuler",
