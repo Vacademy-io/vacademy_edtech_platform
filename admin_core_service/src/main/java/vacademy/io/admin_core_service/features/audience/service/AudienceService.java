@@ -3182,6 +3182,23 @@ public class AudienceService {
         try {
             UserDTO userDTO = requestDTO.getUserDTO();
             LeadDedupSettingService.RepeatLeadSettings repeatLeadSettings = null;
+
+            // Email is optional on website enquiry forms, but auth_service needs one to mint the
+            // lead's account. Same fix as v1 submitLead: synthesize the deterministic,
+            // non-deliverable name+phone placeholder (every send path suppresses it), so an
+            // email-less enquiry is ingested instead of falling through to the error sentinel.
+            boolean emailSynthesized = false;
+            if (userDTO != null && !StringUtils.hasText(userDTO.getEmail())
+                    && (StringUtils.hasText(userDTO.getMobileNumber())
+                            || StringUtils.hasText(userDTO.getFullName()))) {
+                userDTO.setEmail(placeholderEmailService.synthesize(
+                        userDTO.getFullName(), userDTO.getMobileNumber(), null));
+                emailSynthesized = true;
+                logger.info("[V2] No email on lead for audience {} — synthesized placeholder from name+phone",
+                        requestDTO.getAudienceId());
+            }
+            final boolean skipRespondentEmail = emailSynthesized;
+
             if (userDTO != null && StringUtils.hasText(userDTO.getEmail())) {
                 // Institute-configured dedup (LEAD_SETTING.data.dedup) — checked before creating
                 // the auth user so a REJECTed lead never creates an orphan account. ALLOW_REASSIGN
@@ -3355,16 +3372,19 @@ public class AudienceService {
                 contextData.put("campaignName", audience.getCampaignName());
 
                 // Email sending configuration
-                contextData.put("sendRespondentEmail",
-                        audience.getSendRespondentEmail() == null || audience.getSendRespondentEmail());
+                contextData.put("sendRespondentEmail", !skipRespondentEmail
+                        && (audience.getSendRespondentEmail() == null || audience.getSendRespondentEmail()));
 
-                // Prepare respondent email request (List with single Map)
+                // Prepare respondent email request (List with single Map); none for a synthesized
+                // placeholder address, which is non-deliverable
                 List<Map<String, Object>> respondentEmailRequests = new ArrayList<>();
-                Map<String, Object> respondentEmailRequest = new HashMap<>();
-                respondentEmailRequest.put("to", createdUser.getEmail());
-                respondentEmailRequest.put("subject", respondentEmailSubject);
-                respondentEmailRequest.put("body", respondentEmailBody);
-                respondentEmailRequests.add(respondentEmailRequest);
+                if (!skipRespondentEmail) {
+                    Map<String, Object> respondentEmailRequest = new HashMap<>();
+                    respondentEmailRequest.put("to", createdUser.getEmail());
+                    respondentEmailRequest.put("subject", respondentEmailSubject);
+                    respondentEmailRequest.put("body", respondentEmailBody);
+                    respondentEmailRequests.add(respondentEmailRequest);
+                }
                 contextData.put("respondentEmailRequests", respondentEmailRequests);
 
                 logger.info("[V2] Prepared respondent email request: to={}, subject={}",
