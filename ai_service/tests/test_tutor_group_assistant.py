@@ -474,6 +474,138 @@ async def test_a_topic_picked_during_the_summing_up_cuts_it_short():
     assert room.begun.count(FIRST) == 2 and "Kicking a ball is a push." in room.spoken
 
 
+# ── a learner speaks aloud to the class ──────────────────────────────────────
+
+class VoicedRoom(CuttableRoom):
+    """A room whose server opens and closes a seat's microphone."""
+
+    def __init__(self, opens=True):
+        super().__init__()
+        self.opens, self.mics = opens, []
+
+    async def allow_voice(self, identity, on):
+        self.mics.append((identity, on))
+        return self.opens or not on
+
+
+async def _live_class(room, n=3):
+    _room, _store, e = _class(room)
+    await _join(e, n)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+    return e
+
+
+async def _do(e, who, action, **more):
+    await e.on_message(who, {"type": "control", "action": action, **more})
+    await asyncio.sleep(0)                                  # a microphone is closed in the background
+    await asyncio.sleep(0)
+
+
+def _guest(room):
+    return room.all("control")[-1]["guest"]
+
+
+@pytest.mark.asyncio
+async def test_a_learner_speaks_only_when_the_live_assistant_lets_them_and_they_turn_their_microphone_on():
+    room = VoicedRoom()
+    e = await _live_class(room)
+    await _do(e, "s-run", "let_speak", identity="u0")       # not live: nobody can be given a turn
+    assert room.to("s-run", "control_refused")[-1]["reason"] == "not_live" and room.mics == []
+    await _do(e, "s-run", "take_floor", camera=False)
+    await e.on_message("u0", {"type": "hand", "up": True})
+    await e.on_message("u1", {"type": "guest_mic", "on": True})                # nobody asked them
+    await _do(e, "u1", "let_speak", identity="u1")                             # nor can they let themselves
+    assert room.mics == [] and _guest(room) is None
+    await _do(e, "s-run", "let_speak", identity="u0")
+    assert room.mics == [("u0", True)]
+    assert _guest(room) == {"identity": "u0", "name": "Name0", "on": False}    # a first name, and not heard yet
+    assert room.to("u0", "hand")[-1]["up"] is False and e.hands == []
+    await e.on_message("u1", {"type": "guest_mic", "on": True})
+    assert _guest(room)["on"] is False
+    await e.on_message("u0", {"type": "guest_mic", "on": True})
+    assert _guest(room)["on"] is True and e.snapshot("u2")["guest"] == _guest(room)
+    await _do(e, "s-run", "stop_speak")
+    assert _guest(room) is None and room.mics == [("u0", True), ("u0", False)]
+
+
+@pytest.mark.asyncio
+async def test_one_learner_at_a_time_and_the_turn_ends_with_the_assistants_own():
+    room = VoicedRoom()
+    e = await _live_class(room)
+    await _do(e, "s-run", "take_floor", camera=False)
+    await _do(e, "s-run", "let_speak", identity="u0")
+    await _do(e, "s-run", "let_speak", identity="u1")
+    assert _guest(room)["identity"] == "u1" and sorted(room.mics) == [("u0", False), ("u0", True), ("u1", True)]
+    await e.on_message("u0", {"type": "guest_mic", "on": True})                # their turn went to somebody else
+    assert _guest(room) == {"identity": "u1", "name": "Name1", "on": False}
+    await _do(e, "s-run", "give_back")
+    assert _guest(room) is None and room.mics[-1] == ("u1", False)
+    # Taken back and given again to the same learner at once: the microphone is left open.
+    room = VoicedRoom()
+    e = await _live_class(room)
+    await _do(e, "s-run", "take_floor", camera=False)
+    await _do(e, "s-run", "let_speak", identity="u0")
+    await e.on_message("s-run", {"type": "control", "action": "stop_speak"})
+    await _do(e, "s-run", "let_speak", identity="u0")
+    assert room.mics[-1] == ("u0", True) and _guest(room)["identity"] == "u0"
+    for end in ("end", "suspend"):
+        room = VoicedRoom()
+        e = await _live_class(room)
+        await _do(e, "s-run", "take_floor", camera=False)
+        await _do(e, "s-run", "let_speak", identity="u0")
+        await (e.end("ended_by_staff") if end == "end" else e.suspend())
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+        assert _guest(room) is None and room.mics[-1] == ("u0", False), end
+
+
+@pytest.mark.asyncio
+async def test_the_assistant_is_told_when_a_learner_does_not_speak():
+    room = VoicedRoom()
+    e = await _live_class(room)
+    said = lambda: room.to("s-run", "control_refused")[-1]["reason"]  # noqa: E731
+    await _do(e, "s-run", "take_floor", camera=False)
+    await _do(e, "s-run", "let_speak", identity="u0")
+    await e.on_message("u0", {"type": "guest_mic", "on": False})
+    assert said() == "guest_declined" and _guest(room) is None
+    await _do(e, "s-run", "let_speak", identity="u1")
+    await e.on_leave("u1")
+    assert said() == "guest_left" and _guest(room) is None
+    await _do(e, "s-run", "let_speak", identity="u1")                          # gone
+    await _do(e, "s-run", "let_speak", identity="s-run")                       # staff take the room themselves
+    await _do(e, "s-run", "let_speak", identity=7)
+    assert [r["reason"] for r in room.to("s-run", "control_refused")][-3:] == ["guest_left"] * 3
+    # One who finishes by themselves needs no explaining.
+    before = len(room.to("s-run", "control_refused"))
+    await _do(e, "s-run", "let_speak", identity="u2")
+    await e.on_message("u2", {"type": "guest_mic", "on": True})
+    await e.on_message("u2", {"type": "guest_mic", "on": False})
+    assert _guest(room) is None and len(room.to("s-run", "control_refused")) == before
+    # The room server would not open the microphone, or there is no way to ask it.
+    for shut in (VoicedRoom(opens=False), CuttableRoom()):
+        e = await _live_class(shut)
+        await _do(e, "s-run", "take_floor", camera=False)
+        await _do(e, "s-run", "let_speak", identity="u0")
+        assert shut.to("s-run", "control_refused")[-1]["reason"] == "guest_failed" and _guest(shut) is None
+
+
+@pytest.mark.asyncio
+async def test_a_learner_who_does_not_answer_loses_the_turn_after_a_while():
+    room = VoicedRoom()
+    e = await _live_class(room)
+
+    async def ask():
+        await e.on_message("s-run", {"type": "control", "action": "take_floor", "camera": False})
+        await e.on_message("s-run", {"type": "control", "action": "let_speak", "identity": "u0"})
+
+    async def give():
+        await e.on_message("s-run", {"type": "control", "action": "give_back"})
+    room.on_broadcast = _chain(_everyone_answers(room, e), _when_said(FIRST, lambda: (room.at(300, ask), room.at(60_000, give))))
+    assert (await _run(e, room))["completed"] is True
+    assert [r["reason"] for r in room.to("s-run", "control_refused")] == ["guest_no_answer"]
+    assert room.mics == [("u0", True), ("u0", False)]
+
+
 # ── who came ─────────────────────────────────────────────────────────────────
 
 @pytest.mark.asyncio

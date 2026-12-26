@@ -59,6 +59,11 @@ class RoomPort(Protocol):
         with: make its voice now, in the background, so the line begins
         without a wait when its turn comes. Nothing is played. Optional."""
 
+    async def allow_voice(self, identity: str, on: bool) -> bool:
+        """Let one learner's seat send its microphone to the room, or no
+        longer. True = done. Optional: without it no learner can be given a
+        turn to speak to the class."""
+
     async def hush(self) -> None:
         """Stop the voice at once (the class is ending or moving to another
         server); a `speak` that is waiting returns. Optional."""

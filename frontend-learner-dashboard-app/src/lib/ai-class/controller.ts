@@ -140,6 +140,10 @@ export interface ClassAssist {
   repeat(): void;
   /** The lesson goes on from this topic (its place in `state.desk.outline`): at once, or when this person hands back. */
   goTo(topic: number): void;
+  /** While speaking to the class: give this learner (`state.roster`, `state.desk.hands`) a turn to speak aloud. */
+  letSpeak(identity: string): void;
+  /** End the turn that is on (`state.guest`). */
+  stopSpeak(): void;
   /** This doubt was answered aloud by the assistant. */
   answerDoubt(doubtId: string): void;
   /** Take a doubt off the room's list. */
@@ -150,14 +154,27 @@ export interface ClassAssist {
   mountOwn(container: HTMLElement | null): void;
 }
 
+/** This learner's own turn to speak aloud to the class, given by the assistant. */
+export interface ClassOwnTurn {
+  /** none; asked = they may turn their microphone on; opening = the browser is asked for it; live = everyone hears them. */
+  status: "none" | "asked" | "opening" | "live";
+  /** The browser gave no microphone. */
+  problem: boolean;
+  /** Turn the microphone on. Call it from a tap. */
+  accept(): Promise<void>;
+  /** Finished, or would rather not. */
+  finish(): void;
+}
+
 const nothing = (): void => undefined;
+export const NO_TURN: ClassOwnTurn = { status: "none", problem: false, accept: async () => undefined, finish: nothing };
 
 /** For a screen with no room behind it (a recording): nobody is speaking, and nothing can be run. */
 export const NO_SPEAKER_VIEW: ClassSpeakerView = { video: false, mount: nothing, screen: false, mountScreen: nothing };
 export const NO_ASSIST: ClassAssist = {
   floor: "none", publishing: { mic: false, camera: false, screen: false, problem: null }, problem: null,
   start: nothing, pause: nothing, resume: nothing, end: nothing, takeFloor: async () => undefined,
-  setCamera: async () => undefined, setScreen: async () => undefined, giveBack: nothing, skip: nothing, repeat: nothing, goTo: nothing, answerDoubt: nothing,
+  setCamera: async () => undefined, setScreen: async () => undefined, giveBack: nothing, skip: nothing, repeat: nothing, goTo: nothing, letSpeak: nothing, stopSpeak: nothing, answerDoubt: nothing,
   removeDoubt: nothing, askNow: nothing, mountOwn: nothing,
 };
 
@@ -187,6 +204,7 @@ export interface AiClassController {
   face: ClassFaceView;
   speakerView: ClassSpeakerView;
   assist: ClassAssist;
+  ownTurn: ClassOwnTurn;
 
   /** The server's clock now, for countdowns against any `…Ms` time of the class. Not a render value: read it on a timer. */
   serverNow(): number;

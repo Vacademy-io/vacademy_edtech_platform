@@ -5,12 +5,13 @@ import { initReactI18next } from "react-i18next";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { classReducer, initialClassState, type ClassState } from "@/lib/ai-class/class-state";
-import { NO_ASSIST, NO_SPEAKER_VIEW, type AiClassController, type ClassAssist } from "@/lib/ai-class/controller";
+import { NO_ASSIST, NO_SPEAKER_VIEW, NO_TURN, type AiClassController, type ClassAssist, type ClassOwnTurn } from "@/lib/ai-class/controller";
 import type { ClassEvent, DeskEvent, SnapshotEvent } from "@/lib/ai-class/protocol";
 import en from "@/locales/en/aiClass.json";
 
 import { AssistantPanel } from "./AssistantPanel";
 import { LobbyCard } from "./LobbyCard";
+import { NoticeStrips } from "./Notices";
 import { screenShared, ScreenStage } from "./ScreenStage";
 import { SpeakerTile } from "./SpeakerTile";
 import type { OwnCamera } from "./use-own-camera";
@@ -40,7 +41,7 @@ const state = (over: Partial<SnapshotEvent>, ...events: object[]): ClassState =>
 const controller = (s: ClassState, assist: Partial<ClassAssist> = {}, video = false) =>
   ({
     stage: "in", state: s, details: null, serverNow: () => 6_000, unblockSound: async () => undefined,
-    assist: { ...NO_ASSIST, ...assist }, speakerView: { ...NO_SPEAKER_VIEW, video },
+    assist: { ...NO_ASSIST, ...assist }, speakerView: { ...NO_SPEAKER_VIEW, video }, ownTurn: NO_TURN,
   }) as unknown as AiClassController;
 const staff = { staff: true, assistant: true };
 const camera = (over: Partial<OwnCamera> = {}): OwnCamera =>
@@ -197,5 +198,41 @@ describe("what learners are shown of it", () => {
     expect(html).not.toContain("Start the class");
     const mine = renderToStaticMarkup(<LobbyCard controller={controller(state({ ...staff, phase: "lobby", waiting: true }))} camera={null} />);
     expect(mine).toContain("Start the class");
+  });
+
+  it("lets a learner be given a turn to speak only while this person is live", () => {
+    const person = { hand: true, answered: 0, correct: 0, points: 0, now: false };
+    const roster = {
+      type: "roster", t: 6_000, here: 1, left: 1,
+      people: [{ ...person, identity: "u_a", name: "Amit", here: true }, { ...person, identity: "u_c", name: "Chetan", here: false }],
+    };
+    const panel = (assist: Partial<ClassAssist>, ...events: object[]) =>
+      renderToStaticMarkup(<AssistantPanel controller={controller(state(staff, desk, roster, ...events), assist)} camera={camera()} />);
+    expect(panel({})).not.toContain("Let speak");
+    expect(panel({})).toContain(en.assist.guest.hint);
+    const live: Partial<ClassAssist> = { floor: "mine", publishing: { mic: true, camera: false, screen: false, problem: null } };
+    // Beside the raised hand and beside the name; never beside somebody who has left.
+    expect(panel(live).match(/Let Amit speak to the class/g)).toHaveLength(2);
+    expect(panel(live)).not.toContain(en.assist.guest.letName.replace("{{name}}", "Chetan"));
+    const control = (on: boolean) => ({
+      type: "control", t: 1, seq: 11, paused: false, ending: false, speaker: { ...RAVI, identity: "u_me" }, guest: { identity: "u_a", name: "Amit", on },
+    });
+    expect(panel(live, control(false))).toContain(en.assist.guest.waiting.replace("{{name}}", "Amit"));
+    expect(panel(live, control(true))).toContain(en.assist.guest.speaking.replace("{{name}}", "Amit"));
+    expect(panel(live, control(true))).toContain(en.assist.guest.stop);
+    expect(panel(live, control(true))).not.toContain(en.assist.guest.letName.replace("{{name}}", "Amit"));
+  });
+
+  it("tells a learner about their own turn, and the others who is speaking", () => {
+    const control = { type: "control", t: 1, seq: 11, paused: false, ending: false, speaker: RAVI, guest: { identity: "u_a", name: "Amit", on: true } };
+    const strip = (own: Partial<ClassOwnTurn>, ...events: object[]) =>
+      renderToStaticMarkup(<NoticeStrips controller={{ ...controller(state({}, ...events)), connection: "connected", ownTurn: { ...NO_TURN, ...own } } as AiClassController} />);
+    expect(strip({ status: "asked" })).toContain(en.turn.asked);
+    expect(strip({ status: "asked" })).toContain(en.turn.decline);
+    expect(strip({ status: "asked", problem: true })).toContain(en.turn.noMic);
+    expect(strip({ status: "live" })).toContain(en.turn.live);
+    expect(strip({ status: "live" })).toContain(en.turn.done);
+    expect(strip({}, control)).toContain(en.turn.other.replace("{{name}}", "Amit"));
+    expect(strip({}, { ...control, guest: { ...control.guest, on: false } })).not.toContain("Amit");
   });
 });

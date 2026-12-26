@@ -78,11 +78,13 @@
  *   learner's. Signs that cannot be seen (direction marks, zero-width
  *   spaces) are taken out of what a learner sent.
  * - A class may have an ASSISTANT: a member of staff who runs it with the AI
- *   teacher. Only an assistant's seat may send sound or video, and a device
+ *   teacher. Only an assistant's seat may send sound or video (and, for as
+ *   long as the assistant gives them a turn, ONE learner's seat its sound:
+ *   `control.guest` / `snapshot.guest`), and a device
  *   plays it ONLY while the teacher's own messages name that seat as the
  *   speaker (`control.speaker` / `snapshot.speaker`). Sound or video from any
  *   other seat, or from that seat at any other time, is never played or shown:
- *   learners never see or hear each other.
+ *   learners never see each other, and hear only the one who has a turn.
  * - Times are server times in milliseconds. `snapshot.server_ms` (and `t` on
  *   every event) give the offset to the device clock; count a question down
  *   to `closes_at_ms` on the server clock, never from the moment it arrived.
@@ -304,6 +306,15 @@ export interface ClassSpeaker {
   camera: boolean;
 }
 
+/** The learner whom the assistant gave a turn to speak aloud to the class. Voice only. */
+export interface ClassGuest {
+  identity: string;
+  /** First name. */
+  name: string;
+  /** Their microphone is on: only then is their sound played. */
+  on: boolean;
+}
+
 export interface ControlEvent extends ForEveryone {
   type: "control";
   /** Staff paused the class. */
@@ -312,6 +323,8 @@ export interface ControlEvent extends ForEveryone {
   waiting?: boolean;
   /** Who is speaking to the room in place of the AI teacher; null or absent = nobody. */
   speaker?: ClassSpeaker | null;
+  /** Who has a turn to speak aloud; null or absent = nobody. */
+  guest?: ClassGuest | null;
   /** The class is being ended now. */
   ending: boolean;
   /**
@@ -380,6 +393,7 @@ export interface SnapshotEvent {
   /** See `ControlEvent`. */
   waiting?: boolean;
   speaker?: ClassSpeaker | null;
+  guest?: ClassGuest | null;
 }
 
 export interface QuizAckEvent {
@@ -525,7 +539,7 @@ export interface ControlRefusedEvent {
   type: "control_refused";
   t: number;
   action: string;
-  /** someone_is_speaking | not_in_class | no_question | bad_options | too_many_waiting | bad_topic */
+  /** someone_is_speaking | not_in_class | no_question | bad_options | too_many_waiting | bad_topic | not_live | guest_* */
   reason: string;
 }
 
@@ -580,12 +594,17 @@ export type ClassOutgoing =
   | { type: "hand"; up: boolean }
   /** What this learner said when given the floor. One per turn; 240 characters. */
   | { type: "floor_say"; text: string }
+  /** From the learner who has a turn to speak aloud: my microphone is on; `false` = I am done, or would rather not. */
+  | { type: "guest_mic"; on: boolean }
   | { type: "reaction"; emoji: ClassReaction }
   /** From an assistant only; ignored from anyone else. */
   | { type: "control"; action: "pause" | "resume" | "end" | "start" | "give_back" | "skip" | "repeat" }
   | { type: "control"; action: "remove_doubt" | "answer_doubt"; doubt_id: string }
   /** The lesson goes on from this topic (an index into the desk's `outline`). */
   | { type: "control"; action: "goto"; topic: number }
+  /** While speaking to the room: give this learner a turn to speak aloud, or end the turn that is on. */
+  | { type: "control"; action: "let_speak"; identity: string }
+  | { type: "control"; action: "stop_speak" }
   /** Speak to the room in place of the AI teacher (`camera`: be seen too). Sent again to switch the camera. */
   | { type: "control"; action: "take_floor"; camera: boolean }
   /** A question put to the room on the spot: 2 to 6 options (with or without a right one), or none for a typed answer. */

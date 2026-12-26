@@ -88,3 +88,30 @@ async def test_without_a_client_of_its_own_it_makes_one(monkeypatch):
     assert str(req.url) == "https://rtc.example/twirp/livekit.RoomService/DeleteRoom"
     assert json.loads(req.content) == {"room": "cls_abc"} and req.headers["authorization"].startswith("Bearer ")
     assert req.extensions["timeout"]["read"] == room_admin.API_TIMEOUT_SECONDS and own.is_closed
+
+
+@pytest.mark.asyncio
+async def test_a_seat_may_send_its_microphone_and_nothing_else_and_only_in_its_own_room():
+    seen, status = [], [200]
+
+    def handler(request):
+        seen.append(request)
+        return httpx.Response(status[0], json={})
+    async with _client(handler) as c:
+        assert await room_admin.allow_voice(SERVER, "cls_abc", "u_1", True, client=c) is True
+        assert await room_admin.allow_voice(SERVER, "cls_abc", "u_1", False, client=c) is True
+        status[0] = 403
+        assert await room_admin.allow_voice(SERVER, "cls_abc", "u_1", True, client=c) is False
+    assert str(seen[0].url) == "https://rtc.example/twirp/livekit.RoomService/UpdateParticipant"
+    opened, closed = json.loads(seen[0].content), json.loads(seen[1].content)
+    assert (opened["room"], opened["identity"]) == ("cls_abc", "u_1")
+    assert opened["permission"] == {"canSubscribe": True, "canPublishData": True, "canPublish": True,
+                                    "canPublishSources": ["MICROPHONE"]}
+    assert closed["permission"] == {"canSubscribe": True, "canPublishData": True, "canPublish": False}
+    claims = jwt.decode(seen[0].headers["authorization"].split(" ")[1], SERVER.api_secret, algorithms=["HS256"])
+    assert claims["video"] == {"roomAdmin": True, "room": "cls_abc"} and "sub" not in claims
+
+    def broken(_request):
+        raise httpx.ConnectError("down")
+    async with _client(broken) as c:
+        assert await room_admin.allow_voice(SERVER, "cls_abc", "u_1", True, client=c) is False

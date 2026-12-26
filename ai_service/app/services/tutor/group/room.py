@@ -37,7 +37,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
-from . import tokens
+from . import room_admin, tokens
 from .bridge_proc import BridgeProcess
 from .ports import VoiceDown
 from .voice import BYTES_PER_SECOND, SAMPLE_RATE, ClassVoice, seconds_of
@@ -316,6 +316,9 @@ class LiveKitClassRoom:
     async def send(self, identity: str, event: Dict[str, Any]) -> None:
         if identity in self._present:
             self._data(event, [identity])
+
+    async def allow_voice(self, identity: str, on: bool) -> bool:
+        return await room_admin.allow_voice(self.server, self.room_name, identity, on)
 
     # ── what the bridge tells us ─────────────────────────────────────────────
 

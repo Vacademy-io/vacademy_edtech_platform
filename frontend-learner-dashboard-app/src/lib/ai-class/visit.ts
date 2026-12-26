@@ -6,7 +6,7 @@
  */
 import { ClassRefusedError, type AiClassApi } from "./api";
 import { classReducer, initialClassState, msUntil, serverNow, type ClassAction, type ClassState } from "./class-state";
-import type { AiClassController, ClassAssist, ClassDoor, ClassFaceStatus, ReportStatus } from "./controller";
+import type { AiClassController, ClassAssist, ClassDoor, ClassFaceStatus, ClassOwnTurn, ReportStatus } from "./controller";
 import {
   MAX_ANSWER_CHARS, MAX_DOUBT_CHARS, type ClassJoin, type ClassOutgoing, type ClassReaction, type ClassStatus,
   type QuestionNow,
@@ -16,7 +16,7 @@ import { Outbox } from "./wire";
 
 export type VisitRoom = Pick<
   ClassRoom, "prepare" | "connect" | "setPlayer" | "send" | "unblockSound" | "leave" | "connected"
-> & Partial<Pick<ClassRoom, "setSpeaker" | "mountSpeaker" | "publish" | "mountOwn" | "mountScreen" | "shareScreen">>;
+> & Partial<Pick<ClassRoom, "setSpeaker" | "setGuest" | "mountSpeaker" | "publish" | "mountOwn" | "mountScreen" | "shareScreen">>;
 export interface VisitFace extends RoomFacePlayer {
   load(): Promise<boolean>;
   mount(container: HTMLElement | null): void;
@@ -65,16 +65,17 @@ type AnswerMessage = Extract<ClassOutgoing, { type: "answer" }>;
 type Shown = Omit<
   AiClassController,
   "face" | "serverNow" | "join" | "retry" | "answer" | "askDoubt" | "upvote" | "setHand" | "sayOnFloor" | "react" | "transcribe"
-  | "unblockSound" | "leave" | "speakerView" | "assist"
+  | "unblockSound" | "leave" | "speakerView" | "assist" | "ownTurn"
 > & {
   faceStatus: ClassFaceStatus; speakerVideo: boolean; speakerScreen: boolean; floor: ClassAssist["floor"]; publishing: Publishing;
-  floorProblem: ClassAssist["problem"];
+  floorProblem: ClassAssist["problem"]; turn: ClassOwnTurn["status"]; turnProblem: boolean;
 };
 
 const NOTHING_YET = (): Shown => ({
   stage: "loading", connection: "idle", problem: null, refusal: null, door: null, details: null, role: null, myName: null,
   state: initialClassState(), reportStatus: "none", soundBlocked: false, voiceLeft: true, teacherSpeaking: false,
   faceStatus: "none", speakerVideo: false, speakerScreen: false, floor: "none", publishing: NOT_PUBLISHING, floorProblem: null,
+  turn: "none", turnProblem: false,
 });
 
 export class ClassVisit {
@@ -344,6 +345,7 @@ export class ClassVisit {
         this.room?.mountScreen?.(this.screenContainer);
         this.room?.mountOwn?.(this.ownContainer);
         this.followSpeaker();
+        this.followGuest();
         if (this.shown.floor === "mine") {
           void this.room?.publish?.({ mic: true, camera: this.shown.state.speaker?.camera === true });
         }
@@ -610,6 +612,48 @@ export class ClassVisit {
     }
   }
 
+  /** Which learner this device plays, and whether this learner's own turn is on or over. */
+  private followGuest(): void {
+    const { guest } = this.shown.state;
+    const mine = guest !== null && guest.identity === this.myIdentity;
+    this.room?.setGuest?.(guest !== null && guest.on && !mine ? guest.identity : null);
+    if (mine && this.shown.turn === "none") this.show({ turn: "asked", turnProblem: false });
+    else if (!mine && this.shown.turn !== "none") this.turnOver();
+  }
+
+  private turnNow = (): ClassOwnTurn["status"] => this.shown.turn;
+
+  private turnOver(): void {
+    const { turn } = this.shown;
+    this.show({ turn: "none", turnProblem: false });
+    if (turn === "opening" || turn === "live") void this.room?.publish?.({ mic: false, camera: false });
+  }
+
+  /** The microphone is only ever opened by this learner's own tap. */
+  private acceptTurn = async (): Promise<void> => {
+    const { room } = this;
+    if (!room?.publish || this.isOver() || this.shown.turn !== "asked") return;
+    this.show({ turn: "opening", turnProblem: false });
+    const sending = await room.publish({ mic: true, camera: false });
+    if (this.room !== room || this.turnNow() !== "opening") return;
+    if (!sending.mic) {
+      void room.publish({ mic: false, camera: false });
+      this.show({ turn: "asked", turnProblem: true });
+      return;
+    }
+    this.show({ turn: "live" });
+    this.outbox.add({ type: "guest_mic", on: true });
+    this.pump();
+  };
+
+  private finishTurn = (): void => {
+    if (this.shown.turn === "none") return;
+    // The microphone goes off here and now (`turnOver`), without waiting for the teacher's word.
+    this.dispatchQuietly({ type: "turn_done", at: Date.now() });
+    this.outbox.add({ type: "guest_mic", on: false });
+    this.pump();
+  };
+
   private floorNow = (): ClassAssist["floor"] => this.shown.floor;
 
   private letFloorGo(): void {
@@ -702,6 +746,8 @@ export class ClassVisit {
     giveBack: this.giveBack,
     skip: () => this.control({ type: "control", action: "skip" }),
     repeat: () => this.control({ type: "control", action: "repeat" }),
+    letSpeak: (identity: string) => this.control({ type: "control", action: "let_speak", identity }),
+    stopSpeak: () => this.control({ type: "control", action: "stop_speak" }),
     goTo: (topic: number) => this.control({ type: "control", action: "goto", topic }),
     answerDoubt: (doubtId: string) => this.control({ type: "control", action: "answer_doubt", doubt_id: doubtId }),
     removeDoubt: (doubtId: string) => this.control({ type: "control", action: "remove_doubt", doubt_id: doubtId }),
@@ -785,6 +831,7 @@ export class ClassVisit {
     if (next === before) return false;
     this.show({ state: next });
     if (next.speaker !== before.speaker || next.controlNote !== before.controlNote) this.followSpeaker();
+    if (next.guest !== before.guest) this.followGuest();
     return true;
   }
 
@@ -807,12 +854,13 @@ export class ClassVisit {
   private now = (): number => serverNow(this.shown.state, Date.now());
 
   private build(): AiClassController {
-    const { faceStatus, speakerVideo, speakerScreen, floor, publishing, floorProblem, ...rest } = this.shown;
+    const { faceStatus, speakerVideo, speakerScreen, floor, publishing, floorProblem, turn, turnProblem, ...rest } = this.shown;
     return {
       ...rest,
       face: { status: faceStatus, mount: this.mountFace },
       speakerView: { video: speakerVideo, mount: this.mountSpeaker, screen: speakerScreen, mountScreen: this.mountScreen },
       assist: { floor, publishing, problem: floorProblem, ...this.assistActions },
+      ownTurn: { status: turn, problem: turnProblem, accept: this.acceptTurn, finish: this.finishTurn },
       serverNow: this.now,
       join: this.join,
       retry: this.retry,
@@ -863,7 +911,7 @@ export class ClassVisit {
     this.lostTimes = 0;
     if (face) this.show({ faceStatus: "none" });
     this.cancel("floor");
-    this.show({ speakerVideo: false, speakerScreen: false, floor: "none", publishing: NOT_PUBLISHING, floorProblem: null });
+    this.show({ speakerVideo: false, speakerScreen: false, floor: "none", publishing: NOT_PUBLISHING, floorProblem: null, turn: "none", turnProblem: false });
     void Promise.resolve(room?.leave())
       .catch(() => undefined)
       .then(() => face?.dispose());

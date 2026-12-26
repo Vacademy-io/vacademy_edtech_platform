@@ -244,4 +244,28 @@ describe("ClassRoom, with staff who speak to the class", () => {
     expect(await room.publish({ mic: true, camera: true })).toEqual({ mic: false, camera: false, screen: false, problem: null });
     expect(fake.localParticipant.setMicrophoneEnabled).not.toHaveBeenCalled();
   });
+
+  it("plays a learner who has a turn beside the speaker: sound only, and only while they are named", () => {
+    const [ravi, voice, picture, other, screen] = [track("audio"), track("audio"), track("video"), track("audio"), place()];
+    room.mountSpeaker(screen as never);
+    room.setSpeaker("u_ravi");
+    fake.sends("u_ravi", ravi);
+    fake.sends("u_divya", voice);
+    fake.sends("u_divya", picture);
+    fake.sends("u_other", other);
+    expect(voice.playing).toBe(false);
+    room.setGuest("u_divya");
+    expect([ravi.playing, voice.playing, picture.playing, other.playing]).toEqual([true, true, false, false]);
+    expect(screen.held).toHaveLength(0);
+    room.setGuest(null);
+    expect([ravi.playing, voice.playing]).toEqual([true, false]);
+    expect(voice.made[0]!.remove).toHaveBeenCalled();
+    // Named first, sending later; and it goes quiet when they stop sending.
+    const later = track("audio");
+    room.setGuest("u_other2");
+    fake.sends("u_other2", later);
+    expect(later.playing).toBe(true);
+    fake.stops("u_other2", later);
+    expect(later.playing).toBe(false);
+  });
 });

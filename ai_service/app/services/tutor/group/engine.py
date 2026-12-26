@@ -69,6 +69,7 @@ ASKED_NOW_SECONDS = (5, 120)
 DESK_DOUBTS = 20
 DESK_HANDS = 20
 DESK_TOPICS = 40
+GUEST_WAIT_MS = 30_000                 # a learner asked to speak has this long to turn their microphone on
 ROSTER_PEOPLE = 300                    # names on the assistant's list of who came
 # "hello" asks for the class as it stands (a whole snapshot): one seat is
 # answered at most this often, however often it asks.
@@ -215,6 +216,12 @@ class ClassEngine:
         self._speaker_camera = False       # ... and showing their camera
         self._speaker_gone_ms: Optional[int] = None
         self._cuts = 0                     # times the teacher's voice was cut off for the assistant
+        # The learner the assistant has given a turn to speak aloud to the class (while the assistant is live).
+        self._guest: Optional[str] = None
+        self._guest_on = False             # their microphone is on
+        self._guest_since_ms = 0
+        self._voice_lock = asyncio.Lock()  # microphones are opened and closed one after the other
+        self._voice_tasks: set = set()
         self._held_for_speaker = False     # the lesson is standing still while the assistant speaks
         self._jump: Optional[str] = None   # "skip" | "repeat": asked for the step being taught
         self._goto: Optional[int] = None   # the topic an assistant chose for the lesson to go on from
@@ -286,6 +293,9 @@ class ClassEngine:
                 m.name = name
         if identity == self._speaker:
             self._speaker_gone_ms = None
+        if identity == self._guest:
+            # Came in anew: the new seat may send nothing, so their turn is over.
+            await self._end_guest()
         self._forget_desk(identity)        # a reloaded screen starts empty: it is sent everything again
         if not m.staff:
             self.scores.ensure(identity, first_name(m.name))
@@ -299,6 +309,8 @@ class ClassEngine:
         m.present = False
         m.seen_ms += max(self.room.now_ms() - m._since_ms, 0)
         self._dirty = True
+        if identity == self._guest:
+            await self._end_guest("guest_left")
         if identity in self.hands:
             self.hands.remove(identity)
         if self._floor == identity:
@@ -375,6 +387,15 @@ class ClassEngine:
             self._dirty = True
             await self._send(identity, {"type": "hand", "up": identity in self.hands,
                                         "position": (self.hands.index(identity) + 1) if identity in self.hands else 0})
+        elif kind == "guest_mic":
+            if identity != self._guest:
+                return
+            if msg.get("on") is True:
+                if not self._guest_on:
+                    self._guest_on = True
+                    await self._emit(self._control_event())
+            else:
+                await self._end_guest(None if self._guest_on else "guest_declined")
         elif kind == "floor_say":
             said = msg.get("text")
             if self._floor == identity and self._floor_text is None and isinstance(said, str):
@@ -403,12 +424,84 @@ class ClassEngine:
             return None
         return {"identity": m.identity, "name": m.name, "camera": self._speaker_camera}
 
+    def _guest_public(self) -> Optional[Dict[str, Any]]:
+        """The learner who has a turn to speak aloud; the only learner's seat
+        whose sound any device plays, and only while named here and `on`."""
+        m = self.members.get(self._guest) if self._guest and self._speaker else None
+        return {"identity": m.identity, "name": first_name(m.name), "on": self._guest_on} if m is not None else None
+
+    async def _set_voice(self, identity: str, on: bool) -> bool:
+        allow = getattr(self.room, "allow_voice", None)
+        if allow is None:
+            return False
+        async with self._voice_lock:
+            if on != (identity == self._guest):
+                return False               # taken back, or given again, while it waited its turn
+            try:
+                return bool(await allow(identity, on))
+            except Exception:
+                logger.exception("class %s: a learner's microphone could not be switched", self.cfg.class_id)
+                return False
+
+    def _drop_guest(self) -> bool:
+        """The learner's turn to speak is over: from the next `control` event no
+        device plays them, and the room server closes their microphone."""
+        gone, self._guest, self._guest_on = self._guest, None, False
+        if gone is None:
+            return False
+        task = asyncio.ensure_future(self._set_voice(gone, False))
+        self._voice_tasks.add(task)
+        task.add_done_callback(self._voice_tasks.discard)
+        return True
+
+    async def _end_guest(self, reason: Optional[str] = None) -> None:
+        """`reason` = why, for the assistant who gave the turn (None: nothing to explain)."""
+        if not self._drop_guest():
+            return
+        if reason and self._speaker:
+            await self._send(self._speaker, {"type": "control_refused", "action": "let_speak", "reason": reason})
+        await self._emit(self._control_event())
+
+    async def _let_speak(self, by: Optional[str], identity: Any) -> None:
+        """The assistant who is speaking to the class gives one learner a turn
+        to speak aloud. Nothing is heard until the learner turns their own
+        microphone on."""
+        m = self.members.get(identity) if isinstance(identity, str) else None
+        problem = None
+        if by is None or self._speaker != by or self._stop:
+            problem = "not_live"
+        elif m is None or m.staff or not m.present:
+            problem = "guest_left"
+        if problem is None and identity == self._guest:
+            return
+        if problem is None:
+            self._drop_guest()
+            self._guest, self._guest_on, self._guest_since_ms = identity, False, self.room.now_ms()
+            opened = await self._set_voice(identity, True)
+            if self._guest != identity:
+                return                     # taken back, or they left, meanwhile: already told
+            if not opened:
+                self._drop_guest()
+                problem = "guest_failed"
+        if problem is not None:
+            if by:
+                await self._send(by, {"type": "control_refused", "action": "let_speak", "reason": problem})
+            await self._emit(self._control_event())
+            return
+        self._guest_since_ms = self.room.now_ms()
+        if identity in self.hands:
+            self.hands.remove(identity)
+            await self._send(identity, {"type": "hand", "up": False, "position": 0})
+        self._dirty = True
+        await self._emit(self._control_event())
+        await self._send_desks()
+
     def _control_event(self, **over: Any) -> Dict[str, Any]:
         """How the class stands, for every screen: paused, ending, between
         servers, waiting to be started, and who (if anyone) is speaking to
         the room instead of the AI teacher."""
         event = {"type": "control", "paused": self._paused, "ending": self._stop, "handover": self._coming_back,
-                 "waiting": self._waiting, "speaker": self._speaker_public()}
+                 "waiting": self._waiting, "speaker": self._speaker_public(), "guest": self._guest_public()}
         event.update(over)
         return event
 
@@ -435,6 +528,13 @@ class ClassEngine:
             return
         if action == "ask_now":
             await self._take_question(by, data)
+            return
+        if action == "let_speak":
+            await self._let_speak(by, data.get("identity"))
+            return
+        if action == "stop_speak":
+            if by == self._speaker:
+                await self._end_guest()
             return
         if action == "goto":
             # Where the lesson goes on from: the topic the assistant picked. What is being explained
@@ -492,6 +592,7 @@ class ClassEngine:
         elif action == "give_back":
             if self._speaker is None:
                 return
+            self._drop_guest()
             self._speaker, self._speaker_camera, self._speaker_gone_ms = None, False, None
         else:
             return
@@ -545,8 +646,10 @@ class ClassEngine:
             return                         # already over: only the goodbye is left
         self._stop, self._paused, self._suspended = True, False, False
         self._reason = reason
+        self._drop_guest()
         self._speaker, self._speaker_camera, self._waiting = None, False, False
-        await self._emit({"type": "control", "paused": False, "ending": True, "waiting": False, "speaker": None})
+        await self._emit({"type": "control", "paused": False, "ending": True, "waiting": False, "speaker": None,
+                          "guest": None})
         await self._hush()
 
     def set_hold(self, name: str, on: bool) -> None:
@@ -567,9 +670,10 @@ class ClassEngine:
             return                         # over and stored: there is nothing to hand over
         self._suspended, self._stop, self._paused = True, True, False
         # Whoever was speaking to the room is asked to begin again on the next server.
+        self._drop_guest()
         self._speaker, self._speaker_camera = None, False
         await self._emit({"type": "control", "paused": False, "ending": False, "handover": True,
-                          "waiting": self._waiting, "speaker": None})
+                          "waiting": self._waiting, "speaker": None, "guest": None})
         await self._hush()
 
     # ── outbound helpers ─────────────────────────────────────────────────────
@@ -676,6 +780,7 @@ class ClassEngine:
                     # Their connection dropped: the room is not left in silence for long.
                     self._speaker_gone_ms = self._speaker_gone_ms if self._speaker_gone_ms is not None else now
                     if now - self._speaker_gone_ms >= self.cfg.speaker_gone_seconds * 1000:
+                        self._drop_guest()
                         self._speaker, self._speaker_camera, self._speaker_gone_ms = None, False, None
                         await self._emit(self._control_event())
                         break
@@ -887,6 +992,9 @@ class ClassEngine:
                     await self._emit({"type": "reactions", "counts": counts})
                 if self.room.now_ms() - self._doubt_checked_ms >= DOUBT_CHECK_EVERY_MS:
                     self._look_at_doubts()
+                if self._guest is not None and not self._guest_on \
+                        and self.room.now_ms() - self._guest_since_ms >= GUEST_WAIT_MS:
+                    await self._end_guest("guest_no_answer")
                 await self._send_desks()
                 # Not before this server has begun to teach again: until then the
                 # save of the server before it stands (it may be storing an ending).
@@ -1054,6 +1162,8 @@ class ClassEngine:
             "waiting": self._waiting,
             # the assistant speaking to the room right now, in place of the AI teacher
             "speaker": self._speaker_public(),
+            # the learner who has a turn to speak aloud to the class
+            "guest": self._guest_public(),
         }
 
     # ── the class ────────────────────────────────────────────────────────────

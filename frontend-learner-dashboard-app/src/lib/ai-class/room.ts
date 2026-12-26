@@ -1,7 +1,9 @@
 /**
  * The connection to the class room, by the rules at the top of `protocol.ts`.
  * A learner's device watches and listens only: it never publishes a track, and
- * never shows or counts anyone else in the room. The one exception the class
+ * never shows or counts anyone else in the room (but for its own microphone
+ * while the assistant has given it a turn to speak: `setGuest` on the others'
+ * devices, `publish` on its own). The other exception the class
  * allows is its assistant (staff who run it with the AI teacher): a device
  * plays that seat's sound and video only while the teacher names it as the
  * speaker (`setSpeaker`), and only an assistant's own device may send its
@@ -115,6 +117,9 @@ export class ClassRoom {
   /** What that seat sends, as it arrives (kept unplayed until, and unless, the seat is named). */
   private theirs = new Map<string, Partial<Record<TheirKind, RemoteTrack>>>();
   private speakerSound: { track: RemoteTrack; el: HTMLMediaElement } | null = null;
+  /** The learner who has a turn to speak aloud: their sound is played, never a picture. */
+  private guest: string | null = null;
+  private guestSound: { track: RemoteTrack; el: HTMLMediaElement } | null = null;
   private speakerPicture: { track: RemoteTrack; el: HTMLMediaElement } | null = null;
   private speakerPlace: HTMLElement | null = null;
   private speakerScreen: { track: RemoteTrack; el: HTMLMediaElement } | null = null;
@@ -190,6 +195,14 @@ export class ClassRoom {
     if (identity === this.speaker) return;
     this.speaker = identity;
     this.showSpeaker();
+    this.rebuildIfNeeded(); // a face that changed while they spoke
+  }
+
+  /** The learner whose sound may be played now, beside the speaker's (null = nobody). */
+  setGuest(identity: string | null): void {
+    if (identity === this.guest) return;
+    this.guest = identity;
+    this.playGuest();
   }
 
   /** Where the speaker's picture goes (it fills the element); null to take it out. */
@@ -236,7 +249,9 @@ export class ClassRoom {
    */
   async publish(want: { mic: boolean; camera: boolean }): Promise<Publishing> {
     this.wanted = { ...want };
-    return this.sendOwn();
+    const sending = await this.sendOwn();
+    this.rebuildIfNeeded(); // a face that changed while this person spoke
+    return sending;
   }
 
   /** Where this assistant sees their own camera; null to take it out. */
@@ -262,10 +277,28 @@ export class ClassRoom {
     this.player = null;
     this.wanted = { mic: false, camera: false };
     this.speaker = null;
+    this.guest = null;
     await this.drop();
   }
 
   // ── the assistant's voice and picture ────────────────────────────────────
+
+  /** Play the learner who has a turn. A picture from that seat (the room server lets none through) stays unshown. */
+  private playGuest(): void {
+    const audio = (this.guest ? this.theirs.get(this.guest)?.audio : undefined) ?? null;
+    if (this.guestSound && this.guestSound.track !== audio) {
+      this.guestSound.track.detach(this.guestSound.el);
+      this.guestSound.el.remove();
+      this.guestSound = null;
+    }
+    if (audio && !this.guestSound) {
+      const el = audio.attach();
+      el.autoplay = true;
+      el.hidden = true;
+      document.body.appendChild(el);
+      this.guestSound = { track: audio, el };
+    }
+  }
 
   /** Play the named speaker, and nobody else. */
   private showSpeaker(): void {
@@ -406,6 +439,7 @@ export class ClassRoom {
     this.voices.clear();
     this.theirs.clear();
     this.showSpeaker();
+    this.playGuest();
     if (this.ownPicture) {
       this.ownPicture.el.remove();
       this.ownPicture = null;
@@ -460,11 +494,15 @@ export class ClassRoom {
    * The avatar kit draws one face per connection. When the face's seat changes
    * (another server, or a failed face started again), or when the face became
    * ready after coming in, the connection is made anew with the same pass.
-   * Planned: nobody is told.
+   * Planned: nobody is told. It cuts the sound for a moment (and ends a shared
+   * screen), so never while a person has the room: the face service leaves by
+   * itself when the AI teacher has been quiet for a while, and the face is not
+   * on the screen then. It waits until they hand back.
    */
   private rebuildIfNeeded(): void {
     if (this.closed || this.busy || !this.connected || !this.player || this.events.isOver()) return;
     if (this.player === this.attached && !this.faceSeatLost) return;
+    if (this.speaker !== null || this.wanted.mic || this.wanted.camera) return;
     void this.rebuild();
   }
 
@@ -520,6 +558,7 @@ export class ClassRoom {
         if (!kind) return;
         this.theirs.set(participant.identity, { ...this.theirs.get(participant.identity), [kind]: track });
         if (participant.identity === this.speaker) this.showSpeaker();
+        if (participant.identity === this.guest) this.playGuest();
         return;
       }
       if (track.kind !== Track.Kind.Audio) return;
@@ -548,7 +587,10 @@ export class ClassRoom {
         };
         if (left.audio || left.video || left.screen) this.theirs.set(who, left);
         else this.theirs.delete(who);
-        if (current()) this.showSpeaker();
+        if (current()) {
+          this.showSpeaker();
+          this.playGuest();
+        }
         return;
       }
       if (track.kind !== Track.Kind.Audio) return;

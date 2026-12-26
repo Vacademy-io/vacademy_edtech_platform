@@ -22,6 +22,7 @@ import type { BoardOp } from "@/components/tutor/boardRenderer";
 import {
   MAX_OPEN_DOUBTS_PER_LEARNER,
   type ClassEvent,
+  type ClassGuest,
   type ClassPhase,
   type ClassProgress,
   type ClassReport,
@@ -222,6 +223,8 @@ export interface ClassState {
   waiting: boolean;
   /** The assistant speaking to the room in place of the AI teacher. Only this seat's sound and video may be played. */
   speaker: ClassSpeaker | null;
+  /** The learner who has a turn to speak aloud. The only learner's seat whose sound may be played, and only while `on`. */
+  guest: ClassGuest | null;
   /** Assistants only: the room as the person running it needs to see it. */
   desk: DeskEvent | null;
   /** Assistants only: who came. Null until it arrives (or for good, from an older server). */
@@ -255,6 +258,8 @@ export type ClassAction =
   | { type: "hand"; up: boolean; at: number }
   /** This learner said their question on the floor. */
   | { type: "floor_said"; at: number }
+  /** This learner ended their own turn to speak aloud. */
+  | { type: "turn_done"; at: number }
   /** A connection to the room was made (again): what was sent meanwhile is unknown. */
   | { type: "connected"; at: number }
   /** The teacher's seat left the room: "one moment", whether or not a notice came. */
@@ -315,6 +320,7 @@ export function initialClassState(): ClassState {
     assistant: false,
     waiting: false,
     speaker: null,
+    guest: null,
     desk: null,
     roster: null,
     controlNote: null,
@@ -495,6 +501,7 @@ function fromSnapshot(state: ClassState, snap: SnapshotEvent, at: number): Class
     assistant: snap.assistant === true,
     waiting: snap.waiting === true && !over,
     speaker: over ? null : sameSpeaker(state.speaker, readSpeaker(snap.speaker)),
+    guest: over ? null : sameGuest(state.guest, readGuest(snap.guest)),
     oneMoment: snap.handover === true && !over,
     oneMomentSince: snap.handover === true && !over ? (state.oneMomentSince ?? at) : null,
     ending: over ? false : state.ending,
@@ -756,6 +763,7 @@ function applyOne(state: ClassState, event: Exclude<ClassEvent, SnapshotEvent>, 
         ending: event.ending,
         waiting: event.waiting === true && !event.ending,
         speaker: event.ending ? null : sameSpeaker(state.speaker, readSpeaker(event.speaker)),
+        guest: event.ending ? null : sameGuest(state.guest, readGuest(event.guest)),
         oneMoment,
         oneMomentSince: oneMoment ? (state.oneMomentSince ?? at) : null,
       };
@@ -844,6 +852,7 @@ function over(state: ClassState): ClassState {
     paused: false,
     waiting: false,
     speaker: null,
+    guest: null,
     controlNote: null,
     ending: false,
     oneMoment: false,
@@ -859,6 +868,14 @@ function readSpeaker(speaker: ClassSpeaker | null | undefined): ClassSpeaker | n
 
 const sameSpeaker = (before: ClassSpeaker | null, now: ClassSpeaker | null): ClassSpeaker | null =>
   before && now && before.identity === now.identity && before.name === now.name && before.camera === now.camera ? before : now;
+
+function readGuest(guest: ClassGuest | null | undefined): ClassGuest | null {
+  if (!guest || typeof guest.identity !== "string" || !guest.identity.startsWith("u_")) return null;
+  return { identity: guest.identity, name: typeof guest.name === "string" ? guest.name : "", on: guest.on === true };
+}
+
+const sameGuest = (before: ClassGuest | null, now: ClassGuest | null): ClassGuest | null =>
+  before && now && before.identity === now.identity && before.name === now.name && before.on === now.on ? before : now;
 
 // ── time passing ────────────────────────────────────────────────────────────
 
@@ -920,6 +937,8 @@ export function classReducer(state: ClassState, action: ClassAction): ClassState
     }
     case "hand":
       return { ...state, hand: { ...state.hand, asking: action.up } };
+    case "turn_done":
+      return state.guest ? { ...state, guest: null } : state;
     case "floor_said":
       return state.floor.mine ? { ...state, floor: { ...state.floor, mine: { ...state.floor.mine, said: true } } } : state;
     case "connected":

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowCounterClockwise, ChatCircleDots, Check, EyeSlash, HandPalm, Info, ListNumbers, Microphone, Pause, Play, PlayCircle, Question, Screencast,
+  ArrowCounterClockwise, ChatCircleDots, Check, EyeSlash, HandPalm, Info, ListNumbers, Microphone, MicrophoneSlash, Pause, Play, PlayCircle, Question, Screencast,
   SkipForward, Stop, Trash, UsersThree, VideoCamera, VideoCameraSlash, WarningCircle,
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
@@ -22,7 +22,8 @@ import { useNumbers } from "./use-numbers";
 import type { OwnCamera } from "./use-own-camera";
 
 /** Why the teacher did not do what was asked, in words; anything new gets the general line. */
-const REFUSALS = new Set(["someone_is_speaking", "not_in_class", "no_question", "bad_options", "too_many_waiting", "bad_topic"]);
+const REFUSALS = new Set(["someone_is_speaking", "not_in_class", "no_question", "bad_options", "too_many_waiting", "bad_topic", "not_live", "guest_left",
+  "guest_declined", "guest_no_answer", "guest_failed"]);
 
 const Line: React.FC<{ tone: "problem" | "note"; children: React.ReactNode }> = ({ tone, children }) => (
   <p
@@ -113,7 +114,36 @@ const Outline: React.FC<{ controller: AiClassController; lobby: boolean }> = ({ 
   );
 };
 
-const Person: React.FC<{ person: RosterPerson }> = ({ person }) => {
+/** Give one learner a turn to speak aloud. Only somebody who is live can: the learner talks with them. */
+const LetSpeak: React.FC<{ controller: AiClassController; identity: string; name: string }> = ({ controller, identity, name }) => {
+  const { t } = useTranslation("aiClass");
+  const { assist, state } = controller;
+  if (assist.floor !== "mine") return null;
+  if (state.guest?.identity === identity) {
+    // The way to end it stands where it was given.
+    return (
+      <MyButton type="button" buttonType="secondary" scale="small" onClick={assist.stopSpeak} className="min-h-11 min-w-0 shrink-0 gap-2">
+        <MicrophoneSlash size={16} />
+        {t("assist.guest.stop")}
+      </MyButton>
+    );
+  }
+  return (
+    <MyButton
+      type="button"
+      buttonType="secondary"
+      scale="small"
+      aria-label={t("assist.guest.letName", { name })}
+      onClick={() => assist.letSpeak(identity)}
+      className="min-h-11 min-w-0 shrink-0 gap-2"
+    >
+      <Microphone size={16} />
+      {t("assist.guest.let")}
+    </MyButton>
+  );
+};
+
+const Person: React.FC<{ controller: AiClassController; person: RosterPerson }> = ({ controller, person }) => {
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
   const { here, hand, now, answered } = person;
@@ -133,12 +163,13 @@ const Person: React.FC<{ person: RosterPerson }> = ({ person }) => {
       {here && now === true && (
         <Check size={18} weight="bold" role="img" aria-label={t("assist.roster.answeredNow")} className="shrink-0 text-success-600" />
       )}
+      {here && <LetSpeak controller={controller} identity={person.identity} name={person.name} />}
     </li>
   );
 };
 
 /** Who came, by name: here or gone, how they are doing, and who has answered the question that is open. */
-const Roster: React.FC<{ roster: RosterEvent }> = ({ roster }) => {
+const Roster: React.FC<{ controller: AiClassController; roster: RosterEvent }> = ({ controller, roster }) => {
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
   const { people, here, left } = roster;
@@ -161,7 +192,7 @@ const Roster: React.FC<{ roster: RosterEvent }> = ({ roster }) => {
         className="max-h-72 divide-y divide-border overflow-y-auto rounded-xl border border-border"
       >
         {people.map((person) => (
-          <Person key={person.identity} person={person} />
+          <Person key={person.identity} controller={controller} person={person} />
         ))}
       </ul>
       {more > 0 && <p className="text-caption text-muted-foreground">{t("assist.roster.more", { more: number(more) })}</p>}
@@ -226,6 +257,17 @@ const Speak: React.FC<{ controller: AiClassController; camera: OwnCamera }> = ({
           <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-danger-500 motion-safe:animate-pulse" />
           {t(publishing.camera ? "assist.speak.liveCamera" : "assist.speak.live")}
         </p>
+        {state.guest && (
+          <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3">
+            <p role="status" className="text-body font-semibold text-foreground">
+              {t(state.guest.on ? "assist.guest.speaking" : "assist.guest.waiting", { name: state.guest.name })}
+            </p>
+            <MyButton type="button" buttonType="secondary" onClick={assist.stopSpeak} className="min-h-11 w-full gap-2">
+              <MicrophoneSlash size={18} />
+              {t("assist.guest.stop")}
+            </MyButton>
+          </div>
+        )}
         {publishing.problem === "camera" && <Line tone="problem">{t("assist.speak.noCamera")}</Line>}
         <MyButton type="button" scale="large" onClick={assist.giveBack} className="min-h-12 w-full gap-2">
           <PlayCircle size={20} weight="fill" />
@@ -446,7 +488,7 @@ export const AssistantPanel: React.FC<{ controller: AiClassController; camera: O
 
       {state.roster && (
         <Part icon={<UsersThree size={18} aria-hidden="true" />} title={t("assist.roster.title")}>
-          <Roster roster={state.roster} />
+          <Roster controller={controller} roster={state.roster} />
         </Part>
       )}
 
@@ -476,13 +518,17 @@ export const AssistantPanel: React.FC<{ controller: AiClassController; camera: O
         title={desk && desk.hands_up > 0 ? t("assist.hands.titleCount", { count: desk.hands_up, formattedCount: number(desk.hands_up) }) : t("assist.hands.title")}
       >
         {desk && desk.hands.length > 0 ? (
-          <ul className="flex flex-wrap gap-2">
-            {desk.hands.map((hand) => (
-              <li key={hand.identity} className="rounded-full bg-muted px-3 py-1 text-caption font-semibold text-foreground">
-                {hand.name}
-              </li>
-            ))}
-          </ul>
+          <>
+            {assist.floor !== "mine" && <p className="text-caption text-muted-foreground">{t("assist.guest.hint")}</p>}
+            <ul className="flex flex-col gap-1">
+              {desk.hands.map((hand) => (
+                <li key={hand.identity} className="flex min-h-11 items-center gap-2 rounded-xl bg-muted px-3 py-1 text-body text-foreground">
+                  <span className="min-w-0 flex-1 truncate">{hand.name}</span>
+                  <LetSpeak controller={controller} identity={hand.identity} name={hand.name} />
+                </li>
+              ))}
+            </ul>
+          </>
         ) : (
           <p className="text-caption text-muted-foreground">{t("assist.hands.empty")}</p>
         )}

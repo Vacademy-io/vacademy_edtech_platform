@@ -336,7 +336,12 @@
             "bad_options": "Give two to six choices, or none.",
             "too_many_waiting": "Three questions are already waiting. Ask again after one has been put to the class.",
             "fallback": "The AI teacher could not do that just now.",
-            "bad_topic": "That topic is not in this lesson."
+            "bad_topic": "That topic is not in this lesson.",
+            "not_live": "Go live first. Then you can let a learner speak.",
+            "guest_left": "That learner is no longer in the class.",
+            "guest_declined": "The learner did not want to speak right now.",
+            "guest_no_answer": "The learner did not turn on the microphone in time.",
+            "guest_failed": "We could not open that learner's microphone. Try again."
         },
         "link": {
             "title": "This link does not open a class",
@@ -367,6 +372,14 @@
             "hand": "Hand raised",
             "answeredNow": "Has answered",
             "more": "And {{more}} more"
+        },
+        "guest": {
+            "let": "Let speak",
+            "letName": "Let {{name}} speak to the class",
+            "waiting": "Waiting for {{name}} to turn on the microphone",
+            "speaking": "{{name}} is speaking. Everyone hears them.",
+            "stop": "End their turn",
+            "hint": "Go live first. Then you can let a learner speak to the class."
         }
     },
     "end": {
@@ -404,5 +417,16 @@
         "mineTitle": "You are sharing your screen",
         "mineBody": "Everyone in the class sees it here, in place of the board. Your computer's sound is not shared: they hear your microphone.",
         "stop": "Stop sharing"
+    },
+    "turn": {
+        "asked": "You can speak to the class now. Everyone will hear you.",
+        "accept": "Turn on my microphone",
+        "opening": "Turning on…",
+        "decline": "Not now",
+        "live": "Your microphone is on. Everyone hears you.",
+        "done": "I am done",
+        "noMic": "We could not open your microphone. Allow it in your browser, then try again.",
+        "again": "Try again",
+        "other": "{{name}} is speaking to the class"
     }
 }

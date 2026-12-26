@@ -20,7 +20,7 @@ describe("a member of staff running the class", () => {
   let sent: ClassOutgoing[];
   let gives: Publishing;
   let room: VisitRoom & {
-    publish: ReturnType<typeof vi.fn>; setSpeaker: ReturnType<typeof vi.fn>; mountSpeaker: ReturnType<typeof vi.fn>;
+    publish: ReturnType<typeof vi.fn>; setSpeaker: ReturnType<typeof vi.fn>; setGuest: ReturnType<typeof vi.fn>; mountSpeaker: ReturnType<typeof vi.fn>;
     mountOwn: ReturnType<typeof vi.fn>; connected: boolean;
   };
   let visit: ClassVisit;
@@ -68,7 +68,7 @@ describe("a member of staff running the class", () => {
           }),
           send: vi.fn(async (m: ClassOutgoing) => (sent.push(m), true)),
           leave: vi.fn(async () => void (room.connected = false)),
-          setSpeaker: vi.fn(), mountSpeaker: vi.fn(), mountOwn: vi.fn(), mountScreen: vi.fn(),
+          setSpeaker: vi.fn(), setGuest: vi.fn(), mountSpeaker: vi.fn(), mountOwn: vi.fn(), mountScreen: vi.fn(),
           shareScreen: vi.fn(async (on: boolean) => {
             const sending = { mic: true, camera: false, screen: on, problem: null };
             line.onPublishing?.(sending);
@@ -271,5 +271,94 @@ describe("a member of staff running the class", () => {
     // They still hear and see whoever the teacher names.
     control({ speaker: RAVI });
     expect(room.setSpeaker).toHaveBeenLastCalledWith("u_ravi");
+  });
+
+  describe("a learner's turn to speak aloud", () => {
+    const learner = { staff: false, assistant: false };
+    const guest = (on: boolean, identity = ME) => ({ speaker: RAVI, guest: { identity, name: "Asha", on } });
+    const mics = () => sent.filter((m) => m.type === "guest_mic");
+
+    it("opens the microphone only on the learner's own tap, tells the teacher, and closes it when the turn is taken back", async () => {
+      await comeIn(learner);
+      control(guest(false));
+      await wait(1_000);
+      expect(now().ownTurn.status).toBe("asked");
+      expect(room.publish).not.toHaveBeenCalled();
+      await now().ownTurn.accept();
+      await wait(1_000);
+      expect(room.publish).toHaveBeenLastCalledWith({ mic: true, camera: false });
+      expect(now().ownTurn.status).toBe("live");
+      expect(mics()).toEqual([{ type: "guest_mic", on: true }]);
+      control(guest(true));
+      // Their own device does not play them back.
+      expect(room.setGuest).not.toHaveBeenCalledWith(ME);
+      control({ speaker: RAVI, guest: null });
+      expect(now().ownTurn.status).toBe("none");
+      expect(room.publish).toHaveBeenLastCalledWith({ mic: false, camera: false });
+      expect(mics()).toHaveLength(1);
+    });
+
+    it("stops at once when the learner is done, and says no without ever opening the microphone", async () => {
+      await comeIn(learner);
+      control(guest(false));
+      await now().ownTurn.accept();
+      await wait(1_000);
+      now().ownTurn.finish();
+      expect(now().ownTurn.status).toBe("none");
+      expect(room.publish).toHaveBeenLastCalledWith({ mic: false, camera: false });
+      await wait(1_000);
+      expect(mics().at(-1)).toEqual({ type: "guest_mic", on: false });
+      control({ speaker: RAVI, guest: null });
+      room.publish.mockClear();
+      control(guest(false));
+      now().ownTurn.finish();
+      await wait(1_000);
+      expect(room.publish).not.toHaveBeenCalled();
+      expect(mics().at(-1)).toEqual({ type: "guest_mic", on: false });
+    });
+
+    it("says so when the browser gives no microphone, and lets them try again", async () => {
+      await comeIn(learner);
+      gives = { mic: false, camera: false, screen: false, problem: "mic" };
+      control(guest(false));
+      await now().ownTurn.accept();
+      await wait(1_000);
+      expect(now().ownTurn).toMatchObject({ status: "asked", problem: true });
+      expect(mics()).toEqual([]);
+      gives = { mic: true, camera: false, screen: false, problem: null };
+      await now().ownTurn.accept();
+      expect(now().ownTurn.status).toBe("live");
+    });
+
+    it("closes the microphone if the turn was taken back while the browser was still asking", async () => {
+      await comeIn(learner);
+      control(guest(false));
+      const opening = now().ownTurn.accept();
+      control({ speaker: RAVI, guest: null });
+      await opening;
+      await wait(1_000);
+      expect(now().ownTurn.status).toBe("none");
+      expect(room.publish).toHaveBeenLastCalledWith({ mic: false, camera: false });
+      expect(mics()).toEqual([]);
+    });
+
+    it("plays another learner only while their microphone is on, and is asked nothing itself", async () => {
+      await comeIn(learner);
+      control(guest(false, "u_divya"));
+      expect(room.setGuest).not.toHaveBeenCalledWith("u_divya");
+      control(guest(true, "u_divya"));
+      expect(room.setGuest).toHaveBeenLastCalledWith("u_divya");
+      expect(now().ownTurn.status).toBe("none");
+      control({ speaker: null, guest: null });
+      expect(room.setGuest).toHaveBeenLastCalledWith(null);
+    });
+
+    it("lets the assistant give a turn and end it", async () => {
+      await comeIn();
+      now().assist.letSpeak("u_divya");
+      now().assist.stopSpeak();
+      await wait(3_000);
+      expect(controls()).toEqual([{ action: "let_speak", identity: "u_divya" }, { action: "stop_speak" }]);
+    });
   });
 });

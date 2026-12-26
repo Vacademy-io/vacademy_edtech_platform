@@ -19,6 +19,37 @@ const Strip: React.FC<{ icon: React.ReactNode; children: React.ReactNode; action
   </div>
 );
 
+/** A learner speaking aloud to the class: to that learner their own microphone, to everyone else who it is. */
+const TurnStrip: React.FC<{ controller: AiClassController }> = ({ controller }) => {
+  const { t } = useTranslation("aiClass");
+  const { state, ownTurn } = controller;
+  const icon = <Microphone size={18} weight="fill" className="text-warning-600" />;
+  if (ownTurn.status === "none") {
+    // Whoever runs the class has it in their panel.
+    return state.guest?.on && !state.assistant ? <Strip icon={icon}>{t("turn.other", { name: state.guest.name })}</Strip> : null;
+  }
+  const live = ownTurn.status === "live";
+  return (
+    <Strip
+      icon={icon}
+      action={
+        <span className="flex flex-wrap items-center justify-center gap-2">
+          {!live && (
+            <MyButton type="button" disable={ownTurn.status === "opening"} onClick={() => void ownTurn.accept()} className="min-h-11">
+              {t(ownTurn.status === "opening" ? "turn.opening" : ownTurn.problem ? "turn.again" : "turn.accept")}
+            </MyButton>
+          )}
+          <MyButton type="button" buttonType="secondary" onClick={ownTurn.finish} className="min-h-11">
+            {t(live ? "turn.done" : "turn.decline")}
+          </MyButton>
+        </span>
+      }
+    >
+      {t(live ? "turn.live" : ownTurn.problem ? "turn.noMic" : "turn.asked")}
+    </Strip>
+  );
+};
+
 /**
  * Small things worth a line above the class. The board and the points stay
  * behind them: nothing is lost, and nobody is told the class was "paused" when
@@ -50,6 +81,7 @@ export const NoticeStrips: React.FC<{ controller: AiClassController }> = ({ cont
           {t("notice.floorMine")}
         </Strip>
       )}
+      {inClass && connection !== "lost" && <TurnStrip controller={controller} />}
       {state.paused && !state.oneMoment && connection !== "lost" && pauseWaits(state) && (
         <Strip icon={<Pause size={18} weight="fill" className="text-warning-600" />}>{t("notice.pausedSoon")}</Strip>
       )}

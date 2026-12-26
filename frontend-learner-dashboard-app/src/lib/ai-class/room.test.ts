@@ -13,7 +13,7 @@ class FakeRoom {
   stream: ((reader: { readAll(): Promise<string> }, info: { identity: string }) => void) | null = null;
   published: { message: unknown; options: unknown }[] = [];
   refuses = false;
-  localParticipant = {
+  localParticipant = { setMicrophoneEnabled: vi.fn(async () => undefined), setCameraEnabled: vi.fn(async () => undefined), setScreenShareEnabled: vi.fn(async () => undefined), getTrackPublication: () => undefined,
     publishData: async (data: Uint8Array, options: unknown) => {
       this.published.push({ message: JSON.parse(new TextDecoder().decode(data)), options });
     },
@@ -173,6 +173,32 @@ describe("ClassRoom", () => {
     expect(events.onSpeaking.mock.calls).toEqual([[false]]); // she was cut off: the sign of her voice goes out
     rooms[0]!.data(people); // nothing the old room says counts
     expect(events.onEvent).not.toHaveBeenCalled();
+  });
+
+  it("leaves the connection alone while a person has the room, and rebuilds once when they hand back", async () => {
+    // On the devices that listen to them.
+    const room = make();
+    await room.connect(PASS, face());
+    room.setSpeaker("u_ravi");
+    for (let i = 0; i < 6; i++) {
+      rooms[0]!.seatLeaves("spatius-avatar-agent");
+      await settle();
+    }
+    expect(rooms).toHaveLength(1);
+    room.setSpeaker(null);
+    await settle();
+    expect(rooms).toHaveLength(2);
+    expect(events.onFaceTrouble).not.toHaveBeenCalled();
+    // On their own, which names nobody to itself.
+    const own = make();
+    await own.connect(PASS, face());
+    await own.publish({ mic: true, camera: false });
+    rooms[2]!.seatLeaves("spatius-avatar-agent");
+    await settle();
+    expect(rooms).toHaveLength(3);
+    await own.publish({ mic: false, camera: false });
+    await settle();
+    expect(rooms).toHaveLength(4);
   });
 
   it("does not rebuild twice at once, without a face, or once the class is over", async () => {
