@@ -63,6 +63,7 @@ public class AssessmentBasicDetail extends IStep {
         savedData.put(AssessmentCreationEnum.EXAM_INTERFACE.name().toLowerCase(), examInterfaceService.read(assessment.get()));
         // The assessment's own report options, or null = the institute default applies.
         savedData.put(AssessmentCreationEnum.REPORT_OPTIONS.name().toLowerCase(), readReportOptions(assessment.get().getReportOptions()));
+        savedData.put(AssessmentCreationEnum.ASSESSMENT_STATUS.name().toLowerCase(), assessment.get().getStatus());
         setSavedData(savedData);
         updateStatusForStep();
     }

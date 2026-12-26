@@ -6,6 +6,7 @@ import {
     CalendarCheck,
     CheckSquareOffset,
     FolderSimple,
+    EyeSlash,
     PlugsConnected,
     Timer,
     UsersThree,
@@ -232,6 +233,11 @@ const ScheduleTestDetails = ({
                     <AssessmentTag tone={status.tone} dot>
                         {t(`status.${status.key}`)}
                     </AssessmentTag>
+                    {scheduleTestContent.status === 'HIDDEN' ? (
+                        <AssessmentTag tone="warning" icon={<EyeSlash size={12} />}>
+                            {t('status.hiddenFromLearners')}
+                        </AssessmentTag>
+                    ) : null}
                     <span className="inline-flex items-center gap-0.5">
                         <AccessBadge
                             accessLevel={scheduleTestContent.assessment_visibility?.toLowerCase()}

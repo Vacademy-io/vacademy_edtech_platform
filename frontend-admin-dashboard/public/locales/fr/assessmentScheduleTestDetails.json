@@ -39,7 +39,8 @@
         "live": "En cours",
         "upcoming": "À venir",
         "closed": "Terminé",
-        "draft": "Brouillon"
+        "draft": "Brouillon",
+        "hiddenFromLearners": "Masqué pour les apprenants"
     },
     "meta": {
         "starts": "Début",

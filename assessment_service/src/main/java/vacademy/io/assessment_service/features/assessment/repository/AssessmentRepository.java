@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 import vacademy.io.assessment_service.features.assessment.dto.admin_get_dto.AssessmentCountResponse;
 import vacademy.io.assessment_service.features.assessment.entity.Assessment;
 
@@ -420,9 +421,9 @@ public interface AssessmentRepository extends CrudRepository<Assessment, String>
 
     @Query(value = """
             SELECT
-                COUNT(CASE WHEN a.status = 'PUBLISHED' AND NOW() BETWEEN a.bound_start_time AND a.bound_end_time THEN 1 END) AS liveCount,
-                COUNT(CASE WHEN a.status = 'PUBLISHED' AND NOW() < a.bound_start_time THEN 1 END) AS upcomingCount,
-                COUNT(CASE WHEN a.status = 'PUBLISHED' AND NOW() > a.bound_end_time THEN 1 END) AS previousCount,
+                COUNT(CASE WHEN a.status IN ('PUBLISHED', 'HIDDEN') AND NOW() BETWEEN a.bound_start_time AND a.bound_end_time THEN 1 END) AS liveCount,
+                COUNT(CASE WHEN a.status IN ('PUBLISHED', 'HIDDEN') AND NOW() < a.bound_start_time THEN 1 END) AS upcomingCount,
+                COUNT(CASE WHEN a.status IN ('PUBLISHED', 'HIDDEN') AND NOW() > a.bound_end_time THEN 1 END) AS previousCount,
                 COUNT(CASE WHEN a.status = 'DRAFT' THEN 1 END) AS draftCount
             FROM assessment a
             JOIN assessment_institute_mapping aim ON a.id = aim.assessment_id
@@ -435,6 +436,19 @@ public interface AssessmentRepository extends CrudRepository<Assessment, String>
     @Query(value = "UPDATE assessment SET copy_comment_placement = :placement WHERE id = :assessmentId",
             nativeQuery = true)
     int updateCopyCommentPlacement(@Param("assessmentId") String assessmentId, @Param("placement") String placement);
+
+    /**
+     * Move one test from one status to another, only if it is still in the first one, without
+     * rewriting the rest of the row. Returns 0 when the status had already changed.
+     */
+    @Modifying
+    @Transactional
+    @Query(value = "UPDATE assessment SET status = :toStatus, updated_at = CURRENT_TIMESTAMP " +
+            "WHERE id = :assessmentId AND status = :fromStatus",
+            nativeQuery = true)
+    int updateStatusIfCurrent(@Param("assessmentId") String assessmentId,
+                              @Param("fromStatus") String fromStatus,
+                              @Param("toStatus") String toStatus);
 
     /** Store how the AI checks this paper's copies, without rewriting the rest of the row. */
     @Modifying

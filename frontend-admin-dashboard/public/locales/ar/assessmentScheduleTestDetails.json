@@ -51,7 +51,8 @@
         "live": "مباشر",
         "upcoming": "قادم",
         "closed": "مغلق",
-        "draft": "مسودة"
+        "draft": "مسودة",
+        "hiddenFromLearners": "مخفي عن المتعلمين"
     },
     "meta": {
         "starts": "يبدأ",

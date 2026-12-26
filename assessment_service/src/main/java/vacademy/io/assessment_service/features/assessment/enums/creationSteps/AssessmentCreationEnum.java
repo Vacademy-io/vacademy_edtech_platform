@@ -31,5 +31,7 @@ public enum AssessmentCreationEnum {
     PROCTORING_CONFIG,
     // Exam interface of the learner test screen (V68); null = default screen.
     EXAM_INTERFACE,
-    REPORT_OPTIONS;
+    REPORT_OPTIONS,
+    // DRAFT, PUBLISHED or HIDDEN (hidden from learners); read only, never saved from the form.
+    ASSESSMENT_STATUS;
 }

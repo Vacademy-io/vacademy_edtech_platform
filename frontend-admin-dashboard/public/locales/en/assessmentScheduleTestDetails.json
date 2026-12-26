@@ -35,7 +35,8 @@
         "live": "Live",
         "upcoming": "Upcoming",
         "closed": "Closed",
-        "draft": "Draft"
+        "draft": "Draft",
+        "hiddenFromLearners": "Hidden from learners"
     },
     "meta": {
         "starts": "Starts",

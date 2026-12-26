@@ -285,6 +285,10 @@ public interface StudentAttemptRepository extends CrudRepository<StudentAttempt,
                                                         @Param("instituteId") String instituteId);
 
 
+    /**
+     * A test hidden from learners (status HIDDEN) is left out of the learner list
+     * (hideHeldManualMarks = true) and kept in the admin views, which pass false.
+     */
     @Query(value = """
             SELECT
                 a.id AS assessmentId,
@@ -335,7 +339,7 @@ public interface StudentAttemptRepository extends CrudRepository<StudentAttempt,
             AND COALESCE(sa.status, 'PENDING') IN (:statusList)
             AND (:releaseResultStatus IS NULL OR sa.report_release_status IN (:releaseResultStatus))
             AND (:assessmentType IS NULL OR a.assessment_type IN(:assessmentType))
-            and a.status = 'PUBLISHED'
+            and (a.status = 'PUBLISHED' OR (a.status = 'HIDDEN' AND :hideHeldManualMarks = FALSE))
             -- Admin learner profile (scopeToBatches = true) -- only tests this learner can actually
             -- take, so an attempt, an active registration, or an active mapping to one of the
             -- learner batches. Otherwise every published test of the institute shows as PENDING.
@@ -374,7 +378,7 @@ public interface StudentAttemptRepository extends CrudRepository<StudentAttempt,
             AND COALESCE(sa.status, 'PENDING') IN (:statusList)
             AND (:releaseResultStatus IS NULL OR sa.report_release_status IN (:releaseResultStatus))
             AND (:assessmentType IS NULL OR a.assessment_type IN(:assessmentType))
-            and a.status = 'PUBLISHED'
+            and (a.status = 'PUBLISHED' OR (a.status = 'HIDDEN' AND :hideHeldManualMarks = FALSE))
             -- Admin learner profile (scopeToBatches = true) -- only tests this learner can actually
             -- take, so an attempt, an active registration, or an active mapping to one of the
             -- learner batches. Otherwise every published test of the institute shows as PENDING.
@@ -457,6 +461,10 @@ public interface StudentAttemptRepository extends CrudRepository<StudentAttempt,
                                                                  @Param("maxRows") int maxRows);
 
 
+    /**
+     * A test hidden from learners (status HIDDEN) is left out of the learner list
+     * (hideHeldManualMarks = true) and kept in the admin views, which pass false.
+     */
     @Query(value = """
             SELECT
                 a.id AS assessmentId,
@@ -513,7 +521,7 @@ public interface StudentAttemptRepository extends CrudRepository<StudentAttempt,
             AND COALESCE(sa.status, 'PENDING') IN (:statusList)
             AND (:releaseResultStatus IS NULL OR sa.report_release_status IN (:releaseResultStatus))
             AND (:assessmentType IS NULL OR a.assessment_type IN(:assessmentType))
-            and a.status = 'PUBLISHED'
+            and (a.status = 'PUBLISHED' OR (a.status = 'HIDDEN' AND :hideHeldManualMarks = FALSE))
             -- Admin learner profile (scopeToBatches = true) -- only tests this learner can actually
             -- take, so an attempt, an active registration, or an active mapping to one of the
             -- learner batches. Otherwise every published test of the institute shows as PENDING.
@@ -558,7 +566,7 @@ public interface StudentAttemptRepository extends CrudRepository<StudentAttempt,
             AND COALESCE(sa.status, 'PENDING') IN (:statusList)
             AND (:releaseResultStatus IS NULL OR sa.report_release_status IN (:releaseResultStatus))
             AND (:assessmentType IS NULL OR a.assessment_type IN(:assessmentType))
-            and a.status = 'PUBLISHED'
+            and (a.status = 'PUBLISHED' OR (a.status = 'HIDDEN' AND :hideHeldManualMarks = FALSE))
             -- Admin learner profile (scopeToBatches = true) -- only tests this learner can actually
             -- take, so an attempt, an active registration, or an active mapping to one of the
             -- learner batches. Otherwise every published test of the institute shows as PENDING.

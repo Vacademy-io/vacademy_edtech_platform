@@ -39,7 +39,8 @@
         "live": "En vivo",
         "upcoming": "Próxima",
         "closed": "Cerrada",
-        "draft": "Borrador"
+        "draft": "Borrador",
+        "hiddenFromLearners": "Oculto para los estudiantes"
     },
     "meta": {
         "starts": "Inicia",

@@ -35,7 +35,8 @@
         "live": "लाइव",
         "upcoming": "आगामी",
         "closed": "बंद",
-        "draft": "ड्राफ़्ट"
+        "draft": "ड्राफ़्ट",
+        "hiddenFromLearners": "विद्यार्थियों से छिपा हुआ"
     },
     "meta": {
         "starts": "शुरू",

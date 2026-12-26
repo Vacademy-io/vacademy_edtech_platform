@@ -4,6 +4,7 @@ import { reportOptionsWireFromForm } from '@/types/assessments/report-options';
 import { reportPagesWireFromForm } from '@/types/assessments/report-pages';
 import {
     GET_ASSESSMENT_DETAILS,
+    ASSESSMENT_LEARNER_VISIBILITY_URL,
     PUBLISH_ASSESSMENT_URL,
     STEP1_ASSESSMENT_URL,
     STEP2_ASSESSMENT_URL,
@@ -517,6 +518,27 @@ export const publishAssessment = async ({
             type,
         },
         data: {},
+    });
+    return response?.data;
+};
+
+/**
+ * Hide a published assessment from learners (`hidden: true`) or show it again. Applies at once,
+ * separately from the step save; showing it again sends no publish notifications.
+ */
+export const setAssessmentLearnerVisibility = async ({
+    assessmentId,
+    instituteId,
+    hidden,
+}: {
+    assessmentId: string;
+    instituteId: string;
+    hidden: boolean;
+}): Promise<{ assessment_id: string; assessment_status: string }> => {
+    const response = await authenticatedAxiosInstance({
+        method: 'POST',
+        url: ASSESSMENT_LEARNER_VISIBILITY_URL,
+        params: { assessmentId, instituteId, hidden },
     });
     return response?.data;
 };

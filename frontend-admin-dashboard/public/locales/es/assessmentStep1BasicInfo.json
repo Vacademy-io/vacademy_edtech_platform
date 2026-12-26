@@ -361,5 +361,16 @@
             "label": "Mostrar el pasaje junto a la pregunta",
             "description": "En las preguntas con pasaje, el pasaje va a la izquierda y la pregunta a la derecha, cada uno con su propio desplazamiento. Los estudiantes pueden arrastrar el divisor. En teléfonos, el pasaje queda sobre la pregunta."
         }
+    },
+    "learnerVisibility": {
+        "title": "Visibilidad para los estudiantes",
+        "descriptionVisible": "Los estudiantes de los lotes asignados pueden ver y realizar esta evaluación.",
+        "descriptionHidden": "Oculta: los estudiantes no pueden ver esta evaluación, abrirla ni ver su informe. Quien ya la esté realizando aún puede enviarla.",
+        "hideButton": "Ocultar a los estudiantes",
+        "showButton": "Hacer visible para los estudiantes",
+        "appliesNow": "Se aplica al instante. No hace falta pulsar Actualizar.",
+        "hiddenToast": "Evaluación oculta para los estudiantes",
+        "shownToast": "La evaluación vuelve a ser visible para los estudiantes",
+        "failed": "No se pudo cambiar la visibilidad. Inténtalo de nuevo."
     }
 }

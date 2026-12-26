@@ -61,7 +61,7 @@ public class AssessmentDashboardQueries {
             FROM assessment a
             JOIN assessment_institute_mapping aim ON aim.assessment_id = a.id
             WHERE aim.institute_id = :instituteId
-              AND a.status = 'PUBLISHED'
+              AND a.status IN ('PUBLISHED', 'HIDDEN')
               AND a.bound_start_time IS NOT NULL
               AND a.bound_end_time IS NOT NULL
               AND (

@@ -141,7 +141,7 @@ class InstituteStaffRouteContractTest {
                 }
             }
         }
-        assertEquals(82, marked);
+        assertEquals(83, marked);
     }
 
     @Test

@@ -667,6 +667,7 @@ export const STEP4_ASSESSMENT_URL = `${BASE_URL}/assessment-service/assessment/a
 export const GET_ASSESSMENT_INIT_DETAILS = `${BASE_URL}/assessment-service/assessment/admin/assessment-admin-list-init`;
 export const GET_ASSESSMENT_LISTS = `${BASE_URL}/assessment-service/assessment/admin/assessment-admin-list-filter`;
 export const PUBLISH_ASSESSMENT_URL = `${BASE_URL}/assessment-service/assessment/publish/v1/`;
+export const ASSESSMENT_LEARNER_VISIBILITY_URL = `${BASE_URL}/assessment-service/assessment/publish/v1/learner-visibility`;
 export const PRIVATE_ADD_QUESTIONS = `${BASE_URL}/assessment-service/question-paper/public/manage/v1/add-only-question`;
 export const GET_OVERVIEW_URL = `${BASE_URL}/assessment-service/assessment/admin/get-overview`;
 // Proctoring review (V48): per-attempt timeline and per-page flag counts.

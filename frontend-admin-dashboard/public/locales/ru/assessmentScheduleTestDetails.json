@@ -43,7 +43,8 @@
         "live": "Идёт",
         "upcoming": "Предстоит",
         "closed": "Закрыт",
-        "draft": "Черновик"
+        "draft": "Черновик",
+        "hiddenFromLearners": "Скрыто от учащихся"
     },
     "meta": {
         "starts": "Начало",

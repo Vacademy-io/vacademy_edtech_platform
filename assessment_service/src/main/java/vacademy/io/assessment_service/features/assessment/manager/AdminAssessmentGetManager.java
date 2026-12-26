@@ -147,6 +147,9 @@ public class AdminAssessmentGetManager {
         if (adminAssessmentFilter.getAssessmentStatuses() == null) {
             adminAssessmentFilter.setAssessmentStatuses(new ArrayList<>());
         }
+        // A test hidden from learners stays in the admin's published tabs.
+        adminAssessmentFilter.setAssessmentStatuses(
+                AssessmentStatus.withHiddenForAdmin(adminAssessmentFilter.getAssessmentStatuses()));
         if (adminAssessmentFilter.getAssessmentModes() == null) {
             adminAssessmentFilter.setAssessmentModes(new ArrayList<>());
         }
