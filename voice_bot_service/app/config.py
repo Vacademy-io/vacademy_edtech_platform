@@ -23,6 +23,37 @@ def _float_env(name: str, default: float) -> float:
         return default
 
 
+def _bool_env(name: str, default: str) -> bool:
+    """1/true/yes/on and 0/false/no/off, in any case. Unset, empty or anything else
+    keeps the default: a misspelt value must not silently switch a safeguard off."""
+    value = _env(name, default).lower()
+    if value in ("1", "true", "yes", "on"):
+        return True
+    if value in ("0", "false", "no", "off"):
+        return False
+    return default == "1"
+
+
+def _int_env(name: str, default: int) -> int:
+    try:
+        return int(_env(name, str(default)))
+    except ValueError:
+        return default
+
+
+def _off_watch_on(name: str, default: str) -> str:
+    """"off", "watch" (decide and record, change nothing) or "on". Unset, empty or
+    anything else keeps the default: a misspelt value must never mean "on"."""
+    value = _env(name).lower()
+    if value in ("1", "true", "yes", "on"):
+        return "on"
+    if value in ("0", "false", "no", "off"):
+        return "off"
+    if value in ("watch", "shadow", "observe"):
+        return "watch"
+    return default
+
+
 @dataclass(frozen=True)
 class Settings:
     # Public base URL of THIS service INCLUDING the ingress path prefix — used to
@@ -834,6 +865,13 @@ class Settings:
     # class "हाँ" joins it instead of firing a cue run of its own. The cap is
     # pipecat's 5 s user-turn stop timeout + 0.5 s.
     run_forming_hold: bool = field(default_factory=lambda: _env("RUN_FORMING_HOLD", "1") == "1")
+    # A scripted opening cut before the person heard the question it ends on
+    # (past the half that gets it said again): the next reply is told, and asks
+    # it once instead of moving to the script's second question (2026-12-25,
+    # bot.opening_question_cue_text). 0 = no note and the turn-gate's cues read
+    # as before; the need is still counted (openingQuestionUnheard).
+    opening_question_cue: bool = field(
+        default_factory=lambda: _bool_env("OPENING_QUESTION_CUE", "1"))
     # Single-flight step 2: a waterfall primary retires on its first failed
     # request — a request queued behind the failure is dropped, not run beside
     # the fallback's re-run (providers.with_retire).
@@ -1036,6 +1074,33 @@ class Settings:
     # caller-turn test, so it can be reverted without disabling that one.
     report_require_substance: bool = field(
         default_factory=lambda: _env("REPORT_REQUIRE_SUBSTANCE", "true").lower() == "true")
+
+    # Replace the "no conclusion" label with one of the script's interested labels when
+    # the assistant promised a call from a person and the caller asked for it in plain
+    # words (report._promote_evidenced_interest). Only for agents whose script defines
+    # its own labels. Kill-switch for the INTEREST correction alone; the refusal
+    # correction has its own switch below.
+    report_promote_evidenced: bool = field(
+        default_factory=lambda: _bool_env("REPORT_PROMOTE_EVIDENCED", "1"))
+    # The same for a call whose last word was a plain no to the offer
+    # (report._promote_evidenced_refusal). A wrong one ends all calls to a person, so it
+    # ships as "watch": the report says what the rule WOULD have filed
+    # (dispositionWouldBe, dispositionWouldBeWhy) and nothing else changes. "on" files
+    # the script's refusal label; "off" does not even look.
+    report_refusal_correction: str = field(
+        default_factory=lambda: _off_watch_on("REPORT_REFUSAL_CORRECTION", "watch"))
+
+    # When the conversation pairs Sarvam with Vertex, the report's analysis had one
+    # backend only: Sarvam both times (a "vertex" provider used to resolve to it).
+    # Three out-of-credit spells on 17, 18 and 23 Dec 2026 cost 738 reports that way.
+    # Vertex itself is now the second analysis backend. Kill-switch.
+    report_vertex_fallback: bool = field(
+        default_factory=lambda: _bool_env("REPORT_VERTEX_FALLBACK", "1"))
+    # Gemini's thinking for that analysis, in tokens. 0 = off (the fast path the live
+    # call uses). Its thinking is paid out of the same token limit as the answer, so
+    # the limit is raised by this much.
+    report_vertex_thinking_budget: int = field(
+        default_factory=lambda: _int_env("REPORT_VERTEX_THINKING_BUDGET", 0))
 
     # Hard per-call ceiling when the agent config doesn't set maxCallMinutes —
     # bounds telephony + STT/LLM/TTS spend on a runaway conversation.

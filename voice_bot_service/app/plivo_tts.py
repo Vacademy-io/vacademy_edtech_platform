@@ -296,14 +296,17 @@ async def plivo_tts_bytes(text: str, voice: Optional[str], pace: Optional[float]
                 detail = (await r.text())[:300]
                 logger.warning("plivo: TTS %s %s", r.status, detail)
                 from . import vendor_failures
-                vendor_failures.record("api.plivo.com", "TTS",
-                                       reason=vendor_failures.clean_reason(f"HTTP {r.status}: {detail}"))
+                # The aiohttp hook saw the same answer: one failure, one entry.
+                # Cleaned whole and cut afterwards: a number that a cut halves looks like a count.
+                vendor_failures.record("api.plivo.com", "TTS", http_seen=r.status,
+                                       reason=vendor_failures.clean_reason(f"HTTP {r.status}: {await r.text()}"))
                 return None
             raw = await r.read()
     except Exception as exc:
         logger.exception("plivo: TTS request failed voice=%s", voice)
         from . import vendor_failures
-        vendor_failures.record("api.plivo.com", "TTS",
+        # A refusal whose text never came was seen by the hook with its status: `r` is there then.
+        vendor_failures.record("api.plivo.com", "TTS", http_seen=getattr(locals().get("r"), "status", None),
                                reason=vendor_failures.clean_reason(f"{type(exc).__name__}: {exc}"))
         return None
     finally:

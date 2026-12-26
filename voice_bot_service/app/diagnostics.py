@@ -303,6 +303,20 @@ class CallDiagnostics:
     opening_unsaid_runs: int = 0
     # Runs that carried "the person has not heard who you are" to the model.
     intro_cues: int = 0
+    # The scripted opening was cut before the person heard the question it
+    # ends on, with a run still to answer them (1 = this call needed the note;
+    # callstate.opening_question_heard), and the runs that carried the note
+    # (0 with the first at 1 = OPENING_QUESTION_CUE is off, or it was capped).
+    # Counted, not scored: talking over an opening is a normal thing to do.
+    opening_question_unheard: int = 0
+    opening_question_cues: int = 0
+    # "cut" | "hangup" when the opening left no line in the played transcript
+    # and the report carries it as heard-so-far (bot.CallOutcome.opening_cut).
+    opening_cut_how: str = ""
+    # The opening as the speech cache keys it, and its stored clip's real
+    # length once this call played it from the cache (0 = synthesized, unknown).
+    opening_cache_text: str = ""
+    opening_clip_ms: int = 0
     # Caller turns left to the opening (turns_swallowed_for_opening) after which
     # NOTHING of ours played for 5 s — the caller talked into silence. Checked
     # against played audio by RunGuard._check_swallowed, so the ordinary
@@ -502,6 +516,14 @@ class CallDiagnostics:
             self.tts_cache_hits += 1
             self.tts_cache_chars_saved += int(chars or 0)
             self.tts_cache_secs_saved += float(duration_ms or 0) / 1000.0
+        except Exception:
+            pass
+
+    def note_cached_clip(self, text: str, duration_ms: int) -> None:
+        """The cache served `text`: keep the clip's length when it is the opening."""
+        try:
+            if self.opening_cache_text and (text or "").strip() == self.opening_cache_text:
+                self.opening_clip_ms = int(duration_ms or 0)
         except Exception:
             pass
 
@@ -1138,6 +1160,8 @@ def to_payload(d: CallDiagnostics) -> Dict[str, Any]:
                 "turnsSwallowedForOpening": d.turns_swallowed_for_opening,
                 "openingUnsaidRuns": d.opening_unsaid_runs,
                 "introCues": d.intro_cues,
+                "openingQuestionUnheard": d.opening_question_unheard,
+                "openingQuestionCues": d.opening_question_cues,
                 "swallowedTurns": d.swallowed_turns,
                 "shortAnswerNoiseReleases": d.short_answer_noise_releases,
                 "bareYesReleases": d.bare_yes_releases,
@@ -1202,6 +1226,7 @@ def to_payload(d: CallDiagnostics) -> Dict[str, Any]:
                 "setupSecs": d.setup_secs,
                 "openingTruncated": d.opening_truncated,
                 "openingResaid": d.opening_resaid,
+                "openingCut": d.opening_cut_how or None,
                 "llmBridges": d.llm_bridges,
             },
             "machine": {

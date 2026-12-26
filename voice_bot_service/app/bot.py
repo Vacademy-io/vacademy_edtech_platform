@@ -86,11 +86,15 @@ from .callstate import (CallState, WatchdogConfig, Decision, watchdog_decide,
                         apply_decision, stall_recovery_still_needed, unplayed_confirmed,
                         note_reply_cancelled, reply_unheard, hold_escalation_due,
                         opening_coming, intro_heard, ends_with_question,
+                        note_opening_cut,
                         NONE, CANCEL_STARVED, REISSUE_STOP,
                         CAP_FAREWELL, STALL_RECOVER, ORPHAN_ASK, NUDGE, IDLE_HANGUP,
                         LLM_BRIDGE,
                         HEARING_FAILED, ARM_STOP, DUCK_RESUME)
 from .config import get_settings
+from .opening_note import (OpeningNote, cut_opening_text, opening_closing_question,  # noqa: F401
+                           opening_lead_in, opening_lead_in_heard, opening_question_cue_text,
+                           who_text)
 from .opening_test import SEPARATOR, choose as choose_opening
 from .agent_domain import is_general_agent
 from .ambience import AmbienceDucker
@@ -158,6 +162,17 @@ HOLD_FIRST_CUE_GENERAL = ("[A person has just come on the line after a recorded 
                           "only as your instructions or their enquiry give it; if neither "
                           "gives a reason, do not make one up — ask if it is a good time to "
                           "talk.]")
+# The same two on a call the person PLACED: "why you are calling" and "is it a
+# good time to talk" are false there (as for WHO_CUE_INBOUND below).
+HOLD_FIRST_CUE_INBOUND = ("[A person has just come on the line after a recorded hold/queue "
+                          "message. They have NOT heard anything you said before. Answer what "
+                          "they say first, then introduce yourself briefly — your name and "
+                          "your institute — and ask how you can help.]")
+HOLD_FIRST_CUE_GENERAL_INBOUND = ("[A person has just come on the line after a recorded "
+                                  "hold/queue message. They have NOT heard anything you said "
+                                  "before. Answer what they say first, then introduce yourself "
+                                  "briefly — your name and your company, as your instructions "
+                                  "name it — and ask how you can help.]")
 
 # Said to the model when the caller asks who is calling ("aap kaun bol rahi
 # ho?"), so the answer comes first (TranscriptCollector).
@@ -176,6 +191,28 @@ WHO_CUE_GENERAL = ("[They asked who is calling. FIRST sentence: your name and yo
                    "time to talk. Nothing before your name — no filler, no question. If "
                    "you then ask your question again, say it in fresh, simpler words — "
                    "never word for word.]")
+
+# The same two on a call the person PLACED: "why you called" and "is this a good
+# time to talk" are false there (build_system_prompt's inbound_line forbids both).
+WHO_CUE_INBOUND = ("[They asked who is calling. FIRST sentence: your name and "
+                   "your institute. SECOND: ask how you can help. "
+                   "Nothing before that — no filler, no question. If you then ask your "
+                   "question again, say it in fresh, simpler words — never word for word.]")
+WHO_CUE_GENERAL_INBOUND = ("[They asked who is calling. FIRST sentence: your name and your "
+                           "company, as your instructions name it. SECOND: ask how you can "
+                           "help. Nothing before your name — no filler, no question. If "
+                           "you then ask your question again, say it in fresh, simpler words — "
+                           "never word for word.]")
+
+# The second "Hello?" in a row over a reply (TranscriptCollector). A run whose
+# last message is this one carries no note about the opening's question
+# (RunGuard._let_through): "ask it in full" and "do NOT repeat your question"
+# reached the model together.
+AUDIO_CHECK_CUE = ("[They have said hello twice now — they are "
+                   "not hearing you properly. Say ONE short "
+                   "sentence asking whether they can hear you, "
+                   "then stop. Do NOT repeat your question, do "
+                   "NOT restart your pitch, do NOT re-greet.]")
 
 END_MARKER = "<<END_CALL>>"
 TRANSFER_MARKER = "<<TRANSFER>>"
@@ -472,6 +509,17 @@ class CallOutcome:
     # Declared rather than attached ad hoc so report.py can find it, and so the
     # end-of-call admission (was it heard, was the call healthy) has one owner.
     tts_candidates: Any = None
+    # The scripted opening as the person heard it, when NO delivery of it left
+    # a line in `transcript`: a cached opening's text is released only when its
+    # whole clip has played, so one that was cut — or hung up on, the larger
+    # group — part-way leaves nothing, and the call reads as if the agent never
+    # spoke. {"text": the words that had played, "t"/"te": seconds since
+    # connect, "how": "cut" | "hangup" | "said" (cut in its last instant: the
+    # whole line)}. Kept BESIDE the transcript on purpose:
+    # everything that steers the live call reads the transcript, and a partial
+    # line there changes those decisions. report.py merges it into the copies
+    # it sends out (report.transcript_with_cut_opening).
+    opening_cut: Optional[Dict[str, Any]] = None
 
     def __post_init__(self):
         if isinstance(self.transcript, TimedTranscript):
@@ -503,7 +551,9 @@ class TranscriptCollector(FrameProcessor):
                  voice_live=None, resay_opening=None, cut_after_voice_secs: float = 0.0,
                  ack_answer_window_secs: float = 3.0, bot_started_t=None,
                  greet_skipped=None, general_agent: bool = False, echo_guard=None,
-                 voice_evidence=None, on_unclear_yes=None, caller_far_under=None):
+                 voice_evidence=None, on_unclear_yes=None, caller_far_under=None,
+                 opening_question_unheard=None, opening_resay_left=None,
+                 opening_heard_by_machine=None, inbound: bool = False):
         super().__init__()
         self._outcome = outcome
         # voice_evidence(t0, t1) -> "loud" | "faint": did the caller's line
@@ -604,6 +654,20 @@ class TranscriptCollector(FrameProcessor):
         self._register_cue = register_cue or (lambda text: None)
         # The scripted opening is still owed (see run_bot._opening_pending).
         self._opening_owed = opening_owed or (lambda: False)
+        # The opening was cut before its QUESTION was heard and the run leaving
+        # now will carry RunGuard's note about it (OpeningNote.steers;
+        # cutting=True: asked at the moment of the cut, before it is stamped).
+        # The cues below must then not tell the model the opposite.
+        self._opening_q_unheard = opening_question_unheard or (lambda cutting=False: False)
+        # Can the owed opening still be said again (run_bot._resay_opening
+        # stops at two)? When not, no re-say answers the caller: the model must.
+        self._opening_resay_left = opening_resay_left or (lambda: True)
+        # A hold that began before anyone heard us ended without a re-say
+        # (OpeningNote.machine_heard_it).
+        self._opening_heard_by_machine = opening_heard_by_machine or (lambda: None)
+        # The person placed this call: the who-cues and the back-from-hold cues
+        # must not say we did.
+        self._inbound = inbound
         # The callee spoke first and the greet skipped our opening: nothing of
         # ours is queued to answer a pickup "Hello." (call 9fd6489d, 2026-10-14).
         self._greet_skipped = greet_skipped or (lambda: False)
@@ -1106,6 +1170,8 @@ class TranscriptCollector(FrameProcessor):
                         await self._on_absorb(None)
                     await self._release_user_turn(frame, direction)
                     return
+                if self._hold_unheard:
+                    self._opening_heard_by_machine()
                 # Their line is a NORMAL turn from here on: the gate below forwards
                 # it to the aggregator, which runs the model on their words, and
                 # "नहीं चाहिए, फ़ोन रखिए" still gets the forced goodbye. The first
@@ -1117,8 +1183,13 @@ class TranscriptCollector(FrameProcessor):
                     # A hold that began before the bot had spoken (the IVR case):
                     # whatever we said went to the recording, so this person has
                     # heard nothing — "do not introduce yourself" would be wrong.
-                    cue = ((HOLD_FIRST_CUE_GENERAL if self._general_agent else HOLD_FIRST_CUE)
-                           if self._hold_unheard else HOLD_RESUME_CUE)
+                    if not self._hold_unheard:
+                        cue = HOLD_RESUME_CUE
+                    elif self._inbound:
+                        cue = (HOLD_FIRST_CUE_GENERAL_INBOUND if self._general_agent
+                               else HOLD_FIRST_CUE_INBOUND)
+                    else:
+                        cue = HOLD_FIRST_CUE_GENERAL if self._general_agent else HOLD_FIRST_CUE
                     if self._hold_unheard:
                         self._heard_since_screen = True     # the model introduces us now
                     await self.push_frame(LLMMessagesAppendFrame(
@@ -1426,8 +1497,13 @@ class TranscriptCollector(FrameProcessor):
                         await self.broadcast_interruption()
                         await self.push_frame(LLMMessagesAppendFrame(
                             messages=[{"role": "user", "content": text}]), direction)
+                        # With the opening's question still owed, what they spoke
+                        # over was our own line check or nudge: this run carries
+                        # the note that asks it, and "that was their ANSWER" would
+                        # send the model past it.
                         await self.push_frame(LLMMessagesAppendFrame(
                             messages=[{"role": "user", "content":
+                                       OPENING_ACK_CUE if self._opening_q_unheard() else
                                        "[That was their ANSWER to the question you had "
                                        "just asked — respond to that answer only. Do not "
                                        "finish, repeat or rephrase the question, and do "
@@ -1521,14 +1597,22 @@ class TranscriptCollector(FrameProcessor):
                                 q = self._last_played_question()
                                 logger.info("turn-gate: %r is a line check, not an answer "
                                             "— re-asking %r", text[:16], q[:40])
+                                # The opening's own question still owed: the note
+                                # asks it in full, presence_cue "shorter, in
+                                # different words".
                                 await self.push_frame(LLMMessagesAppendFrame(
-                                    messages=[{"role": "user", "content": presence_cue(q)}],
+                                    messages=[{"role": "user", "content":
+                                               OPENING_ACK_CUE if self._opening_q_unheard(True)
+                                               else presence_cue(q)}],
                                     run_llm=True), direction)
                                 return
                             logger.info("turn-gate: %r answers the question just "
                                         "asked — not a carry-on", text[:20])
+                            # …unless the opening's question is still owed: then it
+                            # was our own line check, as in the held-tail branch.
                             await self.push_frame(LLMMessagesAppendFrame(
                                 messages=[{"role": "user", "content":
+                                           OPENING_ACK_CUE if self._opening_q_unheard() else
                                            "[That was their ANSWER to the question you "
                                            "had just finished asking — respond to that "
                                            "answer only. Do NOT ask that question again, "
@@ -1567,11 +1651,17 @@ class TranscriptCollector(FrameProcessor):
                             # made call 77cb4b47 unlistenable: cut -> "hello?"
                             # -> cut -> "hello?", four times in eleven seconds.
                             # Say one short thing and then STOP talking.
-                            cue = ("[They have said hello twice now — they are "
-                                   "not hearing you properly. Say ONE short "
-                                   "sentence asking whether they can hear you, "
-                                   "then stop. Do NOT repeat your question, do "
-                                   "NOT restart your pitch, do NOT re-greet.]")
+                            cue = AUDIO_CHECK_CUE
+                        elif self._opening_q_unheard():
+                            # What was cut is our OPENING, before its question
+                            # (past the half that gets it said again). "Carry
+                            # on" and "take the NEXT step" both send the model
+                            # to its second question — 12 of 24 such calls on
+                            # 2026-12-25 heard "आप कौन सा course करना चाहते
+                            # हैं?" without ever being asked whether they want
+                            # admission. RunGuard's note (opening_question_cue_
+                            # text) says what to do; this only starts the run.
+                            cue = OPENING_ACK_CUE
                         elif (not self._is_bot_speaking()
                               and not (self._duck is not None
                                        and self._duck.has_pending_audio())
@@ -1678,18 +1768,26 @@ class TranscriptCollector(FrameProcessor):
                 # BEFORE the interruption, like the words themselves, so it
                 # cannot go missing in the aggregator's interruption handling.
                 # Once per burst of pieces; never while the opening is owed.
+                # "Never while the opening is owed" was only a comment until
+                # 2026-12-25: a question transcribed without "?" ("fees कितनी
+                # है") does not take over the opening, so it got this cue AND
+                # the re-say below — and the cue starts with "[", which does
+                # take over, so the model ran as well. The caller heard the
+                # whole opening again and the reply straight after it, 11.4 s
+                # of unbroken bot audio (timing sim). The re-say is the reply —
+                # while one is left: refused, neither it nor the cue came.
                 if (is_question(text) and self._bot_spoke_once()
                         and not caller_asked_to_repeat(text)
+                        and not (self._opening_owed() and self._opening_resay_left()
+                                 and not takes_over_opening(text))
                         and time.time() - self._question_cue_t > 4.0):
                     self._question_cue_t = time.time()
                     logger.info("turn-gate: %r cut in with a question — steering the "
                                 "model to answer it first", text[:32])
                     await self.push_frame(LLMMessagesAppendFrame(messages=[{
                         "role": "user", "content":
-                        "[They cut you off with a QUESTION. Answer that question "
-                        "first, directly, in one or two sentences. Do not go back "
-                        "to what you were saying and do not re-say the sentence "
-                        "they interrupted.]"}]), direction)
+                        (OPENING_QUESTION_CUT_CUE if self._opening_q_unheard(True)
+                         else QUESTION_CUT_CUE)}]), direction)
                 self._self_cut_t = time.time()
                 await self.broadcast_interruption()
                 # If that cut our opening before it was heard and what they
@@ -1760,7 +1858,9 @@ class TranscriptCollector(FrameProcessor):
             elif (caller_checking_presence(text) and self._bot_spoke_once()
                   and not text.startswith("[")):
                 q = self._last_played_question()
-                if q:
+                # Not while the opening's question is owed: the run that follows
+                # carries the note, which asks it in full.
+                if q and not self._opening_q_unheard(True):
                     logger.info("turn-gate: caller is checking the line (%r) — re-asking %r",
                                 text[:24], q[:48])
                     await self.push_frame(LLMMessagesAppendFrame(
@@ -1771,10 +1871,16 @@ class TranscriptCollector(FrameProcessor):
             elif (caller_asks_who(text) and self._bot_spoke_once()
                   and not text.startswith("[")):
                 logger.info("turn-gate: caller asked who is calling — answer first")
+                if self._opening_q_unheard(True):
+                    who_cue = (OPENING_WHO_CUE_GENERAL if self._general_agent
+                               else OPENING_WHO_CUE)
+                elif self._inbound:
+                    who_cue = (WHO_CUE_GENERAL_INBOUND if self._general_agent
+                               else WHO_CUE_INBOUND)
+                else:
+                    who_cue = WHO_CUE_GENERAL if self._general_agent else WHO_CUE
                 await self.push_frame(LLMMessagesAppendFrame(
-                    messages=[{"role": "user", "content":
-                               WHO_CUE_GENERAL if self._general_agent else WHO_CUE}]),
-                    direction)
+                    messages=[{"role": "user", "content": who_cue}]), direction)
         if not forwarded:
             await self.push_frame(frame, direction)
 
@@ -4173,7 +4279,7 @@ class RunGuard(FrameProcessor):
                  supersede=None, reply_unheard=None, runs_noted=None, before_run=None,
                  on_hold=None, opening_coming=None, intro_cue=None, audible_since=None,
                  greet_deciding=None,
-                 is_voicemail=None):
+                 is_voicemail=None, opening_question_cue=None, on_line_check=None):
         super().__init__()
         # The person has put us on hold (TranscriptCollector.on_hold_for): no run
         # goes to the LLM, whoever started it — see _let_through.
@@ -4248,6 +4354,18 @@ class RunGuard(FrameProcessor):
         # The note a run carries while the person has not HEARD who is calling
         # ("" = none) — added at the one exit every run takes (_let_through).
         self._intro_cue = intro_cue or (lambda: "")
+        # The note for a run that leaves while the person has not heard the
+        # QUESTION the opening ends on ("" = none; OpeningNote.cue).
+        # with_intro: this run would also carry the introduction note, so the
+        # two are sent as ONE note. Added at the same exit.
+        self._opening_q_cue = opening_question_cue or (lambda with_intro=False: "")
+        # A run that only asks "can you hear me?" is leaving
+        # (OpeningNote.line_check_run): its question is not one of ours.
+        self._on_line_check = on_line_check or (lambda: None)
+        # Every note about the opening this guard has put in the context: the
+        # next one replaces them, so the model reads one, the latest.
+        self._opening_notes: set = set()
+        self._question_notes: set = set()     # those that ask the question
         self._enabled = enabled or (lambda: True)
         self._diag = diag
         self._last_allowed_fp = None
@@ -4480,24 +4598,58 @@ class RunGuard(FrameProcessor):
             return
         await self._let_through(frame, direction)
 
-    def _add_intro_cue(self, cue: str):
+    def _add_intro_cue(self, cue: str, introduces: bool = True, asks: bool = False):
         """Put the note just BEFORE the caller's unanswered words, so the run's
         last user message stays theirs (replay records, the stub LLM and the
         turn-gate all read it); an earlier copy that never got a reply heard
-        is taken out first."""
+        is taken out first — and so is every earlier note about the opening
+        (introduction, question, or both): the model reads ONE, the latest.
+        `introduces` / `asks`: what this note tells the reply to do, for the
+        counters."""
         try:
+            gone = self._opening_notes | {cue}
             msgs = [m for m in self._context.get_messages()
-                    if not (isinstance(m, dict) and m.get("content") == cue)]
+                    if not (isinstance(m, dict) and m.get("content") in gone)]
             i = len(msgs)
             while i > 0 and isinstance(msgs[i - 1], dict) and msgs[i - 1].get("role") == "user":
                 i -= 1
-            self._context.set_messages(msgs[:i] + [{"role": "user", "content": cue}] + msgs[i:])
+            tail = msgs[i:]
+            if asks:
+                # An audio check superseded before it was answered: "do NOT repeat
+                # your question" must not travel with the note that asks it.
+                tail = [m for m in tail if m.get("content") != AUDIO_CHECK_CUE]
+            self._context.set_messages(msgs[:i] + [{"role": "user", "content": cue}] + tail)
+            self._opening_notes.add(cue)
+            if asks:
+                self._question_notes.add(cue)
             if self._diag is not None:
-                self._diag.bump("intro_cues")
-            logger.info("run-guard: the person has not heard who is calling — the reply "
-                        "introduces")
+                if introduces:
+                    self._diag.bump("intro_cues")
+                if asks:
+                    self._diag.bump("opening_question_cues")
+            if introduces:
+                logger.info("run-guard: the person has not heard who is calling — the reply "
+                            "introduces")
+            if asks:
+                logger.info("run-guard: the person has not heard the opening's question — "
+                            "the reply asks it")
         except Exception:
-            logger.exception("run-guard: could not add the introduction note")
+            logger.exception("run-guard: could not add the note about the opening")
+
+    def _audio_check_run(self) -> bool:
+        """The run leaving now is the turn-gate's "hello twice" one: ask if
+        they can hear us, and nothing else. The opening's question waits for
+        the run after — its note is neither added nor counted, and one left by
+        an earlier run comes out (that later run puts it back while it is due)."""
+        msgs = self._context.get_messages()
+        if self._last_user_text(msgs) != AUDIO_CHECK_CUE:
+            return False
+        kept = [m for m in msgs
+                if not (isinstance(m, dict) and m.get("content") in self._question_notes)]
+        if len(kept) != len(msgs):
+            self._context.set_messages(kept)
+        self._on_line_check()
+        return True
 
     def _one_door(self) -> bool:
         return True
@@ -4579,7 +4731,17 @@ class RunGuard(FrameProcessor):
         # Before the fingerprint, so a stale retrigger of this same context
         # still reads "unchanged" and is blocked.
         cue = self._intro_cue()
-        if cue:
+        # …and the opening's QUESTION, when a cut left it unheard: one note for
+        # both when the introduction is owed too (two notes about one opening
+        # were two instructions to weigh).
+        try:
+            q_cue = "" if self._audio_check_run() else self._opening_q_cue(bool(cue))
+        except Exception:
+            logger.exception("run-guard: the opening-question note failed")
+            q_cue = ""
+        if q_cue:
+            self._add_intro_cue(q_cue, introduces=bool(cue), asks=True)
+        elif cue:
             self._add_intro_cue(cue)
         self._pushed_t = time.time()
         msgs = None
@@ -6201,17 +6363,52 @@ def opening_intro_secs(opening: str, names) -> float:
     return opening_expected_secs(opening[:end]) if end else 0.0
 
 
-def intro_cue_text(name: str, institute: str) -> str:
+def placed_by_the_person(context: Dict[str, Any], agent: Dict[str, Any]) -> bool:
+    """Did the person call US? Read as build_system_prompt reads it: the notes
+    and cues of an inbound call must never say why "we called"."""
+    return str(context.get("direction") or agent.get("direction")
+               or "OUTBOUND").upper() == "INBOUND"
+
+
+def intro_cue_text(name: str, institute: str, inbound: bool = False) -> str:
     """The note a run carries while the person has not heard who is calling
     (calls 9fd6489d, a11e6709, c3818b83, 2026-10-14): the context still holds
     the opening and the prompt says it "has been said", so without it the
     model never introduces. Names come from the agent context, never fixed."""
     name, institute = (name or "").strip(), (institute or "").strip()
-    who = (f"you are {name}, calling from {institute}" if name and institute
-           else f"you are {name}" if name else f"you are calling from {institute}")
+    who = who_text(name, institute, inbound)
     return ("[The person has NOT heard who you are — your opening never reached them, "
             "whatever your history shows. Begin with ONE short sentence saying "
             f"{who}, in the language of the call, then reply to what they said.]")
+
+
+# The turn-gate's cue for a caller who cuts a reply with a question — and the
+# two it sends instead when what they cut is the OPENING, before its question
+# was heard (TranscriptCollector._opening_q_unheard). Those two only start the
+# run: opening_question_cue_text, placed just above by RunGuard, says what the
+# reply must do. "If there is one": the note is decided when the run leaves, a
+# moment after these are written.
+QUESTION_CUT_CUE = ("[They cut you off with a QUESTION. Answer that question "
+                    "first, directly, in one or two sentences. Do not go back "
+                    "to what you were saying and do not re-say the sentence "
+                    "they interrupted.]")
+OPENING_QUESTION_CUT_CUE = ("[They cut you off with a QUESTION. Answer that question "
+                            "first, directly, in one or two sentences. Then follow the "
+                            "note above about your opening, if there is one. Do not say "
+                            "your greeting again.]")
+OPENING_ACK_CUE = ("[They only acknowledged you — they have not answered any question "
+                   "yet. Reply now, following the note above about your opening if there "
+                   "is one. Do not begin your script again.]")
+# "Who is calling?" over an opening whose question never reached them. WHO_CUE
+# ends "say it in fresh, simpler words — never word for word", which is for a
+# question they HAVE heard; the note says to ask this one as written.
+OPENING_WHO_CUE = ("[They asked who is calling. FIRST sentence: your name and your "
+                   "institute. Nothing before that — no filler, no question. Then follow "
+                   "the note above about your opening, if there is one.]")
+OPENING_WHO_CUE_GENERAL = ("[They asked who is calling. FIRST sentence: your name and your "
+                           "company, as your instructions name it. Nothing before your name "
+                           "— no filler, no question. Then follow the note above about your "
+                           "opening, if there is one.]")
 
 
 _NAME_NOISE_RE = re.compile(r"\([^)]*\)|\[[^\]]*\]|\{[^}]*\}")
@@ -6942,11 +7139,29 @@ def build_system_prompt(context: Dict[str, Any], sink=None) -> str:
     # her DICTATE it digit by digit — a number we dialled ourselves. Give the
     # model the number so "this same number" is an answer it can act on.
     _lead_phone = str(context.get("leadPhone") or "").strip()
+    # On a call the person PLACED, "you dialled this call" is false, and every
+    # inbound call was told it until 2026-12-25 (leadPhone is their number
+    # either way: admin_core sends from_number for INBOUND rows).
+    _whose_number = (f"This person called you from {_lead_phone}" if direction == "INBOUND"
+                     else f"You dialled this call to {_lead_phone}")
     dialled_number_line = (
-        f"- You dialled this call to {_lead_phone}. If they want something sent to "
+        f"- {_whose_number}. If they want something sent to "
         f"'this number' / 'the same number', USE it: confirm it back yourself once, "
         f"digit by digit without the country code — NEVER ask the caller to dictate "
         f"a number you already have." if _lead_phone else "")
+    # An authored script (600+ characters, below) is taken as authoritative and
+    # gets none of intent_line — so on an inbound call nothing told the model
+    # the person had called US, and the line above told it the opposite. One
+    # true sentence; the script still owns what is asked. Most such callers
+    # are returning a missed call from the same number's campaign.
+    inbound_line = (
+        "This is an INCOMING call: this person dialled your organisation's number — you did "
+        "not place this call, so never speak as if you had just rung them (no 'sorry to "
+        "disturb you', no 'is this a good time to talk'). Many callers are returning a "
+        "missed call from your organisation: if they ask why they were called, tell them in "
+        "one sentence, from your instructions. If they say what they want, deal with that "
+        "first, then carry on with your instructions."
+        if direction == "INBOUND" else "")
     # Same call: the agent ended six turns in ~3 minutes with "Does that make
     # sense?" / "How does that sound?" — a tic the check-in rule itself invited.
     check_in_rule = (
@@ -7102,6 +7317,12 @@ def build_system_prompt(context: Dict[str, Any], sink=None) -> str:
             "as that opening unless the caller clearly asks for another one. ONE exception: "
             "if a bracketed note says the person has NOT heard who you are (the opening "
             "never reached them), follow that note and introduce yourself once, briefly."
+            # Only an opening that ENDS on a question can have it cut
+            # (OpeningNote.cue sends the note; the rule above would
+            # otherwise read "resume AFTER the introduction" against it).
+            + (" Likewise, if a bracketed note says they did NOT hear the question that "
+               "opening ends on, ask it once as that note says — that is not a restart."
+               if opening_closing_question(opening_line) else "")
         )
         # The rule above is written before the call, about audio that may never
         # play: the callee spoke first and the opening was skipped (9fd6489d),
@@ -7118,6 +7339,18 @@ def build_system_prompt(context: Dict[str, Any], sink=None) -> str:
             "they are checking the line is alive — carry on from where you were, do not "
             "re-introduce. Keep speaking the SAME LANGUAGE as that opening unless the caller "
             "clearly asks for another one."
+            # This branch is also where an opening lands that DOES introduce,
+            # in words the context does not spell (a label for a name, an
+            # institute registered in another script). The note is written
+            # from what played, so it wins — except where it is silent: a
+            # question-only note says nothing about who is calling, and this
+            # paragraph's "introduce yourself" must then still hold.
+            + (" ONE exception: a bracketed note that says how much of that opening the "
+               "person heard overrides this paragraph where the two differ: it decides "
+               "which question you ask first and, when it speaks of who is calling, "
+               "whether you say that. If the note says nothing about who is calling, "
+               "introduce yourself as this paragraph says."
+               if opening_closing_question(opening_line) else "")
         )
 
     # An agent whose author wrote a real prompt (opening choreography, identity rules,
@@ -7156,6 +7389,7 @@ def build_system_prompt(context: Dict[str, Any], sink=None) -> str:
             "ONCE as they specify; never add a second greeting or re-introduce yourself. If the "
             "caller speaks first at the very START of the call, your FIRST reply IS your "
             "scripted opening — but ONLY at the start; mid-call that rule does not apply.",
+            inbound_line,
             non_negotiable if get_settings().safety_rules_for_authored else "",
             grounding_rule,
             already_said_rule,
@@ -7652,6 +7886,10 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
     except Exception:
         logger.exception("tts-cache: could not resolve the opening line for warming")
         _opening_for_cache = ""
+    # The speech cache reports the stored clip's real length when it serves
+    # this text (diagnostics.note_cached_clip): "how much of the opening did
+    # they hear" is then measured against the audio, not an estimate.
+    diag.opening_cache_text = _opening_for_cache.strip()
     _fixed_lines = {
         _opening_for_cache, nudge_text, cap_farewell, transfer_closing,
         idle_farewell, end_closing, transfer_fail_closing, bridge_line,
@@ -7766,7 +8004,10 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
         flags["ducked_since"] = 0.0
 
     def _on_interrupt():
-        flags["last_cut_t"] = time.time()
+        _now = time.time()
+        # Before last_cut_t moves: the opening's own audio at its FIRST cut.
+        note_opening_cut(flags, _now)
+        flags["last_cut_t"] = _now
 
     def _recently_cut() -> bool:
         # Only a cut of what is on the line NOW (call edbbe7b3, 2026-10-14).
@@ -7805,7 +8046,8 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
     _intro_names = [str(agent.get("name") or "").strip(),
                     str(context.get("instituteName") or "").strip()]
     _intro_secs = opening_intro_secs(_opening_for_cache, _intro_names)
-    _intro_cue_text = intro_cue_text(*_intro_names)
+    _inbound = placed_by_the_person(context, agent)
+    _intro_cue_text = intro_cue_text(*_intro_names, inbound=_inbound)
 
     def _opening_played_secs() -> float:
         """Seconds of the opening's audio played in its current delivery —
@@ -7891,6 +8133,14 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
         _intro_cue_chars = _played_chars()
         return _intro_cue_text
 
+    # The opening's QUESTION: was it heard, the note for the run when it was not,
+    # and the record of a cut opening. All of it lives in app/opening_note.py.
+    opening_note = OpeningNote(
+        opening=_opening_for_cache, names=_intro_names, intro_secs=_intro_secs,
+        state=flags, diag=diag, outcome=outcome,
+        enabled=lambda: settings.opening_question_cue, inbound=_inbound,
+        opening_coming=_opening_coming, played_secs=_opening_played_secs, corr=corr)
+
     async def _resay_opening(text, force: bool = False, cut_now: bool = False) -> bool:
         nonlocal _opening_resays
         if _opening_resays >= 2 or diag.greet_path != "scripted" or not _greet_queued_t:
@@ -7933,6 +8183,7 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
         _opening_resays += 1
         diag.bump("opening_resaid")
         flags["opening_heard_secs"] = max(flags["opening_heard_secs"], _opening_played_secs())
+        opening_note.resaid(force)       # …and its QUESTION; before the resets below
         flags["opening_delivery_t"] = time.time()
         flags["opening_play_secs"] = 0.0         # a new delivery; heard is measured afresh
         flags["opening_seg_t"] = time.time() if flags["bot_speaking"] else 0.0
@@ -8176,7 +8427,11 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
                                      noise_reask_wait_secs=settings.noise_reask_wait_secs,
                                      resay_opening=_resay_opening,
                                      greet_skipped=lambda: _greet_skipped,
-                                     general_agent=general_agent)
+                                     general_agent=general_agent,
+                                     opening_question_unheard=opening_note.steers,
+                                     opening_resay_left=lambda: _opening_resays < 2,
+                                     opening_heard_by_machine=opening_note.machine_heard_it,
+                                     inbound=_inbound)
     played_transcript = PlayedTranscriptRecorder(outcome)
 
     async def _ask_for_next_step(held: str, kind: str = "", attempt: int = 0):
@@ -8291,6 +8546,8 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
                          opening_coming=_opening_coming,
                          greet_deciding=_greet_deciding,
                          intro_cue=_intro_cue,
+                         opening_question_cue=opening_note.cue,
+                         on_line_check=opening_note.line_check_run,
                          audible_since=lambda t: (flags["bot_speaking"]
                                                   or flags["bot_started_t"] > t
                                                   or flags["bot_stopped_t"] > t),
@@ -9211,6 +9468,16 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
         await runner.run(task)
     finally:
         outcome.ended_at = time.time()
+        try:
+            outcome.opening_cut = opening_note.cut_record()
+            if outcome.opening_cut:
+                diag.opening_cut_how = outcome.opening_cut["how"]
+                logger.info("greet: the opening left no line — recorded as heard up to %r "
+                            "(%s at %.1fs) corr=%s", outcome.opening_cut["text"][-40:],
+                            outcome.opening_cut["how"],
+                            outcome.opening_cut["te"] - outcome.opening_cut["t"], corr)
+        except Exception:
+            logger.exception("teardown: the cut-opening record failed corr=%s", corr)
         # RECONCILE: which caller answers never reached the model? (Ground truth
         # for ANSWER_DELETED; join-aware — see diagnostics.reconcile_answers.)
         try:

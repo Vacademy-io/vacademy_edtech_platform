@@ -1490,6 +1490,7 @@ def install_tts_cache(tts, *, engine: str, model: str, voice: str, pace,
                 blob = await cache.read(entry)       # G5 re-checks the length
                 if blob:
                     _bump("note_tts_cache_hit", entry.duration_ms, len(norm))
+                    _bump("note_cached_clip", norm, entry.duration_ms)
                     cache.note_hit(key)
                     cache.note_hit_for_agent(key, agent_id, agent_name,
                                              institute_id)

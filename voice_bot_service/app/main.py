@@ -189,8 +189,12 @@ async def health():
         # Per Sarvam STT key: rest left after a refusal. Numbers only, no key text.
         "sarvamSttKeys": _sarvam_key_status(),
         # Recent failed calls to outside vendors; admin-core copies them into the
-        # platform's failed-call log. Host, path head, status and a short reason only.
-        "vendorFailures": vendor_failures.recent(),
+        # platform's failed-call log. THIS PAGE ANSWERS WITHOUT A SIGN-IN, and it is the
+        # liveness probe. An entry holds host, path without ids, status, the request's
+        # settings and sizes, and of the vendor's answer and reason only the ordinary words
+        # of error messages, codes and small numbers (app/vendor_failures.py: clean_reason).
+        # If the list cannot be served, it is empty and the page still answers.
+        "vendorFailures": vendor_failures.for_health(),
     }
 
 

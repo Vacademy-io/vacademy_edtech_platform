@@ -876,6 +876,10 @@ async def _run_scenario(scenario: Scenario, ctx: Dict[str, Any], verbose: bool,
         "orphan_reasks": getattr(d, "orphan_reasks", 0) or 0,
         "stt_rescues": getattr(d, "stt_rescues", 0) or 0,
         "opening_resaid": getattr(d, "opening_resaid", 0) or 0,
+        "opening_question_cues": getattr(d, "opening_question_cues", 0) or 0,
+        "opening_question_unheard": getattr(d, "opening_question_unheard", 0) or 0,
+        "opening_clip_ms": getattr(d, "opening_clip_ms", 0) or 0,
+        "opening_cut": getattr(outcome, "opening_cut", None),
         "end_forced": getattr(outcome, "end_forced", False),
         "floor_holds": getattr(d, "floor_holds", 0) or 0,
         "floor_holds_dropped": getattr(d, "floor_holds_dropped", 0) or 0,
@@ -2948,6 +2952,393 @@ KASHI_SCENARIOS: List[Scenario] = [
            "answered when the question ends)"),
 ]
 SCENARIOS += KASHI_SCENARIOS
+
+
+# ── the opening served from the speech cache and cut before its question ──────
+# Production's shape for this agent (2026-12-25): the opening is ONE cached
+# clip whose text reaches the played transcript only when the whole clip has
+# played. Cut at 60-90 % it is past the half that gets it said again, it
+# leaves no line, and the model — whose context holds the whole opening as
+# said — went on to "which course" (12 of 24 such calls in a day's sample).
+# _warm_cache stores 60 ms of tone a character: a 7.9 s clip (7.72 s live).
+KASHI_CLIP_SECS = 0.06 * len(KASHI_OPENING.strip())
+KASHI_ASK_AGAIN = ("जी, क्या आप Bihar Student Credit Card Scheme से college में admission "
+                   "लेना चाहते हैं?")
+KASHI_FEES_THEN_ASK = ("जी, fees की पूरी जानकारी counselor देंगे। क्या आप Bihar Student Credit "
+                       "Card Scheme से college में admission लेना चाहते हैं?")
+KASHI_INTRO_THEN_ASK = ("जी, मैं Kashi Institute से आरुषि बोल रही हूँ। क्या आप Bihar Student "
+                        "Credit Card Scheme से college में admission लेना चाहते हैं?")
+KASHI_BYE = "ठीक है जी, कोई बात नहीं। धन्यवाद।"
+# Worded as a real model may: not one of the bot's own nudges, which the engine
+# knows by their words (turntake.last_question_in).
+KASHI_HEAR_ME = "जी, क्या मेरी आवाज़ आ रही है?"
+
+
+def _kashi_cut_reply(last_user: str) -> str:
+    """The stub model for these scenarios: it follows the turn-gate's cue (all
+    it is shown is the run's last user message). That the NOTE is in the run's
+    context — what a real model reads — is checked from res["contexts"]."""
+    u = last_user or ""
+    if u.startswith("[They have said hello twice"):
+        return KASHI_HEAR_ME
+    if u.startswith("[They only acknowledged you") and "about your opening" in u:
+        return KASHI_ASK_AGAIN
+    if u.startswith("[They cut you off with a QUESTION") and "about your opening" in u:
+        return KASHI_FEES_THEN_ASK
+    if u.startswith("[They cut you off with a QUESTION"):
+        return "जी, fees की पूरी जानकारी counselor देंगे।"
+    if u.startswith("[They asked who is calling") and "about your opening" in u:
+        return KASHI_INTRO_THEN_ASK
+    # (The turn-gate's "asked to end this call" cue goes in BEFORE these words.)
+    if not u.startswith("[") and ("नहीं" in u or "wrong number" in u):
+        return KASHI_BYE
+    return _kashi_reply(u)
+
+
+# Production's Kashi agent is NAMED "Bihar Lead Qualifier" and its institute is
+# registered as "Kashi Institute of Technology": neither is in the opening
+# ("… काशी Institute, वाराणसी से आरुषि …"), so the engine cannot tell by name
+# whether the person heard who is calling. Same script and opening as
+# KASHI_CTX, those two names changed.
+KASHI_LABEL_CTX = "kashi_label_agent_context.json"
+# …and an opening that asks FIRST and then introduces itself: it does not end on
+# its question, so nothing about a "closing question" applies to it.
+KASHI_ASKS_FIRST_CTX = "kashi_asks_first_agent_context.json"
+KASHI_ASKS_FIRST = json.loads((FIXTURE_DIR / KASHI_ASKS_FIRST_CTX)
+                              .read_text(encoding="utf-8"))["agent"]["openingLine"]
+
+
+def _kashi_cached(key, caller, checks, note, **kw):
+    return Scenario(key, caller=caller, replies=[], reply_for=_kashi_cut_reply,
+                    context=kw.pop("context", KASHI_CTX), engine="navana",
+                    cache_warm=kw.pop("cache_warm", [KASHI_OPENING]),
+                    checks=checks, note=note, max_secs=kw.pop("max_secs", 35), **kw)
+
+
+def _opening_notes(ctx_msgs):
+    return [c for r, c in ctx_msgs
+            if r == "user" and c.startswith("[") and "has NOT heard" in c and "question" in c]
+
+
+def chk_kashi_cut_opening(lo: float, hi: float, note: str = "question", cue: str = "",
+                          resaid: int = 0, asks: bool = True, line: bool = True):
+    """The cached opening was cut `lo`-`hi` of the way through its clip.
+    note: "question" (the run is told the question went unheard), "both" (and
+    who is calling, in the SAME note), "none" (it was heard: no note); for an
+    agent whose names the opening does not spell (KASHI_LABEL_CTX): "inside"
+    (everything before the question had played) or "early" (it had not: the
+    reply says who is calling once more, in the opening's words).
+    cue: text the same run's context must also hold. asks: the admission
+    question must then be PUT to the caller before any course question.
+    line: the report must carry the cut opening as a line ("said": the
+    whole line, for a cut in its last instant)."""
+    def chk(res):
+        f = []
+        if not res["bot"]:
+            return ["no bot audio at all"]
+        first = res["bot"][0]
+        share = (first[1] - first[0]) / KASHI_CLIP_SECS
+        print(f"NOTE {res['key']}: the opening played {first[1] - first[0]:.2f}s of "
+              f"{KASHI_CLIP_SECS:.2f}s ({share:.0%}); clip_ms={res['opening_clip_ms']} "
+              f"resaid={res['opening_resaid']} q_unheard={res['opening_question_unheard']} "
+              f"q_cues={res['opening_question_cues']} cut={res['opening_cut']}")
+        if not lo <= share <= hi:
+            f.append(f"scenario shape off: the opening played {share:.0%} (want {lo:.0%}-{hi:.0%})")
+        if not res["opening_clip_ms"]:
+            f.append("scenario shape off: the opening was not served from the speech cache")
+        if res["opening_resaid"] != resaid:
+            f.append(f"the opening was re-said {res['opening_resaid']}x (want {resaid})")
+        ctxs = res.get("contexts") or []
+        seen = [n for c in ctxs for n in _opening_notes(c)]
+        if note == "none":
+            if seen or res["opening_question_cues"]:
+                f.append("the model was told the question went unheard, but it had played: "
+                         + repr(seen[:1]))
+        else:
+            if not ctxs:
+                return f + ["the model never ran"]
+            first_notes = _opening_notes(ctxs[0])
+            if not first_notes:
+                f.append("the first run was not told the opening's question went unheard: "
+                         + repr([(r, c[:48]) for r, c in ctxs[0]]))
+            else:
+                n = first_notes[0]
+                if "Bihar Student Credit Card Scheme" not in n:
+                    f.append("the note does not quote the question with the scheme's name")
+                if (note == "both") != ("has NOT heard who you are" in n):
+                    f.append(f"wrong note for this cut (want {note!r}): {n[:90]!r}")
+                if (note == "inside") != ("cut off inside its last question" in n):
+                    f.append(f"wrong note for this cut (want {note!r}): {n[:90]!r}")
+                if (note == "early") != ("cut off early" in n):
+                    f.append(f"wrong note for this cut (want {note!r}): {n[:90]!r}")
+                if note == "early" and "आरुषि बोल रही हूँ" not in n:
+                    f.append("the early note does not quote how the opening says who is calling")
+                if note in ("inside", "early") and "has heard who you are" in n:
+                    f.append("the note claims the person knows who is calling; the engine "
+                             "cannot know that for this agent")
+                if len(first_notes) > 1 or any(
+                        "has NOT heard who you are" in c and c not in first_notes
+                        for r, c in ctxs[0] if r == "user"):
+                    f.append("two notes about one opening in the same run")
+                if ctxs[0][-1][0] != "user" or ctxs[0][-1][1] in first_notes:
+                    f.append("the note is the run's last message — it must sit before the "
+                             "caller's words")
+            if not res["opening_question_cues"] or not res["opening_question_unheard"]:
+                f.append("the counters missed it: cues=%s unheard=%s" % (
+                    res["opening_question_cues"], res["opening_question_unheard"]))
+            if res["opening_question_cues"] > 2:
+                f.append(f"the note went {res['opening_question_cues']} times (cap is 2)")
+        if cue and not any(cue in c for c0 in ctxs[:1] for r, c in c0):
+            f.append(f"the run's context lacks the cue {cue[:40]!r}: "
+                     + repr([(r, c[:48]) for r, c in (ctxs[0] if ctxs else [])]))
+        # Cues only (the bracketed user messages): the system prompt says "carry
+        # on from where you were" about a mid-call "hello", which is another matter.
+        if note != "none" and any(
+                "carry on from" in c or "Do not go back to what you were saying" in c
+                or "take the NEXT step" in c
+                for c0 in ctxs[:1] for r, c in c0 if r == "user" and c.startswith("[")):
+            f.append("a cue in the same run tells the model the opposite of the note")
+        p = _played(res)
+        ask = _first_idx(p, lambda x: x[0] == "assistant" and "admission लेना" in x[1])
+        q2 = _first_idx(p, lambda x: x[0] == "assistant" and "कौन सा course" in x[1])
+        if asks:
+            if ask is None:
+                f.append("the admission question was never put to the caller: " + repr(p))
+            if q2 is not None and (ask is None or q2 < ask):
+                f.append("asked which course before the caller had heard the admission question")
+        cut = res["opening_cut"]
+        if line == "said":
+            # Heard through (the live decision said so): the record is the
+            # whole line, not "cut off here".
+            if not cut or cut.get("how") != "said" or cut.get("text", "").split() != KASHI_OPENING.split():
+                f.append(f"an opening heard through must be recorded as said, in full: {cut!r}")
+        elif line:
+            if not cut or not cut.get("text"):
+                f.append("the cut opening left no record for the report")
+            else:
+                words, full = cut["text"].split(), KASHI_OPENING.split()
+                if cut.get("how") != "cut":
+                    f.append(f"recorded as {cut.get('how')!r}, want 'cut'")
+                if words != full[:len(words)] or len(words) >= len(full):
+                    f.append(f"the recorded line is not a cut-short prefix of the opening: {cut!r}")
+                if abs(len(words) / len(full) - share) > 0.2:
+                    f.append(f"the recorded line holds {len(words)}/{len(full)} words for an "
+                             f"opening that played {share:.0%}")
+        elif cut:
+            f.append(f"a cut-opening line was recorded although the opening left its own: {cut!r}")
+        return f
+    return chk
+
+
+def chk_kashi_question_word_over_owed_opening(res):
+    """"fees कितनी है" (no "?") 1 s into the opening: it does not take over, so
+    the opening is said again — and THAT is the reply. Before 2026-12-25 the
+    turn-gate also sent its QUESTION cue, the cue ran the model, and the caller
+    heard the opening and a reply back to back."""
+    f = []
+    if res["opening_resaid"] != 1:
+        f.append(f"the opening was re-said {res['opening_resaid']}x (want once)")
+    if any("QUESTION" in c for c0 in res.get("contexts") or [] for r, c in c0
+           if r == "user" and c.startswith("[")):
+        f.append("the QUESTION cue was sent while the opening was owed")
+    # A cached opening makes no TTS request, so it is read from the audio: a
+    # short burst (the cut delivery), then the whole clip.
+    bot = res["bot"]
+    print(f"NOTE {res['key']}: bot audio {[(round(a, 2), round(b, 2)) for a, b in bot]} "
+          f"resaid={res['opening_resaid']} llm_runs={len(res.get('contexts') or [])}")
+    if len(bot) < 2:
+        return f + [f"the opening was not said again: bot audio {bot!r}"]
+    first, again = bot[0], bot[1]
+    if first[1] - first[0] > 0.5 * KASHI_CLIP_SECS:
+        f.append(f"scenario shape off: the first delivery played {first[1] - first[0]:.1f}s")
+    if again[1] - again[0] < 0.85 * KASHI_CLIP_SECS:
+        f.append(f"the re-said opening did not play through ({again[1] - again[0]:.1f}s)")
+    # Nothing of the model's straight after the re-said opening.
+    nxt = [iv for iv in bot[2:] if iv[0] - again[1] < 1.5]
+    if nxt:
+        f.append(f"a reply followed the re-said opening {nxt[0][0] - again[1]:.2f}s later — "
+                 "two of ours back to back")
+    if any("Kashi Institute" in t for t in res["tts_texts"]):
+        f.append("the model re-introduced itself on top of the re-said opening: "
+                 + repr(res["tts_texts"]))
+    return f
+
+
+def _opening_share(res, opening: str) -> float:
+    """How much of the cached opening the first stretch of bot audio played."""
+    first = res["bot"][0]
+    share = (first[1] - first[0]) / (0.06 * len(opening.strip()))
+    print(f"NOTE {res['key']}: the opening played {share:.0%}; clip_ms={res['opening_clip_ms']} "
+          f"resaid={res['opening_resaid']} q_unheard={res['opening_question_unheard']} "
+          f"q_cues={res['opening_question_cues']} end_forced={res['end_forced']} "
+          f"cut={res['opening_cut']} played={_played(res)}")
+    return share
+
+
+def chk_no_opening_note(lo: float, hi: float, opening: str, unheard: int = 0):
+    """The cached opening was cut and NO run may be told its question went
+    unheard: no note, none counted, and no cue that points at one."""
+    def chk(res):
+        if not res["bot"]:
+            return ["no bot audio at all"]
+        f = []
+        share = _opening_share(res, opening)
+        if not lo <= share <= hi:
+            f.append(f"scenario shape off: the opening played {share:.0%} (want {lo:.0%}-{hi:.0%})")
+        if not res["opening_clip_ms"]:
+            f.append("scenario shape off: the opening was not served from the speech cache")
+        if res["opening_resaid"]:
+            f.append(f"the opening was re-said {res['opening_resaid']}x")
+        ctxs = res.get("contexts") or []
+        if not ctxs:
+            f.append("the model never ran")
+        if res["opening_question_cues"] or any(_opening_notes(c) for c in ctxs):
+            f.append("a run carried the note about the opening's question")
+        if res["opening_question_unheard"] != unheard:
+            f.append(f"counted as unheard: {res['opening_question_unheard']} (want {unheard})")
+        if any("about your opening" in c for c0 in ctxs for r, c in c0
+               if r == "user" and c.startswith("[")):
+            f.append("a cue points at a note that is not there")
+        return f
+    return chk
+
+
+def chk_kashi_ends_over_the_opening(res):
+    """The caller's words over the opening end the call (end_forced, set before
+    the run leaves): that run carries the goodbye cue and no note, one goodbye
+    plays, and the cut opening is still on record."""
+    f = chk_no_opening_note(0.55, 0.88, KASHI_OPENING)(res)
+    f += chk_kashi_cut_opening(0.55, 0.88, note="none", asks=False,
+                               cue="[The caller just asked to end this call")(res)
+    if not res["end_forced"]:
+        f.append("scenario shape off: the caller's words were not read as a request to end")
+    said = res["tts_texts"]
+    if sum("धन्यवाद" in t for t in said) != 1 or any("?" in t for t in said):
+        f.append("want one goodbye and no question after the request to end: " + repr(said))
+    if res["ended_at"] is None:
+        f.append("the call did not end")
+    return f
+
+
+def chk_kashi_hello_twice(res):
+    """"Hello?" cuts the opening (run 1: the note), "Hello." cuts the reply
+    (run 2: only the audio check), then they hear us (run 3: the note again)."""
+    if not res["bot"]:
+        return ["no bot audio at all"]
+    f = []
+    share = _opening_share(res, KASHI_OPENING)
+    if not 0.55 <= share <= 0.88:
+        f.append(f"scenario shape off: the opening played {share:.0%} (want 55%-88%)")
+    ctxs = res.get("contexts") or []
+    if len(ctxs) < 3:
+        return f + [f"scenario shape off: {len(ctxs)} model runs (want 3)"]
+    checks = [i for i, c in enumerate(ctxs) if c[-1][1].startswith("[They have said hello twice")]
+    if checks != [1]:
+        return f + ["scenario shape off: the audio check was not run 2: "
+                    + repr([c[-1][1][:40] for c in ctxs])]
+    if not _opening_notes(ctxs[0]):
+        f.append("the first run was not told the opening's question went unheard")
+    if _opening_notes(ctxs[1]):
+        f.append("the audio check run was also told to ask the opening's question")
+    if len(_opening_notes(ctxs[2])) != 1:
+        f.append("the run after the audio check does not carry the note")
+    if res["opening_question_cues"] != 2:
+        f.append(f"the note was counted {res['opening_question_cues']}x (want 2)")
+    return f
+
+
+KASHI_CACHED_SCENARIOS: List[Scenario] = [
+    _kashi_cached("kashi_cached_opening_long_ack_at_70",
+                  [Say("हाँ जी बोलिए।", 1.3, after_bot_start=1,
+                       offset=round(0.58 * KASHI_CLIP_SECS, 2), stt_latency=0.4),
+                   Say("हाँ जी, लेना है।", 0.39, clip="haan", after_bot_stop=2, offset=0.8,
+                       stt_latency=0.4)],
+                  chk_kashi_cut_opening(0.60, 0.88, cue="They only acknowledged you"),
+                  "a long 'हाँ जी बोलिए' cuts the cached opening at ~70 %: the reply asks the "
+                  "admission question, not 'which course'", max_secs=40),
+    _kashi_cached("kashi_cached_opening_question_at_45",
+                  [Say("fees कितनी है?", 1.2, after_bot_start=1,
+                       offset=round(0.33 * KASHI_CLIP_SECS, 2), stt_latency=0.4)],
+                  chk_kashi_cut_opening(0.38, 0.58, cue="about your opening"),
+                  "call 150b8560's shape: a question cuts the opening after the name and before "
+                  "its question — answered, then the question is put"),
+    _kashi_cached("kashi_cached_opening_who_at_12",
+                  [Say("कौन बोल रहा है?", 1.1, after_bot_start=1,
+                       offset=round(0.02 * KASHI_CLIP_SECS, 2), stt_latency=0.4)],
+                  chk_kashi_cut_opening(0.05, 0.30, note="both", cue="about your opening"),
+                  "'who is this?' before the name has played: ONE note — say who you are, then "
+                  "the question"),
+    _kashi_cached("kashi_cached_opening_refusal_at_70",
+                  [Say("नहीं चाहिए।", 1.0, after_bot_start=1,
+                       offset=round(0.58 * KASHI_CLIP_SECS, 2), stt_latency=0.4)],
+                  chk_kashi_ends_over_the_opening,
+                  "'नहीं चाहिए' over the opening at ~70 %: a request to end — one goodbye, no "
+                  "note telling the same run to ask, and the opening is not said again"),
+    _kashi_cached("kashi_cached_opening_busy_at_70",
+                  [Say("अभी time नहीं है।", 1.0, after_bot_start=1,
+                       offset=round(0.58 * KASHI_CLIP_SECS, 2), stt_latency=0.4)],
+                  chk_kashi_cut_opening(0.60, 0.88, asks=False),
+                  "a 'no' that does not end the call: the run carries the note (which says to "
+                  "respect a refusal) and the opening is not said again"),
+    _kashi_cached("kashi_cached_opening_ack_cut_at_the_end",
+                  [Say("हाँ जी बोलिए।", 1.3, after_bot_start=1,
+                       offset=round(KASHI_CLIP_SECS - 1.05, 2), stt_latency=0.4)],
+                  chk_kashi_cut_opening(0.90, 1.02, note="none", asks=False, line="said"),
+                  "call 3cfc8a29's shape: the cut lands in the opening's last instant — the "
+                  "question WAS heard; no note, the call moves on as before"),
+    _kashi_cached("kashi_label_agent_opening_ack_at_70",
+                  [Say("हाँ जी बोलिए।", 1.3, after_bot_start=1,
+                       offset=round(0.58 * KASHI_CLIP_SECS, 2), stt_latency=0.4),
+                   Say("हाँ जी, लेना है।", 0.39, clip="haan", after_bot_stop=2, offset=0.8,
+                       stt_latency=0.4)],
+                  chk_kashi_cut_opening(0.60, 0.88, note="inside",
+                                        cue="They only acknowledged you"),
+                  "production's shape (the agent's name is a label): cut at ~70 %, the note "
+                  "goes by the audio — only the question is owed", max_secs=40,
+                  context=KASHI_LABEL_CTX),
+    _kashi_cached("kashi_label_agent_opening_question_at_22",
+                  [Say("fees कितनी है?", 1.2, after_bot_start=1,
+                       offset=round(0.10 * KASHI_CLIP_SECS, 2), stt_latency=0.4)],
+                  chk_kashi_cut_opening(0.14, 0.36, note="early", cue="about your opening"),
+                  "the same agent, a question before the name had played: answered, then who "
+                  "is calling in the opening's own words, then the question",
+                  context=KASHI_LABEL_CTX),
+    _kashi_cached("kashi_cached_opening_question_word_at_10",
+                  [Say("fees कितनी है", 1.2, after_bot_start=1,
+                       offset=round(0.02 * KASHI_CLIP_SECS, 2), stt_latency=0.4)],
+                  chk_kashi_question_word_over_owed_opening,
+                  "a question transcribed without '?' at the opening's start: re-said once, "
+                  "and no model reply on top of it", max_secs=30),
+    # Before 60 %: from there the engine releases the text of a cached clip that
+    # ends in a statement, and the question in it reads as heard whatever the rule
+    # says. A question with "?", so that the opening is not simply said again.
+    _kashi_cached("kashi_asks_first_opening_question_at_47",
+                  [Say("fees कितनी है?", 1.2, after_bot_start=1,
+                       offset=round(0.37 * 0.06 * len(KASHI_ASKS_FIRST), 2), stt_latency=0.4)],
+                  chk_no_opening_note(0.40, 0.56, KASHI_ASKS_FIRST),
+                  "an opening that asks 'am I speaking to…?' and then introduces itself, cut at "
+                  "~47 %, before its text is released: it does not END on its question — no note",
+                  max_secs=30,
+                  context=KASHI_ASKS_FIRST_CTX, cache_warm=[KASHI_ASKS_FIRST]),
+    _kashi_cached("kashi_cached_opening_wrong_number_at_70",
+                  [Say("wrong number है", 1.0, after_bot_start=1,
+                       offset=round(0.58 * KASHI_CLIP_SECS, 2), stt_latency=0.4)],
+                  chk_kashi_ends_over_the_opening,
+                  "'wrong number है' over the opening: one goodbye, and no note telling the "
+                  "same run to ask the admission question", max_secs=30),
+    _kashi_cached("kashi_cached_opening_hello_twice_at_70",
+                  # Drawn out (1.3 s of voice): the 0.5 s "hello" clip is too short to
+                  # cut a playing line in voice barge-in mode.
+                  [Say("a long hello", 1.3, after_bot_start=1, finals=["Hello?"],
+                       offset=round(0.58 * KASHI_CLIP_SECS, 2), stt_latency=0.4),
+                   Say("another long hello", 1.3, after_bot_start=2, finals=["Hello."],
+                       offset=0.1, stt_latency=0.4),
+                   Say("हाँ जी, आ रही है।", 1.0, after_bot_stop=3, offset=0.8, stt_latency=0.4)],
+                  chk_kashi_hello_twice,
+                  "'Hello?' over the opening, 'Hello.' over the reply: that run only checks the "
+                  "line, and the opening's question waits for the run after", max_secs=35),
+]
+SCENARIOS += KASHI_CACHED_SCENARIOS
 
 BY_KEY = {s.key: s for s in SCENARIOS}
 

@@ -125,6 +125,18 @@ class CallState:
     # already HEARD stays heard (call 4cb132a2, 2026-10-14).
     opening_delivery_t: float = 0.0
     opening_heard_secs: float = 0.0
+    # The opening's QUESTION, by the same audio. opening_cut_t / _secs: when
+    # the CURRENT delivery was first cut and how much of it had played by then
+    # — frozen there, because opening_play_secs goes on counting every later
+    # sound until the first reply (call b190737f logged "9.2 s of the opening"
+    # for a 6.0 s clip: two idle nudges followed it) and its open stretch ends
+    # at the LAST cut once a reply has started. opening_q_heard_secs: the most
+    # an EARLIER delivery to this person had played at its first cut; a re-say
+    # to someone a call screener or a hold had hidden starts again from 0 —
+    # the screener heard it, they did not. See opening_question_heard.
+    opening_cut_t: float = 0.0
+    opening_cut_secs: float = 0.0
+    opening_q_heard_secs: float = 0.0
     # When RunGuard last told the model the person has not heard who is
     # calling (0 = never). Cleared in effect once a reply after it plays.
     intro_cue_t: float = 0.0
@@ -465,6 +477,72 @@ def intro_heard(s: CallState, played_secs: float, intro_secs: float,
     return any(e.get("role") == "assistant"
                and any(k in (e.get("text") or "").casefold() for k in keys)
                for e in transcript or [])
+
+
+def note_opening_cut(s: CallState, now: float) -> None:
+    """An interruption has just stopped the bot's audio: if that audio is the
+    opening's current delivery and this is its FIRST cut, freeze how much of it
+    had played (opening_cut_secs). Not a cut stamped within the grace of a
+    re-say (opening_queued_t carries +0.5 s): that is the cut which CAUSED the
+    re-say, arriving a few ms late, and the new delivery has not played yet —
+    unless its own audio HAS started: then the cut is its own, however soon.
+    Not once a reply has started: the audio being cut is the reply's."""
+    seg = s.opening_seg_t
+    if (seg and not s.reply_started_t
+            and not s.opening_cut_t > s.opening_delivery_t
+            and (now > max(s.greet_queued_t, s.opening_queued_t)
+                 or s.bot_started_t > s.opening_delivery_t)):
+        s.opening_cut_t = now
+        s.opening_cut_secs = s.opening_play_secs + max(0.0, now - seg)
+
+
+def opening_delivery_secs(s: CallState, played_secs: float) -> float:
+    """Seconds of the opening's CURRENT delivery the person heard: what had
+    played at its first cut, or `played_secs` (run_bot._opening_played_secs)
+    while nothing has cut it."""
+    return s.opening_cut_secs if s.opening_cut_t > s.opening_delivery_t else played_secs
+
+
+# How much of the opening must have PLAYED for its closing question to have
+# been heard. In Hindi the verb comes last ("…admission लेना चाहते हैं?"), so
+# most of it. Against the clip's real length when the opening came from the
+# speech cache; against opening_expected_secs otherwise, which runs 17-22 %
+# long (a COMPLETED opening measures 0.82-0.85 of it: Kashi's two openings,
+# 7.72 s and 6.14 s of audio against 9.33 s and 7.33 s estimated, 2026-12-25)
+# — so 0.75 of the estimate is the same ~90 % of the audio.
+OPENING_QUESTION_CLIP_SHARE = 0.9
+OPENING_QUESTION_ESTIMATE_SHARE = 0.75
+
+
+def opening_played_through(heard_secs: float, clip_secs: float, expected_secs: float) -> bool:
+    """Did `heard_secs` of the opening's audio reach its closing words? One
+    line for both readers — the run that must decide whether to put the
+    question again, and the record of what was said (OpeningNote.cut_record,
+    which never writes "said in full" from the estimate alone)."""
+    need = (OPENING_QUESTION_CLIP_SHARE * clip_secs if clip_secs > 0
+            else OPENING_QUESTION_ESTIMATE_SHARE * expected_secs)
+    return heard_secs >= need
+
+
+def opening_question_heard(s: CallState, played_secs: float, question_key: str,
+                           played_key: str, clip_secs: float,
+                           expected_secs: float) -> bool:
+    """Has the person HEARD the question the scripted opening ends on?
+
+    By its text in what played (`question_key` inside `played_key`, both
+    turntake.spoken_key): a cached opening's text is released only when the
+    whole clip has played, a synthesized one word by word. Else by audio: the
+    most any delivery to them had played at its first cut.
+
+    Never by what the context says: the whole opening is put in the model's
+    context before it is spoken, so a caller who cuts it at 60-90 % — past the
+    "barely heard" line, so it is not said again — leaves a model that
+    believes it asked. 16 of 24 such calls on 2026-12-25 got a first reply
+    that did not put the question; 12 jumped to "which course do you want"."""
+    if question_key and question_key in (played_key or ""):
+        return True
+    heard = max(s.opening_q_heard_secs, opening_delivery_secs(s, played_secs))
+    return opening_played_through(heard, clip_secs, expected_secs)
 
 
 def unplayed_confirmed(s: CallState, now: float, cfg: WatchdogConfig) -> bool:

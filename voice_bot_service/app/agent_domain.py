@@ -118,7 +118,13 @@ def agent_domain(agent: Dict[str, Any] | None) -> str:
     prompt = str(agent.get("systemPrompt") or "").strip()
     if not prompt or prompt == _BLANK_PROMPT_STAND_IN:
         return EDUCATION
-    parts = [agent.get("name"), prompt, agent.get("openingLine")]
+    # outboundOpeningLine: admin_core sends the agent's normal opening there
+    # when an incoming call's own line replaced openingLine. The domain is then
+    # read from the NORMAL line and not from the incoming call's line as well:
+    # the same agent must not change domain with the direction of the call,
+    # either way.
+    parts = [agent.get("name"), prompt,
+             agent.get("outboundOpeningLine") or agent.get("openingLine")]
     parts += list(_items(agent.get("extractionQuestions")))
     parts += list(_items(agent.get("dispositions")))
     text = "\n".join(str(p) for p in parts if p)
