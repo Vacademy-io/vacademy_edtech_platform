@@ -131,7 +131,10 @@ class EngagementStopWithoutAutoReplyTest {
     void ordinaryReply_untouched() {
         assertFalse(responder.handleReply(INST, PHONE, "What time is the class?", "wamid.5"));
         verify(members, never()).claimHandledReply(anyString(), anyString(), any());
-        verifyNoInteractions(replyQueries, actions);
+        // Only the two narrow lookups for what the sweep never reads (a holdout member, X6, and a lead
+        // already with a counsellor, O4) run; neither matched, so nothing is made.
+        verify(replyQueries, never()).findLiveMembersByPhone(anyString(), anyString());
+        verifyNoInteractions(actions);
     }
 
     @Test

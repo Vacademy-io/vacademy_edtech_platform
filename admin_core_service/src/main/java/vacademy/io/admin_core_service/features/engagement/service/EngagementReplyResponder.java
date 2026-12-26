@@ -517,19 +517,27 @@ public class EngagementReplyResponder {
                 || NOT_INTERESTED_CLEAR.matcher(replyText).find());
         boolean callback = !optOut && !stopMention && isCallRequest(replyText);
         boolean interest = !optOut && !stopMention && !callback && showsInterest(replyText);
-        if (!optOut && !stopMention && !callback && !interest) return false;
         if (replyMemberQueries == null) return false;
+        if (!optOut && !stopMention && !callback && !interest) {
+            // Nothing for this path; the sweep surfaces it, except for the two cases nothing else reads:
+            // a holdout member (X6) and a lead already handed to a counsellor (O4).
+            return answerHoldoutReply(instituteId, phone10, replyText, wamid, now)
+                    || forwardToCounsellor(instituteId, phone10, null, "WHATSAPP", replyText, wamid, now);
+        }
 
         List<EngagementReplyMemberQueries.LiveMember> live =
                 replyMemberQueries.findLiveMembersByPhone(instituteId, phone10);
-        if (live.isEmpty()) return false;
+        if (live.isEmpty()) {
+            // No engine holds them: a lead handed to a counsellor writes to that counsellor (O4).
+            return !optOut && forwardToCounsellor(instituteId, phone10, null, "WHATSAPP", replyText, wamid, now);
+        }
         // D3: a call request or interest goes to a counsellor when the engine names an interested-leads list.
         EngagementEngine handingEngine = (callback || interest) && interestHandover != null
                 ? engineRepository.findById(live.get(0).getEngineId()).orElse(null) : null;
         boolean handsOver = handingEngine != null && EngagementInterestHandover.interestedListId(handingEngine) != null;
         // Interest alone is only this path's business when it hands over; otherwise the engine's normal
-        // check reads it, as before.
-        if (interest && !handsOver) return false;
+        // check reads it, as before (a holdout member's never is: a person answers it, X6).
+        if (interest && !handsOver) return answerHoldoutReply(instituteId, phone10, replyText, wamid, now);
         if (memberRepository.claimHandledReply(instituteId, wamid, now) == 0) return false;
         if (handsOver && interestHandover.handOver(handingEngine, live.get(0).getMemberId(), "WHATSAPP",
                 callback ? "They asked on WhatsApp to be called" : "They replied on WhatsApp", replyText, true) != null) {
@@ -601,6 +609,82 @@ public class EngagementReplyResponder {
             memberRepository.markReplyHandled(m.getMemberId(), now, now.plus(Duration.ofHours(cadence)));
         }
         return true;
+    }
+
+    /**
+     * X6: the holdout group is "no proactive touches", never "ignore their messages". Holdout members
+     * get no auto-answer and the sweep never wakes them, so their WhatsApp message becomes a task for a
+     * person here, with an alert. Not for someone an ordinary member of another engine also reaches:
+     * that member's engine surfaces the message.
+     *
+     * @return true when a task was made
+     */
+    boolean answerHoldoutReply(String instituteId, String phone10, String replyText, String wamid, Instant now) {
+        List<EngagementReplyMemberQueries.LiveMember> holdouts;
+        try {
+            holdouts = replyMemberQueries.findLiveHoldoutMembersByPhone(instituteId, phone10);
+        } catch (RuntimeException e) {
+            log.warn("Holdout lookup failed in institute {}: {}", instituteId, e.getMessage());
+            return false;
+        }
+        if (holdouts.isEmpty()) return false;
+        // Someone an ordinary member also reaches is surfaced by that member's engine (the sweep already
+        // pulled it forward). Read only for holdout phones, which are few.
+        java.util.Set<String> holdoutIds = new java.util.HashSet<>();
+        holdouts.forEach(h -> holdoutIds.add(h.getMemberId()));
+        for (EngagementReplyMemberQueries.LiveMember m : replyMemberQueries.findLiveMembersByPhone(instituteId, phone10)) {
+            if (!holdoutIds.contains(m.getMemberId())) return false;
+        }
+        if (memberRepository.claimHandledReply(instituteId, wamid, now) == 0) return false;
+        EngagementReplyMemberQueries.LiveMember target = holdouts.get(0);
+        EngagementAction note = new EngagementAction();
+        note.setEngineId(target.getEngineId());
+        note.setMemberId(target.getMemberId());
+        note.setInstituteId(instituteId);
+        note.setKind("REPLY");
+        note.setActionType("SEND_MESSAGE");
+        note.setChannel("WHATSAPP");
+        note.setStatus("OPEN");
+        note.setPriority(BigDecimal.valueOf(80));
+        note.setScheduledFor(now);
+        note.setExpiresAt(now.plus(Duration.ofHours(taskExpireHours)));
+        note.setRationale(cap("Replied on WhatsApp. They are in this engine's holdout group, so the engine never "
+                + "writes to them first and does not answer them: please answer them yourself. Their message: "
+                + replyText));
+        EngagementAction saved = actionRepository.save(note);
+        alertReplyWaiting(target, saved != null ? saved : note, "they replied on WhatsApp (holdout group)", replyText);
+        log.info("Holdout member {} replied: task made for a person", target.getMemberId());
+        return true;
+    }
+
+    /**
+     * O4: a lead handed to a counsellor is out of every engine, so the AI does not answer them; what they
+     * write goes to their counsellor as an alert (bell and email). Without a counsellor, to the people the
+     * handing engine alerts. Once per message.
+     *
+     * @return true when someone was told
+     */
+    boolean forwardToCounsellor(String instituteId, String phone10, String email, String channel, String text,
+                                String dedupKey, Instant now) {
+        if (teamAlertService == null || dedupKey == null || dedupKey.isBlank()) return false;
+        List<Object[]> rows;
+        try {
+            rows = phone10 != null ? replyMemberQueries.findHandedOverLeadByPhone(instituteId, phone10)
+                    : email != null ? replyMemberQueries.findHandedOverLeadByEmail(instituteId, email) : List.of();
+        } catch (RuntimeException e) {
+            log.warn("Handed-over lead lookup failed in institute {}: {}", instituteId, e.getMessage());
+            return false;
+        }
+        if (rows.isEmpty()) return false;
+        Object[] lead = rows.get(0);
+        if (memberRepository.claimHandledReply(instituteId, dedupKey, now) == 0) return false;
+        teamAlertService.notifyCounsellorOfMessage(instituteId, str(lead[0]), str(lead[1]), str(lead[2]), str(lead[3]),
+                phone10 != null ? phone10 : email, channel, text);
+        return true;
+    }
+
+    private static String str(Object o) {
+        return o == null ? null : o.toString();
     }
 
     /**
@@ -682,8 +766,12 @@ public class EngagementReplyResponder {
         if (handledAsMeetingReply(instituteId, "EMAIL", null, from, body, replyKey(messageId))) return true;
 
         List<EngagementReplyMemberQueries.LiveMember> live = replyMemberQueries.findLiveMembersByEmail(instituteId, from);
-        if (live.isEmpty()) return false;
         Instant now = Instant.now();
+        if (live.isEmpty()) {
+            // No engine holds them: a lead handed to a counsellor writes to that counsellor (O4).
+            boolean stop = OPT_OUT.matcher(body).find() || (!topic.isEmpty() && OPT_OUT.matcher(topic).find());
+            return !stop && forwardToCounsellor(instituteId, null, from, "EMAIL", body, replyKey(messageId), now);
+        }
         if (memberRepository.claimHandledReply(instituteId, replyKey(messageId), now) == 0) return false;
 
         EngagementReplyMemberQueries.LiveMember target = emailReplyTarget(instituteId, live, repliedToActionId, mailbox);

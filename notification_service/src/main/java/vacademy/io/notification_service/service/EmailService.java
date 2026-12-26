@@ -1056,6 +1056,14 @@ public class EmailService {
                 credentialMailText.ofWaiting(d.getId(), d.getSubject(), d.getBody()), false);
     }
 
+    /** Log source of the engagement engine's sends (UnifiedSendService.ENGAGEMENT_ENGINE_SOURCE). */
+    static final String ENGINE_SOURCE = "ENGAGEMENT_ENGINE";
+
+    /** The engine writing first, as opposed to answering an email the person sent (Q1). */
+    static boolean isEngineOutreach(String service, String inReplyTo) {
+        return ENGINE_SOURCE.equals(service) && (inReplyTo == null || inReplyTo.isBlank());
+    }
+
     /** True when this recipient opted out and the sender/type honours opt-outs. */
     public boolean isUnsubscribed(String email, String instituteId, String emailType) {
         if (instituteId == null || email == null) return false;
@@ -1126,7 +1134,11 @@ public class EmailService {
             final JavaMailSender finalMailSender = config.getKey();
             String fromEmail = config.getValue();
             final SenderPolicy policy = SenderPolicy.from(config.node());
-            final boolean unsubApplies = instituteId != null && policy.unsubscribeApplies(emailType);
+            // Q1: the engagement engine's own outreach is unsolicited mail whatever sender type the engine
+            // uses (UTILITY_EMAIL by default): it carries the unsubscribe footer and one-click headers, and
+            // skips people who unsubscribed from the institute. Not an answer to the person's own email.
+            final boolean unsubApplies = instituteId != null
+                    && (policy.unsubscribeApplies(emailType) || isEngineOutreach(service, inReplyTo));
 
             if (unsubApplies && emailUnsubscribeService.isUnsubscribed(to, instituteId)) {
                 logger.info("Skipping HTML email to {}: unsubscribed from institute {}", to, instituteId);

@@ -35,7 +35,15 @@ class EngagementTeamAlertTest {
     @BeforeEach
     void setUp() {
         coordination = mock(EngagementCoordinationDao.class);
-        alerts = new EngagementTeamAlertService(mock(NotificationService.class), mock(AuthService.class),
+        AuthService auth = mock(AuthService.class);
+        // Everyone in these tests still works at the institute (S8 drops people who left).
+        when(auth.getActiveInstituteRolesOrNull(org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.anyList())).thenAnswer(inv -> {
+                    java.util.Map<String, java.util.List<String>> roles = new java.util.HashMap<>();
+                    for (Object id : (java.util.List<?>) inv.getArgument(1)) roles.put(String.valueOf(id), java.util.List.of("ADMIN"));
+                    return roles;
+                });
+        alerts = new EngagementTeamAlertService(mock(NotificationService.class), auth,
                 coordination, mock(ContactResolver.class));
         engine = new EngagementEngine();
         engine.setInstituteId("inst");

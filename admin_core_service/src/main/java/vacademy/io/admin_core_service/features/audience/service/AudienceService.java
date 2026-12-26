@@ -267,6 +267,11 @@ public class AudienceService {
     @Autowired
     private EngagementWakeService engagementWakeService;
 
+    /** Ends every engine membership of a lead handed to a counsellor (D10); lazy, engagement reads leads. */
+    @Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private vacademy.io.admin_core_service.features.engagement.service.EngagementLeadMoveService engagementLeadMoveService;
+
     @Autowired
     private vacademy.io.admin_core_service.features.timeline.service.TimelineEventService timelineEventService;
 
@@ -5664,7 +5669,13 @@ public class AudienceService {
         syncLeadScoreAudience(List.of(response), targetAudienceId);
         logLeadListChangeEvent(response, null, fromAudienceId, target,
                 MigrateLeadsRequestDTO.WorkflowAnchorMode.PRESERVE, instituteId);
-        if (engagementWakeService != null) engagementWakeService.leadMoved(instituteId, response.getId(), null);
+        // D10 / X5: every engine lets go now, before the counsellor is assigned: while the lead is still
+        // an active member, workflow messages on the assignment ("Nikita will call you") are held back.
+        if (engagementLeadMoveService != null) {
+            engagementLeadMoveService.handedOver(instituteId, response.getId(), leadUserId, java.time.Instant.now());
+        } else if (engagementWakeService != null) {
+            engagementWakeService.leadMoved(instituteId, response.getId(), null);
+        }
 
         String counsellorId = null;
         String counsellorName = null;

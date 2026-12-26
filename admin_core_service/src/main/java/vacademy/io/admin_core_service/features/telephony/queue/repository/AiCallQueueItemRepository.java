@@ -681,6 +681,23 @@ public interface AiCallQueueItemRepository extends JpaRepository<AiCallQueueItem
     int cancelPendingForLead(@Param("instituteId") String instituteId, @Param("responseId") String responseId,
                              @Param("userId") String userId, @Param("reason") String reason);
 
+    /**
+     * Cancels the calls the engagement engine planned for this lead, leaving calls a person, a workflow
+     * or a callback request queued. For a lead handed to a counsellor (S4).
+     */
+    @Modifying
+    @Transactional
+    @Query(value = """
+            UPDATE ai_call_queue
+               SET status = 'CANCELLED', status_reason = :reason, updated_at = NOW()
+             WHERE institute_id = :instituteId AND status = 'QUEUED'
+               AND source = 'ENGAGEMENT_ENGINE'
+               AND ((CAST(:responseId AS text) IS NOT NULL AND response_id = CAST(:responseId AS text))
+                 OR (CAST(:userId AS text) IS NOT NULL AND user_id = CAST(:userId AS text)))
+            """, nativeQuery = true)
+    int cancelEngineCallsForLead(@Param("instituteId") String instituteId, @Param("responseId") String responseId,
+                                 @Param("userId") String userId, @Param("reason") String reason);
+
     /** Marks a callback as alerted so the watch never tells anyone twice. */
     @Modifying
     @Transactional

@@ -24,8 +24,10 @@ import java.util.regex.Pattern;
  * reaches the team straight away, by email, bell alert and a CRM follow-up, because the agent told them
  * someone would confirm. A refusal or a wrong number takes them out of that engine.
  *
- * <p>Only leads in an engine that calls with this agent: a bulk campaign of thousands of calls keeps
- * its own workflow and does not email the team per call. Every step is best effort.
+ * <p>Only leads an engine works: first the engines that call with this agent, then, for interest (S2),
+ * any engine that holds the lead, then the engine that last worked it. A bulk campaign of thousands
+ * of calls to leads no engine ever worked keeps its own workflow and does not email the team per
+ * call. Every step is best effort.
  */
 @Service
 @Slf4j
@@ -39,6 +41,16 @@ public class EngagementCallOutcomeService {
             Pattern.compile("notinterested|wrongnumber|notrelevant|donotcall|wrongperson");
     private static final Pattern NEGATED = Pattern.compile("not|cancel|declin|reject|noshow|lost");
     private static final Pattern BOOKED = Pattern.compile("book|schedul|appointment|demo|meeting");
+    /**
+     * S3: labels that mean interest without the word: Hot_Lead, Send_Brochure, Share_Details. Not fees or
+     * pricing: agents also name objections that way (Fee_Too_High, Pricing_Objection).
+     */
+    private static final Pattern INTEREST_LABEL =
+            Pattern.compile("hotlead|brochure|sendinfo|senddetails|shareinfo|sharedetails");
+    /** An objection is never interest, whatever else the label says. */
+    private static final Pattern OBJECTION = Pattern.compile("objection|toohigh|expensive|costly|complain");
+    /** S3: the provider's own interest field (free text: High, Hot, Very interested). */
+    private static final Pattern HIGH_INTEREST = Pattern.compile("high|hot|veryinterested|strong");
     private static final int MAX_ANSWERS = 10;
     private static final int MAX_ANSWER_CHARS = 200;
     private static final int MAX_GIST_CHARS = 250;
@@ -72,16 +84,45 @@ public class EngagementCallOutcomeService {
         String d = disposition == null ? "" : disposition.replaceAll("[^A-Za-z0-9]", "").toLowerCase(Locale.ROOT);
         if (d.isEmpty()) return Verdict.NONE;
         if (TURNED_DOWN.matcher(d).find()) return Verdict.TURNED_DOWN;
-        if (NEGATED.matcher(d).find()) return Verdict.NONE;
+        if (NEGATED.matcher(d).find() || OBJECTION.matcher(d).find()) return Verdict.NONE;
         if (BOOKED.matcher(d).find()) return Verdict.BOOKED;
-        return d.contains("interested") ? Verdict.INTERESTED : Verdict.NONE;
+        return d.contains("interested") || INTEREST_LABEL.matcher(d).find() ? Verdict.INTERESTED : Verdict.NONE;
+    }
+
+    /**
+     * The call's verdict from its label, else from the interest the provider recorded (S3): a label the
+     * agent's author named differently ("Call_Completed") with interest High is still a hot lead. A
+     * refusal in the label always wins.
+     */
+    static Verdict verdictOf(AiCallResult r) {
+        Verdict byLabel = verdict(r.getDisposition());
+        if (byLabel != Verdict.NONE) return byLabel;
+        String level = r.getInterestLevel() == null ? ""
+                : r.getInterestLevel().replaceAll("[^A-Za-z]", "").toLowerCase(Locale.ROOT);
+        String label = r.getDisposition() == null ? ""
+                : r.getDisposition().replaceAll("[^A-Za-z0-9]", "").toLowerCase(Locale.ROOT);
+        if (NEGATED.matcher(label).find() || OBJECTION.matcher(label).find()
+                || level.startsWith("not") || level.startsWith("no")) return Verdict.NONE;
+        return HIGH_INTEREST.matcher(level).find() ? Verdict.INTERESTED : Verdict.NONE;
     }
 
     public void onCallEnded(AiCallResult r, String responseId, String userId, String instituteId) {
-        Verdict verdict = verdict(r.getDisposition());
-        if (verdict == Verdict.NONE || instituteId == null || r.getCampaignId() == null) return;
-        List<LiveMember> live = memberQueries.findLiveMembersOfLeadForAgent(instituteId,
-                responseId != null ? responseId : "", userId != null ? userId : "", r.getCampaignId());
+        Verdict verdict = verdictOf(r);
+        if (verdict == Verdict.NONE || instituteId == null) return;
+        List<LiveMember> live = r.getCampaignId() == null ? List.of()
+                : memberQueries.findLiveMembersOfLeadForAgent(instituteId,
+                        responseId != null ? responseId : "", userId != null ? userId : "", r.getCampaignId());
+        if (live.isEmpty() && verdict != Verdict.TURNED_DOWN) {
+            // S2: interest is the lead's, not one engine's. A callback on the inbound line (its own agent),
+            // a paused engine or a swapped agent still reaches the lead's other engines, and with no engine
+            // at all the lead still goes to the interested-leads counsellor.
+            live = memberQueries.findLiveMembersOfLead(instituteId,
+                    responseId != null ? responseId : "", userId != null ? userId : "");
+            if (live.isEmpty()) {
+                handOverWithoutMember(r, responseId, instituteId, verdict == Verdict.BOOKED);
+                return;
+            }
+        }
         if (live.isEmpty()) return;
 
         Instant now = Instant.now();
@@ -142,6 +183,21 @@ public class EngagementCallOutcomeService {
                         + (booked ? "The agent told them the team will confirm the demo, so please confirm it today."
                                   : "Please call them while they are interested."));
         log.info("Call outcome {} for member {}: team told, follow-up {}", r.getDisposition(), target.getMemberId(), followupId);
+    }
+
+    /** S2: no engine holds the lead now; it still goes to the counsellor of its engines' interested list. */
+    private void handOverWithoutMember(AiCallResult r, String responseId, String instituteId, boolean booked) {
+        if (interestHandover == null || responseId == null) return;
+        try {
+            var done = interestHandover.handOverLead(instituteId, responseId, "AI_CALL",
+                    booked ? "Agreed to a demo on an AI call" : "Showed interest on an AI call", r.getAiSummary());
+            if (done != null) {
+                log.info("Call outcome {} for lead {} (no live engine member): {}", r.getDisposition(), responseId,
+                        EngagementInterestHandover.describe(done));
+            }
+        } catch (RuntimeException e) {
+            log.warn("Hand-over after the call of lead {} failed: {}", responseId, e.getMessage());
+        }
     }
 
     static boolean isWrongNumber(String disposition) {

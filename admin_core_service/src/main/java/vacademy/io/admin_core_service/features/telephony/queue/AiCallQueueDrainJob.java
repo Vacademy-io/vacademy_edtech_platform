@@ -140,6 +140,11 @@ public class AiCallQueueDrainJob {
     @Lazy
     private vacademy.io.admin_core_service.features.engagement.service.EngagementWakeService engagementWake;
 
+    /** Refuses engine calls to leads the engine no longer contacts (S4); optional. */
+    @Autowired(required = false)
+    @Lazy
+    private vacademy.io.admin_core_service.features.engagement.service.EngagementCallGuard engineCallGuard;
+
     /** Mails the team the first time a call is refused for provider balance. */
     @Autowired(required = false)
     @Lazy
@@ -391,6 +396,15 @@ public class AiCallQueueDrainJob {
             finish(item, AiCallQueueStatus.CANCELLED, agentRefusal);
             return DispatchOutcome.ITEM_HANDLED;
         }
+        // S4: a call the engagement engine queued waits hours or days. A lead who opted out, was marked
+        // Lost, was deleted or was handed to a counsellor meanwhile is not called.
+        String engineRefusal = engineCallRefusal(item);
+        if (engineRefusal != null) {
+            item.setStatus(AiCallQueueStatus.CANCELLED.name());
+            item.setStatusReason(truncate(engineRefusal));
+            repository.save(item); // no engine wake: the lead is out of the engine's hands
+            return DispatchOutcome.ITEM_HANDLED;
+        }
         AiCallRequestDTO req = toRequest(item);
         try {
             AiCallResponseDTO resp = aiCallService.placeCall(req, item.getActorUserId(), trigger);
@@ -555,6 +569,20 @@ public class AiCallQueueDrainJob {
         item.setNotBefore(notBefore);
         item.setStatusReason(truncate(reason));
         repository.save(item);
+    }
+
+    /** Why the engine's queued call must not be dialled now, or null. Never throws. */
+    String engineCallRefusal(AiCallQueueItem item) {
+        if (engineCallGuard == null
+                || !vacademy.io.admin_core_service.features.engagement.service.EngagementCallGuard.isEngineCall(item.getSource())) {
+            return null;
+        }
+        try {
+            return engineCallGuard.blockReason(item.getInstituteId(), item.getResponseId());
+        } catch (RuntimeException e) {
+            log.warn("ai-call queue: engine call guard failed for item {}: {}", item.getId(), e.getMessage());
+            return null;
+        }
     }
 
     private void finish(AiCallQueueItem item, AiCallQueueStatus status, String reason) {

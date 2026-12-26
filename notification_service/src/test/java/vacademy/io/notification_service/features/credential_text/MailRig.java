@@ -120,10 +120,13 @@ final class MailRig {
                 .thenReturn(new EmailCcResolver.CopyRecipients(List.of(OFFICE), "BCC"));
 
         deferred = new DeferredEmailService(waiting, JSON);
+        // Engine outreach carries the unsubscribe footer (Q1): here it leaves the mail as it is.
+        UnsubscribeMailer unsubscribe = mock(UnsubscribeMailer.class);
+        when(unsubscribe.withFooter(any(), any(), any(), any(), any())).thenAnswer(inv -> inv.getArgument(0));
         mail = new EmailService(server, institutes, JSON, dispatcher,
                 mock(InstituteAnnouncementSettingsService.class), mock(EmailConfigurationService.class),
                 mock(BouncedEmailService.class), logs, quota, deferred, mock(EmailUnsubscribeService.class),
-                mock(UnsubscribeMailer.class), gate, usage, blocked);
+                unsubscribe, gate, usage, blocked);
         ReflectionTestUtils.setField(mail, "from", "Platform <noreply@example.com>");
         ReflectionTestUtils.setField(mail, "sesConfigurationSet", "cs");
         ReflectionTestUtils.setField(mail, "awsSqsEnabled", false);
