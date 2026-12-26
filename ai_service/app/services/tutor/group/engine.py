@@ -69,6 +69,7 @@ ASKED_NOW_SECONDS = (5, 120)
 DESK_DOUBTS = 20
 DESK_HANDS = 20
 DESK_TOPICS = 40
+ROSTER_PEOPLE = 300                    # names on the assistant's list of who came
 # "hello" asks for the class as it stands (a whole snapshot): one seat is
 # answered at most this often, however often it asks.
 HELLO_EVERY_MS = 1000
@@ -223,6 +224,7 @@ class ClassEngine:
         self._asked_now_n = 0
         self._asking_now = False
         self._desk_sent: Dict[str, Any] = {}
+        self._roster_sent: Dict[str, Any] = {}
         self._save_lock = asyncio.Lock()   # saves reach the store one at a time, newest last
         if resume:
             self._restore(resume)
@@ -284,6 +286,7 @@ class ClassEngine:
                 m.name = name
         if identity == self._speaker:
             self._speaker_gone_ms = None
+        self._forget_desk(identity)        # a reloaded screen starts empty: it is sent everything again
         if not m.staff:
             self.scores.ensure(identity, first_name(m.name))
         self._dirty = True
@@ -336,6 +339,7 @@ class ClassEngine:
             # A snapshot is the whole class: one seat gets one a second at most.
             if m is not None and self.room.now_ms() - self._hello_at.get(identity, -HELLO_EVERY_MS) >= HELLO_EVERY_MS:
                 self._hello_at[identity] = self.room.now_ms()
+                self._forget_desk(identity)
                 await self._send(identity, self.snapshot(identity))
             return
         if m is None or self.ended or not self._allowed(identity, now):
@@ -917,15 +921,39 @@ class ClassEngine:
             "going_to": self._goto,
         }
 
+    def roster(self) -> Dict[str, Any]:
+        """Who came, by name, for the assistants only (learners never see each
+        other): the ones here first, then the ones who left. `now` = has
+        answered the question that is open; None when none is."""
+        came = sorted((m for m in self.members.values() if not m.staff), key=lambda m: (not m.present, m.joined_ms))
+        rnd = self.round if self.round is not None and not self.round.closed else None
+        people = []
+        for m in came[:ROSTER_PEOPLE]:
+            st = self.scores.get(m.identity)
+            people.append({"identity": m.identity, "name": m.name, "here": m.present, "hand": m.identity in self.hands,
+                           "answered": st.answered if st else 0, "correct": st.correct if st else 0,
+                           "points": st.points if st else 0,
+                           "now": (m.identity in rnd.answers) if rnd is not None else None})
+        here = sum(1 for m in came if m.present)
+        return {"type": "roster", "people": people, "here": here, "left": len(came) - here}
+
+    def _forget_desk(self, identity: str) -> None:
+        self._desk_sent.pop(identity, None)
+        self._roster_sent.pop(identity, None)
+
     async def _send_desks(self) -> None:
-        """Each assistant in the room is sent their desk when it has changed."""
+        """Each assistant in the room is sent their desk, and the list of who
+        came, when it has changed."""
         here = [m.identity for m in self.members.values() if m.present and m.assistant]
         for gone in [i for i in self._desk_sent if i not in here]:
-            self._desk_sent.pop(gone, None)
+            self._forget_desk(gone)
         if not here:
             return
-        desk = self.desk()
+        desk, roster = self.desk(), self.roster()
         for identity in here:
+            if self._roster_sent.get(identity) != roster:
+                self._roster_sent[identity] = roster
+                await self._send(identity, dict(roster))
             if self._desk_sent.get(identity) != desk:
                 self._desk_sent[identity] = desk
                 await self._send(identity, dict(desk))

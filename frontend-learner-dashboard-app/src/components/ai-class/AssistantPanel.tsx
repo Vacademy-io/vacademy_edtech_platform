@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowCounterClockwise, ChatCircleDots, Check, EyeSlash, HandPalm, Info, ListNumbers, Microphone, Pause, Play, PlayCircle, Question, Screencast,
-  SkipForward, Stop, Trash, VideoCamera, VideoCameraSlash, WarningCircle,
+  SkipForward, Stop, Trash, UsersThree, VideoCamera, VideoCameraSlash, WarningCircle,
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
@@ -13,7 +13,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import type { AiClassController } from "@/lib/ai-class/controller";
-import type { DeskDoubt } from "@/lib/ai-class/protocol";
+import type { DeskDoubt, RosterEvent, RosterPerson } from "@/lib/ai-class/protocol";
 import { cn } from "@/lib/utils";
 
 import { QuickQuestionDialog } from "./QuickQuestionDialog";
@@ -109,6 +109,62 @@ const Outline: React.FC<{ controller: AiClassController; lobby: boolean }> = ({ 
           );
         })}
       </ol>
+    </div>
+  );
+};
+
+const Person: React.FC<{ person: RosterPerson }> = ({ person }) => {
+  const { t } = useTranslation("aiClass");
+  const { number } = useNumbers();
+  const { here, hand, now, answered } = person;
+  return (
+    <li className="flex items-center gap-2 px-3 py-2">
+      <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", here ? "bg-success-500" : "bg-border")} />
+      <div className="min-w-0 flex-1">
+        <p className={cn("truncate text-body", here ? "text-foreground" : "text-muted-foreground")}>{person.name}</p>
+        <p className="text-caption text-muted-foreground">
+          {!here && <span>{t("assist.roster.gone")} · </span>}
+          {answered > 0
+            ? t("assist.roster.score", { correct: number(person.correct), answered: number(answered), points: number(person.points) })
+            : t("assist.roster.noAnswers")}
+        </p>
+      </div>
+      {hand && <HandPalm size={18} weight="fill" role="img" aria-label={t("assist.roster.hand")} className="shrink-0 text-warning-600" />}
+      {here && now === true && (
+        <Check size={18} weight="bold" role="img" aria-label={t("assist.roster.answeredNow")} className="shrink-0 text-success-600" />
+      )}
+    </li>
+  );
+};
+
+/** Who came, by name: here or gone, how they are doing, and who has answered the question that is open. */
+const Roster: React.FC<{ roster: RosterEvent }> = ({ roster }) => {
+  const { t } = useTranslation("aiClass");
+  const { number } = useNumbers();
+  const { people, here, left } = roster;
+  if (people.length === 0) return <p className="text-caption text-muted-foreground">{t("assist.roster.empty")}</p>;
+  const present = people.filter((p) => p.here);
+  const open = present.some((p) => p.now !== null);
+  const more = here + left - people.length;
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-caption text-muted-foreground">{t("assist.roster.counts", { here: number(here), left: number(left) })}</p>
+      {open && (
+        <p role="status" className="text-caption font-semibold text-foreground">
+          {t("assist.roster.answering", { done: number(present.filter((p) => p.now).length), here: number(present.length) })}
+        </p>
+      )}
+      <ul
+        // Focusable, so the list can be scrolled from the keyboard.
+        tabIndex={0}
+        aria-label={t("assist.roster.title")}
+        className="max-h-72 divide-y divide-border overflow-y-auto rounded-xl border border-border"
+      >
+        {people.map((person) => (
+          <Person key={person.identity} person={person} />
+        ))}
+      </ul>
+      {more > 0 && <p className="text-caption text-muted-foreground">{t("assist.roster.more", { more: number(more) })}</p>}
     </div>
   );
 };
@@ -385,6 +441,12 @@ export const AssistantPanel: React.FC<{ controller: AiClassController; camera: O
               {t("assist.ask.waiting", { count: desk.questions_waiting, formattedCount: number(desk.questions_waiting) })}
             </p>
           )}
+        </Part>
+      )}
+
+      {state.roster && (
+        <Part icon={<UsersThree size={18} aria-hidden="true" />} title={t("assist.roster.title")}>
+          <Roster roster={state.roster} />
         </Part>
       )}
 

@@ -474,6 +474,51 @@ async def test_a_topic_picked_during_the_summing_up_cuts_it_short():
     assert room.begun.count(FIRST) == 2 and "Kicking a ball is a push." in room.spoken
 
 
+# ── who came ─────────────────────────────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_only_the_assistant_sees_who_came_how_they_do_and_who_has_answered():
+    room, _store, e = _class()
+    await _join(e, 3)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+    await e.on_join("s-watch", "Watching", staff=True, assistant=False)
+
+    def one_answers(event):
+        if event["type"] == "quiz_open" and event["round_id"] == "q1-t1c1":
+            room.at(1000, lambda: e.on_message("u0", {"type": "answer", "round_id": event["round_id"], **_right_answer(event)}))
+            room.at(6000, lambda: e.on_leave("u2"))
+    room.on_broadcast = one_answers
+    await _run(e, room)
+    rosters = room.to("s-run", "roster")
+    assert [p["name"] for p in rosters[0]["people"]] == ["Name0 Surname0", "Name1 Surname1", "Name2 Surname2"]
+    assert (rosters[0]["here"], rosters[0]["left"]) == (3, 0) and rosters[0]["people"][0]["now"] is None
+    # While the question is open: who has answered it, never what they answered.
+    during = [r for r in rosters if any(p["now"] for p in r["people"])]
+    assert during and [p["now"] for p in during[0]["people"]] == [True, False, False]
+    assert set(during[0]["people"][0]) == {"identity", "name", "here", "hand", "answered", "correct", "points", "now"}
+    last = rosters[-1]
+    assert (last["here"], last["left"]) == (2, 1) and last["people"][-1]["identity"] == "u2" and not last["people"][-1]["here"]
+    first = next(p for p in last["people"] if p["identity"] == "u0")
+    assert first["correct"] == first["answered"] == 1 and first["points"] > 0
+    # Learners never see each other, and staff who only watch do not run the class.
+    assert all(room.to(who, "roster") == [] for who in ("u0", "u1", "u2", "s-watch"))
+    assert room.all("roster") == []
+
+
+@pytest.mark.asyncio
+async def test_an_assistant_who_reloads_the_screen_is_sent_the_lists_again():
+    room, _store, e = _class()
+    await _join(e, 1)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+    await e._send_desks()
+    await e._send_desks()                                  # nothing changed: nothing sent
+    assert len(room.to("s-run", "roster")) == len(room.to("s-run", "desk")) == 1
+    await e.on_leave("s-run")
+    await e.on_join("s-run", "Asha Rao", staff=True)       # back before anyone noticed they were gone
+    await e._send_desks()
+    assert len(room.to("s-run", "roster")) == len(room.to("s-run", "desk")) == 2
+
+
 # ── a question asked on the spot ─────────────────────────────────────────────
 
 @pytest.mark.asyncio

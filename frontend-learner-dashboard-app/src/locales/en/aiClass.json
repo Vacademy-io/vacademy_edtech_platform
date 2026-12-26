@@ -355,6 +355,18 @@
             "go": "Teach this next",
             "again": "Start again",
             "untitled": "Topic {{number}}"
+        },
+        "roster": {
+            "title": "People",
+            "empty": "Nobody has joined yet.",
+            "counts": "Here now: {{here}} · Left: {{left}}",
+            "answering": "{{done}} of {{here}} have answered this question",
+            "gone": "Left",
+            "noAnswers": "No answers yet",
+            "score": "{{correct}} of {{answered}} right · {{points}} points",
+            "hand": "Hand raised",
+            "answeredNow": "Has answered",
+            "more": "And {{more}} more"
         }
     },
     "end": {

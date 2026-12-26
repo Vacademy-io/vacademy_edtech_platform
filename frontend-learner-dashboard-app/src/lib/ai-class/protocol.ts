@@ -497,6 +497,29 @@ export interface DeskEvent {
   going_to?: number | null;
 }
 
+export interface RosterPerson {
+  identity: string;
+  name: string;
+  here: boolean;
+  hand: boolean;
+  /** Marked questions answered so far, and how many of them were right. */
+  answered: number;
+  correct: number;
+  points: number;
+  /** Has answered the question that is open now; null when none is. */
+  now: boolean | null;
+}
+
+/** Who came to the class, by name. Sent to assistants only: learners never see each other. */
+export interface RosterEvent {
+  type: "roster";
+  t: number;
+  /** The ones here first, then the ones who left (a very large class is cut off; the counts are not). */
+  people: RosterPerson[];
+  here: number;
+  left: number;
+}
+
 /** The teacher did not do what an assistant asked, and why. */
 export interface ControlRefusedEvent {
   type: "control_refused";
@@ -540,6 +563,7 @@ export type ClassPrivateEvent =
   | FloorYoursEvent
   | ReportEvent
   | DeskEvent
+  | RosterEvent
   | ControlRefusedEvent
   | ControlDoneEvent;
 

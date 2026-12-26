@@ -28,6 +28,7 @@ import {
   type ClassSpeaker,
   type ClassYou,
   type DeskEvent,
+  type RosterEvent,
   type DoubtAckEvent,
   type DoubtLook,
   type DoubtItem,
@@ -223,6 +224,8 @@ export interface ClassState {
   speaker: ClassSpeaker | null;
   /** Assistants only: the room as the person running it needs to see it. */
   desk: DeskEvent | null;
+  /** Assistants only: who came. Null until it arrives (or for good, from an older server). */
+  roster: RosterEvent | null;
   /** Assistants only: the last thing the teacher said about what they asked for. Goes away by itself. */
   controlNote: { action: string; reason: string | null; at: number } | null;
   /** The class is moving to another server: "one moment", never "paused". */
@@ -313,6 +316,7 @@ export function initialClassState(): ClassState {
     waiting: false,
     speaker: null,
     desk: null,
+    roster: null,
     controlNote: null,
     oneMoment: false,
     oneMomentSince: null,
@@ -738,6 +742,8 @@ function applyOne(state: ClassState, event: Exclude<ClassEvent, SnapshotEvent>, 
       };
     case "desk":
       return state.assistant ? { ...state, desk: event } : state;
+    case "roster":
+      return state.assistant ? { ...state, roster: event } : state;
     case "control_refused":
       return { ...state, controlNote: { action: event.action, reason: event.reason, at } };
     case "control_done":

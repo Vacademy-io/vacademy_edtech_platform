@@ -51,6 +51,24 @@ describe("what staff who run a class are shown", () => {
     await i18n.use(initReactI18next).init({ lng: "en", resources: { en: { aiClass: en } }, interpolation: { escapeValue: false } });
   });
 
+  it("lists who came, who left and who has answered the open question", () => {
+    const person = { hand: false, answered: 0, correct: 0, points: 0, now: false, here: true };
+    const roster = {
+      type: "roster", t: 6_000, here: 2, left: 1,
+      people: [
+        { ...person, identity: "u_a", name: "Amit Shah", hand: true, answered: 3, correct: 2, points: 1499, now: true },
+        { ...person, identity: "u_b", name: "Bela Rao" },
+        { ...person, identity: "u_c", name: "Chetan Das", here: false },
+      ],
+    };
+    const html = renderToStaticMarkup(<AssistantPanel controller={controller(state(staff, desk, roster))} camera={camera()} />);
+    for (const text of ["Amit Shah", "Bela Rao", "Chetan Das", "Here now: 2 · Left: 1", "1 of 2 have answered this question",
+      "2 of 3 right · 1,499 points", "No answers yet", "Hand raised"]) expect(html).toContain(text);
+    // A learner's device keeps no such list, whatever it is sent; an older server sends none.
+    expect(state({}, roster).roster).toBeNull();
+    expect(renderToStaticMarkup(<AssistantPanel controller={controller(state(staff, desk))} camera={camera()} />)).not.toContain("Here now");
+  });
+
   it("offers to start a class that waits for them", () => {
     const html = renderToStaticMarkup(<AssistantPanel controller={controller(state({ ...staff, phase: "lobby", waiting: true }))} camera={camera()} />);
     expect(html).toContain("Start the class");
