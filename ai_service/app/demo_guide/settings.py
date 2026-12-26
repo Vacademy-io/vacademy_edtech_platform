@@ -9,7 +9,8 @@ Products live in the platform setting ``demo_guide.products`` (a JSON string):
                   "stage_origins": ["https://demo.vacademy.io"]}}
 
 Secrets are environment variables only (DEMO_GUIDE_APP_USER,
-DEMO_GUIDE_APP_PASSWORD, DEMO_GUIDE_TOKEN_SECRET), never settings.
+DEMO_GUIDE_APP_PASSWORD, DEMO_GUIDE_APP_TOTP_SECRET, DEMO_GUIDE_TOKEN_SECRET),
+never settings.
 """
 from __future__ import annotations
 

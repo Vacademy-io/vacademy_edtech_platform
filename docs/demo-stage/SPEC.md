@@ -52,8 +52,9 @@ Platform settings (read with the existing platform-setting helper, 30 s cache):
   `demo_guide.speech_chars_per_session` (12000), `demo_guide.listen_seconds_per_session` (600).
 
 Environment (secrets, never in settings): `DEMO_GUIDE_APP_USER`,
-`DEMO_GUIDE_APP_PASSWORD` (the read-only demo user), `DEMO_GUIDE_TOKEN_SECRET`
-(required; no fallback to another secret).
+`DEMO_GUIDE_APP_PASSWORD` (the read-only demo user), `DEMO_GUIDE_APP_TOTP_SECRET`
+(base32 key of that user's authenticator, needed when staff sign-in asks for a
+second step), `DEMO_GUIDE_TOKEN_SECRET` (required; no fallback to another secret).
 
 The catalogue and knowledge file are fetched from the product's URLs and
 cached 5 minutes (keep the last good copy on failure). Only `id`, `title`,
