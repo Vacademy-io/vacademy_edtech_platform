@@ -641,6 +641,75 @@ _MARGIN_X: list = [None]
 # The pen is sized from the scan, so a mark is the same size with or without
 # the panel beside it.
 _SCAN_W: list = [None]
+# question_number -> how a remark names that question ("Q1(a)", "Q3", "3"), from the
+# numbers printed on the paper (_label_names). Set per document in build_annotated_pdf.
+_Q_LABELS: list = [None]
+
+
+# The longest printed question number written on the copy ("Q5.C(II)" is 8).
+_LABEL_MAX = 10
+
+
+def _label_names(question_labels: Optional[dict[str, str]],
+                 verdicts: list[dict[str, Any]]) -> Optional[dict[str, str]]:
+    """question_number -> how the inside copy names that question, from the numbers
+    printed on the paper; None when they are the running numbers anyway, or when two
+    questions would be named alike.
+
+    A printed number is written "Q3"; when that would read the same as another
+    question's printed "Q3" (Section A 1-15 and Section B Q1-Q5 on one paper) the
+    plain numbers are written as printed ("3") instead. Two questions printed with
+    the same number leave the running numbers ("Q1" twice says less than "Q1" and
+    "Q11")."""
+    if not question_labels:
+        return None
+    rows: list[tuple[str, str]] = []
+    differs = False
+    for v in verdicts or []:
+        if not isinstance(v, dict) or v.get("question_number") is None:
+            continue
+        number = str(v.get("question_number"))
+        label = str(question_labels.get(str(v.get("question_id"))) or "").strip()
+        if len(label) > _LABEL_MAX or any(ch.isspace() for ch in label):
+            # Not a number as printed ("Q23 (Section D, printed as 23; should be 34)"
+            # came from a paper read's note): the copy keeps the running numbers.
+            return None
+        differs = differs or bool(label and label != number)
+        rows.append((number, label))
+    if not differs:
+        return None
+    # Plain printed numbers only when every question has one: beside a running "Q3"
+    # a printed "3" would read as the same question.
+    every = all(label for _n, label in rows)
+    for bare in ((False, True) if every else (False,)):
+        names: dict[str, str] = {}
+        for number, label in rows:
+            if not label:
+                names[number] = f"Q{number}"
+            elif label[0].isdigit() or label[0] == "(":
+                names[number] = label if bare else f"Q{label}"
+            else:
+                names[number] = label
+        written = [n.lower() for n in names.values()]
+        if len(set(written)) == len(written):
+            return names
+    return None
+
+
+def numbered_otherwise(question_labels: Optional[dict[str, str]],
+                       verdicts: list[dict[str, Any]]) -> Optional[dict[str, str]]:
+    """`question_labels` when the inside copy should name questions by the paper's
+    own numbers (see _label_names); None draws the copy exactly as before."""
+    return question_labels if _label_names(question_labels, verdicts) else None
+
+
+def _qname(q_no: Any) -> str:
+    """How a remark on the copy names its question: the number printed on the
+    paper when the request carries one (a paper numbered 1-15 in Section A and
+    Q1(a)-Q5 in Section B read "Q21" for its Q4(a) before), else the running
+    number."""
+    name = (_Q_LABELS[0] or {}).get(str(q_no)) if q_no is not None else None
+    return name or f"Q{q_no}"
 
 
 # Per-page paper luminance, 0..1, sampled where the mark is going down. Real
@@ -3343,7 +3412,7 @@ def _lay_out_blank(page: Any, items: list, space: Any) -> list:
     for i in order:
         rect, note, lost, q_no = items[i]
         y_min = last_top if lost else None
-        named = f"Q{q_no}: {note}" if q_no is not None else note
+        named = f"{_qname(q_no)}: {note}" if q_no is not None else note
         found = fit(note, rect, y_min, near)
         if found is not None and abs(found[0].y0 - rect.y0) > line_h * 3.0:
             # Away from its line: say which question it is about. Praise goes up into the answer's
@@ -3370,7 +3439,7 @@ def _lay_out_elsewhere(doc: Any, blank: dict, from_page: int, note: str, q_no: A
     None when no page has the room."""
     import fitz
 
-    named = f"Q{q_no}: {note}" if q_no is not None else note
+    named = f"{_qname(q_no)}: {note}" if q_no is not None else note
     for pno in sorted((n for n in blank if n != from_page),
                       key=lambda n: (abs(n - from_page), n < from_page)):
         page = doc[pno]
@@ -3391,7 +3460,7 @@ def _skipped_line_in_blank(page: Any, space: Any, q_no: Any, y: float, out_of: O
     import fitz
 
     marks = f" - 0/{_fmt_marks(out_of)}" if out_of else ""
-    text = f"Q{q_no} not attempted{marks}"
+    text = f"{_qname(q_no)} not attempted{marks}"
     for k, reach in ((1.0, near), (0.8, near), (0.8, anywhere), (0.62, anywhere)):
         size = radius * k * 0.55
         width = _pen_text_width(text, size) + 8.0
@@ -3416,7 +3485,7 @@ def _score_in_blank(page: Any, space: Any, q_no: Any, page_no: int, y: float, aw
     import fitz
 
     r_l, r_r, r_u, r_d = ring_reach
-    label = f"Q{q_no}"
+    label = _qname(q_no)
     height_of_page = page.rect.height
     near, anywhere = height_of_page * 0.22, height_of_page
     if skipped:
@@ -4788,6 +4857,35 @@ def _list_page_pitch(rects: list) -> float:
     return gaps[len(gaps) // 2] if gaps else 0.0
 
 
+def _list_row_objectives(layout_map: dict[str, Any], verdicts: list[dict[str, Any]]) -> set[str]:
+    """The one-mark objective answers _draw_list_pages marks on their own row of
+    a list page: question ids. Their correct option is written on that row,
+    after the cross (the grader's margin note); a cut reason for them
+    ("Wrong option chosen; correct is ... (-1)") found no room on a page of
+    thirty answers and was written on other pages, among other questions'
+    answers."""
+    structure = layout_map.get("structure") or {}
+    kinds = structure.get("pages") or {}
+    objective = {str(q) for q in structure.get("answers") or {}}
+    out: set[str] = set()
+    for v in verdicts or []:
+        if not isinstance(v, dict) or str(v.get("question_id")) not in objective:
+            continue
+        try:
+            if float(v.get("max_marks") or 0) > 1.0:
+                continue
+        except (TypeError, ValueError):
+            continue
+        score = next((a for a in v.get("annotations") or []
+                      if isinstance(a, dict) and (a.get("style") or "").lower() == "score"), None)
+        if score is None or not score.get("target"):
+            continue
+        row = str(score["target"])
+        if kinds.get(str(score.get("page_id") or row.rsplit("_", 1)[0])) in ("one_line_list", "mixed"):
+            out.add(str(v.get("question_id")))
+    return out
+
+
 def _draw_list_marks(doc: Any, verdicts: list[dict[str, Any]], layout_map: dict[str, Any], order: dict,
                      dims: dict, content: dict, paper: dict, ink_maps: dict, paper_rows: dict,
                      shade_by_page: dict, occupied: dict, line_h_by_page: dict, outside: bool,
@@ -5036,6 +5134,9 @@ def _draw_list_pages(doc: Any, verdicts: list[dict[str, Any]], layout_map: dict[
         note_size = max(9.0, min(pitch * 0.58, 14.0 * _page_k(page)))
         mark_size = max(12.0, min(pitch * 0.75, 24.0 * _page_k(page)))
 
+        # Where every marked answer's line runs: a ring moved off its own line
+        # must stay nearer to it than to any other answer's.
+        marked_mids = [row_middle(rows[r]) for _v, _s, r in marks if r in rows]
         used: set[str] = set()
         for v, score, row in sorted(marks, key=lambda t: rows[t[2]].y0 if t[2] in rows else 0.0):
             rect = rows.get(row)
@@ -5180,6 +5281,11 @@ def _draw_list_pages(doc: Any, verdicts: list[dict[str, Any]], layout_map: dict[
                     spot = None
                     for dy in (0.0, pitch * 0.2, -pitch * 0.2, pitch * 0.5, -pitch * 0.5, pitch):
                         cx, cy_ring = edge - reach[1], mid + dy
+                        # A whole line down is the next answer's line when every line holds one:
+                        # Q9's 0/1 was drawn beside Q10, and each ring after it a line late.
+                        if dy and any(abs(cy_ring - m) <= abs(dy) + 0.5 for m in marked_mids
+                                      if abs(m - mid) > pitch * 0.25):
+                            continue
                         box = fitz.Rect(cx - reach[0], cy_ring - reach[2], cx + reach[1], cy_ring + reach[3])
                         if (box.x0 > (x if dy == 0.0 else rect.x0) + 2.0 and _ink_under(imap, box) <= 0.04
                                 and not any(box.intersects(o) for o in placed)):
@@ -5198,7 +5304,8 @@ def _draw_list_pages(doc: Any, verdicts: list[dict[str, Any]], layout_map: dict[
             # A note in another script needs the shaper the normal placement has.
             if (note_ann is not None and not outside
                     and not _needs_shaping(str(note_ann["text"]))):
-                limit = min([room] + [o.x0 for o in on_row if o.x0 > x])
+                # Everything on the row by now, the ring at its end included.
+                limit = min([room] + [o.x0 for o in placed if o.intersects(band) and o.x0 > x])
                 note = _latin1(str(note_ann["text"])).strip()
                 # "Wrong option." says what the cross already says; the correct
                 # option is the part a row cannot do without.
@@ -5485,7 +5592,7 @@ def _place_question_scores(doc: Any, placements: dict[int, tuple],
         if strip_x is not None:
             # In the strip the mark stands apart from its answer, and two
             # answers can end on one page: "Q5" beside it says whose it is.
-            label = f"Q{q_no}"
+            label = _qname(q_no)
             size = radius * scale * 0.62
             width = _pen_text_width(label, size)
             lx, base = ring.x0 - width - 3.0, cy + size * 0.35
@@ -5711,7 +5818,10 @@ def _write_reason_whole(page: Any, sheet: Any, text: str, near_y: float,
     floor_y = min(b.y0 for b in (wide or bands)) if bands else None
     blockers = list(bands) + list(_PLACED[0] or [])
     x0 = max(sheet.x0 + 6.0, min(sheet.x0 + sheet.width * 0.09, sheet.x1 - widest - 6.0))
-    for _ in range(8):
+    # Every gap, nearest first: the first few near the top of a ruled page are
+    # often slivers between lines, and stopping after eight left a page with
+    # its lower half blank refusing the reason that was then never written.
+    for _ in range(64):
         band = _free_band(sheet, blockers, height, near_y, floor_y=floor_y, max_dist=max_dist)
         if band is None:
             return None
@@ -5735,7 +5845,8 @@ def _write_reason_whole(page: Any, sheet: Any, text: str, near_y: float,
 
 
 def _write_unwritten_reasons(doc: Any, unwritten: list, order: dict, paper: dict,
-                             content: dict, occupied: dict, use_page: Any) -> int:
+                             content: dict, occupied: dict, use_page: Any,
+                             own_page: Optional[set] = None) -> int:
     """Write every deduction reason that found no room beside its answer.
 
     The score says a mark was cut; only the note says why. Every placement in
@@ -5771,7 +5882,7 @@ def _write_unwritten_reasons(doc: Any, unwritten: list, order: dict, paper: dict
         text = _teacher_voice(_note_text(note).strip())   # Hindi kept (_pen_text shapes it)
         q_no = verdict.get("question_number")
         if q_no is not None:
-            text = f"Q{q_no}: {text}"
+            text = f"{_qname(q_no)}: {text}"
         # (page, where to look from, how far from there it may land)
         plan = [(page_no, "answer", 0.30), (page_no, "answer", None)]
         # Nearest page first, the next one before the previous at equal
@@ -5780,6 +5891,10 @@ def _write_unwritten_reasons(doc: Any, unwritten: list, order: dict, paper: dict
         others = sorted((n for n in by_no if n != page_no),
                         key=lambda n: (abs(n - page_no), n < page_no))
         plan += [(n, "top" if n > page_no else "bottom", None) for n in others]
+        if own_page and str(verdict.get("question_id")) in own_page:
+            # A one-mark list answer's note: its own page or nowhere (its cross and
+            # 0/1 already say it was wrong).
+            plan = plan[:2]
         placed = None
         for pno, anchor, reach in plan:
             pid = by_no.get(pno)
@@ -5799,7 +5914,9 @@ def _write_unwritten_reasons(doc: Any, unwritten: list, order: dict, paper: dict
                 logger.debug("deduction reason %r written on page %d (%s)", text[:30], pno + 1,
                              "beside its answer" if reach else anchor)
                 break
-        if placed is None:
+        if placed is None and own_page and str(verdict.get("question_id")) in own_page:
+            logger.info("copy-check annotator: Q%s note left out, no room on its own page", q_no)
+        elif placed is None:
             logger.warning("copy-check annotator: no blank paper anywhere for the reason of Q%s: %r",
                            q_no, text[:60])
     return written
@@ -5843,7 +5960,7 @@ def build_annotated_pdf(
     answer they are about - no figure is written on the student's copy.
     Anything else (the default, INSIDE) writes the remarks on the copy in pen.
     `question_labels` maps question_id to the number printed on the paper, for
-    the panel's headings.
+    the panel's headings and for the remarks that name their question.
 
     `append_summary` is OFF by default. A typed "Evaluation Summary" sheet -
     heading, Total / Percentage / Grade, then an analytical paragraph per
@@ -5875,6 +5992,7 @@ def build_annotated_pdf(
     _SCAN_W[0] = None
     _READ_RANK[0] = None
     _PEN[0] = _pen_for(pdf_bytes)
+    _Q_LABELS[0] = _label_names(question_labels, verdicts) or {}
 
     doc = fitz.open(stream=pdf_bytes, filetype="pdf")
 
@@ -6424,6 +6542,7 @@ def build_annotated_pdf(
     # they are about and the ticks find room round them. The loop below draws
     # the marks of these annotations and leaves their remarks alone.
     noted: set = set()
+    list_answers = _list_row_objectives(layout_map, verdicts)
     if (strips or blank) and not outside:
         queue: dict[int, list] = {}
         for verdict, ann in ordered:
@@ -6464,6 +6583,11 @@ def build_annotated_pdf(
                     occupied.setdefault(pid + ":notes", []).append(box)
                     occupied.setdefault(pid, []).append(box)
                     drawn += 1
+                elif lost and str(verdict.get("question_id")) in list_answers:
+                    # A list answer's note is tried once more on its own page and never
+                    # sent to another (_write_unwritten_reasons, own_page): sent on, Q2's
+                    # and Q9's were written among Section B's answers two pages on.
+                    unwritten.append((verdict, note, pno, rect))
                 elif lost and pno in blank:
                     moved.append((pno, rect, note, verdict))
                 elif lost:
@@ -6689,7 +6813,7 @@ def build_annotated_pdf(
                         tries.append(("right_of_line", rect, note))
                     # A remark one or two lines down may sit under another
                     # answer, so it says which question it is about.
-                    far_note = f"Q{q_no}: {note}" if q_no is not None else note
+                    far_note = f"{_qname(q_no)}: {note}" if q_no is not None else note
                     for shift in (1, 2):
                         tries.append(("below_line_left",
                                       fitz.Rect(rect.x0, rect.y0 + line_h * shift,
@@ -6790,7 +6914,7 @@ def build_annotated_pdf(
 
     if unwritten:
         drawn += _write_unwritten_reasons(doc, unwritten, order, paper, content,
-                                          occupied, use_page)
+                                          occupied, use_page, own_page=list_answers)
 
     # After the remarks and scores, so these only ever take paper left over.
     if tick_log and not outside:
@@ -7102,18 +7226,20 @@ def _written_to_the_edge(layout_map: dict[str, Any]) -> bool:
 
 
 def _render_crowded(pdf_bytes: bytes, layout_map: dict[str, Any],
-                    verdicts: list[dict[str, Any]]) -> bytes:
+                    verdicts: list[dict[str, Any]],
+                    question_labels: Optional[dict[str, str]] = None) -> bytes:
     """A copy written close to the edge: every mark and remark goes into blank
     paper on the copy itself. No page is widened: a column added beside it made
     "inside the copy" read as outside. Anything going wrong costs the tidiness,
     never the checked copy."""
+    labelled = {"question_labels": question_labels} if question_labels else {}
     try:
         return build_annotated_pdf(pdf_bytes, layout_map, copy.deepcopy(verdicts),
-                                   margin_ratio=_MARGIN_RATIO, strip_pages=set())
+                                   margin_ratio=_MARGIN_RATIO, strip_pages=set(), **labelled)
     except Exception:
         logger.warning("copy-check annotator: blank-paper layout failed; drawing the usual copy",
                        exc_info=True)
-        return build_annotated_pdf(pdf_bytes, layout_map, copy.deepcopy(verdicts))
+        return build_annotated_pdf(pdf_bytes, layout_map, copy.deepcopy(verdicts), **labelled)
 
 
 def _render_sync(pdf_bytes: bytes, layout_map: dict[str, Any], verdicts: list[dict[str, Any]],
@@ -7159,20 +7285,33 @@ def _render_with_pen(pdf_bytes: bytes, layout_map: dict[str, Any], verdicts: lis
     in_order = [(str(line.get("line_id")), str(line.get("text") or ""))
                 for page in layout_map.get("pages") or []
                 for line in page.get("lines") or [] if line.get("line_id")]
+    on_list_rows = _list_row_objectives(layout_map, verdicts)
     for v in verdicts:
-        if isinstance(v, dict):
-            remarks.add_cut_remarks(v, rows, in_order)
+        if not isinstance(v, dict):
+            continue
+        # A one-mark list answer the grader wrote its correct option for keeps that note
+        # (written on its row); one with no note of its own gets its cut reason as before.
+        if str(v.get("question_id")) in on_list_rows and any(
+                isinstance(a, dict) and (a.get("style") or "").lower() == "margin_note" and a.get("text")
+                for a in v.get("annotations") or []):
+            continue
+        remarks.add_cut_remarks(v, rows, in_order)
     # Those remarks need somewhere to go. On a copy written close to the edge
     # they are written into each page's blank paper. Not with the paper's
     # printed evaluation table: that is filled by the page's geometry. A copy
     # with room of its own is drawn exactly as before.
     crowded = not evaluation_table and _written_to_the_edge(layout_map)
+    # The paper's own question numbers, for the remarks that name a question -
+    # only when they are not the running ones (a copy numbered 1, 2, 3 is drawn as before).
+    inside_labels = numbered_otherwise(question_labels, verdicts)
+    labelled = {"question_labels": inside_labels} if inside_labels else {}
 
     def render(total_ring: bool) -> bytes:
         if crowded:
-            return _render_crowded(pdf_bytes, layout_map, verdicts)
-        return (build_annotated_pdf(pdf_bytes, layout_map, verdicts) if total_ring else
-                build_annotated_pdf(pdf_bytes, layout_map, copy.deepcopy(verdicts), total_ring=False))
+            return _render_crowded(pdf_bytes, layout_map, verdicts, inside_labels)
+        return (build_annotated_pdf(pdf_bytes, layout_map, verdicts, **labelled) if total_ring else
+                build_annotated_pdf(pdf_bytes, layout_map, copy.deepcopy(verdicts), total_ring=False,
+                                    **labelled))
 
     from . import evaluation_table as table_mod
     # When the sheet's printed evaluation table is filled and it covers the

@@ -161,6 +161,38 @@ def reason_mark_conflicts(payload: dict[str, Any], rubric: Optional[dict[str, An
     return out
 
 
+# A reason's lead: "2 marks deducted because".
+_REASON_LEAD = re.compile(
+    r"\d+(?:\.\d+)?\s+marks?\s+(?:is |are |was |were )?(?:deducted|cut|lost)\s+(?:because|as|for|since)\b", re.I)
+# A reason that starts on a figure, breaks off and starts over: "1 mark... actually ",
+# "1 mark... ". Only a figure followed straight by an ellipsis: "1 mark deducted
+# because A; 0.5 mark deducted because B" is two cuts, each with its own row.
+_ABANDONED_START = re.compile(
+    r"^\s*\d+(?:\.\d+)?\s*marks?\s*(?:\.{2,}|\u2026)\s*(?:(?:actually|wait|sorry|i mean)\b[\s,:;-]*)?", re.I)
+
+
+def tidy_reason_leads(payload: Any, rubric: Optional[dict[str, Any]] = None) -> Any:
+    """A reason that broke off and started over - "1 mark... actually 2 marks
+    deducted because LIFO closing stock ..." - reached the teacher's review screen
+    as written. The broken-off start is dropped when the reason's own lead follows
+    it straight away; every other reason is left exactly as written. Returns the
+    payload, changed in place. (`rubric` is not needed; kept for the callers.)"""
+    items = payload.get("criteria_breakdown") if isinstance(payload, dict) else None
+    if not isinstance(items, list):
+        return payload
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        reason = str(item.get("reason") or "")
+        start = _ABANDONED_START.match(reason)
+        if not start:
+            continue
+        rest = reason[start.end():].lstrip()
+        if _REASON_LEAD.match(rest):
+            item["reason"] = rest
+    return payload
+
+
 # Which step of the copy-check a grading-side call belongs to. A contextvar,
 # not an attribute: questions are graded concurrently, and an escalation on one
 # question must not relabel another question's first call.
@@ -363,7 +395,7 @@ class CopyCheckGrader:
                 logger.warning(f"Escalation failed, keeping initial verdict: {e}")
             finally:
                 _GRADE_STAGE.reset(label)
-        return verdict
+        return tidy_reason_leads(verdict, rubric)
 
     async def _call(
         self,
@@ -408,7 +440,7 @@ class CopyCheckGrader:
                 verdict = await self._call_typed(question, rubric, self.default_model)
             except Exception as e:
                 logger.warning(f"Escalation failed, keeping initial verdict: {e}")
-        return verdict
+        return tidy_reason_leads(verdict, rubric)
 
     async def _call_typed(self, question: dict[str, Any], rubric: dict[str, Any], model: str) -> dict[str, Any]:
         if self._tokens_used >= self.token_budget:
