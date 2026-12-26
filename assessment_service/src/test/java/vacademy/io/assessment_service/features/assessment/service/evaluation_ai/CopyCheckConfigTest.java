@@ -98,10 +98,11 @@ class CopyCheckConfigTest {
         assertThat(ctx).containsExactly(Map.entry("level", "CBSE Class X"), Map.entry("subject", "English"),
                 Map.entry("language_feedback", "HIGHLIGHT"));
 
-        // The test's own choices: its instructions, and OFF turns the check off (OFF is never sent).
+        // The test's own choices: its instructions, and OFF turns the check off (sent as OFF:
+        // ai_service checks the spelling of a prose paper that says nothing).
         ctx = CopyCheckConfig.examContext(settings(null, null, "Own rule.", "OFF"),
                 () -> Map.of("instructions", "Institute rule.", "languageFeedback", "HIGHLIGHT"));
-        assertThat(ctx).containsExactly(Map.entry("instructions", "Own rule."));
+        assertThat(ctx).containsExactly(Map.entry("instructions", "Own rule."), Map.entry("language_feedback", "OFF"));
 
         // A failing institute lookup still sends the test's settings.
         ctx = CopyCheckConfig.examContext(settings(null, null, null, "HIGHLIGHT"), () -> {
@@ -114,13 +115,13 @@ class CopyCheckConfigTest {
     void institute_remarks_language_english_is_sent_and_auto_adds_nothing() {
         Map<String, Object> ctx = CopyCheckConfig.examContext(settings(null, null, null, "OFF"),
                 () -> Map.of("remarksLanguage", "ENGLISH"));
-        assertThat(ctx).containsExactly(Map.entry("remarks_language", "ENGLISH"));
+        assertThat(ctx).containsExactly(Map.entry("language_feedback", "OFF"), Map.entry("remarks_language", "ENGLISH"));
 
         // AUTO, an unknown value or none at all: no remarks_language.
         assertThat(CopyCheckConfig.examContext(settings(null, null, null, "OFF"),
-                () -> Map.of("remarksLanguage", "AUTO"))).isNull();
+                () -> Map.of("remarksLanguage", "AUTO"))).containsExactly(Map.entry("language_feedback", "OFF"));
         assertThat(CopyCheckConfig.examContext(settings(null, null, null, "OFF"),
-                () -> Map.of("remarksLanguage", "Hindi please"))).isNull();
+                () -> Map.of("remarksLanguage", "Hindi please"))).containsExactly(Map.entry("language_feedback", "OFF"));
         assertThat(CopyCheckConfig.examContext(new CopyCheckConfig.Settings(), Map::of))
                 .doesNotContainKey("remarks_language");
 
@@ -128,7 +129,7 @@ class CopyCheckConfigTest {
         ctx = CopyCheckConfig.examContext(settings(null, null, "Own rule.", "OFF"),
                 () -> Map.of("remarksLanguage", " english "));
         assertThat(ctx).containsExactly(Map.entry("instructions", "Own rule."),
-                Map.entry("remarks_language", "ENGLISH"));
+                Map.entry("language_feedback", "OFF"), Map.entry("remarks_language", "ENGLISH"));
     }
 
     // ---- dispatch
@@ -205,7 +206,7 @@ class CopyCheckConfigTest {
         own.setExamContext(new java.util.LinkedHashMap<>(Map.of("subject", "Law", "instructions", "API text")));
         service(adminCore).applyCopyCheckSettings(own, facts(false));
         assertThat(own.getExamContext()).containsEntry("subject", "English")
-                .containsEntry("instructions", "Letter: format 1.").doesNotContainKey("language_feedback");
+                .containsEntry("instructions", "Letter: format 1.").containsEntry("language_feedback", "OFF");
         assertThat(own.getQuestions().get(0).getSubject()).isEqualTo("English");
     }
 
