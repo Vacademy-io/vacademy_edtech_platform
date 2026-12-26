@@ -51,6 +51,11 @@ export interface AiAgent {
     language?: string;
     voice?: string;
     openingLine?: string;
+    /**
+     * Spoken instead of openingLine when the agent answers a call. Like sendRules, OMITTING
+     * it on save keeps what is stored, and '' clears it — so never default it to ''.
+     */
+    inboundOpeningLine?: string;
     systemPrompt?: string;
     extractionQuestions?: string[];
     dispositions?: string[];
@@ -671,6 +676,17 @@ export function AiAgentsCard({
                                 placeholder={t('form.openingLine.placeholder')}
                                 onChange={(e) => patch({ openingLine: e.target.value })}
                             />
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label>{t('form.inboundOpeningLine.label')}</Label>
+                            <Textarea
+                                rows={2}
+                                value={editing.inboundOpeningLine ?? ''}
+                                onChange={(e) => patch({ inboundOpeningLine: e.target.value })}
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                {t('form.inboundOpeningLine.hint')}
+                            </p>
                         </div>
                         <div className="space-y-1.5">
                             <Label>{t('form.systemPrompt.label')}</Label>

@@ -4,6 +4,7 @@ import {
     agentLanguageLabel,
     agentLanguageOptions,
     agentVoiceLabel,
+    blankAgent,
     sampleTextFor,
 } from './ai-agents';
 
@@ -49,5 +50,12 @@ describe('sampleTextFor', () => {
     it('never speaks a made-up name', () => {
         expect(sampleTextFor({ name: '' })).toBe(DEFAULT_SAMPLE_TEXT);
         expect(DEFAULT_SAMPLE_TEXT).not.toMatch(/Aarushi/);
+    });
+});
+
+describe('blankAgent', () => {
+    it('leaves the incoming-call opening out, so opening an agent cannot clear a stored one', () => {
+        // The editor opens with { ...blankAgent(), ...agent }; the server reads '' as "clear".
+        expect(blankAgent('inst-1')).not.toHaveProperty('inboundOpeningLine');
     });
 });

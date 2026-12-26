@@ -80,6 +80,10 @@
             "label": "Opening line",
             "placeholder": "What the agent says the moment the call connects…"
         },
+        "inboundOpeningLine": {
+            "label": "Opening line for incoming calls (optional)",
+            "hint": "Spoken when someone calls your number. Leave empty to use the opening line above. Include the agent's name or your institute's name, as in the main opening."
+        },
         "systemPrompt": {
             "label": "System prompt",
             "placeholder": "Who the agent is, its goal, tone, and rules…"

@@ -559,6 +559,19 @@ export function AiAgentEditorDialog({
                                 onChange={(e) => patch({ openingLine: e.target.value })}
                             />
                         </div>
+                        <div className="space-y-1.5">
+                            <Label>Opening line for incoming calls (optional)</Label>
+                            <Textarea
+                                rows={2}
+                                value={draft.inboundOpeningLine ?? ''}
+                                onChange={(e) => patch({ inboundOpeningLine: e.target.value })}
+                            />
+                            <p className="text-caption text-neutral-500">
+                                Spoken when someone calls your number. Leave empty to use the
+                                opening line above. Include the agent&apos;s name or your
+                                institute&apos;s name, as in the main opening.
+                            </p>
+                        </div>
                         <SpokenField
                             label="System prompt"
                             htmlFor="ai-agent-system-prompt"

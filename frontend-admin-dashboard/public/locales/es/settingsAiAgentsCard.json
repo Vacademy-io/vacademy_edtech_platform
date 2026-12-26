@@ -80,6 +80,10 @@
             "label": "Frase de apertura",
             "placeholder": "Lo que dice el agente en cuanto se conecta la llamada…"
         },
+        "inboundOpeningLine": {
+            "label": "Frase de apertura para llamadas entrantes (opcional)",
+            "hint": "Se dice cuando alguien llama a tu número. Déjala vacía para usar la frase de apertura de arriba. Incluye el nombre del agente o el de tu institución, como en la apertura principal."
+        },
         "systemPrompt": {
             "label": "Prompt del sistema",
             "placeholder": "Quién es el agente, su objetivo, tono y reglas…"

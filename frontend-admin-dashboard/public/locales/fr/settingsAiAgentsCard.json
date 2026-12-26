@@ -80,6 +80,10 @@
             "label": "Phrase d'ouverture",
             "placeholder": "Ce que l'agent dit dès que l'appel est connecté…"
         },
+        "inboundOpeningLine": {
+            "label": "Phrase d'ouverture pour les appels entrants (facultatif)",
+            "hint": "Prononcée quand quelqu'un appelle votre numéro. Laissez vide pour utiliser la phrase d'ouverture ci-dessus. Indiquez le nom de l'agent ou celui de votre établissement, comme dans l'ouverture principale."
+        },
         "systemPrompt": {
             "label": "Message système",
             "placeholder": "Qui est l'agent, son objectif, son ton et ses règles…"
