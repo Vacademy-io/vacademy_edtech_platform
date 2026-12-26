@@ -14,8 +14,12 @@
  * says how the line is, plays her voice, and rebuilds the connection when her
  * face moves to another seat.
  */
-import { DisconnectReason, Room, RoomEvent, ScreenSharePresets, Track, type LocalTrack, type RemoteTrack } from "livekit-client";
+import {
+  AudioPresets, ConnectionQuality, DisconnectReason, LocalAudioTrack, LocalVideoTrack, Room, RoomEvent, ScreenSharePresets, Track, VideoPreset, VideoPresets,
+  VideoQuality, type LocalTrack, type RemoteTrack, type RemoteTrackPublication, type RoomOptions,
+} from "livekit-client";
 
+import { cameraConstraints, deviceChoice, looksAway, micConstraints, type DeviceChoice } from "./devices";
 import { AVATAR_IDENTITY, CLASS_BIG_TOPIC, CLASS_TOPIC, TEACHER_IDENTITY, type ClassEvent, type ClassOutgoing } from "./protocol";
 import { encodeClassMessage, readClassMessage } from "./wire";
 
@@ -46,6 +50,8 @@ export interface ClassRoomEvents {
   onSpeakerScreen?(on: boolean): void;
   /** An assistant's own microphone and camera, as they are now being sent. */
   onPublishing?(sending: Publishing): void;
+  /** How a line is, as the room measures it: this device's own, or the named speaker's. */
+  onLine?(whose: "own" | "speaker", poor: boolean): void;
   /** True once the class is over: a face that leaves then is not coming back. */
   isOver(): boolean;
 }
@@ -68,6 +74,26 @@ const NOT_PUBLISHING: Publishing = { mic: false, camera: false, screen: false, p
  * (a slide or an app, not a film).
  */
 const SCREEN_ENCODING = { maxBitrate: 1_500_000, maxFramerate: 10 };
+/** The same screen for a weak line: still readable, and moves little. */
+const SCREEN_SMALL = new VideoPreset(1280, 720, 250_000, 3);
+
+/**
+ * Not `adaptiveStream`: it holds back every video that is not in an element of the room's own, and the
+ * AI teacher's face arrives as such a video (the avatar kit draws it). What each device takes is chosen
+ * here instead (`takePictures`).
+ */
+const roomOptions = (choice: DeviceChoice): RoomOptions => ({
+  singlePeerConnection: false,
+  // Sizes of a picture that nobody is taking are not sent: a person on a weak line sends less.
+  dynacast: true,
+  audioCaptureDefaults: micConstraints(choice),
+  videoCaptureDefaults: { ...cameraConstraints(choice), resolution: VideoPresets.h540.resolution },
+  ...(choice.speakerId ? { audioOutput: { deviceId: choice.speakerId } } : {}),
+});
+/** Which microphone and how it is treated; which camera. Another one means the track is opened anew. */
+const micKey = (c: DeviceChoice) => `${c.micId ?? ""}|${c.studioSound}`;
+const cameraKey = (c: DeviceChoice) => c.cameraId ?? "";
+const isPoor = (quality: ConnectionQuality) => quality === ConnectionQuality.Poor || quality === ConnectionQuality.Lost;
 
 type TheirKind = "audio" | "video" | "screen";
 const theirKind = (track: RemoteTrack): TheirKind | null => {
@@ -130,10 +156,16 @@ export class ClassRoom {
   private wanted: { mic: boolean; camera: boolean } = { mic: false, camera: false };
   private ownPicture: { track: LocalTrack; el: HTMLMediaElement } | null = null;
   private ownPlace: HTMLElement | null = null;
+  /** The devices that what this person sends was opened with. */
+  private openedWith = { mic: "", camera: "" };
+  /** The room plays through this one. */
+  private playsOn: string | null = null;
+  /** What this device sends is changed one thing at a time. */
+  private sending: Promise<unknown> = Promise.resolve();
 
   constructor(
     private readonly events: ClassRoomEvents,
-    private readonly makeRoom: () => Room = () => new Room({ singlePeerConnection: false }),
+    private readonly makeRoom: () => Room = () => new Room(roomOptions(deviceChoice())),
   ) {}
 
   /** Call straight from the Join tap: makes the room and unlocks sound while the browser allows it. */
@@ -194,6 +226,8 @@ export class ClassRoom {
   setSpeaker(identity: string | null): void {
     if (identity === this.speaker) return;
     this.speaker = identity;
+    const quality = identity ? this.room?.remoteParticipants.get(identity)?.connectionQuality : undefined;
+    this.events.onLine?.("speaker", quality !== undefined && isPoor(quality));
     this.showSpeaker();
     this.rebuildIfNeeded(); // a face that changed while they spoke
   }
@@ -231,7 +265,7 @@ export class ClassRoom {
         await local.setScreenShareEnabled(
           true,
           { audio: false, contentHint: "detail", resolution: ScreenSharePresets.h1080fps15.resolution },
-          { screenShareEncoding: SCREEN_ENCODING },
+          { screenShareEncoding: SCREEN_ENCODING, screenShareSimulcastLayers: [SCREEN_SMALL] },
         );
       } else {
         await local.setScreenShareEnabled(false);
@@ -264,6 +298,15 @@ export class ClassRoom {
   mountOwn(place: HTMLElement | null): void {
     this.ownPlace = place;
     this.showOwn();
+  }
+
+  /** Another microphone, camera or speaker was chosen, or the light form: follow at once, without leaving the class. */
+  async devicesChanged(): Promise<void> {
+    const { room } = this;
+    if (!room) return;
+    this.takePictures(room);
+    await this.playOn(room);
+    if (this.wanted.mic || this.wanted.camera) await this.sendOwn();
   }
 
   /** Call from a tap. */
@@ -356,7 +399,66 @@ export class ClassRoom {
     this.events.onSpeakerScreen?.(screen !== null);
   }
 
-  private async sendOwn(): Promise<Publishing> {
+  /** The speaker (or headphones) this person chose. A browser that cannot, or a device that is gone: the usual one. */
+  private async playOn(room: Room): Promise<void> {
+    const { speakerId } = deviceChoice();
+    if (speakerId === this.playsOn) return;
+    this.playsOn = speakerId;
+    try {
+      await room.switchActiveDevice("audiooutput", speakerId ?? "default");
+    } catch (e) {
+      console.warn("[ai class] the speaker could not be chosen", e);
+    }
+  }
+
+  /**
+   * Which pictures come to this device. In the light form: no camera and no face (the face arrives as a
+   * video too), and a shared screen in its small size. Voices always come.
+   */
+  private takePictures(room: Room): void {
+    const { light } = deviceChoice();
+    room.remoteParticipants.forEach((participant) => {
+      participant.trackPublications?.forEach((publication) => this.takePicture(publication as RemoteTrackPublication, light));
+    });
+  }
+
+  private takePicture(publication: RemoteTrackPublication, light: boolean): void {
+    if (publication.kind !== Track.Kind.Video) return;
+    if (publication.source === Track.Source.ScreenShare) publication.setVideoQuality(light ? VideoQuality.LOW : VideoQuality.HIGH);
+    else if (publication.isDesired === light) publication.setSubscribed(!light);
+  }
+
+  /** What this person sends, with the devices they chose: one that is being sent changes over without a break. */
+  private async useChosen(room: Room, source: Track.Source.Microphone | Track.Source.Camera, on: boolean): Promise<void> {
+    const local = room.localParticipant;
+    const choice = deviceChoice();
+    const mic = source === Track.Source.Microphone;
+    const kind = mic ? "mic" : "camera";
+    const key = mic ? micKey(choice) : cameraKey(choice);
+    const track = local.getTrackPublication(source)?.track;
+    if (on && track && this.openedWith[kind] !== key) {
+      if (track.isMuted) await local.unpublishTrack(track); // opened anew below, with the new device
+      else if (track instanceof LocalAudioTrack) await track.restartTrack(micConstraints(choice));
+      else if (track instanceof LocalVideoTrack) {
+        await track.restartTrack({ ...cameraConstraints(choice), resolution: VideoPresets.h540.resolution });
+      }
+    }
+    if (mic) {
+      await local.setMicrophoneEnabled(on, micConstraints(choice), choice.studioSound ? { audioPreset: AudioPresets.musicHighQuality, dtx: false } : undefined);
+    } else {
+      await local.setCameraEnabled(on, { ...cameraConstraints(choice), resolution: VideoPresets.h540.resolution });
+    }
+    if (on) this.openedWith[kind] = key;
+  }
+
+  /** One after another: a tap on the camera while a microphone is being changed waits its turn. */
+  private sendOwn(): Promise<Publishing> {
+    const work = this.sending.then(() => this.sendOwnNow());
+    this.sending = work.catch(() => undefined);
+    return work;
+  }
+
+  private async sendOwnNow(): Promise<Publishing> {
     const room = this.room;
     if (!room || !this.connected) {
       const idle = { ...NOT_PUBLISHING };
@@ -367,12 +469,12 @@ export class ClassRoom {
     const local = room.localParticipant;
     let problem: Publishing["problem"] = null;
     try {
-      await local.setMicrophoneEnabled(mic);
+      await this.useChosen(room, Track.Source.Microphone, mic);
     } catch {
       problem = "mic";
     }
     try {
-      await local.setCameraEnabled(camera);
+      await this.useChosen(room, Track.Source.Camera, camera);
     } catch {
       problem = problem ?? "camera";
     }
@@ -414,7 +516,7 @@ export class ClassRoom {
       el.autoplay = true;
       el.muted = true;
       el.setAttribute("playsinline", "");
-      el.className = "size-full -scale-x-100 object-cover";
+      el.className = looksAway(live.mediaStreamTrack) ? "size-full object-cover" : "size-full -scale-x-100 object-cover";
       this.ownPlace.appendChild(el);
       this.ownPicture = { track: live, el };
     }
@@ -457,6 +559,7 @@ export class ClassRoom {
     if (!pass || this.closed) return;
     const room = this.fresh ?? this.wire(this.makeRoom());
     this.fresh = null;
+    this.playsOn = null; // `settled` puts the choice in place, also when it was made since the room was
     const player = this.player;
     if (player) {
       try {
@@ -474,7 +577,8 @@ export class ClassRoom {
     }
     this.room = room;
     try {
-      await room.connect(pass.url, pass.token);
+      // On a crowded line the server holds pictures back before voices.
+      await room.connect(pass.url, pass.token, { subscriberAllowPause: true });
     } catch (e) {
       await this.drop();
       throw e;
@@ -490,6 +594,8 @@ export class ClassRoom {
 
   /** There is a working connection: say so, and say whether the teacher is there. */
   private settled(room: Room): void {
+    this.takePictures(room);
+    void this.playOn(room);
     this.events.onConnected();
     this.events.onTeacherSeat(room.remoteParticipants.has(TEACHER_IDENTITY));
     // An assistant who was speaking when the connection was made anew goes on speaking.
@@ -555,6 +661,14 @@ export class ClassRoom {
       );
     });
 
+    room.on(RoomEvent.TrackPublished, (publication) => {
+      if (current()) this.takePicture(publication, deviceChoice().light);
+    });
+    room.on(RoomEvent.ConnectionQualityChanged, (quality, participant) => {
+      if (!current()) return;
+      if (participant === room.localParticipant) this.events.onLine?.("own", isPoor(quality));
+      else if (participant.identity === this.speaker) this.events.onLine?.("speaker", isPoor(quality));
+    });
     room.on(RoomEvent.TrackSubscribed, (track, _publication, participant) => {
       if (!current()) return;
       if (!VOICES.includes(participant.identity)) {

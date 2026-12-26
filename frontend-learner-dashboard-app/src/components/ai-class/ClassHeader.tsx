@@ -3,10 +3,11 @@ import { useTranslation } from "react-i18next";
 
 import type { AiClassController } from "@/lib/ai-class/controller";
 
+import { DeviceCheck } from "./DeviceCheck";
 import { useNumbers } from "./use-numbers";
 
 /** The class, the topic, how far the lesson is, and this learner's points. */
-export const ClassHeader: React.FC<{ controller: AiClassController; children?: React.ReactNode }> = ({ controller, children }) => {
+export const ClassHeader: React.FC<{ controller: AiClassController; cameraInUse?: boolean; children?: React.ReactNode }> = ({ controller, cameraInUse, children }) => {
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
   const { state, details } = controller;
@@ -49,6 +50,7 @@ export const ClassHeader: React.FC<{ controller: AiClassController; children?: R
             <span className="sr-only">{t("header.people", { count: people })}</span>
           </span>
         )}
+        <DeviceCheck controller={controller} cameraInUse={cameraInUse} compact />
         {children}
       </div>
       <div

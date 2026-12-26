@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import recording from "./__fixtures__/class-events.json";
 import type { AiClassApi } from "./api";
+import { chooseDevices } from "./devices";
 import type { ListenerOptions } from "./listener";
 import type { ClassEvent, ClassJoin, ClassOutgoing, ClassStatus } from "./protocol";
 import type { ClassRoomEvents, Publishing } from "./room";
@@ -523,5 +524,33 @@ describe("a member of staff running the class", () => {
       await wait(20_000);
       expect(now().assist.floor).toBe("none");
     });
+  });
+
+  it("tells of a weak line after some seconds, and lets the face go in the light form", async () => {
+    await comeIn();
+    line.onLine?.("own", true);
+    await wait(3_000);
+    expect(now().signal).toBe("good");
+    await wait(4_000);
+    expect(now().signal).toBe("weak");
+    line.onLine?.("own", false);
+    line.onLine?.("speaker", true);
+    await wait(13_000);
+    expect(now().signal).toBe("speaker");
+    chooseDevices({ light: true });
+    expect(now().face.status).toBe("none");
+    chooseDevices({ light: false });
+    if (pass.face) expect(now().face.status).not.toBe("none");
+  });
+
+  it("follows a chosen device while in the class, and not after leaving the page", async () => {
+    await comeIn();
+    const followed = vi.fn(async () => undefined);
+    room.devicesChanged = followed;
+    chooseDevices({ micId: "usb" });
+    expect(followed).toHaveBeenCalledTimes(1);
+    visit.stop();
+    chooseDevices({ micId: null });
+    expect(followed).toHaveBeenCalledTimes(1);
   });
 });

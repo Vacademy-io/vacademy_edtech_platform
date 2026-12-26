@@ -14,9 +14,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import type { AiClassController } from "@/lib/ai-class/controller";
+import { looksAway } from "@/lib/ai-class/devices";
 import type { DeskDoubt, RosterEvent, RosterPerson } from "@/lib/ai-class/protocol";
 import { cn } from "@/lib/utils";
 
+import { DeviceCheck } from "./DeviceCheck";
 import { goLive, startClass } from "./go-live";
 import { LeadCard } from "./LeadCard";
 import { lessonTopics, placeTitle } from "./lesson-topics";
@@ -160,7 +162,7 @@ const Preview: React.FC<{ camera: OwnCamera }> = ({ camera }) => {
     // Small on purpose: the button that takes the class over stays in view below it on a laptop.
     <div className="flex items-center gap-3">
       <div className="aspect-video w-32 shrink-0 overflow-hidden rounded-xl border border-border bg-card">
-        <video ref={video} autoPlay muted playsInline aria-label={t("assist.speak.preview")} className="size-full -scale-x-100 object-cover" />
+        <video ref={video} autoPlay muted playsInline aria-label={t("assist.speak.preview")} className={cn("size-full object-cover", !looksAway(stream?.getVideoTracks()[0]) && "-scale-x-100")} />
       </div>
       <p className="flex min-w-0 items-start gap-1 text-caption text-muted-foreground">
         <EyeSlash size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
@@ -325,6 +327,7 @@ const Speak: React.FC<{ controller: AiClassController; camera: OwnCamera }> = ({
           {t("speaker.speaking", { name: other })}
         </p>
       )}
+      <DeviceCheck controller={controller} cameraInUse={withCamera} className="w-full" />
       {assist.problem === "mic" && <Line tone="problem">{t("assist.speak.noMic")}</Line>}
       {assist.problem === "no_answer" && <Line tone="problem">{t("assist.speak.noAnswer")}</Line>}
     </div>

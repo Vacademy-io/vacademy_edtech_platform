@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { deviceChoice, micConstraints } from "@/lib/ai-class/devices";
+
+import { levelMeter } from "./sound-level";
+
 /**
  * Speech as text for the AI class: record a short clip on a tap, turn it into
  * text, hand the text over. The recording goes to the speech-to-text call only;
@@ -13,7 +17,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 /** The server refuses anything over 30 seconds: stop a little before, as a recorder ends late. */
 export const MAX_SPEECH_SECONDS = 28;
 const TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
-const LEVEL_STEPS = 5;
 
 export type SpokenStatus = "idle" | "starting" | "recording" | "reading";
 export type SpokenProblem =
@@ -34,20 +37,6 @@ interface Clip {
 
 export function speechSupported(): boolean {
   return typeof MediaRecorder !== "undefined" && typeof navigator !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia);
-}
-
-/** How loud it is, 0 to 5, so a learner sees that they are heard. */
-function levelMeter(audio: AudioContext, stream: MediaStream): () => number {
-  const analyser = audio.createAnalyser();
-  analyser.fftSize = 256;
-  audio.createMediaStreamSource(stream).connect(analyser);
-  const wave = new Uint8Array(analyser.fftSize);
-  return () => {
-    analyser.getByteTimeDomainData(wave);
-    let peak = 0;
-    for (const sample of wave) peak = Math.max(peak, Math.abs(sample - 128) / 128);
-    return Math.min(LEVEL_STEPS, Math.round(peak * 2 * LEVEL_STEPS));
-  };
 }
 
 function release(clip: Clip): void {
@@ -103,7 +92,7 @@ export function useSpokenText({ transcribe, onText, maxSeconds = MAX_SPEECH_SECO
     setStatus("starting");
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: micConstraints(deviceChoice()) });
     } catch (e: unknown) {
       if (turn !== turnRef.current) return;
       const name = e instanceof DOMException ? e.name : "";

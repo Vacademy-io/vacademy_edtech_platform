@@ -7,17 +7,19 @@
 import { ClassRefusedError, type AiClassApi } from "./api";
 import { classReducer, initialClassState, msUntil, serverNow, type ClassAction, type ClassState } from "./class-state";
 import type { AiClassController, ClassAssist, ClassDoor, ClassFaceStatus, ClassOwnTurn, ReportStatus } from "./controller";
+import { deviceChoice, onDeviceChoice } from "./devices";
 import { canListen, Listener, type ListenerOptions, type ListenProblem } from "./listener";
 import {
   MAX_ANSWER_CHARS, MAX_DOUBT_CHARS, type ClassJoin, type ClassOutgoing, type ClassReaction, type ClassStatus,
   type ClassCallKind, type QuestionNow,
 } from "./protocol";
 import type { ClassRoom, ClassRoomEvents, Publishing, RoomFacePlayer } from "./room";
+import { LineWatch } from "./signal";
 import { Outbox } from "./wire";
 
 export type VisitRoom = Pick<
   ClassRoom, "prepare" | "connect" | "setPlayer" | "send" | "unblockSound" | "leave" | "connected"
-> & Partial<Pick<ClassRoom, "setSpeaker" | "setGuest" | "mountSpeaker" | "publish" | "mountOwn" | "ownSound" | "mountScreen" | "shareScreen">>;
+> & Partial<Pick<ClassRoom, "setSpeaker" | "setGuest" | "mountSpeaker" | "publish" | "mountOwn" | "ownSound" | "mountScreen" | "shareScreen" | "devicesChanged">>;
 export interface VisitFace extends RoomFacePlayer {
   load(): Promise<boolean>;
   mount(container: HTMLElement | null): void;
@@ -68,7 +70,7 @@ type AnswerMessage = Extract<ClassOutgoing, { type: "answer" }>;
 type Shown = Omit<
   AiClassController,
   "face" | "serverNow" | "join" | "retry" | "answer" | "askDoubt" | "upvote" | "setHand" | "sayOnFloor" | "react" | "transcribe"
-  | "unblockSound" | "leave" | "speakerView" | "assist" | "ownTurn"
+  | "unblockSound" | "leave" | "ownSound" | "speakerView" | "assist" | "ownTurn"
 > & {
   faceStatus: ClassFaceStatus; speakerVideo: boolean; speakerScreen: boolean; floor: ClassAssist["floor"]; publishing: Publishing;
   comesBack: boolean; floorProblem: ClassAssist["problem"]; turn: ClassOwnTurn["status"]; turnProblem: boolean;
@@ -77,7 +79,7 @@ type Shown = Omit<
 
 const NOTHING_YET = (): Shown => ({
   stage: "loading", connection: "idle", problem: null, refusal: null, door: null, details: null, role: null, myName: null,
-  state: initialClassState(), reportStatus: "none", summary: null, summaryStatus: "none", soundBlocked: false, voiceLeft: true, teacherSpeaking: false,
+  state: initialClassState(), reportStatus: "none", summary: null, summaryStatus: "none", soundBlocked: false, signal: "good", voiceLeft: true, teacherSpeaking: false,
   faceStatus: "none", speakerVideo: false, speakerScreen: false, floor: "none", publishing: NOT_PUBLISHING, comesBack: false, floorProblem: null,
   turn: "none", turnProblem: false, suggesting: false, suggestProblem: null,
 });
@@ -114,6 +116,11 @@ export class ClassVisit {
   /** Turns what this assistant says into text, while they are live and want suggestions. */
   private listener: Pick<Listener, "hear" | "close"> | null = null;
 
+  /** What the class gave to draw the face with, kept for a light visit that becomes a full one. */
+  private faceBoot: ClassJoin["face"] | null = null;
+  private lines = { own: new LineWatch(), speaker: new LineWatch() };
+  private unfollow: (() => void)[] = [];
+
   constructor(private readonly options: VisitOptions) {
     this.controller = this.build();
   }
@@ -137,6 +144,11 @@ export class ClassVisit {
     this.shown = NOTHING_YET();
     this.changed();
     this.startTicking();
+    this.unfollow = [onDeviceChoice(this.devicesChanged)];
+    if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+      window.addEventListener("online", this.backOnline);
+      this.unfollow.push(() => window.removeEventListener("online", this.backOnline));
+    }
     void this.askDoor();
   }
 
@@ -144,6 +156,8 @@ export class ClassVisit {
   stop(): void {
     if (!this.running) return;
     this.running = false;
+    this.unfollow.forEach((stop) => stop());
+    this.unfollow = [];
     this.release();
   }
 
@@ -283,8 +297,13 @@ export class ClassVisit {
 
   /** Give the face a short head start: attached before the room connects, it costs no rebuild. */
   private async startFace(pass: ClassJoin, life: number): Promise<void> {
-    if (!pass.face) return;
-    const face = this.options.makeFace(pass.face, (status) => {
+    this.faceBoot = pass.face ?? null;
+    if (!pass.face || deviceChoice().light) return;
+    await this.loadFace(pass.face, life);
+  }
+
+  private async loadFace(boot: NonNullable<ClassJoin["face"]>, life: number): Promise<void> {
+    const face = this.options.makeFace(boot, (status) => {
       if (this.face !== face) return;
       if (status === "failed" || status === "none") {
         this.faceLoaded = false;
@@ -308,6 +327,37 @@ export class ClassVisit {
     this.cancel("face");
     waiting = false;
   }
+
+  /** Light: the face is let go (it is a big download and a steady stream). Not light any more: it comes as a late one does. */
+  private devicesChanged = (): void => {
+    void this.room?.devicesChanged?.();
+    if (this.shown.stage !== "in") return;
+    const { face, faceBoot, life } = this;
+    if (deviceChoice().light) {
+      if (!face) return;
+      this.face = null;
+      this.faceLoaded = false;
+      this.faceWaitingSince = null;
+      this.room?.setPlayer(null);
+      this.show({ faceStatus: "none" });
+      face.dispose();
+    } else if (!face && faceBoot && !this.isOver()) {
+      void this.loadFace(faceBoot, life).then(() => {
+        if (life === this.life && this.faceLoaded && this.faceWaitingSince === null) this.faceWaitingSince = Date.now();
+      });
+    }
+  };
+
+  /** The device has internet again: come back now rather than at the next try, or instead of waiting for a tap. */
+  private backOnline = (): void => {
+    const { stage, connection, problem } = this.shown;
+    if (stage !== "in" || problem === "elsewhere") return;
+    if (connection === "lost") this.retry();
+    else if (this.timers.has("back")) {
+      this.cancel("back");
+      void this.comeBack();
+    }
+  };
 
   /** The late face makes the connection anew (two to three quiet seconds): not over a question, a turn to speak, or her words. */
   private bringLateFace(now: number): void {
@@ -374,6 +424,9 @@ export class ClassVisit {
       },
       onSpeaking: (teacherSpeaking) => {
         if (live()) this.show({ teacherSpeaking });
+      },
+      onLine: (whose, poor) => {
+        if (live()) this.lines[whose].hear(poor, Date.now());
       },
       onSoundBlocked: (soundBlocked) => {
         if (live()) this.show({ soundBlocked });
@@ -620,6 +673,8 @@ export class ClassVisit {
   private unblockSound = async (): Promise<void> => {
     await this.room?.unblockSound();
   };
+
+  private ownSound = (): MediaStreamTrack | null => this.room?.ownSound?.() ?? null;
 
   private leave = (): void => {
     if (!this.running) return;
@@ -873,6 +928,8 @@ export class ClassVisit {
     this.pump();
     this.bringLateFace(now);
     this.listen();
+    const theirs = this.lines.speaker.look(now);
+    this.show({ signal: this.lines.own.look(now) ? "weak" : theirs ? "speaker" : "good" });
     const { state, stage } = this.shown;
     // Away since: she left, or she never answered (this device came in while nobody was giving the class).
     const awaySince = state.oneMomentSince ?? (state.snapshotSeen ? null : this.connectedAt);
@@ -979,6 +1036,7 @@ export class ClassVisit {
       react: this.react,
       transcribe: this.transcribe,
       unblockSound: this.unblockSound,
+      ownSound: this.ownSound,
       leave: this.leave,
     };
   }
@@ -1020,7 +1078,9 @@ export class ClassVisit {
     this.lostTimes = 0;
     if (face) this.show({ faceStatus: "none" });
     this.cancel("floor");
-    this.show({ speakerVideo: false, speakerScreen: false, floor: "none", publishing: NOT_PUBLISHING, comesBack: false, floorProblem: null, turn: "none", turnProblem: false });
+    this.lines.own.forget();
+    this.lines.speaker.forget();
+    this.show({ signal: "good", speakerVideo: false, speakerScreen: false, floor: "none", publishing: NOT_PUBLISHING, comesBack: false, floorProblem: null, turn: "none", turnProblem: false });
     void Promise.resolve(room?.leave())
       .catch(() => undefined)
       .then(() => face?.dispose());

@@ -232,7 +232,13 @@
         "soundAction": "Tap to hear the class",
         "floorMine": "You are live. The AI teacher is waiting.",
         "floorGiveBack": "Hand back",
-        "floorMineLed": "You are live."
+        "floorMineLed": "You are live.",
+        "weak": "Your internet is weak.",
+        "weakAction": "Switch to light mode",
+        "notNow": "Not now",
+        "weakSpeaker": "Your teacher's internet is weak right now. Yours is fine.",
+        "weakLive": "Your internet is weak. Learners may lose some of your words.",
+        "weakLiveCamera": "Your internet is weak. Turn your camera off so that your voice stays clear."
     },
     "announce": {
         "question": "Question: {{prompt}} You have {{count}} seconds.",
@@ -531,5 +537,32 @@
         "copied": "Copied",
         "copyFailed": "This browser did not allow copying.",
         "more": "The full report stays on this class's page in your admin screen."
+    },
+    "devices": {
+        "open": "Check sound and camera",
+        "openLight": "Sound, camera and internet (light mode is on)",
+        "title": "Sound, camera and internet",
+        "body": "Try each one before the class. You can change them during the class too.",
+        "speaker": "Speaker",
+        "usualSpeaker": "This device's usual speaker",
+        "noSound": "We could not play a sound on this device.",
+        "mic": "Microphone",
+        "usualMic": "This device's usual microphone",
+        "micTest": "Test my microphone",
+        "micSay": "Say something",
+        "micHeard": "We can hear you",
+        "micQuiet": "We hear nothing. Check that it is not muted, or choose another one.",
+        "micBlocked": "The microphone is blocked. Allow it in your browser, then try again.",
+        "micNone": "We could not open a microphone.",
+        "studio": "Studio microphone",
+        "studioHint": "For an outside microphone in a quiet room. Your sound goes out as it is, with no noise removed. Wear headphones, or the class may hear an echo.",
+        "camera": "Camera",
+        "usualCamera": "This device's usual camera",
+        "cameraTest": "Test my camera",
+        "cameraBlocked": "The camera is blocked. Allow it in your browser, then try again.",
+        "cameraNone": "We could not open a camera.",
+        "internet": "Weak internet",
+        "light": "Light mode",
+        "lightHint": "You keep the voice, the board and a small copy of any shared screen. Cameras and the moving face are left out, so the class needs much less data."
     }
 }

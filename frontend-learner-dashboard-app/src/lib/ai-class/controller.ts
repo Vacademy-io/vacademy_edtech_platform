@@ -205,6 +205,9 @@ export const NO_ASSIST: ClassAssist = {
   removeDoubt: nothing, askNow: nothing, mountOwn: nothing,
 };
 
+/** How the line is: weak = this person's own; speaker = that of whoever of the staff is speaking to the class. */
+export type ClassSignal = "good" | "weak" | "speaker";
+
 export interface AiClassController {
   stage: ClassStage;
   connection: ClassConnection;
@@ -222,6 +225,10 @@ export interface AiClassController {
   /** The whole class as it went, once it is over. Only for staff; `missing` when there is nothing to tell. */
   summary: ClassSummary | null;
   summaryStatus: ReportStatus;
+  /** The line, once it has been weak for some seconds. */
+  signal: ClassSignal;
+  /** The sound this device is sending to the class right now (for a level meter); null when it sends none. */
+  ownSound(): MediaStreamTrack | null;
   /** The browser will not play sound before a tap: offer `unblockSound`. */
   soundBlocked: boolean;
   /**

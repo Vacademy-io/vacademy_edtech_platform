@@ -3,6 +3,7 @@ import { EyeSlash, VideoCamera, X } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
 import { MyButton } from "@/components/design-system/button";
+import { looksAway } from "@/lib/ai-class/devices";
 import { cn } from "@/lib/utils";
 
 import type { OwnCamera } from "./use-own-camera";
@@ -40,7 +41,7 @@ export const OwnCameraTile: React.FC<{ camera: OwnCamera; quiet?: boolean; class
   }
   return (
     <div className={cn("relative aspect-video w-full overflow-hidden rounded-2xl border border-border bg-muted", className)}>
-      <video ref={video} autoPlay muted playsInline aria-label={t("camera.private")} className="size-full -scale-x-100 object-cover" />
+      <video ref={video} autoPlay muted playsInline aria-label={t("camera.private")} className={cn("size-full object-cover", !looksAway(stream?.getVideoTracks()[0]) && "-scale-x-100")} />
       <p className="absolute bottom-2 start-2 flex items-center gap-1 rounded-full bg-card px-3 py-1 text-caption text-foreground shadow-sm">
         <EyeSlash size={14} aria-hidden="true" />
         {t("camera.private")}
@@ -71,7 +72,7 @@ export const OwnCameraThumb: React.FC<{ camera: OwnCamera }> = ({ camera }) => {
   if (!camera.on) return null;
   return (
     <div className="relative size-16 shrink-0 overflow-hidden rounded-xl border border-border bg-muted sm:size-20">
-      <video ref={video} autoPlay muted playsInline aria-label={t("camera.private")} className="size-full -scale-x-100 object-cover" />
+      <video ref={video} autoPlay muted playsInline aria-label={t("camera.private")} className={cn("size-full object-cover", !looksAway(stream?.getVideoTracks()[0]) && "-scale-x-100")} />
       <span className="absolute bottom-1 end-1 grid size-5 place-items-center rounded-full bg-card text-foreground shadow-sm" title={t("camera.private")}>
         <EyeSlash size={12} aria-hidden="true" />
       </span>

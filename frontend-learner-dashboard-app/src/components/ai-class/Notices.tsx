@@ -1,10 +1,13 @@
-import { ArrowClockwise, CircleNotch, DeviceMobile, Info, Microphone, Pause, SpeakerSlash, WifiSlash } from "@phosphor-icons/react";
+import { useState } from "react";
+import { ArrowClockwise, CircleNotch, DeviceMobile, Info, Microphone, Pause, SpeakerSlash, WifiLow, WifiSlash } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
 import { MyButton } from "@/components/design-system/button";
 import type { AiClassController } from "@/lib/ai-class/controller";
+import { chooseDevices } from "@/lib/ai-class/devices";
 
 import { pauseWaits } from "./moment";
+import { useDeviceChoice } from "./use-devices";
 
 const Strip: React.FC<{ icon: React.ReactNode; children: React.ReactNode; action?: React.ReactNode }> = ({ icon, children, action }) => (
   <div
@@ -51,6 +54,55 @@ const TurnStrip: React.FC<{ controller: AiClassController }> = ({ controller }) 
 };
 
 /**
+ * The line has been weak for a while. Whoever is live is told what helps their voice; everyone else can take
+ * the class in its light form. Said once: "not now" is kept for as long as the class is on the screen.
+ */
+const LineStrip: React.FC<{ controller: AiClassController }> = ({ controller }) => {
+  const { t } = useTranslation("aiClass");
+  const { light } = useDeviceChoice();
+  const [notNow, setNotNow] = useState(false);
+  const { signal, assist } = controller;
+  const icon = <WifiLow size={18} weight="bold" className="text-warning-600" />;
+  if (signal === "speaker") return <Strip icon={icon}>{t("notice.weakSpeaker")}</Strip>;
+  if (signal !== "weak") return null;
+  if (assist.floor === "mine") {
+    const { camera } = assist.publishing;
+    return (
+      <Strip
+        icon={icon}
+        action={
+          camera && (
+            <MyButton type="button" onClick={() => void assist.setCamera(false)} className="min-h-11">
+              {t("assist.speak.cameraOff")}
+            </MyButton>
+          )
+        }
+      >
+        {t(camera ? "notice.weakLiveCamera" : "notice.weakLive")}
+      </Strip>
+    );
+  }
+  if (light || notNow) return null;
+  return (
+    <Strip
+      icon={icon}
+      action={
+        <span className="flex flex-wrap items-center justify-center gap-2">
+          <MyButton type="button" onClick={() => chooseDevices({ light: true })} className="min-h-11">
+            {t("notice.weakAction")}
+          </MyButton>
+          <MyButton type="button" buttonType="secondary" onClick={() => setNotNow(true)} className="min-h-11">
+            {t("notice.notNow")}
+          </MyButton>
+        </span>
+      }
+    >
+      {t("notice.weak")}
+    </Strip>
+  );
+};
+
+/**
  * Small things worth a line above the class. The board and the points stay
  * behind them: nothing is lost, and nobody is told the class was "paused" when
  * it only moves to another server.
@@ -81,6 +133,7 @@ export const NoticeStrips: React.FC<{ controller: AiClassController }> = ({ cont
           {t(state.led ? "notice.floorMineLed" : "notice.floorMine")}
         </Strip>
       )}
+      {inClass && connection === "connected" && <LineStrip controller={controller} />}
       {inClass && connection !== "lost" && <TurnStrip controller={controller} />}
       {state.paused && !state.oneMoment && connection !== "lost" && pauseWaits(state) && (
         <Strip icon={<Pause size={18} weight="fill" className="text-warning-600" />}>{t("notice.pausedSoon")}</Strip>

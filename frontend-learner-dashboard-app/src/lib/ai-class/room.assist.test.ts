@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DisconnectReason, RoomEvent, Track, type Room } from "livekit-client";
+import { ConnectionQuality, DisconnectReason, RoomEvent, Track, VideoQuality, type Room } from "livekit-client";
 
+import { chooseDevices } from "./devices";
 import { ClassRoom, type ClassRoomEvents } from "./room";
 
 interface FakeElement {
@@ -44,6 +45,7 @@ class FakeRoom {
   refuse: "mic" | "camera" | "screen" | null = null;
   own = track("video");
   localParticipant = {
+    unpublishTrack: vi.fn(async () => void (this.localParticipant.isCameraEnabled = false)),
     isMicrophoneEnabled: false,
     isCameraEnabled: false,
     isScreenShareEnabled: false,
@@ -66,6 +68,7 @@ class FakeRoom {
   on(event: string, handler: (...args: unknown[]) => void) {
     this.handlers.set(event, [...(this.handlers.get(event) ?? []), handler]);
   }
+  switchActiveDevice = vi.fn(async () => true);
   registerTextStreamHandler() {
     /* not used here */
   }
@@ -105,7 +108,7 @@ describe("ClassRoom, with staff who speak to the class", () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     events = {
       onEvent: vi.fn(), onConnected: vi.fn(), onReconnecting: vi.fn(), onLost: vi.fn(), onTeacherSeat: vi.fn(), onSpeaking: vi.fn(),
-      onSoundBlocked: vi.fn(), onFaceTrouble: vi.fn(), onSpeakerVideo: vi.fn(), onSpeakerScreen: vi.fn(), onPublishing: vi.fn(), isOver: vi.fn(() => false),
+      onSoundBlocked: vi.fn(), onFaceTrouble: vi.fn(), onSpeakerVideo: vi.fn(), onSpeakerScreen: vi.fn(), onPublishing: vi.fn(), onLine: vi.fn(), isOver: vi.fn(() => false),
     };
     fake = new FakeRoom();
     room = new ClassRoom(events as unknown as ClassRoomEvents, () => fake as unknown as Room);
@@ -214,7 +217,7 @@ describe("ClassRoom, with staff who speak to the class", () => {
     // The picture only, sharp, and light enough for a big class.
     expect(fake.localParticipant.setScreenShareEnabled).toHaveBeenLastCalledWith(
       true, expect.objectContaining({ audio: false, contentHint: "detail" }),
-      { screenShareEncoding: { maxBitrate: 1_500_000, maxFramerate: 10 } },
+      expect.objectContaining({ screenShareEncoding: { maxBitrate: 1_500_000, maxFramerate: 10 } }),
     );
     expect(events.onPublishing).toHaveBeenLastCalledWith({ mic: true, camera: false, screen: true, problem: null });
 
@@ -267,5 +270,63 @@ describe("ClassRoom, with staff who speak to the class", () => {
     expect(later.playing).toBe(true);
     fake.stops("u_other2", later);
     expect(later.playing).toBe(false);
+  });
+
+  describe("on a weak line, and with chosen devices", () => {
+    const publication = (source: Track.Source, kind = Track.Kind.Video) => {
+      const pub = { source, kind, isDesired: true, setSubscribed: vi.fn((on: boolean) => void (pub.isDesired = on)), setVideoQuality: vi.fn() };
+      return pub;
+    };
+    const sends = (identity: string, ...pubs: ReturnType<typeof publication>[]) =>
+      fake.remoteParticipants.set(identity, { identity, trackPublications: new Map(pubs.map((p, i) => [String(i), p])) } as never);
+    afterEach(() => chooseDevices({ light: false, micId: null, cameraId: null, speakerId: null, studioSound: false }));
+
+    it("takes no camera and no face in the light form, a small screen, and every voice", async () => {
+      const face = publication(Track.Source.Camera);
+      const [cam, screen, voice] = [publication(Track.Source.Camera), publication(Track.Source.ScreenShare), publication(Track.Source.Microphone, Track.Kind.Audio)];
+      sends("avatar", face);
+      sends("u_ravi", cam, screen, voice);
+      chooseDevices({ light: true });
+      await room.devicesChanged();
+      expect([face.isDesired, cam.isDesired, screen.isDesired, voice.isDesired]).toEqual([false, false, true, true]);
+      expect(screen.setVideoQuality).toHaveBeenLastCalledWith(VideoQuality.LOW);
+      const late = publication(Track.Source.Camera);
+      fake.say(RoomEvent.TrackPublished, late, { identity: "u_ravi" });
+      expect(late.isDesired).toBe(false);
+      chooseDevices({ light: false });
+      await room.devicesChanged();
+      expect([face.isDesired, cam.isDesired]).toEqual([true, true]);
+      expect(screen.setVideoQuality).toHaveBeenLastCalledWith(VideoQuality.HIGH);
+      expect(voice.setSubscribed).not.toHaveBeenCalled();
+    });
+
+    it("plays through the chosen speaker, and opens the chosen microphone", async () => {
+      chooseDevices({ speakerId: "headset", micId: "usb", studioSound: true });
+      await room.devicesChanged();
+      expect(fake.switchActiveDevice).toHaveBeenCalledWith("audiooutput", "headset");
+      expect(fake.localParticipant.setMicrophoneEnabled).not.toHaveBeenCalled(); // nobody asked to speak
+      await room.publish({ mic: true, camera: false });
+      const [, wish] = fake.localParticipant.setMicrophoneEnabled.mock.calls.at(-1) as unknown as [boolean, object];
+      expect(wish).toMatchObject({ deviceId: { ideal: "usb" }, noiseSuppression: false });
+    });
+
+    it("opens a camera that was off anew when another one was chosen meanwhile", async () => {
+      await room.publish({ mic: true, camera: true });
+      fake.own.isMuted = true;
+      chooseDevices({ cameraId: "desk" });
+      await room.publish({ mic: true, camera: true });
+      expect(fake.localParticipant.unpublishTrack).toHaveBeenCalledWith(fake.own);
+      const [, wish] = fake.localParticipant.setCameraEnabled.mock.calls.at(-1) as unknown as [boolean, object];
+      expect(wish).toMatchObject({ deviceId: { ideal: "desk" } });
+    });
+
+    it("says how this device's line is, and the speaker's, and nobody else's", () => {
+      room.setSpeaker("u_ravi");
+      events.onLine.mockClear();
+      fake.say(RoomEvent.ConnectionQualityChanged, ConnectionQuality.Poor, fake.localParticipant);
+      fake.say(RoomEvent.ConnectionQualityChanged, ConnectionQuality.Lost, { identity: "u_ravi" });
+      fake.say(RoomEvent.ConnectionQualityChanged, ConnectionQuality.Poor, { identity: "u_other" });
+      expect(events.onLine.mock.calls).toEqual([["own", true], ["speaker", true]]);
+    });
   });
 });

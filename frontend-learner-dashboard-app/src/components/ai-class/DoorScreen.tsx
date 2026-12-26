@@ -9,6 +9,7 @@ import { TeacherAvatar } from "@/components/tutor/TeacherAvatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AiClassController } from "@/lib/ai-class/controller";
 
+import { DeviceCheck } from "./DeviceCheck";
 import { countdown } from "./format";
 import { useNumbers } from "./use-numbers";
 import { useServerClock } from "./use-server-clock";
@@ -210,6 +211,7 @@ export const DoorScreen: React.FC<{ controller: AiClassController; onExit(): voi
           </MyButton>
         </div>
       )}
+      {stage !== "joining" && <DeviceCheck controller={controller} />}
       <Expect runs={controller.role === "assistant"} />
     </DoorPage>
   );

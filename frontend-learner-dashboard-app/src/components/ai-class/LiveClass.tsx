@@ -109,7 +109,7 @@ export const LiveClass: React.FC<{ controller: AiClassController; onLeave(): voi
   if (wide) {
     return (
       <div className="flex h-full flex-col bg-canvas">
-        <ClassHeader controller={controller}>
+        <ClassHeader controller={controller} cameraInUse={camera.on}>
           <MyButton type="button" buttonType="secondary" onClick={onLeave} className="min-h-11 min-w-0 gap-2">
             <SignOut size={18} />
             {t("leave.action")}
@@ -161,7 +161,7 @@ export const LiveClass: React.FC<{ controller: AiClassController; onLeave(): voi
     speakerName !== null && speakerSeen(controller) && moment !== "question" && moment !== "my_turn" && !screenShared(controller);
   return (
     <div className="flex h-full flex-col bg-canvas">
-      <ClassHeader controller={controller} />
+      <ClassHeader controller={controller} cameraInUse={camera.on} />
       <NoticeStrips controller={controller} />
       <div className={cn("flex shrink-0 items-center gap-3 border-b border-border bg-card px-3 sm:px-5", asking ? "py-1" : "py-2")}>
         <TeacherSpot controller={controller} teacherName={teacherName} size={asking ? "tiny" : "small"} picture={!floating} />

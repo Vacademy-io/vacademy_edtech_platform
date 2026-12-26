@@ -13,6 +13,7 @@ import { AssistantPanel } from "./AssistantPanel";
 import { ClassSummaryCard } from "./ClassSummaryCard";
 import { LobbyCard } from "./LobbyCard";
 import { NoticeStrips } from "./Notices";
+import { sortDevices } from "./use-devices";
 import { screenShared, ScreenStage } from "./ScreenStage";
 import { SpeakerTile } from "./SpeakerTile";
 import type { OwnCamera } from "./use-own-camera";
@@ -326,5 +327,23 @@ describe("what learners are shown of it", () => {
     expect(html.indexOf("How much is it?")).toBeLessThan(html.indexOf("Amit Shah"));
     expect(over({ summaryStatus: "loading" })).toContain("Getting the summary ready");
     expect(over({})).toBe("");
+  });
+
+  it("says what helps when the line is weak: the camera for whoever is live, light mode for the others", () => {
+    const strip = (over: object, assist: Partial<ClassAssist> = {}) =>
+      renderToStaticMarkup(<NoticeStrips controller={{ ...controller(state(staff), assist), connection: "connected", ...over } as AiClassController} />);
+    expect(strip({ signal: "good" })).not.toContain("weak");
+    expect(strip({ signal: "weak" })).toContain("Switch to light mode");
+    const live = { mic: true, camera: true, screen: false, problem: null };
+    expect(strip({ signal: "weak" }, { floor: "mine", publishing: live })).toContain("Turn my camera off");
+    expect(strip({ signal: "weak" }, { floor: "mine", publishing: { ...live, camera: false } })).toContain("Learners may lose some of your words");
+    expect(strip({ signal: "speaker" })).toContain("Your teacher&#x27;s internet is weak");
+    expect(strip({ signal: "weak", connection: "reconnecting" })).not.toContain("light mode");
+  });
+
+  it("lists each device once", () => {
+    const d = (deviceId: string, kind: MediaDeviceKind, label = deviceId) => ({ deviceId, kind, label });
+    const list = sortDevices([d("default", "audioinput"), d("a", "audioinput"), d("a", "audioinput"), d("", "videoinput"), d("b", "audiooutput")]);
+    expect(list).toEqual({ audioinput: [{ id: "a", label: "a" }], videoinput: [], audiooutput: [{ id: "b", label: "b" }] });
   });
 });

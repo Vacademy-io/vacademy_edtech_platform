@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { cameraConstraints, deviceChoice } from "@/lib/ai-class/devices";
+
+import { useDeviceChoice } from "./use-devices";
+
 const REMEMBER_KEY = "ai-class-own-camera";
 
 const remembered = (): boolean => {
@@ -28,6 +32,7 @@ export function useOwnCamera() {
   const [wanted, setWanted] = useState(remembered);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [failed, setFailed] = useState(false);
+  const { cameraId } = useDeviceChoice();
   const supported = typeof navigator !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia);
   const streamRef = useRef<MediaStream | null>(null);
 
@@ -35,7 +40,7 @@ export function useOwnCamera() {
     if (!wanted || !supported) return;
     let gone = false;
     navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: "user", width: { ideal: 480 } }, audio: false })
+      .getUserMedia({ video: { ...cameraConstraints(deviceChoice()), width: { ideal: 480 } }, audio: false })
       .then((s) => {
         if (gone) {
           s.getTracks().forEach((track) => track.stop());
@@ -56,7 +61,7 @@ export function useOwnCamera() {
       streamRef.current = null;
       setStream(null);
     };
-  }, [wanted, supported]);
+  }, [wanted, supported, cameraId]);
 
   const turnOn = useCallback(() => {
     setFailed(false);

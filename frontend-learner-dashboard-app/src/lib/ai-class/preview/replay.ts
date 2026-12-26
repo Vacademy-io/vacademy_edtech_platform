@@ -189,6 +189,8 @@ export class ReplayController {
       ...this.shown,
       role: "learner",
       soundBlocked: false,
+      signal: "good",
+      ownSound: () => null,
       voiceLeft: true,
       face: { status: "none", mount: this.nothing },
       speakerView: NO_SPEAKER_VIEW,
