@@ -128,5 +128,14 @@
             "done_other": "Motivo rellenado para {{count}} alumnos.",
             "failed": "No se pudieron rellenar los motivos. Inténtalo de nuevo."
         }
+    },
+    "next": {
+        "title": "A dónde puede pasar un alumno",
+        "hint": "Para cada estado, marca los estados que el personal puede elegir después. Si no marcas ninguno, puede ser cualquiera. También se aplica al cambiar muchos alumnos a la vez. Los cambios automáticos (pausas, pausas largas, revisión de riesgo) no se limitan.",
+        "from": "Desde {{status}}, un alumno puede pasar a",
+        "any": "Puede pasar a cualquier estado",
+        "only": "Solo puede pasar a: {{statuses}}",
+        "resumeWarning": "Cuando termina una pausa, los alumnos pasan automáticamente de {{pause}} a {{resume}}, algo que el personal no puede hacer aquí. Para cambiarlo, consulta abajo el ajuste del final de la pausa.",
+        "noDate": "No pedir la fecha de la próxima acción cuando un alumno pasa a"
     }
 }

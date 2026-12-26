@@ -286,6 +286,8 @@ public class ReentryService {
                     .isEmpty()) {
                 throw new VacademyException("This learner is not in that batch in this institute");
             }
+            String from = statusService.currentKey(instituteId, cfg, req.userId(), req.packageSessionId());
+            if (!cfg.canMove(from, plan.statusKey())) throw new VacademyException(cfg.moveRefusal(from));
             List<String> pauses = runningPauses(instituteId, req.userId(), req.packageSessionId());
             if (!pauses.isEmpty() && !req.resumePause()) {
                 throw new VacademyException("This learner has a running pause on this batch. Tick \"Restart fees and "

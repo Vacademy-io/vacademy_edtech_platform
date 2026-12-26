@@ -56,7 +56,13 @@
         "categoryNone": "No reason from the list",
         "categoryRequired": "Choose a reason for this status.",
         "note": "Note (optional)",
-        "notePlaceholder": "Anything else about this change (shown in the history)"
+        "notePlaceholder": "Anything else about this change (shown in the history)",
+        "nextHint": "Statuses a learner can move to from {{status}}.",
+        "bulkNextHint": "Learners whose current status cannot move to this one are left as they are. You will see how many.",
+        "staysHint_one": "{{count}} batch stays as it is: its status cannot move to this one.",
+        "staysHint_other": "{{count}} batches stay as they are: their status cannot move to this one.",
+        "notAllowed_one": "{{count}} batch was not changed because its status cannot move to this one ({{breakdown}}).",
+        "notAllowed_other": "{{count}} batches were not changed because their status cannot move to this one ({{breakdown}})."
     },
     "reentry": {
         "title": "Start re-entry",

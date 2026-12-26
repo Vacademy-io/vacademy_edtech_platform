@@ -31,13 +31,18 @@ import java.util.Set;
  *   "long_break_from": ["temporary_break"],  // statuses the long-break rule moves; absent = plain break statuses
  *   "status_reasons": { "at_risk": { "options": ["Medical Issue", ...], "required": true } },
  *   "auto_reasons": { "missed_classes": "Disengagement / Low Attendance", "fee_overdue": "...",
- *                     "absence": "Uninformed Leave", "long_break": "Long break of 45 days or more" } }
+ *                     "absence": "Uninformed Leave", "long_break": "Long break of 45 days or more" },
+ *   "next_statuses": { "suspended": ["re_entry"], "re_entry": ["learning"] },  // where staff can move a learner next
+ *   "no_next_action_date": ["learning"] }  // statuses that never ask for (or keep) a next action date
  * </pre>
  *
  * <p>status_rules and long_break_days are off when absent, so a setting saved before they existed
  * behaves exactly as before. So are status_reasons (a status with no list keeps the free-text
  * reason only) and auto_reasons (an automatic change stores a reason from the list only when it
  * is on the list of the status it sets).
+ *
+ * <p>next_statuses limits changes made by staff only: a status missing from it can move to any
+ * status, and automatic changes (pauses, long break, At Risk check, imports) are never limited.
  */
 public record JourneyStatusConfig(
         boolean enabled,
@@ -52,7 +57,9 @@ public record JourneyStatusConfig(
         String statusOnLongBreak,
         List<String> longBreakFrom,
         Map<String, Reasons> statusReasons,
-        Map<String, String> autoReasons) {
+        Map<String, String> autoReasons,
+        Map<String, List<String>> nextStatuses,
+        List<String> noNextActionDate) {
 
     public static final String SETTING_KEY = "JOURNEY_STATUS_SETTING";
     public static final Set<String> KINDS = Set.of("ACTIVE", "BREAK", "RISK", "STOPPED", "REENTRY");
@@ -163,11 +170,58 @@ public record JourneyStatusConfig(
                 if (v != null) auto.put(t, v);
             }
         }
+        Map<String, List<String>> next = new LinkedHashMap<>();
+        if (!missing && data.path("next_statuses").isObject()) {
+            for (String k : keys) {
+                List<String> to = keyList(data.path("next_statuses").path(k), keys);
+                to.remove(k);
+                if (!to.isEmpty()) next.put(k, List.copyOf(to)); // nothing chosen = any status, never a dead end
+            }
+        }
+        List<String> noDate = missing ? List.of() : List.copyOf(keyList(data.path("no_next_action_date"), keys));
         return new JourneyStatusConfig(!missing && data.path("enabled").asBoolean(false), List.copyOf(statuses),
                 defaultStatus, onPause, onResume, risk,
                 missing || !data.has("reentry_auto_return") || data.path("reentry_auto_return").asBoolean(true),
                 rules == null ? null : Map.copyOf(rules), longDays, onLong, longFrom,
-                Collections.unmodifiableMap(reasons), Collections.unmodifiableMap(auto));
+                Collections.unmodifiableMap(reasons), Collections.unmodifiableMap(auto),
+                Collections.unmodifiableMap(next), noDate);
+    }
+
+    /** The known status keys in a JSON array, once each, in order. */
+    private static List<String> keyList(JsonNode array, Set<String> keys) {
+        List<String> out = new ArrayList<>();
+        if (array == null || !array.isArray()) return out;
+        for (JsonNode n : array) {
+            String k = normaliseKey(n.asText(""));
+            if (keys.contains(k) && !out.contains(k)) out.add(k);
+        }
+        return out;
+    }
+
+    /**
+     * Whether staff can move a learner from one status to another. Always true for the same status
+     * (editing its reason or date), for a status with no choices saved, and for a current status
+     * that is no longer on the list.
+     */
+    public boolean canMove(String fromKey, String toKey) {
+        String from = fromKey == null ? defaultStatus : fromKey;
+        if (nextStatuses == null || from.equals(toKey)) return true;
+        List<String> to = nextStatuses.get(from);
+        return to == null || to.contains(toKey);
+    }
+
+    /** "From Suspended, a learner can only move to Re-entry." for a move {@link #canMove} refuses. */
+    public String moveRefusal(String fromKey) {
+        String from = fromKey == null ? defaultStatus : fromKey;
+        List<String> labels = nextStatuses.getOrDefault(from, List.of()).stream().map(this::labelOf).toList();
+        String list = labels.size() < 2 ? String.join("", labels)
+                : String.join(", ", labels.subList(0, labels.size() - 1)) + " or " + labels.get(labels.size() - 1);
+        return "From " + labelOf(from) + ", a learner can only move to " + list + ".";
+    }
+
+    /** False for a status that never asks for a next action date. */
+    public boolean asksNextActionDate(String key) {
+        return noNextActionDate == null || !noNextActionDate.contains(key);
     }
 
     /** The reason list of a status, or null when it has none (free-text reason only). */
@@ -306,6 +360,8 @@ public record JourneyStatusConfig(
         }
         m.put("status_reasons", reasons);
         m.put("auto_reasons", autoReasons == null ? Map.of() : autoReasons);
+        m.put("next_statuses", nextStatuses == null ? Map.of() : nextStatuses);
+        m.put("no_next_action_date", noNextActionDate == null ? List.of() : noNextActionDate);
         return m;
     }
 

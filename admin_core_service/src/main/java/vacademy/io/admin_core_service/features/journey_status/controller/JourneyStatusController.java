@@ -126,7 +126,8 @@ public class JourneyStatusController {
         JourneyStatusService.SetResult r = service.setManualWithOutcomes(instituteId, targets, req.getStatusKey(),
                 req.getReason(), req.getReasonCategory(), next, user.getUserId(), user.getFullName());
         // rules: how "What each status keeps" went (CREATED, KEPT, ENDED, STAFF_BREAK, BREAKS_OFF, ...).
-        return ResponseEntity.ok(Map.of("updated", r.changed(), "rules", r.rules()));
+        // not_allowed: left as they were, per current status (next_statuses does not allow the move).
+        return ResponseEntity.ok(Map.of("updated", r.changed(), "rules", r.rules(), "not_allowed", r.notAllowed()));
     }
 
     /**

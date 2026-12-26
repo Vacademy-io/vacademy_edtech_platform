@@ -128,5 +128,14 @@
             "done_other": "Filled the reason for {{count}} learners.",
             "failed": "Could not fill the reasons. Try again."
         }
+    },
+    "next": {
+        "title": "Where a learner can move next",
+        "hint": "For each status, tick the statuses staff can choose next. Nothing ticked means any status. This also applies when many learners are changed at once. Automatic changes (pauses, long breaks, the At Risk check) are not limited.",
+        "from": "From {{status}}, a learner can move to",
+        "any": "Can move to any status",
+        "only": "Can only move to: {{statuses}}",
+        "resumeWarning": "When a pause ends, learners go from {{pause}} to {{resume}} automatically, which staff cannot do here. To change it, see \"When the pause ends\" below.",
+        "noDate": "Don't ask for a next action date when a learner moves to"
     }
 }

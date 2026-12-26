@@ -21,6 +21,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { JourneyRuleSummary } from '@/components/shared/journey-rule-summary';
 import {
     JOURNEY_STATUS_QUERY_KEY,
+    canMoveJourneyStatus,
+    findJourneyStatus,
     journeyRuleEffect,
     journeyRuleFor,
     reasonsForStatus,
@@ -35,6 +37,8 @@ const NO_CATEGORY = '__none__';
 export interface JourneyBatchOption {
     package_session_id: string;
     course_label: string | null;
+    /** The learner's status in this batch now: decides which statuses can come next. */
+    status_key: string;
 }
 
 interface ChangeJourneyStatusDialogProps {
@@ -83,11 +87,25 @@ export const ChangeJourneyStatusDialog = ({
 }: ChangeJourneyStatusDialogProps) => {
     const { t } = useTranslation('manageStudentsJourney');
     const queryClient = useQueryClient();
+    // "Where a learner can move next" (Settings → Journey status). Off = every status is offered.
+    const limited = Object.keys(settings.next_statuses ?? {}).length > 0;
+    const startBatch =
+        initialBatch ?? (batches && batches.length === 1 ? batches[0]!.package_session_id : ALL);
+    const currentOf = (batch: string) =>
+        (batches ?? [])
+            .filter((b) => batch === ALL || b.package_session_id === batch)
+            .map((b) => b.status_key);
+    const startStatus =
+        initialStatus ??
+        (limited ? currentOf(startBatch)[0] : undefined) ??
+        settings.default_status;
+    /** The status the form set itself; choosing Re-entry only hands over when staff chose it. */
+    const presetStatus = useRef<string | null>(limited ? startStatus : initialStatus ?? null);
     const form = useForm<FormValues>({
         resolver: zodResolver(schema),
         defaultValues: {
-            status: initialStatus ?? settings.default_status,
-            batch: initialBatch ?? (batches && batches.length === 1 ? batches[0]!.package_session_id : ALL),
+            status: startStatus,
+            batch: startBatch,
             category: '',
             reason: '',
             nextActionDate: '',
@@ -118,16 +136,39 @@ export const ChangeJourneyStatusDialog = ({
         [chosenReasons, t]
     );
     useEffect(() => {
-        if (onReentry && chosenKind === 'REENTRY' && chosenStatus !== initialStatus) {
+        if (onReentry && chosenKind === 'REENTRY' && chosenStatus !== presetStatus.current) {
             const b = form.getValues('batch');
             onReentry(b === ALL ? null : b);
         }
-    }, [onReentry, chosenKind, chosenStatus, initialStatus, form]);
+    }, [onReentry, chosenKind, chosenStatus, form]);
 
-    const statusOptions = useMemo(
-        () => settings.statuses.map((s, i) => ({ _id: i, value: s.key, label: s.label })),
-        [settings.statuses]
+    // Current statuses of the chosen batch(es); empty for a bulk change (the server skips the rest).
+    const chosenBatch = form.watch('batch');
+    const currentStatuses = currentOf(chosenBatch);
+    const offered = settings.statuses.filter(
+        (s) =>
+            !limited ||
+            currentStatuses.length === 0 ||
+            currentStatuses.some((from) => canMoveJourneyStatus(settings, from, s.key))
     );
+    const statusOptions = offered.map((s) => ({ _id: s.key, value: s.key, label: s.label }));
+    const hiddenSome = offered.length < settings.statuses.length;
+    const staysCount = limited
+        ? currentStatuses.filter((from) => !canMoveJourneyStatus(settings, from, chosenStatus))
+              .length
+        : 0;
+    const askDate = !settings.no_next_action_date?.includes(chosenStatus);
+    const labelOf = (key: string) => findJourneyStatus(settings, key)?.label ?? key;
+
+    /** Another batch can be on another status: keep the chosen one only if it is still offered. */
+    const onBatchChange = (batch: string) => {
+        if (!limited) return;
+        const now = currentOf(batch);
+        if (now.some((from) => canMoveJourneyStatus(settings, from, form.getValues('status'))))
+            return;
+        presetStatus.current = now[0] ?? settings.default_status;
+        form.setValue('status', presetStatus.current);
+    };
     const batchOptions = useMemo(
         () => [
             ...(batches && batches.length > 1
@@ -152,7 +193,7 @@ export const ChangeJourneyStatusDialog = ({
                 status_key: v.status,
                 reason_category: category,
                 reason: v.reason.trim() || null,
-                next_action_date: v.nextActionDate || null,
+                next_action_date: (askDate && v.nextActionDate) || null,
             };
             if (batches) {
                 return setJourneyStatus(instituteId, {
@@ -170,7 +211,18 @@ export const ChangeJourneyStatusDialog = ({
             });
         },
         onSuccess: (res) => {
-            toast.success(t('dialog.saved', { count: res.updated }));
+            const notAllowed = Object.entries(res.not_allowed ?? {});
+            if (res.updated > 0 || notAllowed.length === 0) {
+                toast.success(t('dialog.saved', { count: res.updated }));
+            }
+            if (notAllowed.length > 0) {
+                toast.warning(
+                    t('dialog.notAllowed', {
+                        count: notAllowed.reduce((sum, [, n]) => sum + n, 0),
+                        breakdown: notAllowed.map(([k, n]) => `${labelOf(k)}: ${n}`).join(', '),
+                    })
+                );
+            }
             const staff = res.rules?.STAFF_BREAK ?? 0;
             const off = res.rules?.BREAKS_OFF ?? 0;
             const skipped = res.rules?.SKIPPED ?? 0;
@@ -234,6 +286,7 @@ export const ChangeJourneyStatusDialog = ({
                             name="batch"
                             label={t('dialog.batch')}
                             options={batchOptions}
+                            onSelect={onBatchChange}
                             className="w-full sm:w-full"
                             labelStyle="w-full"
                         />
@@ -247,6 +300,19 @@ export const ChangeJourneyStatusDialog = ({
                         className="w-full sm:w-full"
                         labelStyle="w-full"
                     />
+                    {hiddenSome && currentStatuses.length === 1 && (
+                        <p className="text-caption text-neutral-500">
+                            {t('dialog.nextHint', { status: labelOf(currentStatuses[0]!) })}
+                        </p>
+                    )}
+                    {staysCount > 0 && (
+                        <p className="text-caption text-warning-700">
+                            {t('dialog.staysHint', { count: staysCount })}
+                        </p>
+                    )}
+                    {limited && !batches && (
+                        <p className="text-caption text-neutral-500">{t('dialog.bulkNextHint')}</p>
+                    )}
                     {chosenReasons && (
                         <SelectField
                             key={chosenStatus}
@@ -282,24 +348,26 @@ export const ChangeJourneyStatusDialog = ({
                             </FormItem>
                         )}
                     />
-                    <FormField
-                        control={form.control}
-                        name="nextActionDate"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>{t('dialog.nextAction')}</FormLabel>
-                                <FormControl>
-                                    <MyInput
-                                        inputType="date"
-                                        input={field.value}
-                                        onChangeFunction={(e) => field.onChange(e.target.value)}
-                                        className="w-full sm:w-full"
-                                    />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
+                    {askDate && (
+                        <FormField
+                            control={form.control}
+                            name="nextActionDate"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>{t('dialog.nextAction')}</FormLabel>
+                                    <FormControl>
+                                        <MyInput
+                                            inputType="date"
+                                            input={field.value}
+                                            onChangeFunction={(e) => field.onChange(e.target.value)}
+                                            className="w-full sm:w-full"
+                                        />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    )}
                     {chosenRule ? (
                         <div className="space-y-1 rounded-md bg-neutral-50 p-3 ring-1 ring-neutral-200">
                             <p className="text-caption font-semibold text-neutral-700">
@@ -307,12 +375,18 @@ export const ChangeJourneyStatusDialog = ({
                             </p>
                             <JourneyRuleSummary rule={chosenRule} />
                             {chosenEffect !== 'NONE' && settings.breaks_enabled === false && (
-                                <p className="text-caption text-warning-700">{t('dialog.breaksOffHint')}</p>
+                                <p className="text-caption text-warning-700">
+                                    {t('dialog.breaksOffHint')}
+                                </p>
                             )}
                             {chosenEffect !== 'NONE' && settings.breaks_enabled !== false && (
-                                <p className="text-caption text-neutral-500">{t('dialog.staffBreakHint')}</p>
+                                <p className="text-caption text-neutral-500">
+                                    {t('dialog.staffBreakHint')}
+                                </p>
                             )}
-                            <p className="text-caption text-neutral-500">{t('dialog.nothingSent')}</p>
+                            <p className="text-caption text-neutral-500">
+                                {t('dialog.nothingSent')}
+                            </p>
                         </div>
                     ) : (
                         <p className="text-caption text-neutral-500">{t('dialog.noMessages')}</p>

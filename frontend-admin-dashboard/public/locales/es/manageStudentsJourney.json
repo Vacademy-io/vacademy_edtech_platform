@@ -63,7 +63,13 @@
         "categoryNone": "Ningún motivo de la lista",
         "categoryRequired": "Elige un motivo para este estado.",
         "note": "Nota (opcional)",
-        "notePlaceholder": "Algo más sobre este cambio (se ve en el historial)"
+        "notePlaceholder": "Algo más sobre este cambio (se ve en el historial)",
+        "nextHint": "Estados a los que un alumno puede pasar desde {{status}}.",
+        "bulkNextHint": "Los alumnos cuyo estado actual no puede pasar a este se quedan igual. Verás cuántos son.",
+        "staysHint_one": "{{count}} grupo queda igual: su estado no puede pasar a este.",
+        "staysHint_other": "{{count}} grupos quedan igual: su estado no puede pasar a este.",
+        "notAllowed_one": "{{count}} grupo no cambió porque su estado no puede pasar a este ({{breakdown}}).",
+        "notAllowed_other": "{{count}} grupos no cambiaron porque su estado no puede pasar a este ({{breakdown}})."
     },
     "reentry": {
         "title": "Iniciar reingreso",

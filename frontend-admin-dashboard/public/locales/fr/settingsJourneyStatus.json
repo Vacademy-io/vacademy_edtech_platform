@@ -128,5 +128,14 @@
             "done_other": "Motif renseigné pour {{count}} apprenants.",
             "failed": "Impossible de renseigner les motifs. Réessayez."
         }
+    },
+    "next": {
+        "title": "Vers quels statuts un apprenant peut passer",
+        "hint": "Pour chaque statut, cochez ceux que l'équipe peut choisir ensuite. Rien de coché : tous les statuts sont possibles. La règle vaut aussi pour les changements groupés. Les changements automatiques (pauses, longues pauses, contrôle À risque) ne sont pas limités.",
+        "from": "Depuis {{status}}, un apprenant peut passer à",
+        "any": "Peut passer à tous les statuts",
+        "only": "Peut seulement passer à : {{statuses}}",
+        "resumeWarning": "À la fin d'une pause, les apprenants passent automatiquement de {{pause}} à {{resume}}, ce que l'équipe ne peut pas faire ici. Pour le changer, voyez plus bas le réglage de fin de pause.",
+        "noDate": "Ne pas demander de date de prochaine action quand un apprenant passe à"
     }
 }

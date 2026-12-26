@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { JourneyStatusBadge } from '@/components/shared/journey-status-badge';
 import { JourneyRuleSummary } from '@/components/shared/journey-rule-summary';
 import {
+    canMoveJourneyStatus,
     findJourneyStatus,
     findReentryStatus,
     useJourneyStatusSettings,
@@ -31,9 +32,10 @@ export const JourneyStatusCard = ({ userId, instituteId, learnerName }: JourneyS
     const { t } = useTranslation('manageStudentsJourney');
     const { enabled, settings } = useJourneyStatusSettings();
     const { data, isLoading, isError, refetch } = useLearnerJourney(userId, instituteId, enabled);
-    const [changeFor, setChangeFor] = useState<{ batch: string | null; status: string | null } | null>(
-        null
-    );
+    const [changeFor, setChangeFor] = useState<{
+        batch: string | null;
+        status: string | null;
+    } | null>(null);
     const [showHistory, setShowHistory] = useState(false);
     /** Open re-entry form: the batch it starts on (null = let staff choose). */
     const [reentryFor, setReentryFor] = useState<{ batch: string | null } | null>(null);
@@ -45,7 +47,11 @@ export const JourneyStatusCard = ({ userId, instituteId, learnerName }: JourneyS
     const allRows = data?.enrolments ?? [];
     const enrolments = allRows.filter((e) => !e.extra_class);
     const reentryStatus = findReentryStatus(settings);
-    const canReentry = Boolean(reentryStatus) && enrolments.length > 0;
+    // Only the batches whose status can move to Re-entry (Settings → Where a learner can move next).
+    const reentryFrom = reentryStatus
+        ? enrolments.filter((e) => canMoveJourneyStatus(settings, e.status_key, reentryStatus.key))
+        : [];
+    const canReentry = reentryFrom.length > 0;
     const history = data?.history ?? [];
     const batchLabel = (psId: string | null) =>
         allRows.find((e) => e.package_session_id === psId)?.course_label ?? null;
@@ -53,7 +59,8 @@ export const JourneyStatusCard = ({ userId, instituteId, learnerName }: JourneyS
     const subline = (e: JourneyEnrolment) => {
         const parts: string[] = [];
         if (e.since && !e.is_default) parts.push(t('card.since', { date: formatInstant(e.since) }));
-        if (e.next_action_date) parts.push(t('card.nextAction', { date: formatDay(e.next_action_date) }));
+        if (e.next_action_date)
+            parts.push(t('card.nextAction', { date: formatDay(e.next_action_date) }));
         if (e.source === 'AUTO_RISK') parts.push(t('card.byRiskCheck'));
         if (e.source === 'BREAK') parts.push(t('card.byBreak'));
         if (e.source === 'REENTRY') parts.push(t('card.byReentry'));
@@ -111,7 +118,12 @@ export const JourneyStatusCard = ({ userId, instituteId, learnerName }: JourneyS
                 {isError && (
                     <div className="flex items-center justify-between gap-2 rounded-md bg-danger-50 p-3 text-caption text-danger-700 ring-1 ring-danger-200">
                         <span>{t('card.error')}</span>
-                        <MyButton type="button" buttonType="text" scale="small" onClick={() => refetch()}>
+                        <MyButton
+                            type="button"
+                            buttonType="text"
+                            scale="small"
+                            onClick={() => refetch()}
+                        >
                             {t('card.retry')}
                         </MyButton>
                     </div>
@@ -147,7 +159,9 @@ export const JourneyStatusCard = ({ userId, instituteId, learnerName }: JourneyS
                                         <p className="text-caption text-neutral-600">{e.reason}</p>
                                     )}
                                     {subline(e) && (
-                                        <p className="text-caption text-neutral-500">{subline(e)}</p>
+                                        <p className="text-caption text-neutral-500">
+                                            {subline(e)}
+                                        </p>
                                     )}
                                     {e.journey_break && (
                                         <div className="rounded-md bg-neutral-50 px-2 py-1 ring-1 ring-neutral-200">
@@ -158,8 +172,10 @@ export const JourneyStatusCard = ({ userId, instituteId, learnerName }: JourneyS
                                             </p>
                                             <JourneyRuleSummary
                                                 rule={{
-                                                    fee_reminders: !e.journey_break.stop_fee_reminders,
-                                                    class_reminders: !e.journey_break.stop_class_reminders,
+                                                    fee_reminders:
+                                                        !e.journey_break.stop_fee_reminders,
+                                                    class_reminders:
+                                                        !e.journey_break.stop_class_reminders,
                                                     materials: e.journey_break.materials,
                                                     recordings: e.journey_break.recordings,
                                                 }}
@@ -167,7 +183,9 @@ export const JourneyStatusCard = ({ userId, instituteId, learnerName }: JourneyS
                                         </div>
                                     )}
                                     {!e.journey_break && e.staff_break && settings.status_rules && (
-                                        <p className="text-caption text-neutral-500">{t('card.staffBreakApplies')}</p>
+                                        <p className="text-caption text-neutral-500">
+                                            {t('card.staffBreakApplies')}
+                                        </p>
                                     )}
                                 </div>
                                 <MyButton
@@ -231,7 +249,9 @@ export const JourneyStatusCard = ({ userId, instituteId, learnerName }: JourneyS
                                         <p className="text-neutral-500">
                                             {[
                                                 h.case_status
-                                                    ? t('card.importedCase', { status: h.case_status })
+                                                    ? t('card.importedCase', {
+                                                          status: h.case_status,
+                                                      })
                                                     : null,
                                                 h.next_action_date
                                                     ? t('card.nextAction', {
@@ -260,12 +280,11 @@ export const JourneyStatusCard = ({ userId, instituteId, learnerName }: JourneyS
                     batches={enrolments.map((e) => ({
                         package_session_id: e.package_session_id,
                         course_label: e.course_label,
+                        status_key: e.status_key,
                     }))}
                     initialBatch={changeFor.batch}
                     initialStatus={changeFor.status}
-                    heading={
-                        learnerName ? t('dialog.titleFor', { name: learnerName }) : undefined
-                    }
+                    heading={learnerName ? t('dialog.titleFor', { name: learnerName }) : undefined}
                     onReentry={
                         canReentry
                             ? (batch) => {
@@ -283,7 +302,7 @@ export const JourneyStatusCard = ({ userId, instituteId, learnerName }: JourneyS
                     userId={userId}
                     instituteId={instituteId}
                     settings={settings}
-                    enrolments={enrolments}
+                    enrolments={reentryFrom}
                     initialBatch={reentryFor.batch}
                     learnerName={learnerName}
                 />

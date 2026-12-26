@@ -365,8 +365,12 @@ public class JourneyStatusService {
         return setManualWithOutcomes(instituteId, targets, statusKey, reason, null, nextActionDate, actorId, actorName).changed();
     }
 
-    /** How a staff change went: statuses changed, and how often each rule outcome happened (JourneyBreakRules.Outcome). */
-    public record SetResult(int changed, Map<String, Integer> rules) {}
+    /**
+     * How a staff change went: statuses changed, how often each rule outcome happened
+     * (JourneyBreakRules.Outcome), and how many were left as they were because their current status
+     * (the key) cannot move to the chosen one (next_statuses).
+     */
+    public record SetResult(int changed, Map<String, Integer> rules, Map<String, Integer> notAllowed) {}
 
     /**
      * {@code reasonCategory}: one of the status's reasons (status_reasons). Required when the status's
@@ -384,20 +388,36 @@ public class JourneyStatusService {
         if (resolved.size() > MAX_BULK) throw new VacademyException("At most " + MAX_BULK + " enrolments at a time");
         String why = trimTo(reason, 500);
         String category = category(cfg, key, reasonCategory);
+        LocalDate next = cfg.asksNextActionDate(key) ? nextActionDate : null;
         int changed = 0;
+        Map<String, Integer> notAllowed = new LinkedHashMap<>();
         Map<String, Integer> outcomes = new LinkedHashMap<>();
         OUTCOMES.set(outcomes);
         try {
             TransactionTemplate tx = new TransactionTemplate(transactionManager);
             for (Target t : resolved) {
-                Boolean ok = tx.execute(s -> apply(instituteId, cfg, t.userId(), t.packageSessionId(), key, why, category,
-                        nextActionDate, SOURCE_MANUAL, actorId, actorName, null, true, null, null));
+                Boolean ok = tx.execute(s -> {
+                    String from = currentKey(instituteId, cfg, t.userId(), t.packageSessionId());
+                    if (!cfg.canMove(from, key)) {
+                        if (resolved.size() == 1) throw new VacademyException(cfg.moveRefusal(from));
+                        notAllowed.merge(from, 1, Integer::sum);
+                        return false;
+                    }
+                    return apply(instituteId, cfg, t.userId(), t.packageSessionId(), key, why, category,
+                            next, SOURCE_MANUAL, actorId, actorName, null, true, null, null);
+                });
                 if (Boolean.TRUE.equals(ok)) changed++;
             }
         } finally {
             OUTCOMES.remove();
         }
-        return new SetResult(changed, outcomes);
+        return new SetResult(changed, outcomes, notAllowed);
+    }
+
+    /** The status a learner has in a batch now; the default when none is stored. */
+    String currentKey(String instituteId, JourneyStatusConfig cfg, String userId, String packageSessionId) {
+        Map<String, Object> cur = current(instituteId, userId, packageSessionId);
+        return cur == null ? cfg.defaultStatus() : (String) cur.get("status_key");
     }
 
     /** The staff-chosen reason as written in the status's list; null when the status has none. */

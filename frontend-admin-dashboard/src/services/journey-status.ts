@@ -66,7 +66,9 @@ export const JOURNEY_RULE_ALL_ON: JourneyStatusRule = {
 };
 
 /** What a rule does through Breaks and holds: nothing, a hold (reminders only) or a pause (billing pauses too). */
-export const journeyRuleEffect = (rule: JourneyStatusRule | null | undefined): 'NONE' | 'HOLD' | 'PAUSE' => {
+export const journeyRuleEffect = (
+    rule: JourneyStatusRule | null | undefined
+): 'NONE' | 'HOLD' | 'PAUSE' => {
     if (!rule) return 'NONE';
     if (rule.materials !== 'ALL' || rule.recordings !== 'ALL') return 'PAUSE';
     if (!rule.fee_reminders || !rule.class_reminders) return 'HOLD';
@@ -76,13 +78,23 @@ export const journeyRuleEffect = (rule: JourneyStatusRule | null | undefined): '
 /** Same suggestion the server makes (JourneyStatusRules.suggested): Nrithya's table. */
 export const suggestedJourneyRule = (s: JourneyStatusDef): JourneyStatusRule => {
     if (s.key.includes('journey_pause') || s.key === 'pause') {
-        return { fee_reminders: false, class_reminders: false, materials: 'RECEIVED', recordings: 'RECEIVED' };
+        return {
+            fee_reminders: false,
+            class_reminders: false,
+            materials: 'RECEIVED',
+            recordings: 'RECEIVED',
+        };
     }
     if (s.kind === 'BREAK' || s.kind === 'RISK') {
         return { fee_reminders: true, class_reminders: false, materials: 'ALL', recordings: 'ALL' };
     }
     if (s.kind === 'STOPPED') {
-        return { fee_reminders: false, class_reminders: false, materials: 'NONE', recordings: 'NONE' };
+        return {
+            fee_reminders: false,
+            class_reminders: false,
+            materials: 'NONE',
+            recordings: 'NONE',
+        };
     }
     return { ...JOURNEY_RULE_ALL_ON };
 };
@@ -153,6 +165,10 @@ export interface JourneyStatusSettings {
     status_reasons?: Record<string, JourneyStatusReasons> | null;
     /** The reason (from the target status's list) automatic changes store. */
     auto_reasons?: Partial<Record<JourneyAutoReasonTrigger, string>> | null;
+    /** Where staff can move a learner next, per current status. A status not listed can move to any. */
+    next_statuses?: Record<string, string[]> | null;
+    /** Statuses that never ask for a next action date. */
+    no_next_action_date?: string[] | null;
     /** Not saved (from the journey settings endpoint): Breaks and holds on for the institute. */
     breaks_enabled?: boolean;
     /** Not saved: true when the institute has ever saved this setting (on or off). */
@@ -260,6 +276,26 @@ const cleanStatusReasons = (
     return out;
 };
 
+/** Only statuses that exist; a status with nothing chosen is left out (it can move to any). */
+const cleanNextStatuses = (data: JourneyStatusSettings): Record<string, string[]> => {
+    const keys = new Set(data.statuses.map((s) => s.key));
+    return Object.fromEntries(
+        Object.entries(data.next_statuses ?? {})
+            .map(([from, to]) => [from, to.filter((k) => keys.has(k) && k !== from)] as const)
+            .filter(([from, to]) => keys.has(from) && to.length > 0)
+    );
+};
+
+/** Same rule as the server (JourneyStatusConfig.canMove): the same status is always allowed. */
+export const canMoveJourneyStatus = (
+    settings: Pick<JourneyStatusSettings, 'next_statuses'>,
+    from: string,
+    to: string
+): boolean => {
+    const next = settings.next_statuses?.[from];
+    return from === to || !next || next.length === 0 || next.includes(to);
+};
+
 export interface FillJourneyReasonsResult {
     dry_run: boolean;
     filled: number;
@@ -300,6 +336,10 @@ export const saveJourneyStatusSettings = async (data: JourneyStatusSettings): Pr
                 long_break_from: data.long_break_from ?? null,
                 status_reasons: cleanStatusReasons(data.status_reasons),
                 auto_reasons: data.auto_reasons ?? {},
+                next_statuses: cleanNextStatuses(data),
+                no_next_action_date: (data.no_next_action_date ?? []).filter((k) =>
+                    data.statuses.some((s) => s.key === k)
+                ),
             },
         },
         { params: { instituteId, settingKey: JOURNEY_STATUS_SETTING_KEY } }
@@ -425,7 +465,12 @@ export interface SetJourneyStatusRequest {
 export const setJourneyStatus = async (
     instituteId: string,
     body: SetJourneyStatusRequest
-): Promise<{ updated: number; rules?: Record<string, number> }> => {
+): Promise<{
+    updated: number;
+    rules?: Record<string, number>;
+    /** Left as they were, per current status: it cannot move to the chosen one (next_statuses). */
+    not_allowed?: Record<string, number>;
+}> => {
     const res = await authenticatedAxiosInstance.post(JOURNEY_STATUS_SET, body, {
         params: { instituteId },
     });
@@ -564,7 +609,11 @@ export const pickListStatus = (
     entries: JourneyListEntry[] | undefined,
     settings: JourneyStatusSettings,
     filteredBatchIds?: string[]
-): { entry: JourneyListEntry; def: JourneyStatusDef | undefined; all: JourneyListEntry[] } | null => {
+): {
+    entry: JourneyListEntry;
+    def: JourneyStatusDef | undefined;
+    all: JourneyListEntry[];
+} | null => {
     if (!entries || entries.length === 0) return null;
     const scoped =
         filteredBatchIds && filteredBatchIds.length > 0

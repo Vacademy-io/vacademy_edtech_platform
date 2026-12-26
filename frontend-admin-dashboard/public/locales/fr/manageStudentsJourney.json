@@ -56,7 +56,13 @@
         "categoryNone": "Aucun motif de la liste",
         "categoryRequired": "Choisissez un motif pour ce statut.",
         "note": "Note (facultatif)",
-        "notePlaceholder": "Autre chose sur ce changement (visible dans l'historique)"
+        "notePlaceholder": "Autre chose sur ce changement (visible dans l'historique)",
+        "nextHint": "Statuts possibles pour un apprenant depuis {{status}}.",
+        "bulkNextHint": "Les apprenants dont le statut actuel ne peut pas passer à celui-ci restent inchangés. Leur nombre sera affiché.",
+        "staysHint_one": "{{count}} groupe reste inchangé : son statut ne peut pas passer à celui-ci.",
+        "staysHint_other": "{{count}} groupes restent inchangés : leur statut ne peut pas passer à celui-ci.",
+        "notAllowed_one": "{{count}} groupe n'a pas changé car son statut ne peut pas passer à celui-ci ({{breakdown}}).",
+        "notAllowed_other": "{{count}} groupes n'ont pas changé car leur statut ne peut pas passer à celui-ci ({{breakdown}})."
     },
     "reentry": {
         "title": "Démarrer la reprise",

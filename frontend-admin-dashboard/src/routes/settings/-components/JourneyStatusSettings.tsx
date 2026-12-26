@@ -45,6 +45,7 @@ import {
 } from '@/services/journey-status';
 import { ReturnReminderSection } from './ReturnReminderSection';
 import { StatusReasonsSection } from './StatusReasonsSection';
+import { NextStatusSection } from './NextStatusSection';
 
 const NONE = '__none__';
 
@@ -143,7 +144,11 @@ const StatusRulesTable = ({
             <Label htmlFor={id} className="text-caption text-neutral-500 md:sr-only">
                 {label}
             </Label>
-            <Select value={value} onValueChange={(v) => set(v as JourneyContentAccess)} disabled={disabled}>
+            <Select
+                value={value}
+                onValueChange={(v) => set(v as JourneyContentAccess)}
+                disabled={disabled}
+            >
                 <SelectTrigger id={id} className="w-full">
                     <SelectValue />
                 </SelectTrigger>
@@ -169,11 +174,17 @@ const StatusRulesTable = ({
             <ul className="divide-y divide-neutral-100">
                 {statuses.map((s) => {
                     const rule = rules[s.key] ?? JOURNEY_RULE_ALL_ON;
-                    const set = (patch: Partial<JourneyStatusRule>) => onChange(s.key, { ...rule, ...patch });
+                    const set = (patch: Partial<JourneyStatusRule>) =>
+                        onChange(s.key, { ...rule, ...patch });
                     return (
-                        <li key={s.key} className="grid grid-cols-1 gap-3 p-3 md:grid-cols-12 md:items-center">
+                        <li
+                            key={s.key}
+                            className="grid grid-cols-1 gap-3 p-3 md:grid-cols-12 md:items-center"
+                        >
                             <div className="min-w-0 md:col-span-3">
-                                <p className="truncate text-body font-semibold text-neutral-800">{s.label}</p>
+                                <p className="truncate text-body font-semibold text-neutral-800">
+                                    {s.label}
+                                </p>
                                 <JourneyRuleSummary rule={rule} className="text-neutral-500" />
                             </div>
                             <div className="flex items-center gap-2 md:col-span-2">
@@ -183,7 +194,10 @@ const StatusRulesTable = ({
                                     onCheckedChange={(v) => set({ fee_reminders: v })}
                                     disabled={disabled}
                                 />
-                                <Label htmlFor={`keeps-fee-${s.key}`} className="text-caption text-neutral-600">
+                                <Label
+                                    htmlFor={`keeps-fee-${s.key}`}
+                                    className="text-caption text-neutral-600"
+                                >
                                     <span className="md:sr-only">{t('keeps.fee')}: </span>
                                     {rule.fee_reminders ? t('keeps.on') : t('keeps.off')}
                                 </Label>
@@ -195,19 +209,28 @@ const StatusRulesTable = ({
                                     onCheckedChange={(v) => set({ class_reminders: v })}
                                     disabled={disabled}
                                 />
-                                <Label htmlFor={`keeps-class-${s.key}`} className="text-caption text-neutral-600">
+                                <Label
+                                    htmlFor={`keeps-class-${s.key}`}
+                                    className="text-caption text-neutral-600"
+                                >
                                     <span className="md:sr-only">{t('keeps.class')}: </span>
                                     {rule.class_reminders ? t('keeps.on') : t('keeps.off')}
                                 </Label>
                             </div>
                             <div className="md:col-span-2">
-                                {accessSelect(`keeps-materials-${s.key}`, t('keeps.materials'), rule.materials, (v) =>
-                                    set({ materials: v })
+                                {accessSelect(
+                                    `keeps-materials-${s.key}`,
+                                    t('keeps.materials'),
+                                    rule.materials,
+                                    (v) => set({ materials: v })
                                 )}
                             </div>
                             <div className="md:col-span-3">
-                                {accessSelect(`keeps-recordings-${s.key}`, t('keeps.recordings'), rule.recordings, (v) =>
-                                    set({ recordings: v })
+                                {accessSelect(
+                                    `keeps-recordings-${s.key}`,
+                                    t('keeps.recordings'),
+                                    rule.recordings,
+                                    (v) => set({ recordings: v })
                                 )}
                             </div>
                         </li>
@@ -291,7 +314,9 @@ export default function JourneyStatusSettings() {
         update({ status_rules: { ...(rules ?? {}), [key]: rule } });
     const useSuggested = () =>
         update({
-            status_rules: Object.fromEntries(settings.statuses.map((s) => [s.key, suggestedJourneyRule(s)])),
+            status_rules: Object.fromEntries(
+                settings.statuses.map((s) => [s.key, suggestedJourneyRule(s)])
+            ),
             long_break_days: settings.long_break_days ?? 45,
             status_on_long_break:
                 settings.status_on_long_break ??
@@ -440,7 +465,9 @@ export default function JourneyStatusSettings() {
                                                     buttonType="text"
                                                     scale="small"
                                                     layoutVariant="icon"
-                                                    disable={off || i === settings.statuses.length - 1}
+                                                    disable={
+                                                        off || i === settings.statuses.length - 1
+                                                    }
                                                     onClick={() => move(i, 1)}
                                                     aria-label={t('statuses.down')}
                                                 >
@@ -480,7 +507,9 @@ export default function JourneyStatusSettings() {
                                             className="w-full sm:w-56"
                                         />
                                         {addError && (
-                                            <p className="text-caption text-danger-600">{addError}</p>
+                                            <p className="text-caption text-danger-600">
+                                                {addError}
+                                            </p>
                                         )}
                                     </div>
                                     <MyButton
@@ -531,6 +560,13 @@ export default function JourneyStatusSettings() {
                                 disabled={off}
                             />
 
+                            <NextStatusSection
+                                settings={settings}
+                                onChange={(next) => update({ next_statuses: next })}
+                                onNoDateChange={(next) => update({ no_next_action_date: next })}
+                                disabled={off}
+                            />
+
                             {/* Rules */}
                             <section className="space-y-4" aria-labelledby="journey-rules-title">
                                 <h3
@@ -541,11 +577,17 @@ export default function JourneyStatusSettings() {
                                 </h3>
                                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                                     <div className="space-y-1">
-                                        <Label htmlFor="journey-default">{t('rules.default')}</Label>
+                                        <Label htmlFor="journey-default">
+                                            {t('rules.default')}
+                                        </Label>
                                         <StatusSelect
                                             id="journey-default"
                                             value={settings.default_status}
-                                            statuses={activeStatuses.length ? activeStatuses : settings.statuses}
+                                            statuses={
+                                                activeStatuses.length
+                                                    ? activeStatuses
+                                                    : settings.statuses
+                                            }
                                             onChange={(v) => v && update({ default_status: v })}
                                             disabled={off}
                                         />
@@ -569,7 +611,9 @@ export default function JourneyStatusSettings() {
                                         </p>
                                     </div>
                                     <div className="space-y-1">
-                                        <Label htmlFor="journey-resume">{t('rules.onResume')}</Label>
+                                        <Label htmlFor="journey-resume">
+                                            {t('rules.onResume')}
+                                        </Label>
                                         <StatusSelect
                                             id="journey-resume"
                                             value={settings.status_on_resume}
@@ -595,11 +639,15 @@ export default function JourneyStatusSettings() {
                                     >
                                         {t('keeps.title')}
                                     </h3>
-                                    <p className="text-caption text-neutral-500">{t('keeps.hint')}</p>
+                                    <p className="text-caption text-neutral-500">
+                                        {t('keeps.hint')}
+                                    </p>
                                 </div>
                                 {!rules ? (
                                     <div className="flex flex-col gap-3 rounded-lg bg-neutral-50 p-3 ring-1 ring-neutral-200 sm:flex-row sm:items-center sm:justify-between">
-                                        <p className="text-caption text-neutral-600">{t('keeps.notSet')}</p>
+                                        <p className="text-caption text-neutral-600">
+                                            {t('keeps.notSet')}
+                                        </p>
                                         <div className="flex shrink-0 gap-2">
                                             <MyButton
                                                 type="button"
@@ -609,7 +657,10 @@ export default function JourneyStatusSettings() {
                                                 onClick={() =>
                                                     update({
                                                         status_rules: Object.fromEntries(
-                                                            settings.statuses.map((s) => [s.key, { ...JOURNEY_RULE_ALL_ON }])
+                                                            settings.statuses.map((s) => [
+                                                                s.key,
+                                                                { ...JOURNEY_RULE_ALL_ON },
+                                                            ])
                                                         ),
                                                     })
                                                 }
@@ -636,7 +687,9 @@ export default function JourneyStatusSettings() {
                                             disabled={off}
                                         />
                                         <div className="flex flex-wrap items-center justify-between gap-2">
-                                            <p className="text-caption text-neutral-500">{t('keeps.howItWorks')}</p>
+                                            <p className="text-caption text-neutral-500">
+                                                {t('keeps.howItWorks')}
+                                            </p>
                                             <MyButton
                                                 type="button"
                                                 buttonType="text"
@@ -665,7 +718,9 @@ export default function JourneyStatusSettings() {
                                     >
                                         {t('longBreak.title')}
                                     </h3>
-                                    <p className="text-caption text-neutral-500">{t('longBreak.hint')}</p>
+                                    <p className="text-caption text-neutral-500">
+                                        {t('longBreak.hint')}
+                                    </p>
                                 </div>
                                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                                     <NumberField
@@ -674,19 +729,29 @@ export default function JourneyStatusSettings() {
                                         hint={t('longBreak.daysHint')}
                                         value={settings.long_break_days ?? 0}
                                         max={366}
-                                        onChange={(n) => update({ long_break_days: n > 0 ? n : null })}
+                                        onChange={(n) =>
+                                            update({ long_break_days: n > 0 ? n : null })
+                                        }
                                         disabled={off}
                                     />
                                     <div className="space-y-1">
-                                        <Label htmlFor="journey-long-status">{t('longBreak.status')}</Label>
+                                        <Label htmlFor="journey-long-status">
+                                            {t('longBreak.status')}
+                                        </Label>
                                         <StatusSelect
                                             id="journey-long-status"
                                             value={settings.status_on_long_break ?? null}
-                                            statuses={stoppedStatuses.length ? stoppedStatuses : settings.statuses}
+                                            statuses={
+                                                stoppedStatuses.length
+                                                    ? stoppedStatuses
+                                                    : settings.statuses
+                                            }
                                             onChange={(v) => update({ status_on_long_break: v })}
                                             disabled={off || !settings.long_break_days}
                                         />
-                                        <p className="text-caption text-neutral-500">{t('longBreak.statusHint')}</p>
+                                        <p className="text-caption text-neutral-500">
+                                            {t('longBreak.statusHint')}
+                                        </p>
                                     </div>
                                     <fieldset className="space-y-2">
                                         <legend className="text-body font-medium text-neutral-700">
@@ -697,13 +762,19 @@ export default function JourneyStatusSettings() {
                                                 <Checkbox
                                                     id={`journey-long-from-${s.key}`}
                                                     checked={longBreakFrom.includes(s.key)}
-                                                    onCheckedChange={(v) => toggleLongBreakFrom(s.key, v === true)}
+                                                    onCheckedChange={(v) =>
+                                                        toggleLongBreakFrom(s.key, v === true)
+                                                    }
                                                     disabled={off || !settings.long_break_days}
                                                 />
-                                                <Label htmlFor={`journey-long-from-${s.key}`}>{s.label}</Label>
+                                                <Label htmlFor={`journey-long-from-${s.key}`}>
+                                                    {s.label}
+                                                </Label>
                                             </div>
                                         ))}
-                                        <p className="text-caption text-neutral-500">{t('longBreak.fromHint')}</p>
+                                        <p className="text-caption text-neutral-500">
+                                            {t('longBreak.fromHint')}
+                                        </p>
                                     </fieldset>
                                 </div>
                             </section>
@@ -717,7 +788,9 @@ export default function JourneyStatusSettings() {
                                     >
                                         {t('reentry.title')}
                                     </h3>
-                                    <p className="text-caption text-neutral-500">{t('reentry.hint')}</p>
+                                    <p className="text-caption text-neutral-500">
+                                        {t('reentry.hint')}
+                                    </p>
                                 </div>
                                 <div className="flex items-center gap-3">
                                     <Switch
@@ -726,7 +799,10 @@ export default function JourneyStatusSettings() {
                                         onCheckedChange={(v) => update({ reentry_auto_return: v })}
                                         disabled={off}
                                     />
-                                    <Label htmlFor="journey-reentry-return" className="cursor-pointer">
+                                    <Label
+                                        htmlFor="journey-reentry-return"
+                                        className="cursor-pointer"
+                                    >
                                         {t('reentry.autoReturn', {
                                             status:
                                                 settings.statuses.find(
@@ -757,7 +833,9 @@ export default function JourneyStatusSettings() {
                                     >
                                         {t('risk.title')}
                                     </h3>
-                                    <p className="text-caption text-neutral-500">{t('risk.hint')}</p>
+                                    <p className="text-caption text-neutral-500">
+                                        {t('risk.hint')}
+                                    </p>
                                 </div>
                                 <div className="flex items-center gap-3">
                                     <Switch
@@ -766,17 +844,26 @@ export default function JourneyStatusSettings() {
                                         onCheckedChange={(v) => updateRisk({ enabled: v })}
                                         disabled={off}
                                     />
-                                    <Label htmlFor="journey-risk-enabled" className="cursor-pointer">
+                                    <Label
+                                        htmlFor="journey-risk-enabled"
+                                        className="cursor-pointer"
+                                    >
                                         {t('risk.toggle')}
                                     </Label>
                                 </div>
                                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                                     <div className="space-y-1">
-                                        <Label htmlFor="journey-risk-status">{t('risk.status')}</Label>
+                                        <Label htmlFor="journey-risk-status">
+                                            {t('risk.status')}
+                                        </Label>
                                         <StatusSelect
                                             id="journey-risk-status"
                                             value={settings.auto_risk.status}
-                                            statuses={riskStatuses.length ? riskStatuses : settings.statuses}
+                                            statuses={
+                                                riskStatuses.length
+                                                    ? riskStatuses
+                                                    : settings.statuses
+                                            }
                                             onChange={(v) => updateRisk({ status: v })}
                                             disabled={off || !settings.auto_risk.enabled}
                                         />
@@ -811,7 +898,9 @@ export default function JourneyStatusSettings() {
                                         {t('risk.autoReturn')}
                                     </Label>
                                 </div>
-                                <p className="text-caption text-neutral-500">{t('risk.noMessages')}</p>
+                                <p className="text-caption text-neutral-500">
+                                    {t('risk.noMessages')}
+                                </p>
                             </section>
                         </>
                     )}
