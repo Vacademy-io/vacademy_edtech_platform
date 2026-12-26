@@ -7,19 +7,33 @@ import org.springframework.web.bind.annotation.*;
 import vacademy.io.common.notification.dto.EmailOTPRequest;
 import vacademy.io.notification_service.dto.CustomEmailOtpRequest;
 import vacademy.io.notification_service.features.email_otp.service.OTPService;
+import vacademy.io.notification_service.service.EmailService;
 
 @RestController
 @RequestMapping("notification-service/internal/v1")
 public class OtpInternalController {
 
+    /** On the answer of send-email-otp: SENT, TOO_MANY, ADDRESS_REFUSED or FAILED. */
+    public static final String CODE_MAIL_HEADER = "X-Code-Mail";
+
     @Autowired
     private OTPService otpService;
 
+    @Autowired
+    private EmailService emailService;
 
+    /** The text of the answer is the same whatever happened; a caller that wants to know reads the header. */
     @PostMapping("/send-email-otp")
     public ResponseEntity<String> sendEmailOtp(@RequestBody EmailOTPRequest request, @RequestParam(name = "instituteId",required = false)String instituteId) {
-        otpService.sendEmailOtp(request.getTo(), request.getSubject(), request.getService(), request.getName(),instituteId, request.getProduct());
-        return ResponseEntity.ok("Email OTP sent successfully");
+        OTPService.CodeMail outcome = otpService.sendCodeMail(request.getTo(), request.getSubject(),
+                request.getService(), request.getName(), instituteId, request.getProduct());
+        return ResponseEntity.ok().header(CODE_MAIL_HEADER, outcome.name()).body("Email OTP sent successfully");
+    }
+
+    /** Whether a mail to this address would go out. Sends nothing. */
+    @PostMapping("/email-takes-mail")
+    public ResponseEntity<Boolean> emailTakesMail(@RequestBody EmailOTPRequest request) {
+        return ResponseEntity.ok(emailService.takesMail(request.getTo()));
     }
 
     /**

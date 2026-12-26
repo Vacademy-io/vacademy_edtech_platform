@@ -25,6 +25,8 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -43,6 +45,7 @@ class EmailServiceBillingTest {
     private EmailUsageStore usage;
     private BlockedEmailStore blocked;
     private NotificationLogRepository logs;
+    private BouncedEmailService bounced;
     private EmailService service;
 
     @BeforeEach
@@ -53,9 +56,10 @@ class EmailServiceBillingTest {
         usage = mock(EmailUsageStore.class);
         blocked = mock(BlockedEmailStore.class);
         logs = mock(NotificationLogRepository.class);
+        bounced = mock(BouncedEmailService.class);
         service = new EmailService(mailSender, mock(InstituteInternalService.class), new ObjectMapper(), dispatcher,
                 mock(InstituteAnnouncementSettingsService.class), mock(EmailConfigurationService.class),
-                mock(BouncedEmailService.class), logs, mock(EmailDailyQuotaService.class),
+                bounced, logs, mock(EmailDailyQuotaService.class),
                 mock(DeferredEmailService.class), mock(EmailUnsubscribeService.class), mock(UnsubscribeMailer.class),
                 gate, usage, blocked);
         ReflectionTestUtils.setField(service, "from", "Vacademy <noreply@vacademy.io>");
@@ -141,8 +145,21 @@ class EmailServiceBillingTest {
     }
 
     @Test
+    void aCodeForAnAddressThatSendsMailBackIsNotSentAndSaysSo() throws Exception {
+        when(bounced.isEmailBlocked(TO)).thenReturn(true);
+
+        assertFalse(service.takesMail(TO));
+        assertFalse(service.sendEmailOtp(TO, "Your code", "auth", "Asha", "123456", INST));
+        assertFalse(service.sendEmailOtp("buyer@phone-only.invalid", "Your code", "auth", "Asha", "123456", INST));
+
+        verify(dispatcher, never()).sendEmail(any());
+        verifyNoInteractions(usage);
+    }
+
+    @Test
     void anOtpIsCountedAsFree() throws Exception {
-        service.sendEmailOtp(TO, "Your code", "auth", "Asha", "123456", INST);
+        assertTrue(service.takesMail(TO));
+        assertTrue(service.sendEmailOtp(TO, "Your code", "auth", "Asha", "123456", INST));
 
         verify(usage).recordSent(INST, EmailBillingClass.FREE, 1);
         verify(gate, never()).allows(any(), any(), anyInt());

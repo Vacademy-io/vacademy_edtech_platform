@@ -740,27 +740,33 @@ public class EmailService {
         }
     }
 
-    public void sendEmailOtp(String to, String subject, String service, String name, String otp, String instituteId) {
-        sendEmailOtp(to, subject, service, name, otp, instituteId, null);
+    /** Whether mail may go to this address: false for one that sends mail back, or has no mailbox by design. */
+    public boolean takesMail(String email) {
+        return !isEmailBlocked(email);
     }
 
-    public void sendEmailOtp(String to, String subject, String service, String name, String otp, String instituteId,
+    public boolean sendEmailOtp(String to, String subject, String service, String name, String otp, String instituteId) {
+        return sendEmailOtp(to, subject, service, name, otp, instituteId, null);
+    }
+
+    public boolean sendEmailOtp(String to, String subject, String service, String name, String otp, String instituteId,
             OtpBrand brand) {
-        sendEmailOtp(to, subject, service, name, otp, instituteId, brand, null, null);
+        return sendEmailOtp(to, subject, service, name, otp, instituteId, brand, null, null);
     }
 
     /**
      * @param emailType  sender key in the institute EMAIL_SETTING; null keeps the utility sender.
      * @param customBody institute template HTML carrying {{otp}}; null (or one without the
      *                   placeholder) keeps the built-in body, so a code is never sent invisibly.
+     * @return false when nothing was sent because the address does not take mail ({@link #takesMail})
      */
-    public void sendEmailOtp(String to, String subject, String service, String name, String otp, String instituteId,
+    public boolean sendEmailOtp(String to, String subject, String service, String name, String otp, String instituteId,
             OtpBrand brand, String emailType, String customBody) {
         try {
             // Check if email is blocked (domain blocklist or bounced email blocklist)
             if (isEmailBlocked(to)) {
                 logger.info("Skipping OTP email for blocked email address: {}", LogMask.email(to));
-                return;
+                return false;
             }
 
             // A branded product's OTP does not read the institute: it may not exist yet, and its
@@ -859,6 +865,7 @@ public class EmailService {
                     throw new RuntimeException("Failed to send OTP email", e);
                 }
             });
+            return true;
 
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

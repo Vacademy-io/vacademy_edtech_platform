@@ -236,7 +236,27 @@ public class OTPService {
         return sendEmailOtp(to, subject, service, name, instituteId, null);
     }
 
+    /**
+     * True also when the address does not take mail: this answer can reach the open route, which
+     * says nothing about an address. {@link #sendCodeMail} tells a signed internal caller.
+     */
     public Boolean sendEmailOtp(String to, String subject, String service, String name, String instituteId,
+            String product) {
+        CodeMail outcome = sendCodeMail(to, subject, service, name, instituteId, product);
+        return outcome == CodeMail.SENT || outcome == CodeMail.ADDRESS_REFUSED;
+    }
+
+    /** What became of a code mail. */
+    public enum CodeMail {
+        SENT,
+        /** Too many codes went to this address in the last minutes. */
+        TOO_MANY,
+        /** The address does not take mail (earlier mail came back), so nothing was sent. */
+        ADDRESS_REFUSED,
+        FAILED
+    }
+
+    public CodeMail sendCodeMail(String to, String subject, String service, String name, String instituteId,
             String product) {
         // Signup and resend flows call /v1/send-email-otp straight from the browser and several
         // omitted the instituteId query param, which silently downgraded a white-labelled portal's
@@ -249,16 +269,16 @@ public class OTPService {
         if (to != null && otpRepository.countRecentForEmail(to.trim(), OTP_WINDOW_MINUTES) >= MAX_OTP_EMAILS_PER_WINDOW) {
             log.warn("OTP email to {} not sent: {} already sent in the last {} minutes", LogMask.email(to),
                     MAX_OTP_EMAILS_PER_WINDOW, OTP_WINDOW_MINUTES);
-            return false;
+            return CodeMail.TOO_MANY;
         }
         EmailOtp otp = createNewOTP(to, service);
         try {
             OtpBrand brand = productConfigClient.get(product).map(OtpBrand::of).orElse(null);
-            emailService.sendEmailOtp(to, subject, service, name, otp.getOtp(), instituteId, brand);
+            return emailService.sendEmailOtp(to, subject, service, name, otp.getOtp(), instituteId, brand)
+                    ? CodeMail.SENT : CodeMail.ADDRESS_REFUSED;
         } catch (Exception e) {
-            return false;
+            return CodeMail.FAILED;
         }
-        return true;
     }
 
     /**
