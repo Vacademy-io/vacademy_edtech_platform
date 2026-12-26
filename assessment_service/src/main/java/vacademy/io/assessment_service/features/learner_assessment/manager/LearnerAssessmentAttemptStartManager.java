@@ -16,6 +16,7 @@ import vacademy.io.assessment_service.features.question_core.util.CbeConfigRedac
 import vacademy.io.assessment_service.features.assessment.dto.admin_get_dto.SectionDto;
 import vacademy.io.assessment_service.features.question_core.enums.QuestionTypes;
 import vacademy.io.assessment_service.features.assessment.entity.*;
+import vacademy.io.assessment_service.features.assessment.enums.AssessmentStatus;
 import vacademy.io.assessment_service.features.assessment.enums.UserRegistrationSources;
 import vacademy.io.assessment_service.features.assessment.repository.AssessmentRepository;
 import vacademy.io.assessment_service.features.assessment.repository.AssessmentUserRegistrationRepository;
@@ -82,6 +83,7 @@ public class LearnerAssessmentAttemptStartManager {
         if (assessment.isEmpty()) {
             throw new VacademyException("Assessment not found");
         }
+        verifyVisibleToLearners(assessment.get());
 
         Optional<AssessmentUserRegistration> assessmentUserRegistration = userRegistrationService.findByAssessmentIdAndUserId(assessmentId, user.getUserId());
         AssessmentUserRegistration newAssessmentUserRegistration = verifyAssessmentRegistration(user, assessment.get(), assessmentUserRegistration, batchIds, basicParticipantDTO, opening);
@@ -140,6 +142,15 @@ public class LearnerAssessmentAttemptStartManager {
      * A null bound means "unbounded on that side"; no end date is stored as the
      * 9999 sentinel, which never trips the check.
      */
+    /**
+     * A test an admin has hidden from learners cannot be opened or started. An attempt that is
+     * already LIVE is not stopped here, so a learner in the middle of the test can still submit.
+     */
+    private void verifyVisibleToLearners(Assessment assessment) {
+        if (assessment != null && AssessmentStatus.HIDDEN.name().equals(assessment.getStatus()))
+            throw new VacademyException("This assessment is not available right now");
+    }
+
     private void verifyAssessmentStart(Assessment assessment) {
         Date now = new Date();
         if (assessment.getBoundStartTime() != null && assessment.getBoundStartTime().after(now))
@@ -345,6 +356,8 @@ public class LearnerAssessmentAttemptStartManager {
 
         if (!AssessmentAttemptEnum.PREVIEW.name().equals(studentAttempt.getStatus()))
             throw new VacademyException("Assessment already live or in preview");
+        if (studentAttempt.getRegistration() != null)
+            verifyVisibleToLearners(studentAttempt.getRegistration().getAssessment());
 
         Date startTime = DateUtil.getCurrentUtcTime();
         studentAttempt.setStartTime(startTime);
