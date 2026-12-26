@@ -8,14 +8,19 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import vacademy.io.notification_service.features.chatbot_flow.dto.EscalationDTO;
 import vacademy.io.notification_service.features.chatbot_flow.dto.InboxConversationDTO;
 import vacademy.io.notification_service.features.chatbot_flow.dto.InboxMessageDTO;
 import vacademy.io.notification_service.features.chatbot_flow.dto.InboxSendRequest;
 import vacademy.io.notification_service.features.chatbot_flow.dto.SessionWindowDTO;
+import vacademy.io.notification_service.features.chatbot_flow.inbox.InboxLeadClient;
+import vacademy.io.notification_service.features.chatbot_flow.inbox.InboxLeadFilter;
+import vacademy.io.notification_service.features.chatbot_flow.inbox.InboxLeadPhones;
 import vacademy.io.notification_service.features.chatbot_flow.service.ChatbotEscalationService;
 import vacademy.io.notification_service.features.chatbot_flow.service.WhatsAppInboundMediaService;
 import vacademy.io.notification_service.features.chatbot_flow.service.WhatsAppInboxService;
@@ -36,21 +41,42 @@ public class WhatsAppInboxController {
     private final WhatsAppInboxService inboxService;
     private final ChatbotEscalationService escalationService;
     private final WhatsAppInboundMediaService inboundMediaService;
+    private final InboxLeadClient leadClient;
 
     /**
      * @param filter UNANSWERED — only conversations where the learner spoke last and nobody has
      *               replied, plus any open chatbot hand-over; FAILED — only conversations with an
-     *               undelivered message; omitted or ALL — everything.
+     *               undelivered message; HANDED_OVER — only open chatbot hand-overs; omitted or
+     *               ALL — everything.
+     * <p>The lead* parameters keep only the chats of leads that match them, among the leads the
+     * caller may see, on top of {@code filter}. 502 when the CRM cannot answer: showing every chat
+     * instead would read as "all of these match".
      */
     @GetMapping("/conversations")
     public ResponseEntity<List<InboxConversationDTO>> getConversations(
             @RequestParam String instituteId,
             @RequestParam(defaultValue = "0") int offset,
             @RequestParam(defaultValue = "30") int limit,
-            @RequestParam(required = false) String filter) {
-        List<InboxConversationDTO> conversations =
-                inboxService.getConversations(instituteId, offset, limit, filter);
-        return ResponseEntity.ok(conversations);
+            @RequestParam(required = false) String filter,
+            @RequestParam(required = false) String leadTiers,
+            @RequestParam(required = false) Boolean leadNotMarked,
+            @RequestParam(required = false) String leadAudienceIds,
+            @RequestParam(required = false) String leadStatusKeys,
+            @RequestParam(required = false) String leadCounsellorIds,
+            @RequestParam(required = false) Boolean leadUnassigned,
+            HttpServletRequest httpRequest) {
+        InboxLeadFilter leads = InboxLeadFilter.of(leadTiers, leadNotMarked, leadAudienceIds, leadStatusKeys,
+                leadCounsellorIds, leadUnassigned);
+        InboxLeadPhones numbers = null;
+        if (!leads.isEmpty()) {
+            try {
+                numbers = leadClient.byFilter(leads, instituteId, httpRequest);
+            } catch (Exception e) {
+                log.warn("Inbox lead filter failed for institute {}: {}", instituteId, e.getMessage());
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Could not filter by lead just now");
+            }
+        }
+        return ResponseEntity.ok(inboxService.getConversations(instituteId, offset, limit, filter, numbers));
     }
 
     @GetMapping("/conversations/{phone}/messages")
@@ -87,9 +113,19 @@ public class WhatsAppInboxController {
     @GetMapping("/conversations/search")
     public ResponseEntity<List<InboxConversationDTO>> searchConversations(
             @RequestParam String instituteId,
-            @RequestParam String q) {
-        List<InboxConversationDTO> results = inboxService.searchConversations(instituteId, q);
-        return ResponseEntity.ok(results);
+            @RequestParam String q,
+            HttpServletRequest httpRequest) {
+        InboxLeadPhones named = null;
+        // A name: also look among the leads, most chats carry no WhatsApp name. Numbers are matched
+        // here already. Without the CRM's answer the search is what it was before.
+        if (q.chars().filter(Character::isLetter).count() >= 2) {
+            try {
+                named = leadClient.byName(q.trim(), instituteId, httpRequest);
+            } catch (Exception e) {
+                log.warn("Inbox search by lead name failed for institute {}: {}", instituteId, e.getMessage());
+            }
+        }
+        return ResponseEntity.ok(inboxService.searchConversations(instituteId, q, named));
     }
 
     /**

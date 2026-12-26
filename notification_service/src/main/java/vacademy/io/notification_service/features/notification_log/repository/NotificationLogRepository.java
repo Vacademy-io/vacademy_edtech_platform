@@ -884,6 +884,56 @@ public interface NotificationLogRepository extends JpaRepository<NotificationLog
             @Param("offset") int offset);
 
     /**
+     * Latest message per conversation, kept by the person's number ({@code :last10sCsv}, last 10
+     * digits, comma separated) — the lead filters of the WhatsApp Inbox — on top of one of its tabs.
+     * {@code :exclude} keeps every conversation except those numbers instead.
+     *
+     * <p>{@code :tab} is ALL, UNANSWERED, HANDED_OVER or FAILED; the first three read exactly like
+     * {@link #findConversationsForInbox} and {@link #findUnansweredConversations}, FAILED like
+     * {@link #findConversationsWithFailedSends}. {@code :phones} are the open hand-overs and must not
+     * be empty (see findUnansweredConversations). The numbers go through UNNEST so that thousands of
+     * them are hashed once rather than compared one by one for each conversation.
+     */
+    @Query(value = """
+            SELECT * FROM (
+                SELECT DISTINCT ON (nl.channel_id) nl.*
+                FROM notification_log nl
+                WHERE nl.institute_id = :instituteId
+                  AND nl.notification_type IN ('WHATSAPP_MESSAGE_OUTGOING', 'WHATSAPP_MESSAGE_INCOMING')
+                ORDER BY nl.channel_id, nl.notification_date DESC
+            ) conversations
+            WHERE (:exclude <> (RIGHT(REGEXP_REPLACE(conversations.channel_id, '[^0-9]', '', 'g'), 10)
+                                IN (SELECT UNNEST(STRING_TO_ARRAY(:last10sCsv, ',')))))
+              AND (:tab = 'ALL'
+                   OR (:tab = 'UNANSWERED' AND conversations.notification_type = 'WHATSAPP_MESSAGE_INCOMING')
+                   OR (:tab IN ('UNANSWERED', 'HANDED_OVER') AND conversations.channel_id IN (:phones))
+                   OR (:tab = 'FAILED' AND conversations.channel_id IN (
+                        SELECT f.channel_id FROM notification_log f
+                        WHERE f.institute_id = :instituteId
+                          AND f.notification_type = 'WHATSAPP_MESSAGE_OUTGOING'
+                          AND (f.delivery_status = 'FAILED' OR f.message_payload LIKE :failedMarker)
+                          AND NOT EXISTS (
+                                SELECT 1 FROM notification_log ok
+                                WHERE ok.institute_id = f.institute_id
+                                  AND ok.channel_id = f.channel_id
+                                  AND ok.notification_type = 'WHATSAPP_MESSAGE_OUTGOING'
+                                  AND ok.delivery_status IN ('SENT', 'DELIVERED', 'READ')
+                                  AND ok.notification_date > f.notification_date
+                          ))))
+            ORDER BY conversations.notification_date DESC
+            LIMIT :limit OFFSET :offset
+            """, nativeQuery = true)
+    List<NotificationLog> findConversationsByNumbers(
+            @Param("instituteId") String instituteId,
+            @Param("last10sCsv") String last10sCsv,
+            @Param("exclude") boolean exclude,
+            @Param("tab") String tab,
+            @Param("phones") List<String> phones,
+            @Param("failedMarker") String failedMarker,
+            @Param("limit") int limit,
+            @Param("offset") int offset);
+
+    /**
      * Search WhatsApp conversations by phone number or sender name, scoped to an institute.
      */
     @Query(value = """

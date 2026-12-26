@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import vacademy.io.notification_service.features.chatbot_flow.dto.InboxConversationDTO;
 import vacademy.io.notification_service.features.chatbot_flow.dto.InboxMessageDTO;
+import vacademy.io.notification_service.features.chatbot_flow.inbox.InboxLeadPhones;
 import vacademy.io.notification_service.features.chatbot_flow.dto.InboxSendRequest;
 import vacademy.io.notification_service.features.chatbot_flow.dto.SessionWindowDTO;
 import vacademy.io.notification_service.features.chatbot_flow.engine.provider.ChatbotMessageProvider;
@@ -31,6 +32,8 @@ public class WhatsAppInboxService {
     /** Conversation list filters. */
     public static final String FILTER_UNANSWERED = "UNANSWERED";
     public static final String FILTER_FAILED = "FAILED";
+    /** Open chatbot hand-overs only: what UNANSWERED adds to the chats the learner wrote last in. */
+    public static final String FILTER_HANDED_OVER = "HANDED_OVER";
 
     private static final String INCOMING = "WHATSAPP_MESSAGE_INCOMING";
     private static final String OUTGOING = "WHATSAPP_MESSAGE_OUTGOING";
@@ -49,6 +52,9 @@ public class WhatsAppInboxService {
      * once it lapses.
      */
     static final Duration SESSION_WINDOW = Duration.ofHours(24);
+
+    /** Conversations a search returns for each way of matching (the search query's own LIMIT). */
+    private static final int SEARCH_LIMIT = 30;
 
     private final NotificationLogRepository notificationLogRepository;
     private final ChannelToInstituteMappingRepository channelMappingRepository;
@@ -115,9 +121,20 @@ public class WhatsAppInboxService {
      */
     public List<InboxConversationDTO> getConversations(String instituteId, int offset, int limit,
                                                        String filter) {
+        return getConversations(instituteId, offset, limit, filter, null);
+    }
+
+    /**
+     * @param numbers the numbers a lead filter keeps (or leaves out), from admin_core; null when the
+     *                caller filters by no lead
+     */
+    public List<InboxConversationDTO> getConversations(String instituteId, int offset, int limit,
+                                                       String filter, InboxLeadPhones numbers) {
         if (instituteId == null || instituteId.isBlank()) return List.of();
 
-        List<NotificationLog> logs = loadConversationPage(instituteId, offset, limit, filter);
+        List<NotificationLog> logs = numbers == null
+                ? loadConversationPage(instituteId, offset, limit, filter)
+                : loadByNumbers(instituteId, offset, limit, filter, numbers);
         if (logs.isEmpty()) return List.of();
 
         Map<String, WhatsAppTemplateRenderer.InstituteTemplates> templateCache = templateRenderer.newCache();
@@ -169,7 +186,26 @@ public class WhatsAppInboxService {
                     instituteId, WhatsAppSendFailureService.FAILED_PAYLOAD_LIKE, limit, offset);
         }
 
+        if (FILTER_HANDED_OVER.equals(normalized)) {
+            // Every number is kept: the empty list is left out, which leaves nothing out.
+            return loadByNumbers(instituteId, offset, limit, normalized,
+                    new InboxLeadPhones("EXCLUDE", List.of(), false));
+        }
+
         return notificationLogRepository.findConversationsForInbox(instituteId, limit, offset);
+    }
+
+    private List<NotificationLog> loadByNumbers(String instituteId, int offset, int limit, String filter,
+                                                InboxLeadPhones numbers) {
+        if (!numbers.exclude() && numbers.last10s().isEmpty()) return List.of();
+        String asked = filter == null ? "" : filter.trim().toUpperCase();
+        String tab = Set.of(FILTER_UNANSWERED, FILTER_FAILED, FILTER_HANDED_OVER).contains(asked) ? asked : "ALL";
+        List<String> waiting = FILTER_UNANSWERED.equals(tab) || FILTER_HANDED_OVER.equals(tab)
+                ? new ArrayList<>(escalationService.findPendingPhones(instituteId)) : List.of();
+        return notificationLogRepository.findConversationsByNumbers(instituteId,
+                String.join(",", numbers.last10s()), numbers.exclude(), tab,
+                waiting.isEmpty() ? NO_PHONES : waiting,
+                WhatsAppSendFailureService.FAILED_PAYLOAD_LIKE, limit, offset);
     }
 
     /** One conversation row, however it was found — listed, filtered or searched. */
@@ -495,10 +531,21 @@ public class WhatsAppInboxService {
     }
 
     public List<InboxConversationDTO> searchConversations(String instituteId, String query) {
+        return searchConversations(instituteId, query, null);
+    }
+
+    /** @param named numbers of the leads whose CRM name matches the text too; null when not known */
+    public List<InboxConversationDTO> searchConversations(String instituteId, String query, InboxLeadPhones named) {
         if (instituteId == null || instituteId.isBlank()) return List.of();
 
         String safeQuery = "%" + query.replace("%", "\\%").replace("_", "\\_") + "%";
         List<NotificationLog> logs = notificationLogRepository.searchConversations(instituteId, safeQuery);
+        if (named != null && !named.exclude() && !named.last10s().isEmpty()) {
+            Set<String> found = logs.stream().map(NotificationLog::getChannelId).collect(Collectors.toSet());
+            logs = new ArrayList<>(logs);
+            loadByNumbers(instituteId, 0, SEARCH_LIMIT, null, named).stream()
+                    .filter(nl -> !found.contains(nl.getChannelId())).forEach(logs::add);
+        }
 
         Map<String, WhatsAppTemplateRenderer.InstituteTemplates> templateCache = templateRenderer.newCache();
 

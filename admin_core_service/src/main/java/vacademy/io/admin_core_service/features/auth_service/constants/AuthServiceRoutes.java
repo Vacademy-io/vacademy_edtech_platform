@@ -32,6 +32,8 @@ public class AuthServiceRoutes {
      * against ar.user_id in its own audience_response query.
      */
     public static final String SEARCH_USER_IDS = "/auth-service/internal/user/search-ids";
+    public static final String MOBILES_BY_LAST10 = "/auth-service/internal/user/v1/mobiles/by-last10";
+    public static final String MOBILES_BY_USER_IDS = "/auth-service/internal/user/v1/mobiles/by-user-ids";
 
     /**
      * Returns users with a given role for a specific institute.
