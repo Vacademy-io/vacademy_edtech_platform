@@ -283,6 +283,23 @@ public interface EngagementMemberRepository extends JpaRepository<EngagementMemb
             """, nativeQuery = true)
     int setSendPreference(@Param("id") String id, @Param("pref") String prefJson, @Param("now") Instant now);
 
+    /**
+     * Q7/Q9/Q6: remember one fact about the person in memory_json (the language they write in, their time
+     * zone, a channel that cannot reach them). A targeted write, like the send preference, so nothing
+     * else in the row is touched. The value is JSON.
+     */
+    @Modifying
+    @Transactional
+    @Query(value = """
+            UPDATE engagement_member
+               SET memory_json = jsonb_set(COALESCE(memory_json, cast('{}' as jsonb)),
+                                           CAST(:path AS text[]), CAST(:value AS jsonb)),
+                   updated_at = :now
+             WHERE id = :id
+            """, nativeQuery = true)
+    int setMemoryFact(@Param("id") String id, @Param("path") String path, @Param("value") String valueJson,
+                      @Param("now") Instant now);
+
     /** Forget the remembered time of day: the engine's own schedule applies again. */
     @Modifying
     @Transactional

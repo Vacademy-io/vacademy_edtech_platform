@@ -19,6 +19,8 @@ public interface EngagementContactRepository extends Repository<NotificationLog,
         String getChannelId();
         Long getTouches();
         Instant getLastHumanSentAt();
+        /** Q10: the last campaign (announcement) message in the window. */
+        Instant getLastOtherSentAt();
     }
 
     /**
@@ -26,7 +28,9 @@ public interface EngagementContactRepository extends Repository<NotificationLog,
      * A touch is one outgoing WhatsApp or email from the engine, a workflow, an announcement or
      * any other automated source; a chatbot conversation counts once per day (else one chat
      * would use up the week); a provider-rejected WhatsApp does not count. Inbox messages are a
-     * person talking, not a touch: they come back as lastHumanSentAt for the counsellor hold.
+     * person talking, not a touch: they come back as lastHumanSentAt for the counsellor hold. The last
+     * campaign (announcement) comes back as lastOtherSentAt, so the engine does not add its own touch the
+     * same day (Q10). Workflows are not counted there: a welcome workflow must not delay the first touch.
      */
     @Query(value = """
             SELECT channel_id AS "channelId",
@@ -34,7 +38,8 @@ public interface EngagementContactRepository extends Repository<NotificationLog,
                                        THEN 'chat-' || CAST(CAST(notification_date AS date) AS varchar)
                                        ELSE id END)
                        FILTER (WHERE COALESCE(source, '') <> 'INBOX') AS "touches",
-                   MAX(notification_date) FILTER (WHERE source = 'INBOX') AS "lastHumanSentAt"
+                   MAX(notification_date) FILTER (WHERE source = 'INBOX') AS "lastHumanSentAt",
+                   MAX(notification_date) FILTER (WHERE source = 'announcement-service') AS "lastOtherSentAt"
             FROM notification_log
             WHERE institute_id = :instituteId
               AND channel_id IN (:channels)

@@ -66,6 +66,13 @@ public class EngagementTemplateProposalService {
     private final EngagementInternalClients clients;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    /** Q8: open messages on a template that stops; optional so a context without them still starts. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.engagement.repository.EngagementActionRepository actionRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.engagement.repository.EngagementMemberRepository memberRepository;
+
     /** Field-injected so the constructor the tests use is unchanged; absent = always generate. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private EngagementTemplateReuseMatcher reuseMatcher;
@@ -359,11 +366,16 @@ public class EngagementTemplateProposalService {
     @Transactional
     public EngagementTemplateProposal withdraw(String id, String instituteId) {
         // A person may also retire a template that is live, so the engine stops choosing it.
-        if (proposalRepository.withdraw(id, instituteId, Instant.now()) == 0
-                && proposalRepository.retireLive(id, instituteId, Instant.now()) == 0) {
-            throw new VacademyException("Template can't be withdrawn in its current state");
+        boolean retired = false;
+        if (proposalRepository.withdraw(id, instituteId, Instant.now()) == 0) {
+            if (proposalRepository.retireLive(id, instituteId, Instant.now()) == 0) {
+                throw new VacademyException("Template can't be withdrawn in its current state");
+            }
+            retired = true;
         }
-        return requireProposal(id, instituteId);
+        EngagementTemplateProposal p = requireProposal(id, instituteId);
+        if (retired) cancelOpenMessages(p.getEngineId(), p.getName(), "the WhatsApp template '" + p.getName() + "' was retired");
+        return p;
     }
 
     // ----- Meta submission (NOT @Transactional; see class doc) -----
@@ -571,7 +583,12 @@ public class EngagementTemplateProposalService {
                         ? (textOrNull(t, "rejectionReason") != null ? textOrNull(t, "rejectionReason")
                                 : "Meta " + metaStatus.toLowerCase() + " this template; it is no longer sent.")
                         : null;
-                changed += proposalRepository.reconcileApprovedFromMeta(p.getId(), toStatus, reason, now);
+                int moved = proposalRepository.reconcileApprovedFromMeta(p.getId(), toStatus, reason, now);
+                changed += moved;
+                if (moved > 0 && "META_DISABLED".equals(toStatus)) {
+                    cancelOpenMessages(p.getEngineId(), p.getName(),
+                            "Meta " + metaStatus.toLowerCase() + " the WhatsApp template '" + p.getName() + "'");
+                }
             } catch (Exception e) {
                 log.warn("Approved-template sync failed for proposal {}: {}", p.getId(), e.getMessage());
             }
@@ -774,6 +791,49 @@ public class EngagementTemplateProposalService {
         if (!"META_APPROVED".equals(status) && !"META_RECATEGORISED".equals(status)) return;
         if (proposalRepository.supersedeReplaced(p.getReplacesId(), Instant.now()) == 1) {
             log.info("Template {} approved; it replaces {}", p.getId(), p.getReplacesId());
+            EngagementTemplateProposal old = proposalRepository.findById(p.getReplacesId()).orElse(null);
+            if (old != null && old.getName() != null && !old.getName().equals(p.getName())) {
+                cancelOpenMessages(old.getEngineId(), old.getName(),
+                        "the WhatsApp template '" + old.getName() + "' was replaced by '" + p.getName() + "'");
+            }
+        }
+    }
+
+    /**
+     * Q8: a template the engine may no longer send. Open messages and drafts on it would only fail at Meta
+     * (up to the schedule horizon), so they are cancelled with the reason, and their people are woken so
+     * the engine drafts another message. Best effort: the template's own state change stands either way.
+     */
+    void cancelOpenMessages(String engineId, String templateName, String why) {
+        if (actionRepository == null || engineId == null || templateName == null) return;
+        // After the template's own change commits: a failure here must not roll that back.
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            cancelNow(engineId, templateName, why);
+                        }
+                    });
+            return;
+        }
+        cancelNow(engineId, templateName, why);
+    }
+
+    private void cancelNow(String engineId, String templateName, String why) {
+        try {
+            List<String> members = actionRepository.membersWithOpenTemplate(engineId, templateName);
+            if (members.isEmpty()) return;
+            Instant now = Instant.now();
+            int n = actionRepository.expireOpenWithTemplate(engineId, templateName,
+                    "Not sent: " + why + ". The engine drafts another message.", now);
+            if (memberRepository != null) {
+                memberRepository.wake(members, now, now.plus(EngagementDispatcher.WAKE_AFTER_NOT_SENT),
+                        EngagementWakeService.TEMPLATE_RETIRED, false, false);
+            }
+            log.info("Engine {}: {} open message(s) on template {} cancelled: {}", engineId, n, templateName, why);
+        } catch (Exception e) {
+            log.warn("Engine {}: could not cancel open messages on template {}: {}", engineId, templateName, e.getMessage());
         }
     }
 

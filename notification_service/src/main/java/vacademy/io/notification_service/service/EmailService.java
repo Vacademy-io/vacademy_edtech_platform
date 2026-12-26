@@ -176,6 +176,24 @@ public class EmailService {
         this.attachmentStore = attachmentStore;
     }
 
+    /** D1: the Reply-To of engine emails; optional (unit tests build this class without it). */
+    private EngineReplyAddress engineReplyAddress;
+
+    @Autowired(required = false)
+    public void setEngineReplyAddress(EngineReplyAddress engineReplyAddress) {
+        this.engineReplyAddress = engineReplyAddress;
+    }
+
+    /**
+     * D1: an engine email (outreach or an answer) gets a Reply-To on our SES-inbound reply domain, so the
+     * person's reply reaches us whatever mail host the institute's own domain uses. The From is unchanged.
+     */
+    void applyEngineReplyTo(MimeMessage message, String service, String instituteId) throws MessagingException {
+        if (engineReplyAddress == null || !ENGINE_SOURCE.equals(service)) return;
+        String replyTo = engineReplyAddress.forInstitute(instituteId);
+        if (replyTo != null) message.setReplyTo(new InternetAddress[]{new InternetAddress(replyTo)});
+    }
+
     /** What the history keeps of a mail that has waited and tells a person their password. */
     private CredentialMailText credentialMailText = CredentialMailText.keeping();
 
@@ -938,7 +956,11 @@ public class EmailService {
     }
 
     /** What happened to one HTML send. Narrower overloads discard this. */
-    public enum SendOutcome { SENT, DEFERRED, SKIPPED_BLOCKED, SKIPPED_UNSUBSCRIBED, SKIPPED_NO_CREDITS }
+    /**
+     * CAPPED (Q3): the sender's daily cap is reached and the mail was NOT queued, because its caller
+     * reschedules it itself (the engagement engine). DEFERRED: queued for the next window.
+     */
+    public enum SendOutcome { SENT, DEFERRED, SKIPPED_BLOCKED, SKIPPED_UNSUBSCRIBED, SKIPPED_NO_CREDITS, CAPPED }
 
     /**
      * Widest overload: adds copy recipients ({@code cc} + {@code ccMode}) on top of the ledger
@@ -1152,8 +1174,12 @@ public class EmailService {
                     EmailBillingClassifier.classify(instituteId, requestedBillingClass, service);
             final int billingUnits = EmailUnits.of(cc, 0);
             if (!emailBillingGate.allows(instituteId, billingClass, billingUnits)) {
-                keepBlocked(kept, instituteId, to, cc, ccMode, subject, body, emailType, service,
-                        customFromEmail, customFromName, userId, null, billingUnits);
+                // Engine mail is not kept for a resend from Email usage: the engine tries it again itself,
+                // and both would send it (Q3, Q6).
+                if (!ENGINE_SOURCE.equals(service)) {
+                    keepBlocked(kept, instituteId, to, cc, ccMode, subject, body, emailType, service,
+                            customFromEmail, customFromName, userId, null, billingUnits);
+                }
                 return SendOutcome.SKIPPED_NO_CREDITS;
             }
 
@@ -1165,6 +1191,12 @@ public class EmailService {
                 boolean allowed = !policy.pausedToday()
                         && emailDailyQuotaService.tryReserve(senderKey, policy.today(), policy.maxPerDay());
                 if (!allowed && !neverHeld) {
+                    // Q3: the engine's mail is not queued. A replay re-checked nothing (an opt-out or a
+                    // handover since), dropped the thread headers and went out at the sender's window,
+                    // 05:30 IST by default; the engine reschedules it and checks again when it sends.
+                    if (!fromQueue && ENGINE_SOURCE.equals(service)) {
+                        return SendOutcome.CAPPED;
+                    }
                     if (!fromQueue) {
                         if (kept == KeptText.FULL) {
                             deferredEmailService.defer(senderKey, policy.nextWindow(), instituteId, emailType, to,
@@ -1212,6 +1244,7 @@ public class EmailService {
                     }
                     stampMessageRef(message, includeSesHeader);
                     applyReplyHeaders(message, inReplyTo);
+                    applyEngineReplyTo(message, service, instituteId);
                     // RFC 8058 one-click unsubscribe headers for commercial mail
                     if (unsubApplies) {
                         unsubscribeMailer.addHeaders(message, instituteId, to);

@@ -176,6 +176,7 @@ class EngagementAdaptiveSendTimeTest {
             when(gate.preDecision(any(), any())).thenReturn(PolicyGate.Verdict.PROCEED);
             when(gate.clampToAllowedWindow(any(), any())).thenAnswer(inv -> inv.getArgument(1));
             when(gate.scheduleSend(any(), any(), any())).thenAnswer(inv -> inv.getArgument(1));
+            when(gate.scheduleSend(any(), any(), any(), any())).thenAnswer(inv -> inv.getArgument(1));
             when(brain.decide(any(), anyString(), any(), any(), any(), any())).thenReturn(
                     new EngagementBrainClient.Decision("ACT", "SEND_MESSAGE", "EMAIL",
                             "Hi, following up on your enquiry.", null, null,

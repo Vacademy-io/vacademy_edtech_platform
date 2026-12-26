@@ -855,6 +855,9 @@ public class UnifiedSendService implements SendChannelRouter {
                     case DEFERRED -> results.add(UnifiedSendResponse.RecipientResult.builder()
                             .email(email).success(true).status("DEFERRED")
                             .error("Daily cap reached for this sender - queued for the next window").build());
+                    case CAPPED -> results.add(UnifiedSendResponse.RecipientResult.builder()
+                            .email(email).success(false).status("CAPPED")
+                            .error("Daily cap reached for this sender - not queued, the caller sends it later").build());
                     case SKIPPED_UNSUBSCRIBED -> results.add(UnifiedSendResponse.RecipientResult.builder()
                             .email(email).success(false).status("SKIPPED_UNSUBSCRIBED")
                             .error("Recipient unsubscribed from this institute's emails").build());
@@ -871,7 +874,11 @@ public class UnifiedSendService implements SendChannelRouter {
                 String errorMsg = e.getMessage() != null ? e.getMessage() : "Unknown error";
 
                 // Retry-friendly: detect SES throttling errors
-                if (errorMsg.contains("Throttling") || errorMsg.contains("Rate") || errorMsg.contains("limit")) {
+                // The engine re-sends a QUEUED mail by itself (Q6), so for it only a real SES throttle counts:
+                // another error may have gone out, and stays FAILED.
+                boolean throttled = errorMsg.contains("Throttling") || errorMsg.contains("Maximum sending rate exceeded");
+                if (throttled || (!isEngagementEngineSend(request)
+                        && (errorMsg.contains("Rate") || errorMsg.contains("limit")))) {
                     log.warn("Email rate limit hit for {}: {} — marking as QUEUED for retry", LogMask.email(email), errorMsg);
                     results.add(UnifiedSendResponse.RecipientResult.builder()
                             .email(email).success(false)

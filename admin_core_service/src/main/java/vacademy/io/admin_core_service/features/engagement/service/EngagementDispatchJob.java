@@ -270,9 +270,11 @@ public class EngagementDispatchJob {
 
         // 1b. The clock: an engine resumed at night (or on a day it doesn't send) must not fire its
         // past-due SENDs then. Not the send window: the decision already placed the send in it.
-        Instant allowedAt = policyGate.scheduleSend(engine, now, PolicyGate.SendTiming.ANYTIME);
+        // Q9: in the person's own zone when the decision found one from their phone, else the institute's.
+        java.time.ZoneId leadZone = EngagementDecisionService.rememberedZone(member);
+        Instant allowedAt = policyGate.scheduleSend(engine, now, PolicyGate.SendTiming.ANYTIME, leadZone);
         // R7: an evening acknowledgement of a fresh enquiry goes in its window (until 22:30), not at 08:00.
-        if (allowedAt.isAfter(now) && isAcknowledgement(action) && policyGate.acknowledgementAllowedAt(engine, now)) {
+        if (allowedAt.isAfter(now) && isAcknowledgement(action) && policyGate.acknowledgementAllowedAt(engine, now, leadZone)) {
             allowedAt = now;
         }
         if (allowedAt.isAfter(now)) {

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import vacademy.io.admin_core_service.features.engagement.entity.EngagementEngine;
@@ -20,6 +21,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The safety layer, checked BEFORE the LLM call (gating after the LLM pays for decisions you
@@ -50,8 +52,19 @@ public class PolicyGate {
     @Value("${engagement.quiet.end-hour:8}")
     private int quietEndHour;
 
+    /** The floor's zone when the institute's own zone can't be read (and in tests without it). */
     @Value("${engagement.quiet.timezone:Asia/Kolkata}")
     private String quietTimezone;
+
+    /** B9: the institute's time zone (Settings, Language); optional so a context without it still starts. */
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.institute.service.InstituteTimezoneService instituteTimezones;
+
+    /** Institute zones for a few minutes: every decision and every due send asks. */
+    private final Map<String, CachedZone> instituteZones = new ConcurrentHashMap<>();
+    private static final Duration ZONE_TTL = Duration.ofMinutes(10);
+
+    private record CachedZone(ZoneId zone, Instant until) {}
 
     /**
      * R7: minutes after the floor's quiet start (21:00) in which a fresh enquiry may still get one
@@ -191,17 +204,56 @@ public class PolicyGate {
      * also waits for the engine's send window ({@link EngagementSendSchedule}).
      */
     public Instant scheduleSend(EngagementEngine engine, Instant proposed, SendTiming timing) {
-        if (timing == SendTiming.REPLY) return clampToAllowedWindow(engine, proposed);
+        return scheduleSend(engine, proposed, timing, null);
+    }
+
+    /**
+     * As above, with quiet hours in the person's own zone (Q9) when it is known; null = the institute's
+     * zone (B9). The engine's send window and days stay in the zone the admin chose for the engine.
+     */
+    public Instant scheduleSend(EngagementEngine engine, Instant proposed, SendTiming timing, ZoneId leadZone) {
+        ZoneId floor = floorZone(engine != null ? engine.getInstituteId() : null, leadZone);
+        if (timing == SendTiming.REPLY) return clamp(engine, proposed, floor);
         EngagementSendSchedule schedule = EngagementSendSchedule.of(engine.getQuietHours(), objectMapper);
         Instant t = proposed;
         // Each pass moves forward by at least a day when it fails, so 8 passes cover a week.
         for (int i = 0; i < 8; i++) {
             if (timing == SendTiming.PLANNED) t = schedule.nextSendTime(t);
-            t = clampToAllowedWindow(engine, t);
+            t = clamp(engine, t, floor);
             if (schedule.allowsDay(t)) return t;
             t = schedule.startOfNextAllowedDay(t);
         }
-        return clampToAllowedWindow(engine, t);
+        return clamp(engine, t, floor);
+    }
+
+    /**
+     * The zone the quiet-hours floor is read in: the person's own (from their phone, Q9), else the
+     * institute's (B9), else the configured default. Never throws.
+     */
+    public ZoneId floorZone(String instituteId, ZoneId leadZone) {
+        if (leadZone != null) return leadZone;
+        ZoneId fallback = defaultZone();
+        if (instituteId == null || instituteTimezones == null) return fallback;
+        Instant now = Instant.now();
+        CachedZone cached = instituteZones.get(instituteId);
+        if (cached != null && cached.until().isAfter(now)) return cached.zone();
+        ZoneId zone;
+        try {
+            zone = vacademy.io.admin_core_service.features.institute.service.InstituteTimezoneService
+                    .safeZone(instituteTimezones.getTimezoneId(instituteId));
+        } catch (Exception e) {
+            zone = fallback;
+        }
+        instituteZones.put(instituteId, new CachedZone(zone, now.plus(ZONE_TTL)));
+        return zone;
+    }
+
+    private ZoneId defaultZone() {
+        try {
+            return ZoneId.of(quietTimezone);
+        } catch (Exception e) {
+            return ZoneId.of("Asia/Kolkata");
+        }
     }
 
     /**
@@ -211,8 +263,13 @@ public class PolicyGate {
      * The caller decides it is an acknowledgement (email or WhatsApp, never a call, a fresh inbound lead).
      */
     public boolean acknowledgementAllowedAt(EngagementEngine engine, Instant t) {
+        return acknowledgementAllowedAt(engine, t, null);
+    }
+
+    /** As above, in the person's own zone when known (Q9). */
+    public boolean acknowledgementAllowedAt(EngagementEngine engine, Instant t, ZoneId leadZone) {
         if (ackGraceMinutes <= 0 || t == null) return false;
-        ZoneId floorZone = ZoneId.of(quietTimezone);
+        ZoneId floorZone = floorZone(engine != null ? engine.getInstituteId() : null, leadZone);
         int floorStart = quietStartHour * 60;
         int graceEnd = (floorStart + Math.min(ackGraceMinutes, 180)) % 1440;
         ZonedDateTime local = t.atZone(floorZone);
@@ -251,7 +308,11 @@ public class PolicyGate {
      * creates tasks only, which respect the floor.
      */
     public Instant clampToAllowedWindow(EngagementEngine engine, Instant proposed) {
-        ZoneId floorZone = ZoneId.of(quietTimezone);         // pinned — engine cannot move it
+        return clamp(engine, proposed, floorZone(engine != null ? engine.getInstituteId() : null, null));
+    }
+
+    /** {@link #clampToAllowedWindow} with the floor in {@code floorZone} (the person's, else the institute's). */
+    private Instant clamp(EngagementEngine engine, Instant proposed, ZoneId floorZone) {
         int floorStart = quietStartHour * 60;
         int floorEnd = quietEndHour * 60;
 

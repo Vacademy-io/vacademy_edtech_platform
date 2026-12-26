@@ -62,6 +62,7 @@ class EngagementOpenActionAndEmailDecisionTest {
         when(gate.preDecision(any(), any())).thenReturn(PolicyGate.Verdict.PROCEED);
         when(gate.clampToAllowedWindow(any(), any())).thenAnswer(inv -> inv.getArgument(1));
         when(gate.scheduleSend(any(), any(), any())).thenAnswer(inv -> inv.getArgument(1));
+        when(gate.scheduleSend(any(), any(), any(), any())).thenAnswer(inv -> inv.getArgument(1));
 
         engine = new EngagementEngine();
         engine.setId("e1");
