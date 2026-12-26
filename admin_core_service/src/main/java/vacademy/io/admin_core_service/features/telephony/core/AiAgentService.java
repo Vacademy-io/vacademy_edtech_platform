@@ -114,6 +114,10 @@ public class AiAgentService {
         agent.setLanguage(blankToNull(dto.getLanguage()));
         applyEngineAndVoice(agent, dto);
         agent.setOpeningLine(blankToNull(dto.getOpeningLine()));
+        // Same rule as sendRules below: absent = keep, so an older client cannot wipe it.
+        if (dto.getInboundOpeningLine() != null) {
+            agent.setInboundOpeningLine(blankToNull(dto.getInboundOpeningLine()));
+        }
         agent.setSystemPrompt(blankToNull(dto.getSystemPrompt()));
         agent.setExtractionQuestions(writeJson(dto.getExtractionQuestions()));
         agent.setDispositions(writeJson(dto.getDispositions()));
@@ -381,6 +385,7 @@ public class AiAgentService {
                 .language(a.getLanguage())
                 .voice(a.getVoice())
                 .openingLine(a.getOpeningLine())
+                .inboundOpeningLine(a.getInboundOpeningLine())
                 .systemPrompt(a.getSystemPrompt())
                 .extractionQuestions(parseList(a.getExtractionQuestions()))
                 .dispositions(parseList(a.getDispositions()))

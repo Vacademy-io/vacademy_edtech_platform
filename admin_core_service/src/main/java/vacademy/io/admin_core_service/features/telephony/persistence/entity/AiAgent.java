@@ -78,6 +78,13 @@ public class AiAgent {
     @Column(name = "opening_line", columnDefinition = "TEXT")
     private String openingLine;
 
+    /**
+     * What the agent says first when it ANSWERS a call (V869). NULL = {@link #openingLine},
+     * which is written for calls we place. Chosen in VoiceBotInternalController.
+     */
+    @Column(name = "inbound_opening_line", columnDefinition = "TEXT")
+    private String inboundOpeningLine;
+
     @Column(name = "system_prompt", columnDefinition = "TEXT")
     private String systemPrompt;
 

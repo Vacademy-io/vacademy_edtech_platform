@@ -21,8 +21,15 @@ import java.time.format.DateTimeParseException;
  * unique id; the insert is keyed on it (stored in {@code run_id}), so a second replica, a
  * restart or the same entry seen on the next poll never writes it twice.
  *
- * <p>Entries hold the host, method and first two path segments, the status and a short
- * reason. No key, header, query or body is ever in them.
+ * <p>An entry holds the vendor's host, the operation (method and first two path segments), the
+ * HTTP status, a short reason, and two JSON objects: {@code request} (method, the path with ids
+ * replaced, the NAMES of the query parameters, and of the request body only its settings and the
+ * sizes of everything else) and {@code response} (the status and the vendor's answer). The bot
+ * cleans them before it serves them: of the vendor's answer and of the reason it keeps the
+ * ordinary words of error messages, codes made of such words and numbers of at most six digits,
+ * and replaces everything else by "…". So a vendor's answer IS stored here, in that form. No
+ * header, key, address, phone number or conversation is meant to be in an entry; what is kept
+ * and why is written in voice_bot_service/app/vendor_failures.py. Nothing is cleaned again here.
  */
 @Component
 public class VoiceBotVendorFailureRecorder {

@@ -24,6 +24,11 @@ public class AiAgentDTO {
     private String language;
     private String voice;
     private String openingLine;
+    /**
+     * Opening line for incoming calls (V869); null = openingLine is used for them too. Absent
+     * on update = keep what is stored, like sendRules; an explicit blank clears it.
+     */
+    private String inboundOpeningLine;
     private String systemPrompt;
     private List<String> extractionQuestions;
     /** Blank = classifier defaults from AI_CALLING_SETTING. */

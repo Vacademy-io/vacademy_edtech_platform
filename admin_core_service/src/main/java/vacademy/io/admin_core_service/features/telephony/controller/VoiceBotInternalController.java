@@ -185,6 +185,22 @@ public class VoiceBotInternalController {
         Map<String, Object> agent = registryAgent
                 .map(a -> registryAgentMap(a, instituteName, settings))
                 .orElseGet(() -> defaultAgent(effectiveAgentId, instituteName, settings));
+        // INBOUND (IVR AI_AGENT node, WhatsApp call): the person on the line is the CALLER.
+        boolean inbound = vacademy.io.admin_core_service.features.telephony.enums
+                .CallDirection.INBOUND.name().equalsIgnoreCase(row.getDirection());
+        if (inbound) {
+            // V869: the agent's own line for calls it answers. Before the demo override below,
+            // so a demo call keeps the demo's line. Blank = the normal opening line.
+            registryAgent.map(a -> a.getInboundOpeningLine())
+                    .filter(line -> !line.isBlank())
+                    .ifPresent(line -> {
+                        Object normalLine = agent.put("openingLine", line);
+                        // The bot also reads the agent's subject from its normal line, so send that too.
+                        if (normalLine instanceof String s && !s.isBlank()) {
+                            agent.put("outboundOpeningLine", s);
+                        }
+                    });
+        }
         if (demo != null) {
             // The visitor's language decides STT, script rule, voice and the first line.
             var lang = demo.language();
@@ -192,6 +208,7 @@ public class VoiceBotInternalController {
             agent.put("tts_model", lang.ttsModel());
             agent.put("voice", lang.voice());
             agent.put("openingLine", lang.openingLine());
+            agent.remove("outboundOpeningLine");
         }
         if (apiCall != null || agentTest || demo != null) {
             // The contact belongs to the client's CRM, not ours: there is no lead to send a
@@ -225,10 +242,7 @@ public class VoiceBotInternalController {
         out.put("instituteId", instituteId);
         out.put("instituteName", instituteName);
         out.put("direction", row.getDirection());
-        // INBOUND (IVR AI_AGENT node): the person on the line is the CALLER —
-        // to_number is our own DID there, so prefer from_number.
-        boolean inbound = vacademy.io.admin_core_service.features.telephony.enums
-                .CallDirection.INBOUND.name().equalsIgnoreCase(row.getDirection());
+        // INBOUND: to_number is our own DID there, so prefer from_number.
         out.put("leadPhone", inbound
                 ? (row.getFromNumber() != null ? row.getFromNumber() : row.getToNumber())
                 : (row.getToNumber() != null ? row.getToNumber() : row.getFromNumber()));

@@ -261,6 +261,16 @@ class AgentApiServiceTest {
     }
 
     @Test
+    void patchKeepsTheIncomingCallOpeningLineItDoesNotKnow() {
+        // The field is dashboard-only: an API edit or enable/disable must not drop it.
+        store.get("a-1").setInboundOpeningLine("Thank you for calling.");
+        service.patchAgent(P, "a-1", json("{\"opening_line\":\"Namaste\"}"));
+        assertEquals("Thank you for calling.", store.get("a-1").getInboundOpeningLine());
+        service.setEnabled(P, "a-1", false);
+        assertEquals("Thank you for calling.", store.get("a-1").getInboundOpeningLine());
+    }
+
+    @Test
     void patchCanClearNullableFields() {
         service.patchAgent(P, "a-1", json("{\"max_call_minutes\":null,\"pace\":null,\"language\":null,\"send_rules\":[]}"));
         AiAgent a = store.get("a-1");
