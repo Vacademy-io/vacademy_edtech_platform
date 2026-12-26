@@ -7,7 +7,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import vacademy.io.common.exceptions.VacademyException;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -84,6 +86,31 @@ public class OpenUploadFormCheck {
             log.warn("OPEN_UPLOAD_FORM_WOULD_REFUSE route={} reason={} form={} files={}",
                     route, NO_FORM_ID, safe(form), noForm);
         }
+    }
+
+    /**
+     * The answers holding a public form upload issued for {@code formId}: the attachments of one
+     * submission of that form. Answers with no such upload are left out.
+     */
+    public static List<String> uploadsIssuedFor(String formId, Collection<String> answers) {
+        List<String> uploads = new ArrayList<>();
+        if (formId == null || formId.isBlank() || answers == null) {
+            return uploads;
+        }
+        String form = formId.trim();
+        for (String answer : answers) {
+            if (answer == null || answer.isEmpty()) {
+                continue;
+            }
+            Matcher m = PUBLIC_FORM_UPLOAD.matcher(answer);
+            while (m.find()) {
+                if (form.equalsIgnoreCase(m.group(1))) {
+                    uploads.add(answer);
+                    break;
+                }
+            }
+        }
+        return uploads;
     }
 
     private static String safe(String id) {
