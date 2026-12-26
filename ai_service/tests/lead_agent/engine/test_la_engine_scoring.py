@@ -152,10 +152,11 @@ def test_competitor_enterprise_and_micro_carry_risk():
     assert flagged["risk"] == 40 + 25 and abs(flagged["score"] - (plain["score"] - 0.5 * 65)) <= 1
     assert flagged["flags"] == ["competitor_platform:classplus", "micro"]
     # The risk ranks the lead lower and the reject says why; it no longer holds a lead back (2026-10-30).
-    decision, reasons = gate(flagged, lead, DEFAULT_GATE)
+    no_switch = {**DEFAULT_GATE, "auto_competitor_users": False}  # an agent that turned A3 off: the penalty counts
+    decision, reasons = gate(flagged, lead, no_switch)
     assert decision == "REJECT" and reasons[0] == f"Score {flagged['score']} is below the send bar (40)"
     assert any("Classplus" in r for r in reasons) and "Single tutor or home tuition" in reasons
-    assert gate({**flagged, "score": 80}, lead, DEFAULT_GATE)[0] == "AUTO"
+    assert gate({**flagged, "score": 80}, lead, no_switch)[0] == "AUTO"
 
 
 def test_a_list_can_take_competitor_users_without_review():
@@ -165,7 +166,8 @@ def test_a_list_can_take_competitor_users_without_review():
     flagged = score_lead(lead, BRIEF, classplus, {}, today=TODAY)
     assert flagged["flags"] == ["competitor_platform:classplus"] and flagged["risk"] == 40
     bars = {"send_score": flagged["base_score"], "min_contact": "likely"}
-    decision, reasons = gate(flagged, lead, bars)              # by default the competitor's penalty counts
+    # turned off, the competitor's penalty counts (on by default since A3, 2026-12-26)
+    decision, reasons = gate(flagged, lead, {**bars, "auto_competitor_users": False})
     assert decision == "REJECT" and any("Classplus" in r for r in reasons)
     decision, reasons = gate(flagged, lead, {**bars, "auto_competitor_users": True})
     assert decision == "AUTO", reasons                          # judged without the competitor penalty
@@ -249,12 +251,12 @@ def test_a_held_lead_failing_the_lists_own_rules_is_rejected_unless_the_list_app
 
 def test_the_gate_fingerprint_names_what_decides_and_nothing_else():
     assert gate_fingerprint(None) == gate_fingerprint({}) == gate_fingerprint(DEFAULT_GATE) == (
-        f"v{GATE_RULES}:send=40:contact=likely:intent=0:competitors=0:approval=0")
+        f"v{GATE_RULES}:send=40:contact=likely:intent=0:competitors=1:approval=0")
     # read as the gate reads them: the old bars, effort and a None are not settings that decide
     assert gate_fingerprint({"auto_score": 70, "review_score": 45, "effort": "DEEP", "send_score": None}) \
         == gate_fingerprint({})
     assert gate_fingerprint({"send_score": "60"}) == gate_fingerprint({"send_score": 60}) != gate_fingerprint({})
-    for change in ({"min_contact": "direct"}, {"require_intent": True}, {"auto_competitor_users": True},
+    for change in ({"min_contact": "direct"}, {"require_intent": True}, {"auto_competitor_users": False},
                    {"require_approval": True}):
         assert gate_fingerprint(change) != gate_fingerprint({}), change
 
@@ -272,7 +274,8 @@ def test_validity_flags_below_the_bar_are_rejected_since_nobody_reviews(score):
 
 
 def test_the_risk_penalty_ranks_a_lead_lower_and_no_longer_holds_it_back():
-    bar50 = {**DEFAULT_GATE, "send_score": 50}  # an agent at 50, the default before A1
+    # an agent at 50 (the default before A1) that turned A3 off
+    bar50 = {**DEFAULT_GATE, "send_score": 50, "auto_competitor_users": False}
     competitor = _scored(45, ["competitor_platform:classplus"], base=65, risk=40)
     decision, reasons = gate(competitor, LIKELY, bar50)
     assert decision == "REJECT" and reasons[0] == "Score 45 is below the send bar (50)"  # was REVIEW (base >= 45)

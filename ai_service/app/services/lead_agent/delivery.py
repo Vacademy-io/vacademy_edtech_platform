@@ -17,7 +17,7 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlparse
 
-from . import admin_core, billing, dedupe, engine_api, pacing, store
+from . import admin_core, audiences, billing, dedupe, engine_api, pacing, store
 from . import db as ladb
 from .research import ALREADY_A_CUSTOMER, last10
 
@@ -236,6 +236,9 @@ def build_row(cand: Dict[str, Any], gate_cfg: Optional[dict] = None) -> Optional
             "la_opening": lead.get("discovery_question") or "",
             "la_platforms": platforms,
             "la_source_url": source_url,
+            # J1 / A3 (2026-12-26): the audience it was found as, and the platform it would switch from.
+            "la_audience": str(((lead.get("audience") or {}).get("name")) or "")[:200],
+            "la_switch_from": str(lead.get("switch_from") or "")[:200],
         },
         "note": note[:4000],
     }
@@ -328,6 +331,22 @@ def _uncharged(agent_id: str) -> List[Dict[str, Any]]:
     with ladb.session() as db:
         ids = store.uncharged_delivered(db, agent_id, CHARGE_RETRY_LIMIT)
         return [c for c in (store.get_candidate(db, i) for i in ids) if c]
+
+
+async def _intake(agent: Dict[str, Any], list_id: str, chunk: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """bulk-intake into list_id. An audience's own list that admin_core no longer takes (deleted, paused, or
+    moved to another institute) falls back to the agent's list, so its leads are not retried until they fail."""
+    try:
+        return await admin_core.bulk_intake(agent["institute_id"], list_id, chunk)
+    except admin_core.AdminCoreError as exc:
+        text = str(exc).lower()
+        # admin_core answers 400 "Lead list not found" for a missing list and 409 "Lead list is not active"
+        # for a deleted (soft-deleted) or paused one.
+        if list_id == agent["audience_id"] or not ("not found" in text or "not active" in text):
+            raise
+        logger.warning("lead agent: audience list %s of agent %s not found, delivering to the agent's list",
+                       list_id, agent["id"])
+        return await admin_core.bulk_intake(agent["institute_id"], agent["audience_id"], chunk)
 
 
 async def deliver(agent: Dict[str, Any], *, now=None, ignore_window: bool = False,
@@ -428,11 +447,18 @@ async def deliver(agent: Dict[str, Any], *, now=None, ignore_window: bool = Fals
             fresh_rows = keep
 
         to_send = retry_rows + fresh_rows
-        for i in range(0, len(to_send), admin_core.BULK_ROWS):
-            chunk = to_send[i:i + admin_core.BULK_ROWS]
+        # J1: each audience's leads go to its own list (the agent's list when it has none).
+        chunks: List[Tuple[str, List[Dict[str, Any]]]] = []
+        by_list: Dict[str, List[Dict[str, Any]]] = {}
+        for r in to_send:
+            by_list.setdefault(audiences.list_for(by_id[r["external_id"]], agent), []).append(r)
+        for list_id, rows in by_list.items():
+            for i in range(0, len(rows), admin_core.BULK_ROWS):
+                chunks.append((list_id, rows[i:i + admin_core.BULK_ROWS]))
+        for list_id, chunk in chunks:
             await asyncio.to_thread(_mark_sent, [r["external_id"] for r in chunk])
             try:
-                results = await admin_core.bulk_intake(agent["institute_id"], agent["audience_id"], chunk)
+                results = await _intake(agent, list_id, chunk)
             except admin_core.AdminCoreError as exc:
                 # This chunk only: earlier chunks keep their results; these rows retry (idempotent).
                 logger.warning("lead agent: bulk-intake chunk failed for agent %s: %s", agent["id"], exc)

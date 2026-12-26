@@ -244,7 +244,7 @@ def test_short_supply_with_nothing_left_warns(la_db, no_ai):
     with la_db() as db:
         agent = store.get_agent(db, agent["id"])
     out = asyncio.run(frontier.maintain(agent, agent["plan_json"]))
-    assert out["short"] == {"got": 1, "want": 20} and "widen its markets or industries" in out["warning"]
+    assert out["short"] == {"got": 1, "want": 20} and "widen the markets or add industries" in out["warning"]
 
 
 def test_revisits_bring_back_unreadable_sites_after_45_days(la_db):

@@ -185,6 +185,6 @@ def test_winners_runs_on_appx_is_enterprise_sized_and_ranked_down():
     assert "competitor_platform:appx" in scored["flags"] and "enterprise" in scored["flags"]
     # Rank and fill (2026-10-30): the competitor and size risks lower the score; they no longer send the
     # lead to a person, and a reject names them.
-    decision, reasons = gate(scored, lead, {"send_score": 50, "min_contact": "likely"})
+    decision, reasons = gate(scored, lead, {"send_score": 50, "min_contact": "likely", "auto_competitor_users": False})
     assert decision == "REJECT" and reasons[0] == f"Score {scored['score']} is below the send bar (50)"
     assert any("Appx" in r or "appx" in r for r in reasons) and any("large" in r.lower() for r in reasons)

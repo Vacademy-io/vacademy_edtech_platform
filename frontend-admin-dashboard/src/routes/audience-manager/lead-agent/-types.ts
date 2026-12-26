@@ -32,6 +32,10 @@ export type CandidateDecision = 'AUTO' | 'REVIEW' | 'REJECT';
 export interface Industry {
     name: string;
     search_term: string;
+    /** J1: how the first message talks to this audience; '' = the brief's general pitch. */
+    angle?: string;
+    /** J1: the lead list this audience's leads go to; null or '' = the agent's own list. */
+    audience_id?: string | null;
 }
 
 /** 1 = low, 2 = medium, 3 = high. */
@@ -305,6 +309,7 @@ export interface SuggestRequest {
 export interface SuggestedIndustry {
     name: string;
     search_term: string;
+    angle?: string | null;
     fit?: string | number | null;
     why?: string | null;
     products?: string[];

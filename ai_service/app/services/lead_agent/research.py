@@ -46,7 +46,7 @@ from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from . import admin_core
 from . import db as ladb
-from . import contact_hunt, dedupe, effort, engine_api, llm, pacing, planner, store
+from . import audiences, contact_hunt, dedupe, effort, engine_api, llm, pacing, planner, store
 from . import search as search_mod
 from .contact_hunt import MAPS_CONTEXT, MAPS_FOUND_BY, last10  # noqa: F401 - delivery imports last10 from here
 from .contact_hunt import filter_suppressed as _filter_suppressed
@@ -517,6 +517,10 @@ def _save(cand: Dict[str, Any], agent: Dict[str, Any], result: Dict[str, Any]) -
         # When research judged the signals: delivery prefers fresher leads and researches old ones again (P8).
         result = {**result, "score_json": {**result["score_json"],
                                            "researched_at": pacing.now_utc().isoformat(timespec="seconds")}}
+    if isinstance(result.get("lead_json"), dict) and result.get("status") != "REJECTED":
+        # J1 / A3: the audience it was found as (its angle and list) and what it would switch from.
+        result = {**result, "lead_json": audiences.tag(cand, result["lead_json"], agent.get("brief_json") or {},
+                                                       result.get("score_json"))}
     with ladb.session() as db:
         result = _dedupe(db, cand, agent, result)
         extra = {"delivery_note": result["delivery_note"]} if result.get("delivery_note") else {}

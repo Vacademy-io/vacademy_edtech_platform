@@ -113,6 +113,7 @@ def parse_profile(reply: ProductProfile | dict[str, Any], *, products: list[str]
             "name": name, "search_term": term, "fit": item.fit, "why": item.why,
             "products": fits, "buyer_roles": _phrases(item.buyer_roles, 5),
             "hiring_phrases": _phrases(item.hiring_phrases, 3), "need_phrases": _phrases(item.need_phrases, 3),
+            "angle": " ".join((getattr(item, "angle", "") or "").split())[:300],
         })
     fit_signals, labels = [], set()
     for item in profile.fit_signals:

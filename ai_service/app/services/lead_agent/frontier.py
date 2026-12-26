@@ -75,6 +75,20 @@ class FrontierKinds(BaseModel):
     kinds: List[str] = Field(default_factory=list, description="New Google Maps search terms, 1-4 words each")
 
 
+class FrontierPlaces(BaseModel):
+    places: List[str] = Field(default_factory=list, description="Towns or localities inside the markets, biggest first")
+
+
+# J2 / J5 (2026-12-26): the city rings above exist for India only, and end after ring 4. A market named by
+# state ("Rajasthan"), a city ("Pune") or another country ("UAE") had no rings at all, and every agent stopped
+# with a warning once its rings and kinds were used up. When no ring is left, one AI call a day proposes the
+# next towns (or, in a city market, localities) INSIDE the agent's markets, never outside them.
+AI_PLACES_PER_CALL = 30
+MAX_AI_PLACES = 450
+PLACE_MAX_TOKENS = 3000
+_PLACE_RE = re.compile(r"^[^\W\d_][\w .,'()-]{1,58}[\w.)]$", re.UNICODE)
+
+
 # ---------------------------------------------------------------------------------------------------------
 # small helpers
 # ---------------------------------------------------------------------------------------------------------
@@ -415,6 +429,77 @@ async def new_kinds(agent: Dict[str, Any], plan: Dict[str, Any], state: Dict[str
 
 
 # ---------------------------------------------------------------------------------------------------------
+# new places (one AI call), J2
+# ---------------------------------------------------------------------------------------------------------
+_PLACE_SYSTEM = (
+    "You widen a B2B lead search on Google Maps to new places. The search has used up the places below. "
+    "Suggest the NEXT places to search, biggest first, that have many organisations of the kinds given. "
+    "Every place must lie INSIDE the markets given: a town of that country or state, or, for a market that is "
+    "one city, a locality or suburb of that city. Never a place outside them. Write each as people type it into "
+    "Google Maps, with its state or city after a comma when the name alone is ambiguous (e.g. 'Alwar, "
+    "Rajasthan', 'Kothrud, Pune', 'Sharjah'). Reply with JSON only.")
+
+
+def market_lines(markets: List[dict]) -> List[str]:
+    out = []
+    for m in markets or []:
+        if not isinstance(m, dict) or not m.get("country"):
+            continue
+        parts = [m.get("city"), m.get("state"), m.get("country")]
+        out.append(", ".join(str(p) for p in parts if p))
+    return out
+
+
+def valid_place(place: str, used: Set[str]) -> Optional[str]:
+    """The place cleaned, or None: not a short place name, or already searched."""
+    p = re.sub(r"\s+", " ", str(place or "")).strip().strip(".")
+    if not p or len(p) > 60 or not _PLACE_RE.match(p) or _key(p) in used:
+        return None
+    if len(p.split()) > 6:
+        return None
+    return p
+
+
+def opened_places(markets: List[dict], places: List[str], state: Dict[str, Any]) -> List[str]:
+    """Every place the frontier has opened so far: the first places, the rings, the AI's places."""
+    opened = [*places_mod.maps_places(markets, places)]
+    for r in range(1, int(state.get("rings") or 0) + 1):
+        opened += places_mod.frontier_places(markets, places, r)
+    opened += [p for p in state.get("ai_places") or [] if p]
+    return list(dict.fromkeys(opened))
+
+
+async def new_places(agent: Dict[str, Any], markets: List[dict], used: List[str], industries: List[str],
+                     ctx: Optional[llm.CallContext]) -> List[str]:
+    """Up to AI_PLACES_PER_CALL new places inside the markets (validated), [] when the AI adds nothing."""
+    lines = market_lines(markets)
+    if not lines:
+        return []
+    user = "\n".join([
+        "MARKETS (stay inside these): " + "; ".join(lines),
+        "KINDS OF ORGANISATION: " + ("; ".join(x for x in industries if x) or "see the brief"),
+        "PLACES ALREADY SEARCHED: " + "; ".join(used[-300:]),
+        "", f'Return {{"places": [...]}} with up to {AI_PLACES_PER_CALL} new places.',
+    ])
+    try:
+        out = await llm.ask(_PLACE_SYSTEM, user, FrontierPlaces, purpose="frontier", ctx=ctx,
+                            max_tokens=PLACE_MAX_TOKENS)
+    except (llm.LLMUnavailable, llm.InvalidOutput) as exc:
+        logger.warning("lead agent frontier: no new places for %s: %s", agent["id"], exc)
+        return []
+    seen = {_key(p) for p in used}
+    kept: List[str] = []
+    for p in out.places:
+        v = valid_place(p, seen)
+        if v:
+            kept.append(v)
+            seen.add(_key(v))
+        if len(kept) >= AI_PLACES_PER_CALL:
+            break
+    return kept
+
+
+# ---------------------------------------------------------------------------------------------------------
 # the tick's step
 # ---------------------------------------------------------------------------------------------------------
 def base_thin(agent: Dict[str, Any]) -> bool:
@@ -461,7 +546,8 @@ async def maintain(agent: Dict[str, Any], plan: Dict[str, Any],
     first = places_mod.maps_places(markets, places)
     key = _fingerprint([*map(_key, base_terms), "|", *map(_key, first)])
     if state.get("key") != key:  # another plan: its rings start again (existing cells are kept)
-        state.update(key=key, rings=0)
+        # J2: the AI's places were inside the old markets; new ones are asked for the new markets.
+        state.update(key=key, rings=0, ai_places=[], places_day=None)
     kinds = [k for k in (state.get("kinds") or []) if k]
     terms = list(dict.fromkeys([*base_terms, *kinds]))
 
@@ -485,24 +571,34 @@ async def maintain(agent: Dict[str, Any], plan: Dict[str, Any],
             added += await asyncio.to_thread(add_cells, agent_id, live, cities, origin="city", rank0=ring * 1000)
             state["rings"] = ring
             out["ring"] = ring
+        elif state.get("places_day") != today and len(state.get("ai_places") or []) < MAX_AI_PLACES:
+            # J2: no ring left (or none for this market): the AI's next places inside the markets.
+            state["places_day"] = today
+            used = opened_places(markets, places, state)
+            names = [i.get("name") or i.get("search_term") for i in industries if isinstance(i, dict)]
+            fresh = await new_places(agent, markets, used, names, ctx)
+            if fresh:
+                n_ai = len(state.get("ai_places") or [])
+                added += await asyncio.to_thread(add_cells, agent_id, live, fresh, origin="ai_place",
+                                                 rank0=(100 + n_ai // AI_PLACES_PER_CALL) * 1000)
+                state["ai_places"] = [*(state.get("ai_places") or []), *fresh]
+                out["new_places"] = fresh
     kinds_added: List[str] = []
     if (ready + added < READY_FLOOR or short) and state.get("kinds_day") != today and len(kinds) < MAX_NEW_KINDS:
         state["kinds_day"] = today
         kinds_added = await new_kinds(agent, plan, state, state.get("stats") or {}, terms, exclude, ctx)
         if kinds_added:
-            opened = [*first]
-            for r in range(1, int(state.get("rings") or 0) + 1):
-                opened += places_mod.frontier_places(markets, places, r)
-            added += await asyncio.to_thread(add_cells, agent_id, kinds_added, list(dict.fromkeys(opened)),
-                                             origin="kind", rank0=0)
+            opened = opened_places(markets, places, state)
+            added += await asyncio.to_thread(add_cells, agent_id, kinds_added, opened, origin="kind", rank0=0)
             state["kinds"] = [*kinds, *kinds_added]
             out["new_kinds"] = kinds_added
     if added:
         out["cells_added"] = added
     if short and not added and ready < READY_FLOOR:
         state["warning"] = (f"Few new organisations left to search: {short['got']} leads in the last "
-                            f"{SUPPLY_DAYS} working days for a quota of {short['want']}. Every city and business "
-                            "kind this brief allows has been searched recently; widen its markets or industries.")
+                            f"{SUPPLY_DAYS} working days for a quota of {short['want']}. Every place and business "
+                            "kind found so far has been searched recently; new places and kinds are tried again "
+                            "each day. To go faster, widen the markets or add industries.")
     if state.get("warning"):
         out["warning"] = state["warning"]
     await asyncio.to_thread(save_state, agent_id, state)

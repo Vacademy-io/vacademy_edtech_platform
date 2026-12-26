@@ -223,7 +223,7 @@ export function CreateAgentDialog({
                             onCreateList={() => setCreateListOpen(true)}
                         />
                     )}
-                    {step === 1 && <AudienceSection form={form} />}
+                    {step === 1 && <AudienceSection form={form} leadLists={lists.options} />}
                     {step === 2 && <PacingSection form={form} />}
                     {step === 3 && <ReviewStep values={values} listName={listName} />}
                 </form>

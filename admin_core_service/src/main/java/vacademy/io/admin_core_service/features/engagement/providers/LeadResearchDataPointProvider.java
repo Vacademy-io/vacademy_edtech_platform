@@ -107,6 +107,14 @@ public class LeadResearchDataPointProvider implements DataPointProvider {
         }
         put(n, "size", text(j.path("size"), "tier"));
         put(n, "openingQuestion", j.path("discovery_question").isTextual() ? j.get("discovery_question").asText() : null);
+        // J1: the audience the Lead Agent found them as, and the angle the institute set for it.
+        JsonNode audience = j.path("audience");
+        if (audience.isObject()) {
+            put(n, "audience", text(audience, "name"));
+            put(n, "angle", text(audience, "angle"));
+        }
+        // A3: they use a competitor; the message pitches a switch.
+        put(n, "switchFrom", j.path("switch_from").isTextual() ? j.get("switch_from").asText() : null);
         return n;
     }
 
@@ -128,6 +136,11 @@ public class LeadResearchDataPointProvider implements DataPointProvider {
         line(sb, p, "currentSoftware", "Software they use");
         line(sb, p, "size", "Size");
         line(sb, p, "openingQuestion", "Suggested opening question");
+        line(sb, p, "audience", "Audience");
+        line(sb, p, "switchFrom", "Uses today (pitch a switch, never run it down)");
+        if (p.hasNonNull("angle")) {
+            sb.append("\n  Angle the institute chose for this audience (follow it): ").append(p.get("angle").asText());
+        }
         return sb.toString();
     }
 

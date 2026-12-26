@@ -169,7 +169,7 @@ export const DEFAULT_GATE: AgentGate = {
     review_score: 45,
     min_contact: 'likely',
     require_intent: false,
-    auto_competitor_users: false,
+    auto_competitor_users: true,
     effort: 'STANDARD',
 };
 

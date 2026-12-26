@@ -119,7 +119,8 @@ def test_row_shape(la_db, monkeypatch, ledger):
     assert cf["la_ask_for"] == "Aditya Patel (Founder & Director)"
     assert "Admissions open for 2027" in row["note"]
     assert set(cf) == {"la_org_name", "la_website", "la_city", "la_role", "la_ask_for", "la_contact_quality",
-                       "la_other_contacts", "la_score", "la_why", "la_opening", "la_platforms", "la_source_url"}
+                       "la_other_contacts", "la_score", "la_why", "la_opening", "la_platforms", "la_source_url",
+                       "la_audience", "la_switch_from"}
 
 
 def test_duplicate_existing_and_suppressed_are_skipped_free(la_db, monkeypatch, ledger):

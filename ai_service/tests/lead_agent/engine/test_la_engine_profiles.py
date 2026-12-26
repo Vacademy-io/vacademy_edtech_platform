@@ -57,7 +57,8 @@ def test_the_reply_becomes_the_suggested_industries():
     assert data["keywords"][:2] == ["looking for AI calling", "auto dialer software"] and len(data["keywords"]) == 4
     assert "note" not in data
     first = data["industries"][0]
-    assert set(first) == {"name", "search_term", "fit", "why", "products", "buyer_roles", "hiring_phrases", "need_phrases"}
+    assert set(first) == {"name", "search_term", "fit", "why", "products", "buyer_roles", "hiring_phrases", "need_phrases",
+                          "angle"}
 
 
 def test_the_description_is_passed_through_and_an_older_reply_gets_none():

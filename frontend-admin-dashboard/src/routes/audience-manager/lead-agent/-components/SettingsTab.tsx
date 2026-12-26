@@ -144,13 +144,16 @@ export function SettingsTab({ agent }: { agent: LeadAgent }) {
                         />
                     </Panel>
                     <Panel title="Who to find">
-                        <AudienceSection form={form} />
+                        <AudienceSection form={form} leadLists={lists.options} />
                     </Panel>
                     <Panel title="Pace & quality">
                         <PacingSection form={form} />
                     </Panel>
                     <AutomationWarning />
-                    <div data-assistant-fab="avoid-phone" className="sticky bottom-0 flex justify-end gap-3 border-t border-neutral-200 bg-background py-3">
+                    <div
+                        data-assistant-fab="avoid-phone"
+                        className="sticky bottom-0 flex justify-end gap-3 border-t border-neutral-200 bg-background py-3"
+                    >
                         <MyButton
                             type="button"
                             buttonType="secondary"

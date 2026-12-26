@@ -166,7 +166,13 @@ export const normalizeBrief = (raw: unknown): AgentBrief => {
         offer: normalizeOffer(b.offer),
         industries: asArray(b.industries)
             .filter(isObject)
-            .map((i) => ({ name: str(i.name) ?? '', search_term: str(i.search_term) ?? '' }))
+            .map((i) => ({
+                name: str(i.name) ?? '',
+                search_term: str(i.search_term) ?? '',
+                // J1: kept, or a save from Settings would wipe each audience's angle and list.
+                angle: str(i.angle) ?? '',
+                audience_id: str(i.audience_id) ?? null,
+            }))
             .filter((i) => i.name || i.search_term),
         buyer_roles: strList(b.buyer_roles),
         hiring_roles: strList(b.hiring_roles),
@@ -196,7 +202,8 @@ const normalizeGate = (raw: unknown): AgentGate => {
                 ? minContact
                 : DEFAULT_GATE.min_contact,
         require_intent: g.require_intent === true,
-        auto_competitor_users: g.auto_competitor_users === true,
+        // On unless the agent saved it off (A3): the server reads a missing value as on too.
+        auto_competitor_users: g.auto_competitor_users !== false,
         // Agents saved before this setting existed have none: they ran as STANDARD.
         effort: isValidationEffort(effort) ? effort : DEFAULT_GATE.effort,
     };
@@ -422,6 +429,7 @@ const normalizeSuggestedIndustry = (i: Raw): SuggestedIndustry => ({
     buyer_roles: strList(i.buyer_roles),
     hiring_phrases: strList(i.hiring_phrases),
     need_phrases: strList(i.need_phrases),
+    angle: str(i.angle),
 });
 
 // ─── Agents ──────────────────────────────────────────────────────────────────
@@ -626,7 +634,12 @@ export async function revokeWorker(workerId: string): Promise<void> {
 // ── Do not contact (lead_suppression) ────────────────────────────────
 
 export type SuppressionKind = 'DOMAIN' | 'PHONE' | 'EMAIL';
-export type SuppressionReason = 'CUSTOMER' | 'COMPETITOR' | 'OPTED_OUT' | 'MANUAL' | 'NOT_INTERESTED';
+export type SuppressionReason =
+    | 'CUSTOMER'
+    | 'COMPETITOR'
+    | 'OPTED_OUT'
+    | 'MANUAL'
+    | 'NOT_INTERESTED';
 
 /** One entry of the institute's do-not-contact list: every agent skips it. */
 export interface Suppression {
@@ -655,7 +668,9 @@ export async function addSuppression(body: {
 }
 
 export async function deleteSuppression(id: string): Promise<void> {
-    await authenticatedAxiosInstance.delete(`${LEAD_AGENT_BASE}/suppressions/${encodeURIComponent(id)}`);
+    await authenticatedAxiosInstance.delete(
+        `${LEAD_AGENT_BASE}/suppressions/${encodeURIComponent(id)}`
+    );
 }
 
 export function apiErrorMessage(error: unknown, fallback: string): string {
