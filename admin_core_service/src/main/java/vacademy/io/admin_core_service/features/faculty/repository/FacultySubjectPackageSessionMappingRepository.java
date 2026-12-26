@@ -46,7 +46,7 @@ public interface FacultySubjectPackageSessionMappingRepository
             (fm.package_session_id IN (:batchesIds))
         ))
         AND (CAST(:hasStatusList AS boolean) = false OR fm.status IN (:statusList))
-        AND (:name IS NULL OR CAST(:name AS text) = '' OR LOWER(fm.name) LIKE LOWER(CONCAT('%', CAST(:name AS text), '%')))
+        AND (CAST(:name AS text) IS NULL OR CAST(:name AS text) = '' OR LOWER(fm.name) LIKE LOWER(CONCAT('%', CAST(:name AS text), '%')))
       ORDER BY fm.user_id, fm.updated_at DESC
       """, countQuery = """
       SELECT COUNT(DISTINCT fm.user_id)
@@ -64,7 +64,7 @@ public interface FacultySubjectPackageSessionMappingRepository
             (fm.package_session_id IN (:batchesIds))
         ))
         AND (CAST(:hasStatusList AS boolean) = false OR fm.status IN (:statusList))
-        AND (:name IS NULL OR CAST(:name AS text) = '' OR LOWER(fm.name) LIKE LOWER(CONCAT('%', CAST(:name AS text), '%')))
+        AND (CAST(:name AS text) IS NULL OR CAST(:name AS text) = '' OR LOWER(fm.name) LIKE LOWER(CONCAT('%', CAST(:name AS text), '%')))
       """, nativeQuery = true)
   Page<FacultySubjectPackageSessionMapping> findByFilters(
       @Param("instituteId") String instituteId,
@@ -96,7 +96,7 @@ public interface FacultySubjectPackageSessionMappingRepository
             (fm.package_session_id IN (:batchesIds))
         ))
         AND (CAST(:hasStatusList AS boolean) = false OR fm.status IN (:statusList))
-        AND (:name IS NULL OR CAST(:name AS text) = '' OR LOWER(fm.name) LIKE LOWER(CONCAT('%', CAST(:name AS text), '%')))
+        AND (CAST(:name AS text) IS NULL OR CAST(:name AS text) = '' OR LOWER(fm.name) LIKE LOWER(CONCAT('%', CAST(:name AS text), '%')))
       ORDER BY fm.user_id, fm.updated_at DESC
       """, countQuery = """
       SELECT COUNT(DISTINCT fm.user_id)
@@ -114,7 +114,7 @@ public interface FacultySubjectPackageSessionMappingRepository
             (fm.package_session_id IN (:batchesIds))
         ))
         AND (CAST(:hasStatusList AS boolean) = false OR fm.status IN (:statusList))
-        AND (:name IS NULL OR CAST(:name AS text) = '' OR LOWER(fm.name) LIKE LOWER(CONCAT('%', CAST(:name AS text), '%')))
+        AND (CAST(:name AS text) IS NULL OR CAST(:name AS text) = '' OR LOWER(fm.name) LIKE LOWER(CONCAT('%', CAST(:name AS text), '%')))
       """, nativeQuery = true)
   Page<FacultySubjectPackageSessionMapping> findByFiltersScopedToSubOrgs(
       @Param("instituteId") String instituteId,
@@ -128,8 +128,15 @@ public interface FacultySubjectPackageSessionMappingRepository
       @Param("hasStatusList") boolean hasStatusList,
       Pageable pageable);
 
-  Optional<FacultySubjectPackageSessionMapping> findByUserIdAndPackageSessionIdAndSubjectIdAndStatusIn(String userId,
+  // List, not Optional: assigning the same subject twice has left several ACTIVE rows
+  // for one teacher on one batch, and all of them must be handled together.
+  List<FacultySubjectPackageSessionMapping> findAllByUserIdAndPackageSessionIdAndSubjectIdAndStatusIn(String userId,
       String packageSessionId, String subjectId, List<String> status);
+
+  // Course-level instructor rows (Add Course -> Authors) are stored with subject_id NULL.
+  // List, not Optional: addFacultyToBatch never de-duplicates, so more than one can exist.
+  List<FacultySubjectPackageSessionMapping> findAllByUserIdAndPackageSessionIdAndSubjectIdIsNullAndStatusIn(
+      String userId, String packageSessionId, List<String> status);
 
   @Query(value = """
       SELECT
@@ -321,6 +328,30 @@ public interface FacultySubjectPackageSessionMappingRepository
       @Param("statusList") List<String> statusList);
 
   /**
+   * The centres (sub-orgs of the institute) the caller's ENROLL_INVITE access to these invites
+   * was granted for. Empty for staff whose invite access is not tied to a centre.
+   */
+  @Query(value = """
+      SELECT DISTINCT f.suborg_id
+      FROM faculty_subject_package_session_mapping f
+      WHERE f.user_id = :userId
+        AND f.access_type = 'ENROLL_INVITE'
+        AND f.access_id IN (:inviteIds)
+        AND f.status IN (:statusList)
+        AND f.suborg_id IS NOT NULL
+        AND EXISTS (
+            SELECT 1 FROM institute_suborg s
+            WHERE s.suborg_id = f.suborg_id
+              AND s.institute_id = :instituteId
+        )
+      """, nativeQuery = true)
+  List<String> findCentreIdsOfEnrollInviteAccess(
+      @Param("userId") String userId,
+      @Param("instituteId") String instituteId,
+      @Param("inviteIds") List<String> inviteIds,
+      @Param("statusList") List<String> statusList);
+
+  /**
    * Find the sub-org ID for a faculty member on a specific package session.
    * Returns the first active mapping's suborgId (null if no sub-org linkage).
    */
@@ -385,6 +416,25 @@ public interface FacultySubjectPackageSessionMappingRepository
       @Param("subOrgId") String subOrgId);
 
   /**
+   * Soft-deletes every SUB_ORG-linked access row of a sub-org for one package session, for all
+   * team members. Used when a course is unlinked from the sub-org. Marked DELETED (not
+   * INACTIVE) so that linking the same course again re-grants access instead of seeing the
+   * old rows as already held.
+   */
+  @org.springframework.data.jpa.repository.Modifying
+  @Query("""
+          UPDATE FacultySubjectPackageSessionMapping f
+             SET f.status = 'DELETED'
+           WHERE f.suborgId = :subOrgId
+             AND f.linkageType = 'SUB_ORG'
+             AND f.packageSessionId = :packageSessionId
+             AND (f.status IS NULL OR f.status <> 'DELETED')
+      """)
+  int markDeletedForSubOrgPackageSession(
+      @Param("subOrgId") String subOrgId,
+      @Param("packageSessionId") String packageSessionId);
+
+  /**
    * Count the still-active SUB_ORG-linked FSPSSM entries for a user across the institute.
    * Used to decide whether to also drop the user's UserRole when removing them from a sub-org.
    */
@@ -411,6 +461,23 @@ public interface FacultySubjectPackageSessionMappingRepository
   List<UserSubOrgLinkRow> findUserSubOrgLinks(
       @Param("subOrgIds") List<String> subOrgIds,
       @Param("statuses") List<String> statuses);
+
+  /**
+   * Display role of each author per course. Every ACTIVE row of a user in the course
+   * carries the same label, so MAX only collapses the duplicates.
+   */
+  @Query(value = """
+      SELECT ps.package_id AS packageId, f.user_id AS userId, MAX(f.role_label) AS roleLabel
+      FROM faculty_subject_package_session_mapping f
+      JOIN package_session ps ON ps.id = f.package_session_id
+      WHERE ps.package_id IN (:packageIds)
+        AND f.status = 'ACTIVE'
+        AND f.role_label IS NOT NULL
+        AND f.role_label <> ''
+      GROUP BY ps.package_id, f.user_id
+      """, nativeQuery = true)
+  List<vacademy.io.admin_core_service.features.faculty.dto.FacultyRoleLabelRow> findRoleLabelsByPackageIds(
+      @Param("packageIds") java.util.Collection<String> packageIds);
 
   /**
    * Deactivate SOFT-removed sub-org members whose "last access date" has passed.

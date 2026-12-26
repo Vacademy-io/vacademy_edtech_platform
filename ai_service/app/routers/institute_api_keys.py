@@ -1,12 +1,15 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 from pydantic import BaseModel
 
+from ..core.institute_pin import acts_on_institute
+from ..core.security import get_current_user, require_institute_member
 from ..db import db_dependency
+from ..schemas.auth import CustomUserDetails
 from ..services.institute_settings_service import InstituteSettingsService
 
-router = APIRouter(prefix="/institute/api-keys", tags=["institute-api-keys"])
+router = APIRouter(prefix="/institute/api-keys", tags=["institute-api-keys"], dependencies=[Depends(acts_on_institute)])
 
 class GenerateApiKeyRequest(BaseModel):
     institute_id: str
@@ -22,19 +25,26 @@ class ApiKeyResponse(BaseModel):
 @router.post("/generate", response_model=ApiKeyResponse)
 def generate_api_key(
     payload: GenerateApiKeyRequest,
-    db: Session = Depends(db_dependency)
+    db: Session = Depends(db_dependency),
+    current_user: CustomUserDetails = Depends(get_current_user),
+    authorization: Optional[str] = Header(None),
 ):
+    # A minted key spends this institute's credits on /external/video/v1.
+    require_institute_member(authorization, payload.institute_id, admin=True)
     service = InstituteSettingsService(db)
     try:
         return service.generate_api_key(payload.institute_id, payload.name)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception:
+        raise HTTPException(status_code=500, detail="The key could not be made. Please try again.")
 
 @router.get("/{institute_id}", response_model=List[ApiKeyResponse])
 def get_api_keys(
     institute_id: str,
-    db: Session = Depends(db_dependency)
+    db: Session = Depends(db_dependency),
+    current_user: CustomUserDetails = Depends(get_current_user),
+    authorization: Optional[str] = Header(None),
 ):
+    require_institute_member(authorization, institute_id, admin=True)
     service = InstituteSettingsService(db)
     return service.get_api_keys(institute_id)
 
@@ -42,8 +52,11 @@ def get_api_keys(
 def revoke_api_key(
     institute_id: str,
     key_id: str,
-    db: Session = Depends(db_dependency)
+    db: Session = Depends(db_dependency),
+    current_user: CustomUserDetails = Depends(get_current_user),
+    authorization: Optional[str] = Header(None),
 ):
+    require_institute_member(authorization, institute_id, admin=True)
     service = InstituteSettingsService(db)
     success = service.revoke_api_key(institute_id, key_id)
     if not success:

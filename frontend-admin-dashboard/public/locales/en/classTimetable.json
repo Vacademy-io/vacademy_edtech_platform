@@ -1,0 +1,179 @@
+{
+    "title": "Timetable",
+    "common": {
+        "save": "Save",
+        "saving": "Saving…",
+        "cancel": "Cancel",
+        "failed": "That did not save. Please try again."
+    },
+    "mode": {
+        "IN_PERSON": "In person",
+        "ONLINE": "Online",
+        "BOTH": "In person and online"
+    },
+    "settings": {
+        "title": "Where you teach",
+        "description": "Turn on rooms, a timetable and roll call if you teach in a classroom.",
+        "mode": {
+            "ONLINE": {
+                "title": "Online only",
+                "description": "Classes happen over a meeting link, as they do now."
+            },
+            "OFFLINE": {
+                "title": "In person",
+                "description": "Classes happen in a room. No meeting link is needed, and teachers take the roll."
+            },
+            "HYBRID": {
+                "title": "Both",
+                "description": "Choose for each class: in person, online, or both at once."
+            }
+        },
+        "clash": {
+            "title": "Double bookings",
+            "description": "What to do when the same teacher, room or batch is put in two classes at once.",
+            "teacher": "Teacher",
+            "room": "Room",
+            "batch": "Batch",
+            "policy": {
+                "OFF": "Do nothing",
+                "WARN": "Warn",
+                "BLOCK": "Stop the save"
+            }
+        },
+        "namingHint": "To say “Class” instead of “Live Session” everywhere, change the name under Settings, Naming."
+    },
+    "rooms": {
+        "title": "Rooms",
+        "description": "Classrooms, halls and labs. Changes here are saved at once.",
+        "add": "Add room",
+        "edit": "Edit {{name}}",
+        "editTitle": "Edit room",
+        "delete": "Delete {{name}}",
+        "empty": "No rooms yet. Add the first one.",
+        "loadFailed": "The rooms could not be loaded.",
+        "saved": "Room saved",
+        "deleted": "Room deleted",
+        "floorLabel": "Floor {{floor}}",
+        "seats_one": "{{count}} seat",
+        "seats_other": "{{count}} seats",
+        "deleteTitle": "Delete {{name}}?",
+        "deleteBody": "Classes already in this room keep it. It will no longer be offered for new classes.",
+        "deleteConfirm": "Delete room",
+        "locationHint": "Location is optional. Students see it as a map link.",
+        "field": {
+            "name": "Name",
+            "building": "Building",
+            "floor": "Floor",
+            "capacity": "Seats",
+            "latitude": "Latitude",
+            "longitude": "Longitude",
+            "radiusM": "Allowed distance (metres)"
+        },
+        "branch": "Branch",
+        "anyBranch": "Any branch",
+        "branchHint": "Only batches at this branch are planned into the room. Leave it as any branch if batches from several branches share it."
+    },
+    "place": {
+        "title": "Where is it held?",
+        "description": "In a room, online, or both at once.",
+        "room": "Room",
+        "roomLater": "No room yet",
+        "pickRoom": "Choose a room",
+        "searchRoom": "Search rooms",
+        "noRooms": "No rooms found. Add them in Settings.",
+        "changedDates_one": "{{count}} date of this class has a substitute or its own room: {{dates}}. Changing the days or times can remove that change.",
+        "changedDates_other": "{{count}} dates of this class have a substitute or their own room, including {{dates}}. Changing the days or times can remove those changes."
+    },
+    "clash": {
+        "title_one": "{{count}} double booking",
+        "title_other": "{{count}} double bookings",
+        "line": {
+            "TEACHER": "{{name}} already teaches {{other}} at {{otherTime}} on {{date}}",
+            "ROOM": "{{name}} is already used by {{other}} at {{otherTime}} on {{date}}",
+            "BATCH": "{{name}} already has {{other}} at {{otherTime}} on {{date}}"
+        },
+        "more": "and {{count}} more",
+        "canContinue": "You can still save this class.",
+        "reasonLabel": "Reason for saving anyway (admins only)",
+        "saveAnyway": "Save anyway",
+        "refused": "This clashes with another class.",
+        "heading": "This class is double booked",
+        "checkFailed": "Double bookings could not be checked."
+    },
+    "view": {
+        "mine": "My classes",
+        "teacher": "Teacher",
+        "room": "Room",
+        "batch": "Batch",
+        "pickTeacher": "Choose a teacher",
+        "pickBatch": "Choose a batch",
+        "choose": {
+            "teacher": "Choose a teacher to see their week.",
+            "room": "Choose a room to see when it is used.",
+            "batch": "Choose a batch to see its week."
+        }
+    },
+    "week": {
+        "previous": "Previous week",
+        "next": "Next week",
+        "today": "This week",
+        "empty": "No classes this week.",
+        "loadFailed": "The timetable could not be loaded."
+    },
+    "detail": {
+        "teacher": "Teacher",
+        "place": "Place",
+        "batches": "Batches",
+        "openClass": "Open class page",
+        "substitute": "Substitute"
+    },
+    "change": {
+        "title": "Change this date",
+        "onlyThisDate": "Only this date changes. The rest of the series stays as it is.",
+        "teacher": "Teacher for this date",
+        "regularTeacher": "Back to the regular teacher",
+        "reason": "Reason (optional)",
+        "reasonPlaceholder": "For example, on leave",
+        "saved": "Date changed"
+    },
+    "rollCall": {
+        "title": "Roll call",
+        "taken": "Roll call taken",
+        "summary": "{{count}} students, {{unmarked}} not marked",
+        "restPresent": "Mark the rest present",
+        "minutesLate": "minutes late",
+        "save": "Save roll call",
+        "saved": "Roll call saved",
+        "empty": "No students are in this class yet.",
+        "notYet": "You can take the roll on the day of the class.",
+        "loadFailed": "The student list could not be loaded.",
+        "noName": "Unnamed student",
+        "status": {
+            "PRESENT": "Present",
+            "LATE": "Late",
+            "ABSENT": "Absent",
+            "LEAVE": "On leave"
+        }
+    },
+    "holiday": {
+        "stillPlanned_one": "{{count}} class still planned",
+        "stillPlanned_other": "{{count}} classes still planned",
+        "cancel": "Cancel these classes",
+        "confirmTitle_one": "Cancel {{count}} class?",
+        "confirmTitle_other": "Cancel {{count}} classes?",
+        "confirmBody": "Every class on {{name}} is removed from the timetable, as if each were deleted. This cannot be undone.",
+        "notify": "Tell students their class is cancelled",
+        "cancelConfirm": "Cancel classes",
+        "cancelled_one": "{{count}} class cancelled",
+        "cancelled_other": "{{count}} classes cancelled"
+    },
+    "upload": {
+        "open": "Upload timetable"
+    },
+    "planner": {
+        "open": "Plan a timetable"
+    },
+    "branch": {
+        "headOffice": "Head office"
+    }
+}

@@ -59,7 +59,9 @@ export const PublicPresentationViewerPage: React.FC = () => {
   const [sortedSlides, setSortedSlides] = useState<Slide[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [excalidrawApis, setExcalidrawApis] = useState<Record<string, ExcalidrawImperativeAPI | null>>({}); // Store Excalidraw APIs
+  // Excalidraw APIs live in a ref: putting them in state re-ran the Reveal effect each time a
+  // drawing loaded, which rebuilt the deck and jumped back to the first slide
+  const excalidrawApisRef = useRef<Record<string, ExcalidrawImperativeAPI | null>>({});
 
   useEffect(() => {
     const fetchPresentation = async () => {
@@ -75,11 +77,10 @@ export const PublicPresentationViewerPage: React.FC = () => {
         // Removed Authorization header for public access assumption
         
         if (!response.ok) {
-          let errorBody = 'Unknown error';
-          try {
-            errorBody = await response.text();
-          } catch {}
-          throw new Error(`Failed to fetch presentation: ${response.status} ${response.statusText}. Body: ${errorBody}`);
+          console.error('[PublicPresentationViewer] Failed to fetch presentation:', response.status);
+          throw new Error(response.status === 404 || response.status === 400
+            ? 'This presentation could not be found. Please check the link.'
+            : 'This presentation could not be loaded right now. Please try again later.');
         }
         const data: Presentation = await response.json();
         setPresentation(data);
@@ -88,7 +89,9 @@ export const PublicPresentationViewerPage: React.FC = () => {
           setSortedSlides(slides);
         }
       } catch (err: any) {
-        setError(err.message || 'An unknown error occurred while fetching presentation data.');
+        setError(err instanceof TypeError
+          ? 'Could not reach the server. Please check your connection and try again.'
+          : (err?.message || 'This presentation could not be loaded right now. Please try again later.'));
       } finally {
         setLoading(false);
       }
@@ -116,10 +119,9 @@ export const PublicPresentationViewerPage: React.FC = () => {
         const currentSlideElement = event.currentSlide as HTMLElement | undefined;
         const slideId = currentSlideElement?.dataset?.slideId;
 
-        if (slideId && excalidrawApis[slideId]) {
-          const api = excalidrawApis[slideId];
-          if (api && typeof api.refresh === 'function') {
-            console.log(`[Reveal Event] Refreshing Excalidraw for slide ID: ${slideId}`);
+        const api = slideId ? excalidrawApisRef.current[slideId] : null;
+        if (api) {
+          if (typeof api.refresh === 'function') {
             api.refresh();
             // Optional: if refresh alone isn't enough, re-trigger scrollToContent
             // This might be needed if the content dimensions are not immediately available after refresh
@@ -128,7 +130,6 @@ export const PublicPresentationViewerPage: React.FC = () => {
                 const sceneElements = api.getSceneElements();
                 if (sceneElements && sceneElements.length > 0) {
                    api.scrollToContent(sceneElements, { fitToContent: true, animate: false, duration: 0 });
-                   console.log(`[Reveal Event] scrollToContent re-triggered for slide ID: ${slideId}`);
                 }
               }
             }, 50); // Small delay to allow Excalidraw to process refresh
@@ -157,7 +158,7 @@ export const PublicPresentationViewerPage: React.FC = () => {
         }
       };
     }
-  }, [sortedSlides, excalidrawApis]); // Add excalidrawApis to dependencies
+  }, [sortedSlides]);
 
 
   if (loading) {
@@ -186,7 +187,7 @@ export const PublicPresentationViewerPage: React.FC = () => {
         <div className="relative z-10 glassmorphism-card p-6 max-w-lg">
           <div className="absolute inset-0 bg-gradient-to-r from-red-900/20 to-red-800/15 rounded-xl pointer-events-none" />
           <div className="relative z-10 text-center">
-            <p className="text-lg text-white/80">Error: {error}</p>
+            <p className="text-lg text-white/80">{error}</p>
           </div>
         </div>
       </div>
@@ -227,7 +228,6 @@ export const PublicPresentationViewerPage: React.FC = () => {
           <section className="text-center">
             <h1 className="text-3xl font-semibold mb-4 text-white [&_*]:![color:inherit] [&_*]:!bg-transparent" dangerouslySetInnerHTML={createMarkup(presentation.title)} />
             <p className="text-white/70">Number of slides: {sortedSlides.length}</p>
-            {presentationId && <p className="text-sm text-white/60 mt-2">ID: {presentationId}</p>}
           </section>
 
           {sortedSlides.map((slide) => (
@@ -249,8 +249,8 @@ export const PublicPresentationViewerPage: React.FC = () => {
                   <ExcalidrawViewer 
                     fileId={slide.source_id} 
                     slideTitle={slide.title} 
-                    onApiReady={(api) => { // Pass the callback
-                      setExcalidrawApis(prev => ({ ...prev, [slide.id]: api }));
+                    onApiReady={(api) => {
+                      excalidrawApisRef.current[slide.id] = api;
                     }}
                   />
                 </div>
@@ -268,19 +268,12 @@ export const PublicPresentationViewerPage: React.FC = () => {
                       </ul>
                     )}
                   </div>
-                  <p className="text-xs text-white/60 pt-3 flex-shrink-0 border-t border-white/20">Question Type: {slide.added_question.question_type}</p>
                 </div>
               )}
               
               {slide.source.toLowerCase() !== 'excalidraw' && slide.source.toLowerCase() !== 'question' && (
                  <div className="p-6 h-full flex flex-col justify-center items-center">
-                    <p className="text-white/80 mb-4">Unsupported or generic slide type: <span className="font-semibold accent-text">{slide.source}</span></p>
-                    <details className="w-full max-w-md glassmorphism-card p-3">
-                        <summary className="cursor-pointer text-sm text-white/70 hover:text-white transition-colors duration-200">View slide data</summary>
-                        <pre className="text-xs text-left mt-3 p-3 bg-black/20 border border-white/10 rounded-lg overflow-auto max-h-60 text-white/90 backdrop-blur-sm"><code data-trim data-noescape>
-                          {JSON.stringify(slide, null, 2)}
-                        </code></pre>
-                    </details>
+                    <p className="text-white/80">This slide can't be shown here.</p>
                  </div>
               )}
             </section>

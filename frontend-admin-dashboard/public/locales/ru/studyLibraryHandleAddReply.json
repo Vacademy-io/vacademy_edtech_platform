@@ -1,0 +1,15 @@
+{
+    "toast": {
+        "errorAddingDoubt": "Ошибка при добавлении вопроса"
+    },
+    "doubt": {
+        "status": {
+            "unknown": "Неизвестно",
+            "resolved": "Решён",
+            "unresolved": "Не решён"
+        },
+        "anonymousUser": "Анонимный пользователь",
+        "timestampLabel": "Отметка времени: {{time}}",
+        "pageLabel": "Страница: {{page}}"
+    }
+}

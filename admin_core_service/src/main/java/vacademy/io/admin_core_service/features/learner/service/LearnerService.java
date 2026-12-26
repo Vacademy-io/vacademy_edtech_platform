@@ -31,12 +31,44 @@ public class LearnerService {
     @Autowired
     private LearnerLmsUserSyncService learnerLmsUserSyncService;
 
+    @Autowired
+    private LearnerProfileEditGuard learnerProfileEditGuard;
+
+    @Autowired
+    @org.springframework.context.annotation.Lazy
+    private vacademy.io.admin_core_service.features.name_split.PersonNameService personNameService;
+
     public String editLearnerDetails(LearnerDetailsEditDTO learnerDetailsEditDTO, CustomUserDetails user) {
         if (Objects.isNull(learnerDetailsEditDTO)) {
             throw new VacademyException("Invalid request");
         }
+        // Only the learner themselves, or staff of an institute the learner belongs to.
+        UserDTO requested = new UserDTO();
+        requested.setEmail(learnerDetailsEditDTO.getEmail());
+        requested.setMobileNumber(learnerDetailsEditDTO.getContactNumber());
+        requested.setUsername(learnerDetailsEditDTO.getUserName());
+        learnerProfileEditGuard.requireCanEdit(user, learnerDetailsEditDTO.getUserId(), requested);
         Student student = instituteStudentRepository.findTopByUserId(learnerDetailsEditDTO.getUserId())
                 .orElseThrow(() -> new UserNotFoundException("User not found"));
+        // "Separate first and last name": First + Last become the full name, and both answers
+        // are stored on the learner so every form and integration reads the same halves.
+        // A save that leaves the name as it is (First + Last adds up to the stored full name)
+        // does not rewrite the stored halves: the form prefills them by splitting at the first
+        // space, which would turn "Mary Anne" / "Smith" into "Mary" / "Anne Smith".
+        if (personNameService != null && learnerDetailsEditDTO.getLastName() != null
+                && StringUtils.hasText(learnerDetailsEditDTO.getInstituteId())
+                && personNameService.isSplitEnabled(learnerDetailsEditDTO.getInstituteId())
+                && !vacademy.io.admin_core_service.features.name_split.NameParts.compose(
+                        learnerDetailsEditDTO.getFirstName(), learnerDetailsEditDTO.getLastName())
+                        .equalsIgnoreCase(student.getFullName() == null ? ""
+                                : student.getFullName().trim().replaceAll("\\s+", " "))) {
+            String composed = personNameService.saveNameAnswers(learnerDetailsEditDTO.getUserId(),
+                    learnerDetailsEditDTO.getInstituteId(), learnerDetailsEditDTO.getFirstName(),
+                    learnerDetailsEditDTO.getLastName());
+            if (StringUtils.hasText(composed)) {
+                learnerDetailsEditDTO.setFullName(composed);
+            }
+        }
         // Captured before mutation: the LMS sync looks the user up by their
         // CURRENT email on the LMS, and only fires when name/email changed.
         String previousEmail = student.getEmail();
@@ -92,6 +124,12 @@ public class LearnerService {
      */
     private void syncProfileToLms(String userId, String previousEmail, String previousFullName,
             String newEmail, String newFullName) {
+        syncProfileToLms(userId, previousEmail, previousFullName, newEmail, newFullName, null);
+    }
+
+    /** As above, with an optional new password carried in the same LMS call. */
+    private void syncProfileToLms(String userId, String previousEmail, String previousFullName,
+            String newEmail, String newFullName, String newPassword) {
         String effectiveEmail = StringUtils.hasText(newEmail) ? newEmail : previousEmail;
         String effectiveFullName = StringUtils.hasText(newFullName) ? newFullName : previousFullName;
         boolean emailChanged = StringUtils.hasText(previousEmail)
@@ -100,7 +138,8 @@ public class LearnerService {
                 previousFullName != null ? previousFullName.trim() : null,
                 effectiveFullName != null ? effectiveFullName.trim() : null);
         if (emailChanged || nameChanged) {
-            learnerLmsUserSyncService.syncProfileUpdate(userId, previousEmail, effectiveEmail, effectiveFullName);
+            learnerLmsUserSyncService.syncProfileUpdate(userId, previousEmail, effectiveEmail, effectiveFullName,
+                    newPassword);
         }
     }
 
@@ -186,6 +225,11 @@ public class LearnerService {
         Student student = instituteStudentRepository.findTopByUserId(userDTO.getId())
                 .orElseThrow(() -> new UserNotFoundException("User not found"));
 
+        // Captured before mutation, as in the other edit paths: the LMS sync below
+        // matches the WordPress user on their previous email.
+        String previousEmail = student.getEmail();
+        String previousFullName = student.getFullName();
+
         if (StringUtils.hasText(userDTO.getUsername())) {
             student.setUsername(userDTO.getUsername());
         }
@@ -220,6 +264,12 @@ public class LearnerService {
             student.setFaceFileId(userDTO.getProfilePicFileId());
         }
         instituteStudentRepository.save(student);
+
+        // auth_service reaches this from the learner profile update and from Portal Access
+        // when a username change also moves the email. Portal Access sends the password here
+        // too, so the rename and the password land on the LMS in one edit-user call.
+        syncProfileToLms(userDTO.getId(), previousEmail, previousFullName,
+                userDTO.getEmail(), userDTO.getFullName(), userDTO.getPassword());
         return "done";
     }
 
@@ -254,5 +304,27 @@ public class LearnerService {
         }
 
         instituteStudentRepository.save(student);
+    }
+
+    /**
+     * Saves a region (state) on the learner's profile only when the profile has none yet.
+     * <p>
+     * The auth service has no region column, so a region sent with a new user never comes
+     * back from it and has to be written here. A region already on the profile is never
+     * replaced. Picks the same student row that StudentRegistrationManager writes to.
+     *
+     * @return true when the region was saved
+     */
+    public boolean fillRegionIfBlank(String userId, String region) {
+        if (!StringUtils.hasText(userId) || !StringUtils.hasText(region)) {
+            return false;
+        }
+        Student student = instituteStudentRepository.findTopByUserIdOrderByCreatedAtDesc(userId).orElse(null);
+        if (student == null || StringUtils.hasText(student.getRegion())) {
+            return false;
+        }
+        student.setRegion(region.trim());
+        instituteStudentRepository.save(student);
+        return true;
     }
 }

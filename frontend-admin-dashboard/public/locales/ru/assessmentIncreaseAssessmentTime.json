@@ -1,0 +1,23 @@
+{
+    "dialog": {
+        "heading": "Увеличить время тестирования"
+    },
+    "assessment": {
+        "title": "Всё тестирование",
+        "increaseByLabel": "Увеличить на",
+        "selectSectionPlaceholder": "Выберите раздел",
+        "doneButton": "Готово"
+    },
+    "section": {
+        "title": "Раздел {{index}}",
+        "increaseByLabel": "Увеличить на",
+        "selectSectionPlaceholder": "Выберите раздел",
+        "doneButton": "Готово"
+    },
+    "question": {
+        "title": "Вопрос {{index}}",
+        "increaseByLabel": "Увеличить на",
+        "selectSectionPlaceholder": "Выберите раздел",
+        "doneButton": "Готово"
+    }
+}

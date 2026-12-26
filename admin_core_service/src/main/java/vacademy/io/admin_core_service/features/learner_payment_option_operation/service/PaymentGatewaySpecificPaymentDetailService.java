@@ -41,6 +41,9 @@ public class PaymentGatewaySpecificPaymentDetailService {
                 // Cashfree hosted checkout does not require a pre-created customer id;
                 // no gateway-specific customer data to attach here.
                 break;
+            case EASEBUZZ:
+                // Easebuzz hosted checkout takes the customer with each payment; nothing stored.
+                break;
             default:
                 throw new IllegalStateException("Unexpected value: " + vendor);
         }
@@ -76,6 +79,9 @@ public class PaymentGatewaySpecificPaymentDetailService {
             case CASHFREE:
                 // Cashfree hosted checkout does not require a pre-created customer id;
                 // no gateway-specific customer data to attach here.
+                break;
+            case EASEBUZZ:
+                // Easebuzz hosted checkout takes the customer with each payment; nothing stored.
                 break;
 
             default:

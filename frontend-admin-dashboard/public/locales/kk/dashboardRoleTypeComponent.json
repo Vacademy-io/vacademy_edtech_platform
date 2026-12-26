@@ -1,0 +1,14 @@
+{
+    "dialog": {
+        "triggerButton": "Пайдаланушыларды басқару",
+        "title": "Рөл түрлері бойынша пайдаланушыларды басқару"
+    },
+    "tabs": {
+        "instituteUsers": "Институт пайдаланушылары",
+        "invites": "Шақырулар"
+    },
+    "filters": {
+        "roleTypeLabel": "Рөл түрі",
+        "statusLabel": "Күйі"
+    }
+}

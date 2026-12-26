@@ -42,7 +42,9 @@ import { ENABLE_OTP_FOR_LOGIN_SIGNUP } from "@/constants/feature-flags";
 import { SessionLimitDialog } from "@/components/common/auth/login/components/SessionLimitDialog";
 import { navigateAfterLogin } from "@/lib/auth/post-login-redirect";
 import { useTranslation } from "react-i18next";
+import { isSignupLinkVisible } from "./signup-link-visibility";
 import i18n from "@/i18n";
+import { uniformAuthAnswer } from "@/lib/auth/uniform-auth-answer";
 
 /**
  * Built per-render (not a module constant) so the validation message follows
@@ -71,7 +73,9 @@ export function EmailLogin({
   onEmailVerificationSuccess,
   allowUsernamePasswordAuth,
   allowPhoneAuth,
+  allowSignup,
   onSwitchToPhone,
+  initialEmail,
 }: {
   onSwitchToUsername: () => void;
   onSwitchToPhone?: () => void;
@@ -81,6 +85,10 @@ export function EmailLogin({
   onEmailVerificationSuccess?: (email: string) => void;
   allowUsernamePasswordAuth?: boolean;
   allowPhoneAuth?: boolean;
+  /** Portal policy from domain routing; undefined = unknown, see isSignupLinkVisible. */
+  allowSignup?: boolean;
+  /** Pre-fills the email field; the learner still has to receive and enter the OTP. */
+  initialEmail?: string;
 }) {
   const { t, i18n: i18nInstance } = useTranslation("auth");
   const emailSchema = useMemo(
@@ -107,7 +115,7 @@ export function EmailLogin({
   const emailForm = useForm<EmailFormValues>({
     resolver: zodResolver(emailSchema),
     defaultValues: {
-      email: "",
+      email: initialEmail ?? "",
     },
   });
   const startTimer = () => {
@@ -148,11 +156,14 @@ export function EmailLogin({
     onMutate: () => {
       setIsLoading(true);
     },
-    onSuccess: () => {
+    onSuccess: (response) => {
       setIsLoading(false);
       setIsOtpSent(true);
       startTimer(); // Add this line
-      toast.success(i18n.t("auth:toasts.otpSent"));
+      // Switch on in auth_service: the same "if an account exists" answer for every email.
+      toast.success(
+        uniformAuthAnswer(response?.data) ?? i18n.t("auth:toasts.otpSent"),
+      );
     },
     onError: (error: AxiosError<ErrorResponse>) => {
       setIsLoading(false);
@@ -199,7 +210,13 @@ export function EmailLogin({
 
   const verifyOtpMutation = useMutation({
     mutationFn: (data: { email: string; otp: string }) =>
-      axios.post(LOGIN_OTP, data),
+      axios.post(LOGIN_OTP, {
+        ...data,
+        // Lets the server keep a white-label portal to its own learners.
+        ...(domainRouting.instituteId && {
+          portal_institute_id: domainRouting.instituteId,
+        }),
+      }),
     onSuccess: async (response) => {
       try {
         // Check for session limit exceeded
@@ -376,6 +393,20 @@ export function EmailLogin({
     },
   });
 
+  // A code signs in once, so a double tap must not send it twice.
+  const verifying = useRef(false);
+  const verifyOnce = (data: { email: string; otp: string }) => {
+    if (verifying.current) return;
+    verifying.current = true;
+    setIsLoading(true);
+    verifyOtpMutation.mutate(data, {
+      onSettled: () => {
+        verifying.current = false;
+        setIsLoading(false);
+      },
+    });
+  };
+
   const handleSessionTerminated = () => {
     // Session was terminated
   };
@@ -386,7 +417,7 @@ export function EmailLogin({
     if (email && otpForm.getValues()) {
       const otpValues = otpForm.getValues();
       const otpString = Array.isArray(otpValues.otp) ? otpValues.otp.join("") : otpValues.otp;
-      verifyOtpMutation.mutate({ email, otp: otpString });
+      verifyOnce({ email, otp: otpString });
     }
   };
 
@@ -399,7 +430,7 @@ export function EmailLogin({
   const onOtpSubmit = () => {
     const otpArray = otpForm.getValues().otp;
     if (otpArray.every((val) => val !== "")) {
-      verifyOtpMutation.mutate({
+      verifyOnce({
         email,
         otp: otpArray.join(""),
       });
@@ -814,64 +845,21 @@ export function EmailLogin({
           </motion.button>
         )}
 
-        <div className="text-sm text-gray-600">
-          {(() => {
-            try {
-              const instituteId = localStorage.getItem("InstituteId") || "";
-              if (!instituteId) return null;
-              const stored = localStorage.getItem(`LEARNER_${instituteId}`);
-              if (!stored)
-                return (
-                  <>
-                    {t("common.dontHaveAccount")}{" "}
-                    <motion.button
-                      type="button"
-                      whileHover={{ scale: 1.02 }}
-                      onClick={
-                        onSwitchToSignup || (() => navigate({ to: "/signup" }))
-                      }
-                      className="text-gray-800 hover:text-gray-900 font-medium underline cursor-pointer"
-                    >
-                      {t("common.signUpHere")}
-                    </motion.button>
-                  </>
-                );
-              const parsed = JSON.parse(stored);
-              if (parsed?.allowSignup === false) return null;
-            } catch {
-              return (
-                <>
-                  {t("common.dontHaveAccount")}{" "}
-                  <motion.button
-                    type="button"
-                    whileHover={{ scale: 1.02 }}
-                    onClick={
-                      onSwitchToSignup || (() => navigate({ to: "/signup" }))
-                    }
-                    className="text-gray-800 hover:text-gray-900 font-medium underline cursor-pointer"
-                  >
-                    {t("common.signUpHere")}
-                  </motion.button>
-                </>
-              );
-            }
-            return (
-              <>
-                {t("common.dontHaveAccount")}{" "}
-                <motion.button
-                  type="button"
-                  whileHover={{ scale: 1.02 }}
-                  onClick={
-                    onSwitchToSignup || (() => navigate({ to: "/signup" }))
-                  }
-                  className="text-gray-800 hover:text-gray-900 font-medium underline cursor-pointer"
-                >
-                  {t("common.signUpHere")}
-                </motion.button>
-              </>
-            );
-          })()}
-        </div>
+        {isSignupLinkVisible(allowSignup) && (
+          <div className="text-sm text-gray-600">
+            {t("common.dontHaveAccount")}{" "}
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.02 }}
+              onClick={
+                onSwitchToSignup || (() => navigate({ to: "/signup" }))
+              }
+              className="text-gray-800 hover:text-gray-900 font-medium underline cursor-pointer"
+            >
+              {t("common.signUpHere")}
+            </motion.button>
+          </div>
+        )}
       </motion.div>
 
       <SessionLimitDialog

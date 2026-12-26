@@ -2,6 +2,13 @@ import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { flavorConfig } from "../../flavor.config";
 
+/**
+ * App id assumed when the platform cannot report one (Electron without a build
+ * flag). A store build pins it to its own id, so the default brand's id is not
+ * compiled into another brand's store bundle.
+ */
+export const DEFAULT_APP_ID: string = __STORE_APP_ID__ || "io.vacademy.student.app";
+
 export interface PlatformFlavorInfo {
   platform: "web" | "android" | "ios" | "electron";
   isNative: boolean;
@@ -52,11 +59,12 @@ export const getPlatformFlavorInfo = async (): Promise<PlatformFlavorInfo> => {
         flavorConfigData
       );
     } catch {
-      // App plugin may not be available in Electron; read appId from env var
-      // set at build time (VITE_ELECTRON_APP_ID), or fall back to default
-      const electronAppId =
-        (import.meta.env as Record<string, string>)?.VITE_ELECTRON_APP_ID ||
-        "io.vacademy.student.app";
+      // @capacitor/app has no Electron implementation — its web fallback throws
+      // `unimplemented` for getInfo() — so this catch is the ONLY path desktop
+      // builds ever take. The appId therefore has to come from the build-time
+      // define (see vite.config.ts); reading import.meta.env here silently gave
+      // `undefined` and sent every flavor to SSDC Horizon's domain.
+      const electronAppId = __ELECTRON_APP_ID__ || DEFAULT_APP_ID;
       appId = electronAppId;
       flavorConfigData = flavorConfig[electronAppId] || null;
       console.log(

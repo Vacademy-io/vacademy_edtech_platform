@@ -42,6 +42,21 @@ public final class ProviderType {
      * AI_CALLING_SETTING.provider.
      */
     public static final String VACADEMY_AI = "VACADEMY_AI";
+    /**
+     * MCUBE 2.0 (mcube.com) — click-to-call bridge (agent first, then customer) plus
+     * an account-level On Call / On Hangup push. Inbound is routed natively by MCUBE's
+     * own groups; we only observe and log it. Per-counsellor agent numbers live in
+     * telephony_counsellor_endpoint.extension.
+     */
+    public static final String MCUBE = "MCUBE";
+    /**
+     * A voice call on the institute's own WhatsApp number (Meta Cloud API Calling).
+     * Incoming calls are answered by a Vacademy AI agent over WebRTC; see
+     * {@code telephony/whatsapp}. Never bridged to a phone number: Meta's terms do not
+     * allow the public phone network on any leg of a WhatsApp call.
+     */
+    public static final String WHATSAPP = "WHATSAPP";
+
     // Future: TWILIO, KNOWLARITY, KALEYRA, …
 
     private ProviderType() {}

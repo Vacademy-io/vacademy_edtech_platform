@@ -1,0 +1,61 @@
+{
+    "installmentStatus": {
+        "paid": "Pagado",
+        "partial": "Parcial",
+        "overdue": "Vencido",
+        "pending": "Pendiente",
+        "waived": "Condonado"
+    },
+    "legend": {
+        "installmentStatus": "Estado de la cuota:"
+    },
+    "expandedRow": {
+        "loadFailed": "No se pudieron cargar los detalles de las cuotas.",
+        "noInstallments": "No se encontraron cuotas.",
+        "columns": {
+            "feeType": "Tipo de tarifa",
+            "expected": "Esperado",
+            "paid": "Pagado",
+            "due": "Pendiente",
+            "overdue": "Vencido",
+            "installments": "Cuotas"
+        }
+    },
+    "installmentTooltip": "#{{number}}: {{label}}",
+    "columns": {
+        "package": "Curso / Paquete",
+        "cpoName": "CPO / Plan",
+        "expected": "Esperado",
+        "paid": "Pagado",
+        "due": "Pendiente",
+        "overdue": "Vencido",
+        "status": "Estado",
+        "progress": "Progreso"
+    },
+    "actions": {
+        "viewInstallments": "Ver cuotas"
+    },
+    "error": {
+        "title": "No se pudieron cargar los datos de pago",
+        "genericMessage": "Inténtelo de nuevo."
+    },
+    "empty": {
+        "title": "No se encontraron registros de pago.",
+        "subtitle": "Intente ajustar los filtros para ver más resultados."
+    },
+    "pagination": {
+        "showingRange_one": "Mostrando <b>{{start}}</b> – <b>{{end}}</b> de <b>{{count}}</b> registro",
+        "showingRange_many": "Mostrando <b>{{start}}</b> – <b>{{end}}</b> de <b>{{count}}</b> registros",
+        "showingRange_other": "Mostrando <b>{{start}}</b> – <b>{{end}}</b> de <b>{{count}}</b> registros"
+    },
+    "progressBar": {
+        "paidTooltip": "Pagado: {{percent}}%",
+        "overdueTooltip": "Vencido: {{percent}}%",
+        "dueTooltip": "Pendiente: {{percent}}%",
+        "paidLabel": "{{percent}}% pagado"
+    },
+    "redesign": {
+        "rosterTitle": "Lista de tarifas",
+        "rosterHint": "· haga clic en una fila para ver el desglose por tipo de tarifa y en el ícono del ojo para ver cada cuota"
+    }
+}

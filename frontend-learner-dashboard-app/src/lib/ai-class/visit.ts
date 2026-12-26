@@ -1,0 +1,964 @@
+/**
+ * One visit to an AI class, from opening the page to leaving it: the door, the
+ * pass, the room, the face, what is sent, coming back after a lost line, and
+ * the report. No React here; `useAiClass` shows it to React, and the room and
+ * the face are handed in, so all of this is tested without either.
+ */
+import { ClassRefusedError, type AiClassApi } from "./api";
+import { classReducer, initialClassState, msUntil, serverNow, type ClassAction, type ClassState } from "./class-state";
+import type { AiClassController, ClassAssist, ClassDoor, ClassFaceStatus, ClassOwnTurn, ReportStatus } from "./controller";
+import {
+  MAX_ANSWER_CHARS, MAX_DOUBT_CHARS, type ClassJoin, type ClassOutgoing, type ClassReaction, type ClassStatus,
+  type QuestionNow,
+} from "./protocol";
+import type { ClassRoom, ClassRoomEvents, Publishing, RoomFacePlayer } from "./room";
+import { Outbox } from "./wire";
+
+export type VisitRoom = Pick<
+  ClassRoom, "prepare" | "connect" | "setPlayer" | "send" | "unblockSound" | "leave" | "connected"
+> & Partial<Pick<ClassRoom, "setSpeaker" | "setGuest" | "mountSpeaker" | "publish" | "mountOwn" | "mountScreen" | "shareScreen">>;
+export interface VisitFace extends RoomFacePlayer {
+  load(): Promise<boolean>;
+  mount(container: HTMLElement | null): void;
+  fail(why: unknown): void;
+  dispose(): void;
+}
+
+export interface VisitOptions {
+  scheduleId: string;
+  api: AiClassApi;
+  makeRoom(events: ClassRoomEvents): VisitRoom;
+  makeFace(boot: NonNullable<ClassJoin["face"]>, onStatus: (status: ClassFaceStatus) => void): VisitFace;
+  /** Called once per visit, when this person is let into the class: the moment to mark attendance. */
+  onJoined?(join: ClassJoin): void;
+}
+
+const TICK_MS = 250;
+const ASK_DOOR_MS = 30_000;
+/** Coming in waits this long for the face; after that the class starts and the face joins later. */
+const FACE_HEAD_START_MS = 2_500;
+/** A face that is late waits for a silence, but not for ever. */
+const FACE_PATIENCE_MS = 20_000;
+const COME_BACK_MS = [1_000, 2_000, 5_000, 10_000, 15_000];
+const GIVE_UP_MS = 120_000;
+/** A line that held this long was a good one: the next loss starts counting afresh. */
+const HELD_MS = 10_000;
+/** "One moment" for longer than this: ask whether the class is still on, this often. */
+const MOMENT_LONG_MS = 20_000;
+const MOMENT_ASK_MS = 10_000;
+/** The goodbye is heard after the class is over. */
+const GOODBYE_MS = 15_000;
+/** The report comes through the room; fetched when it has not by now. */
+const REPORT_WAIT_MS = 3_000;
+const REPORT_TRIES = 6;
+const REACTION_EVERY_MS = 1_000;
+/** An answer is not sent again this long after the question's time. */
+const ANSWER_GRACE_MS = 3_000;
+/** Asked to speak to the class and heard nothing back for this long: the microphone is let go. */
+const FLOOR_ASK_MS = 8_000;
+const NOT_PUBLISHING: Publishing = { mic: false, camera: false, screen: false, problem: null };
+
+/** The server said no for good. "busy" (no server sends it today) would only mean: try again in a moment. */
+const saidNo = (e: unknown): e is ClassRefusedError => e instanceof ClassRefusedError && (e.detail.reason as string) !== "busy";
+
+type AnswerMessage = Extract<ClassOutgoing, { type: "answer" }>;
+type Shown = Omit<
+  AiClassController,
+  "face" | "serverNow" | "join" | "retry" | "answer" | "askDoubt" | "upvote" | "setHand" | "sayOnFloor" | "react" | "transcribe"
+  | "unblockSound" | "leave" | "speakerView" | "assist" | "ownTurn"
+> & {
+  faceStatus: ClassFaceStatus; speakerVideo: boolean; speakerScreen: boolean; floor: ClassAssist["floor"]; publishing: Publishing;
+  floorProblem: ClassAssist["problem"]; turn: ClassOwnTurn["status"]; turnProblem: boolean;
+};
+
+const NOTHING_YET = (): Shown => ({
+  stage: "loading", connection: "idle", problem: null, refusal: null, door: null, details: null, role: null, myName: null,
+  state: initialClassState(), reportStatus: "none", summary: null, summaryStatus: "none", soundBlocked: false, voiceLeft: true, teacherSpeaking: false,
+  faceStatus: "none", speakerVideo: false, speakerScreen: false, floor: "none", publishing: NOT_PUBLISHING, floorProblem: null,
+  turn: "none", turnProblem: false,
+});
+
+export class ClassVisit {
+  private shown: Shown = NOTHING_YET();
+  private controller: AiClassController;
+  private listeners = new Set<() => void>();
+  private outbox = new Outbox();
+  private answerMessage: AnswerMessage | null = null;
+
+  private room: VisitRoom | null = null;
+  private face: VisitFace | null = null;
+  private faceLoaded = false;
+  /** The face became ready after coming in: device time since when it waits for a quiet moment. */
+  private faceWaitingSince: number | null = null;
+  private faceContainer: HTMLElement | null = null;
+
+  /** Goes up whenever this visit starts, stops or is left: whatever was under way then is ignored. */
+  private life = 0;
+  private running = false;
+  private joinedOnce = false;
+  private timers = new Map<string, ReturnType<typeof setTimeout>>();
+  private ticker: ReturnType<typeof setInterval> | null = null;
+  private lostSince: number | null = null;
+  private lostTimes = 0;
+  private connectedAt: number | null = null;
+  private momentAskedAt = 0;
+  private reactedAt = 0;
+  /** This device's seat in the room: its own voice is never played back to it. */
+  private myIdentity: string | null = null;
+
+  constructor(private readonly options: VisitOptions) {
+    this.controller = this.build();
+  }
+
+  // ── for React ────────────────────────────────────────────────────────────
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => void this.listeners.delete(listener);
+  };
+
+  /** The same object until something changes. */
+  get = (): AiClassController => this.controller;
+
+  /** Open the visit. May be started again after `stop`. */
+  start(): void {
+    if (this.running) return;
+    this.running = true;
+    this.joinedOnce = false;
+    this.life += 1;
+    this.shown = NOTHING_YET();
+    this.changed();
+    this.startTicking();
+    void this.askDoor();
+  }
+
+  /** The page is going away: everything is released. */
+  stop(): void {
+    if (!this.running) return;
+    this.running = false;
+    this.release();
+  }
+
+  // ── the door ─────────────────────────────────────────────────────────────
+
+  private async askDoor(): Promise<void> {
+    const { life } = this;
+    this.cancel("door");
+    let status: ClassStatus;
+    try {
+      status = await this.options.api.status(this.options.scheduleId);
+    } catch (e) {
+      if (life !== this.life || !this.atTheDoor()) return;
+      if (e instanceof ClassRefusedError) this.refused(e);
+      else if (this.shown.stage === "loading") this.show({ stage: "error", problem: "unreachable" });
+      else this.later("door", ASK_DOOR_MS, () => void this.askDoor());
+      return;
+    }
+    if (life !== this.life || !this.atTheDoor()) return;
+    this.readClock(status.server_ms);
+    this.show({
+      role: status.role,
+      door: {
+        state: status.state, opensAtMs: status.opens_at_ms, startsAtMs: status.starts_at_ms, closesAtMs: status.closes_at_ms,
+      },
+      details: {
+        title: status.title, teacherName: status.teacher_name ?? null, teacherAvatarFileId: status.teacher_avatar_file_id ?? null,
+        language: status.language ?? null, minutes: status.minutes ?? null, startsAtMs: status.starts_at_ms,
+      },
+    });
+    switch (status.state) {
+      case "not_open":
+        this.show({ stage: "waiting", refusal: null });
+        this.askWhenOpen(status.opens_at_ms);
+        return;
+      case "open":
+      case "live":
+        this.show({ stage: "ready", refusal: null });
+        this.later("door", ASK_DOOR_MS, () => void this.askDoor());
+        return;
+      case "cancelled":
+        // Called off in the middle: what was taught has its report. (One taken off the timetable after it
+        // was given to its end is simply over: the class's own end reason says which.)
+        if (status.given) this.toOver(status.end_reason ?? "cancelled", true);
+        else this.show({ stage: "refused", refusal: { reason: "cancelled" } });
+        return;
+      case "unavailable":
+        // Staff may still give it a lesson: look again now and then.
+        this.show({ stage: "refused", refusal: { reason: status.reason === "no_lesson" ? "no_lesson" : "off" } });
+        this.later("door", ASK_DOOR_MS, () => void this.askDoor());
+        return;
+      case "ended":
+        this.toOver(status.end_reason ?? null, status.given ?? null);
+        return;
+      case "missed":
+        this.toOver("missed", false);
+        return;
+    }
+  }
+
+  private atTheDoor(): boolean {
+    const { stage } = this.shown;
+    return stage === "loading" || stage === "waiting" || stage === "ready" || (stage === "refused" && this.shown.door?.state === "unavailable");
+  }
+
+  /** The whole batch waits here: the doors are asked about a moment apart. */
+  private askWhenOpen(opensAtMs: number | null | undefined): void {
+    const untilOpen = opensAtMs == null ? ASK_DOOR_MS : msUntil(this.shown.state, opensAtMs, Date.now()) + 300 + Math.random() * 1_500;
+    this.later("door", Math.min(ASK_DOOR_MS, untilOpen), () => void this.askDoor());
+  }
+
+  private refused(e: ClassRefusedError): void {
+    const { detail } = e;
+    if (detail.reason === "not_open") {
+      if (detail.server_ms !== undefined) this.readClock(detail.server_ms);
+      const door: ClassDoor = {
+        state: "not_open", opensAtMs: detail.opens_at_ms ?? this.shown.door?.opensAtMs ?? null,
+        startsAtMs: this.shown.door?.startsAtMs ?? null, closesAtMs: this.shown.door?.closesAtMs ?? null,
+      };
+      this.show({ stage: "waiting", door, connection: "idle" });
+      this.askWhenOpen(door.opensAtMs);
+    } else if (e.isOver && detail.reason !== "cancelled") {
+      this.toOver(null);
+    } else {
+      this.letGo();
+      this.show({ stage: "refused", refusal: detail, connection: "idle", problem: null });
+    }
+  }
+
+  // ── coming in ────────────────────────────────────────────────────────────
+
+  private join = async (): Promise<void> => {
+    if (!this.running || (this.shown.stage !== "ready" && this.shown.stage !== "left")) return;
+    const { life } = this;
+    this.cancel("door");
+    this.startTicking();
+    const room = this.options.makeRoom(this.roomEvents(life));
+    this.room = room;
+    room.prepare(); // still inside the tap
+    this.show({ stage: "joining", problem: null, refusal: null });
+    let pass: ClassJoin;
+    try {
+      pass = await this.options.api.join(this.options.scheduleId);
+    } catch (e) {
+      if (life !== this.life) return;
+      this.letGo();
+      if (saidNo(e)) this.refused(e);
+      else {
+        this.show({ stage: "ready", problem: "unreachable" });
+        this.later("door", ASK_DOOR_MS, () => void this.askDoor());
+      }
+      return;
+    }
+    if (life !== this.life) return;
+    this.takePass(pass);
+    this.show({ stage: "in", connection: "connecting" });
+    if (!this.joinedOnce) {
+      this.joinedOnce = true;
+      this.options.onJoined?.(pass);
+    }
+    await this.startFace(pass, life);
+    if (life !== this.life || this.isOver()) return;
+    await this.connect(pass, life);
+  };
+
+  private takePass(pass: ClassJoin): void {
+    this.myIdentity = pass.identity;
+    this.readClock(pass.server_ms);
+    this.show({
+      role: pass.role, myName: pass.name,
+      details: {
+        title: pass.class.title, teacherName: pass.class.teacher_name, teacherAvatarFileId: pass.class.teacher_avatar_file_id,
+        language: pass.class.language, minutes: pass.class.minutes, startsAtMs: pass.class.starts_at_ms,
+      },
+    });
+  }
+
+  /** Give the face a short head start: attached before the room connects, it costs no rebuild. */
+  private async startFace(pass: ClassJoin, life: number): Promise<void> {
+    if (!pass.face) return;
+    const face = this.options.makeFace(pass.face, (status) => {
+      if (this.face !== face) return;
+      if (status === "failed" || status === "none") {
+        this.faceLoaded = false;
+        this.faceWaitingSince = null;
+        this.room?.setPlayer(null);
+      }
+      this.show({ faceStatus: status });
+    });
+    this.face = face;
+    this.faceLoaded = false;
+    this.faceWaitingSince = null;
+    this.show({ faceStatus: "loading" });
+    face.mount(this.faceContainer);
+    let waiting = true;
+    const loaded = face.load().then((ok) => {
+      if (!ok || this.face !== face || life !== this.life) return;
+      this.faceLoaded = true;
+      if (!waiting) this.faceWaitingSince = Date.now();
+    });
+    await Promise.race([loaded, new Promise<void>((resolve) => this.later("face", FACE_HEAD_START_MS, resolve))]);
+    this.cancel("face");
+    waiting = false;
+  }
+
+  /** The late face makes the connection anew (two to three quiet seconds): not over a question, a turn to speak, or her words. */
+  private bringLateFace(now: number): void {
+    if (this.faceWaitingSince === null || !this.face || !this.room?.connected || this.shown.stage !== "in") return;
+    const { state, teacherSpeaking } = this.shown;
+    if (!state.snapshotSeen || state.question || state.floor.mine || state.oneMoment) return;
+    if (teacherSpeaking && now - this.faceWaitingSince < FACE_PATIENCE_MS) return;
+    this.faceWaitingSince = null;
+    this.room.setPlayer(this.face);
+  }
+
+  private async connect(pass: ClassJoin, life: number): Promise<void> {
+    const { room } = this;
+    if (!room) return;
+    this.faceWaitingSince = null; // whatever is ready now goes with this connection
+    const player = this.faceLoaded ? this.face : null;
+    try {
+      await room.connect({ url: pass.room.url, token: pass.room.token }, player);
+    } catch {
+      if (life === this.life && this.room === room) this.lineLost("dropped");
+      return;
+    }
+    if (life === this.life && this.faceLoaded && !player) this.faceWaitingSince = Date.now();
+  }
+
+  // ── the room ─────────────────────────────────────────────────────────────
+
+  private roomEvents(life: number): ClassRoomEvents {
+    const live = () => life === this.life && this.room !== null;
+    return {
+      onEvent: (event) => {
+        if (live()) this.dispatch({ type: "event", event, at: Date.now() });
+      },
+      onConnected: () => {
+        if (!live()) return;
+        this.connectedAt = Date.now();
+        this.cancel("back");
+        this.outbox.connected();
+        this.show({ connection: "connected", problem: null });
+        this.dispatch({ type: "connected", at: Date.now() });
+        // A room made anew knows nothing yet of where the pictures go, or of who is speaking.
+        this.room?.mountSpeaker?.(this.speakerContainer);
+        this.room?.mountScreen?.(this.screenContainer);
+        this.room?.mountOwn?.(this.ownContainer);
+        this.followSpeaker();
+        this.followGuest();
+        if (this.shown.floor === "mine") {
+          void this.room?.publish?.({ mic: true, camera: this.shown.state.speaker?.camera === true });
+        }
+        this.pump();
+      },
+      onReconnecting: () => {
+        if (live() && !this.isOver()) this.show({ connection: "reconnecting", teacherSpeaking: false });
+      },
+      onLost: (why) => {
+        if (live()) this.lineLost(why);
+      },
+      onTeacherSeat: (present) => {
+        if (!live()) return;
+        if (present) this.dispatch({ type: "teacher_joined", at: Date.now() });
+        // Before the first snapshot she may simply not have come in yet.
+        else if (this.shown.state.snapshotSeen) this.dispatch({ type: "teacher_left", at: Date.now() });
+        this.pump();
+      },
+      onSpeaking: (teacherSpeaking) => {
+        if (live()) this.show({ teacherSpeaking });
+      },
+      onSoundBlocked: (soundBlocked) => {
+        if (live()) this.show({ soundBlocked });
+      },
+      onFaceTrouble: () => {
+        if (live()) this.face?.fail("the room gave it up");
+      },
+      onSpeakerVideo: (speakerVideo) => {
+        if (live()) this.show({ speakerVideo });
+      },
+      onSpeakerScreen: (speakerScreen) => {
+        if (live()) this.show({ speakerScreen });
+      },
+      onPublishing: (publishing) => {
+        if (live()) this.show({ publishing });
+      },
+      isOver: () => !live() || this.isOver() || this.shown.state.ending,
+    };
+  }
+
+  private isOver(): boolean {
+    return this.shown.state.phase === "ended" || this.shown.stage !== "in";
+  }
+
+  /** The connection is gone and will not come back by itself: a fresh pass, again and again for a while. */
+  private lineLost(why: "dropped" | "elsewhere"): void {
+    this.show({ teacherSpeaking: false });
+    if (this.isOver()) {
+      this.show({ connection: "idle" });
+      return;
+    }
+    if (why === "elsewhere") {
+      this.show({ connection: "lost", problem: "elsewhere" });
+      return;
+    }
+    const now = Date.now();
+    if (this.connectedAt !== null && now - this.connectedAt >= HELD_MS) {
+      this.lostSince = null;
+      this.lostTimes = 0;
+    }
+    const everConnected = this.connectedAt !== null || this.shown.state.snapshotSeen;
+    this.connectedAt = null;
+    this.lostSince ??= now;
+    if (now - this.lostSince >= GIVE_UP_MS) {
+      this.show({ connection: "lost", problem: "lost" });
+      return;
+    }
+    this.show({ connection: everConnected ? "reconnecting" : "connecting" });
+    const wait = COME_BACK_MS[Math.min(this.lostTimes, COME_BACK_MS.length - 1)] as number;
+    this.lostTimes += 1;
+    // A whole class loses its line together: they come back a little apart.
+    this.later("back", wait * (1 + Math.random() * 0.25), () => void this.comeBack());
+  }
+
+  private async comeBack(): Promise<void> {
+    const { life } = this;
+    if (this.shown.stage !== "in") return;
+    let pass: ClassJoin;
+    try {
+      pass = await this.options.api.join(this.options.scheduleId);
+    } catch (e) {
+      if (life !== this.life || this.isOver()) return;
+      if (saidNo(e) && e.detail.reason !== "not_open") this.refused(e);
+      else this.lineLost("dropped");
+      return;
+    }
+    if (life !== this.life || this.isOver()) return;
+    this.takePass(pass);
+    await this.connect(pass, life);
+  }
+
+  // ── the end ──────────────────────────────────────────────────────────────
+
+  /** The teacher said so: stay for the goodbye. */
+  private ended(): void {
+    this.cancel("back");
+    this.show({ stage: "over", problem: null, reportStatus: this.reportNow() });
+    this.later("goodbye", GOODBYE_MS, () => {
+      this.letGo();
+      this.show({ connection: "idle", teacherSpeaking: false, soundBlocked: false });
+    });
+    if (this.shown.reportStatus === "loading") this.later("report", REPORT_WAIT_MS, () => void this.fetchReport(1));
+    // Written down a moment after the class is told that it is over.
+    if (this.startSummary()) this.later("summary", REPORT_WAIT_MS, () => void this.fetchSummary(1));
+  }
+
+  private isStaff = (): boolean => this.shown.state.staff || this.shown.role === "staff" || this.shown.role === "assistant";
+
+  /** Whether there is a summary of the class to get for this person. */
+  private startSummary(): boolean {
+    if (!this.isStaff() || !this.options.api.classSummary || this.shown.summary) return false;
+    this.show({ summaryStatus: "loading" });
+    return true;
+  }
+
+  private async fetchSummary(attempt: number): Promise<void> {
+    const { life } = this;
+    const { api, scheduleId } = this.options;
+    this.cancel("summary");
+    const again = () => {
+      if (attempt < REPORT_TRIES) this.later("summary", REPORT_WAIT_MS, () => void this.fetchSummary(attempt + 1));
+      else this.show({ summaryStatus: "error" });
+    };
+    try {
+      const summary = await api.classSummary?.(scheduleId);
+      if (life !== this.life || !summary) return;
+      if (summary.state === "live") again(); // still being written down
+      else if (summary.state === "ended" && summary.started_at_ms) this.show({ summary, summaryStatus: "ready" });
+      else this.show({ summaryStatus: "missing" });
+    } catch (e) {
+      if (life !== this.life) return;
+      if (e instanceof ClassRefusedError) this.show({ summaryStatus: "missing" });
+      else again();
+    }
+  }
+
+  private reportNow(): ReportStatus {
+    if (this.shown.state.report) return "ready";
+    return this.isStaff() ? "missing" : "loading";
+  }
+
+  /** The server says so, and this device was not told by the teacher (or was not there). */
+  private toOver(reason: string | null, given: boolean | null = null): void {
+    this.letGo();
+    this.dispatchQuietly({ type: "over", reason, given, at: Date.now() });
+    const report = reason === "missed" ? "missing" : this.reportNow();
+    this.show({ stage: "over", connection: "idle", problem: null, refusal: null, reportStatus: report, teacherSpeaking: false, soundBlocked: false });
+    if (report === "loading") void this.fetchReport(1);
+    if (reason !== "missed" && this.startSummary()) void this.fetchSummary(1);
+  }
+
+  private async fetchReport(attempt: number): Promise<void> {
+    const { life } = this;
+    this.cancel("report");
+    const again = () => {
+      if (attempt < REPORT_TRIES) this.later("report", REPORT_WAIT_MS, () => void this.fetchReport(attempt + 1));
+      else this.show({ reportStatus: "error" });
+    };
+    try {
+      const report = await this.options.api.myReport(this.options.scheduleId);
+      if (life !== this.life || this.shown.reportStatus !== "loading") return;
+      if (report.state !== "ended") {
+        again(); // still being written down
+        return;
+      }
+      this.dispatchQuietly({ type: "report", report, at: Date.now() });
+      this.show({ reportStatus: report.result ? "ready" : "missing", myName: report.name || this.shown.myName });
+    } catch (e) {
+      if (life !== this.life || this.shown.reportStatus !== "loading") return;
+      if (e instanceof ClassRefusedError) this.show({ reportStatus: "missing" });
+      else again();
+    }
+  }
+
+  // ── what the learner does ────────────────────────────────────────────────
+
+  private retry = (): void => {
+    if (!this.running) return;
+    const { stage, connection, reportStatus } = this.shown;
+    if (stage === "error" || stage === "refused") {
+      this.show({ stage: "loading", problem: null, refusal: null });
+      void this.askDoor();
+    } else if (stage === "in" && connection === "lost") {
+      this.lostSince = null;
+      this.lostTimes = 0;
+      this.show({ connection: "reconnecting", problem: null });
+      void this.comeBack();
+    } else if (stage === "over" && reportStatus === "error") {
+      this.show({ reportStatus: "loading" });
+      void this.fetchReport(1);
+    } else if (stage === "over" && this.shown.summaryStatus === "error") {
+      this.show({ summaryStatus: "loading" });
+      void this.fetchSummary(1);
+    }
+  };
+
+  private answer = (given: { choice: number } | { text: string; spoken?: boolean }): void => {
+    const q = this.shown.state.question;
+    if (!q) return;
+    const roundId = q.round.round_id;
+    const at = Date.now();
+    let message: AnswerMessage;
+    if ("choice" in given) message = { type: "answer", round_id: roundId, choice: given.choice };
+    else {
+      const text = given.text.trim().slice(0, MAX_ANSWER_CHARS);
+      if (!text) return;
+      message = { type: "answer", round_id: roundId, text, ...(given.spoken ? { spoken: true } : {}) };
+    }
+    const taken = this.dispatch({ type: "answer", roundId, choice: message.choice, text: message.text, spoken: message.spoken, at });
+    if (!taken) return;
+    this.answerMessage = message;
+    this.pump();
+  };
+
+  private askDoubt = (said: string, spoken = false): void => {
+    const text = said.trim().slice(0, MAX_DOUBT_CHARS);
+    if (!text || this.isOver()) return;
+    this.dispatch({ type: "doubt", text, spoken, at: Date.now() });
+    this.outbox.add({ type: "doubt", text, ...(spoken ? { spoken: true } : {}) });
+    this.pump();
+  };
+
+  private upvote = (doubtId: string): void => {
+    if (this.isOver() || !this.dispatch({ type: "upvote", doubtId, at: Date.now() })) return;
+    this.outbox.add({ type: "upvote", doubt_id: doubtId });
+    this.pump();
+  };
+
+  private setHand = (up: boolean): void => {
+    if (this.isOver()) return;
+    this.dispatch({ type: "hand", up, at: Date.now() });
+    this.outbox.add({ type: "hand", up });
+    this.pump();
+  };
+
+  private sayOnFloor = (said: string): void => {
+    const text = said.trim().slice(0, MAX_DOUBT_CHARS);
+    const turn = this.shown.state.floor.mine;
+    if (!text || !turn || turn.said) return;
+    this.dispatch({ type: "floor_said", at: Date.now() });
+    this.outbox.add({ type: "floor_say", text });
+    this.pump();
+  };
+
+  private react = (emoji: ClassReaction): void => {
+    const now = Date.now();
+    if (this.isOver() || !this.room?.connected || now - this.reactedAt < REACTION_EVERY_MS) return;
+    this.reactedAt = now;
+    this.outbox.add({ type: "reaction", emoji });
+    this.pump();
+  };
+
+  private transcribe = async (recording: Blob): Promise<string> => {
+    const life = this.life;
+    try {
+      return (await this.options.api.speechToText(this.options.scheduleId, recording)).transcript.trim();
+    } catch (e: unknown) {
+      // Used up for this class: the microphone is not offered again (the error still says so in the server's words).
+      if (life === this.life && e instanceof ClassRefusedError && e.detail.reason === "voice_limit") this.show({ voiceLeft: false });
+      throw e;
+    }
+  };
+
+  private unblockSound = async (): Promise<void> => {
+    await this.room?.unblockSound();
+  };
+
+  private leave = (): void => {
+    if (!this.running) return;
+    this.release();
+    this.show({ stage: "left", connection: "idle", problem: null, soundBlocked: false, teacherSpeaking: false });
+  };
+
+  // ── the assistant ────────────────────────────────────────────────────────
+
+  private control(message: Extract<ClassOutgoing, { type: "control" }>): void {
+    if (this.isOver() || !this.shown.state.assistant) return;
+    this.outbox.add(message);
+    this.pump();
+  }
+
+  /** Whose voice and picture this device plays, and whether this assistant still has the room. */
+  private followSpeaker(): void {
+    const { state, floor } = this.shown;
+    const speaker = state.speaker?.identity ?? null;
+    const mine = speaker !== null && speaker === this.myIdentity;
+    this.room?.setSpeaker?.(mine ? null : speaker);
+    if (mine && floor === "asking") {
+      this.cancel("floor");
+      this.show({ floor: "mine" });
+    } else if (mine && floor === "none") {
+      // The class still names this seat (the page was opened again while speaking), and this device
+      // is sending nothing: the room goes back to the AI teacher rather than sit in silence.
+      this.control({ type: "control", action: "give_back" });
+    } else if (!mine && floor === "mine") {
+      // Handed back, ended, or taken back by the class (this device was away too long).
+      this.letFloorGo();
+    } else if (floor === "asking" && state.controlNote?.action === "take_floor" && state.controlNote.reason) {
+      this.letFloorGo();
+    }
+  }
+
+  /** Which learner this device plays, and whether this learner's own turn is on or over. */
+  private followGuest(): void {
+    const { guest } = this.shown.state;
+    const mine = guest !== null && guest.identity === this.myIdentity;
+    this.room?.setGuest?.(guest !== null && guest.on && !mine ? guest.identity : null);
+    if (mine && this.shown.turn === "none") this.show({ turn: "asked", turnProblem: false });
+    else if (!mine && this.shown.turn !== "none") this.turnOver();
+  }
+
+  private turnNow = (): ClassOwnTurn["status"] => this.shown.turn;
+
+  private turnOver(): void {
+    const { turn } = this.shown;
+    this.show({ turn: "none", turnProblem: false });
+    if (turn === "opening" || turn === "live") void this.room?.publish?.({ mic: false, camera: false });
+  }
+
+  /** The microphone is only ever opened by this learner's own tap. */
+  private acceptTurn = async (): Promise<void> => {
+    const { room } = this;
+    if (!room?.publish || this.isOver() || this.shown.turn !== "asked") return;
+    this.show({ turn: "opening", turnProblem: false });
+    const sending = await room.publish({ mic: true, camera: false });
+    if (this.room !== room || this.turnNow() !== "opening") return;
+    if (!sending.mic) {
+      void room.publish({ mic: false, camera: false });
+      this.show({ turn: "asked", turnProblem: true });
+      return;
+    }
+    this.show({ turn: "live" });
+    this.outbox.add({ type: "guest_mic", on: true });
+    this.pump();
+  };
+
+  private finishTurn = (): void => {
+    if (this.shown.turn === "none") return;
+    // The microphone goes off here and now (`turnOver`), without waiting for the teacher's word.
+    this.dispatchQuietly({ type: "turn_done", at: Date.now() });
+    this.outbox.add({ type: "guest_mic", on: false });
+    this.pump();
+  };
+
+  private floorNow = (): ClassAssist["floor"] => this.shown.floor;
+
+  private letFloorGo(): void {
+    this.cancel("floor");
+    this.show({ floor: "none" });
+    void this.room?.publish?.({ mic: false, camera: false });
+  }
+
+  private takeFloor = async (camera: boolean): Promise<void> => {
+    const { room } = this;
+    if (!room?.publish || this.isOver() || !this.shown.state.assistant || this.shown.floor !== "none") return;
+    if (this.shown.state.speaker && this.shown.state.speaker.identity !== this.myIdentity) return;
+    this.show({ floor: "asking", floorProblem: null });
+    const sending = await room.publish({ mic: true, camera });
+    if (this.room !== room || this.floorNow() !== "asking") return;
+    if (!sending.mic) {
+      // No microphone: nobody would hear them, so the AI teacher keeps the room. Why is kept apart from
+      // what is being sent: switching the camera off again reports "nothing sent, no problem" a moment later.
+      this.letFloorGo();
+      this.show({ floorProblem: "mic" });
+      return;
+    }
+    this.control({ type: "control", action: "take_floor", camera: sending.camera });
+    this.later("floor", FLOOR_ASK_MS, () => {
+      if (this.shown.floor !== "asking") return;
+      this.letFloorGo();
+      this.show({ floorProblem: "no_answer" });
+    });
+  };
+
+  private setCamera = async (on: boolean): Promise<void> => {
+    const { room } = this;
+    if (!room?.publish || this.shown.floor !== "mine") return;
+    const sending = await room.publish({ mic: true, camera: on });
+    if (this.room === room && this.shown.floor === "mine") {
+      this.control({ type: "control", action: "take_floor", camera: sending.camera });
+    }
+  };
+
+  private setScreen = async (on: boolean): Promise<void> => {
+    // Only somebody who has the room shares a screen. What is really sent comes back through `onPublishing`.
+    if (this.shown.floor !== "mine") return;
+    await this.room?.shareScreen?.(on);
+  };
+
+  private giveBack = (): void => {
+    if (this.shown.floor === "none") return;
+    this.control({ type: "control", action: "give_back" });
+    this.letFloorGo();
+  };
+
+  private askNow = (question: QuestionNow): void => {
+    const prompt = question.prompt.trim();
+    const options = question.options.map((o) => o.trim()).filter(Boolean);
+    if (!prompt) return;
+    this.control({
+      type: "control", action: "ask_now", prompt, options,
+      ...(question.correct !== undefined && options.length ? { correct: question.correct } : {}),
+      ...(question.seconds ? { seconds: question.seconds } : {}),
+    });
+  };
+
+  private mountSpeaker = (container: HTMLElement | null): void => {
+    this.speakerContainer = container;
+    this.room?.mountSpeaker?.(container);
+  };
+
+  private mountScreen = (container: HTMLElement | null): void => {
+    this.screenContainer = container;
+    this.room?.mountScreen?.(container);
+  };
+
+  private mountOwn = (container: HTMLElement | null): void => {
+    this.ownContainer = container;
+    this.room?.mountOwn?.(container);
+  };
+
+  private speakerContainer: HTMLElement | null = null;
+  private screenContainer: HTMLElement | null = null;
+  private ownContainer: HTMLElement | null = null;
+
+  private readonly assistActions = {
+    start: () => this.control({ type: "control", action: "start" }),
+    pause: () => this.control({ type: "control", action: "pause" }),
+    resume: () => this.control({ type: "control", action: "resume" }),
+    end: () => this.control({ type: "control", action: "end" }),
+    takeFloor: this.takeFloor,
+    setCamera: this.setCamera,
+    setScreen: this.setScreen,
+    giveBack: this.giveBack,
+    skip: () => this.control({ type: "control", action: "skip" }),
+    repeat: () => this.control({ type: "control", action: "repeat" }),
+    letSpeak: (identity: string) => this.control({ type: "control", action: "let_speak", identity }),
+    stopSpeak: () => this.control({ type: "control", action: "stop_speak" }),
+    goTo: (topic: number) => this.control({ type: "control", action: "goto", topic }),
+    answerDoubt: (doubtId: string) => this.control({ type: "control", action: "answer_doubt", doubt_id: doubtId }),
+    removeDoubt: (doubtId: string) => this.control({ type: "control", action: "remove_doubt", doubt_id: doubtId }),
+    askNow: this.askNow,
+    mountOwn: this.mountOwn,
+  };
+
+  private mountFace = (container: HTMLElement | null): void => {
+    this.faceContainer = container;
+    this.face?.mount(container);
+  };
+
+  // ── time, and what is sent ───────────────────────────────────────────────
+
+  private tick(): void {
+    const now = Date.now();
+    this.dispatch({ type: "tick", at: now });
+    this.pump();
+    this.bringLateFace(now);
+    const { state, stage } = this.shown;
+    // Away since: she left, or she never answered (this device came in while nobody was giving the class).
+    const awaySince = state.oneMomentSince ?? (state.snapshotSeen ? null : this.connectedAt);
+    if (stage === "in" && awaySince !== null && now - awaySince > MOMENT_LONG_MS && now - this.momentAskedAt >= MOMENT_ASK_MS) {
+      this.momentAskedAt = now;
+      void this.askWhetherOver();
+    }
+  }
+
+  /** The teacher has been away for long: is there still a class? */
+  private async askWhetherOver(): Promise<void> {
+    const { life } = this;
+    try {
+      const status = await this.options.api.status(this.options.scheduleId);
+      if (life !== this.life || this.isOver()) return;
+      if (status.state === "ended" || status.state === "missed" || status.state === "cancelled") {
+        // A class called off or missed has no end reason of its own: its door says which.
+        this.toOver(status.end_reason ?? (status.state === "ended" ? null : status.state), status.given ?? null);
+      }
+    } catch (e) {
+      if (life === this.life && !this.isOver() && e instanceof ClassRefusedError && e.isOver) this.toOver(null);
+    }
+  }
+
+  private pump(): void {
+    const { room } = this;
+    const { state, stage } = this.shown;
+    if (!room?.connected || stage !== "in") return;
+    const now = Date.now();
+    const q = state.question;
+    const answering = this.answerMessage !== null && q !== null && !q.closed && q.answer.status === "sending"
+      && q.round.round_id === this.answerMessage.round_id
+      && serverNow(state, now) < q.round.closes_at_ms + ANSWER_GRACE_MS;
+    if (!answering) this.answerMessage = null;
+    this.outbox.setAnswer(this.answerMessage);
+    this.outbox.wantHello = state.phase !== "ended" && (state.snapshotNeeded || !state.snapshotSeen);
+    for (const message of this.outbox.due(now)) {
+      void room.send(message).then((sent) => {
+        if (!sent && this.room === room) this.outbox.giveBack(message);
+      });
+    }
+  }
+
+  // ── housekeeping ─────────────────────────────────────────────────────────
+
+  /** True when something changed. */
+  private dispatch(action: ClassAction): boolean {
+    const changed = this.dispatchQuietly(action);
+    const { state, stage, reportStatus } = this.shown;
+    if (state.phase === "ended" && stage === "in") this.ended();
+    else if (state.report && reportStatus === "loading") {
+      this.cancel("report");
+      this.show({ reportStatus: "ready" });
+    }
+    if (changed && action.type === "event") this.pump();
+    return changed;
+  }
+
+  private dispatchQuietly(action: ClassAction): boolean {
+    const before = this.shown.state;
+    const next: ClassState = classReducer(before, action);
+    if (next === before) return false;
+    this.show({ state: next });
+    if (next.speaker !== before.speaker || next.controlNote !== before.controlNote) this.followSpeaker();
+    if (next.guest !== before.guest) this.followGuest();
+    return true;
+  }
+
+  private readClock(serverMs: number): void {
+    this.dispatchQuietly({ type: "clock", serverMs, at: Date.now() });
+  }
+
+  private show(change: Partial<Shown>): void {
+    const keys = Object.keys(change) as (keyof Shown)[];
+    if (keys.every((k) => Object.is(this.shown[k], change[k]))) return;
+    this.shown = { ...this.shown, ...change };
+    this.changed();
+  }
+
+  private changed(): void {
+    this.controller = this.build();
+    this.listeners.forEach((listener) => listener());
+  }
+
+  private now = (): number => serverNow(this.shown.state, Date.now());
+
+  private build(): AiClassController {
+    const { faceStatus, speakerVideo, speakerScreen, floor, publishing, floorProblem, turn, turnProblem, ...rest } = this.shown;
+    return {
+      ...rest,
+      face: { status: faceStatus, mount: this.mountFace },
+      speakerView: { video: speakerVideo, mount: this.mountSpeaker, screen: speakerScreen, mountScreen: this.mountScreen },
+      assist: { floor, publishing, problem: floorProblem, ...this.assistActions },
+      ownTurn: { status: turn, problem: turnProblem, accept: this.acceptTurn, finish: this.finishTurn },
+      serverNow: this.now,
+      join: this.join,
+      retry: this.retry,
+      answer: this.answer,
+      askDoubt: this.askDoubt,
+      upvote: this.upvote,
+      setHand: this.setHand,
+      sayOnFloor: this.sayOnFloor,
+      react: this.react,
+      transcribe: this.transcribe,
+      unblockSound: this.unblockSound,
+      leave: this.leave,
+    };
+  }
+
+  private later(name: string, ms: number, run: () => void): void {
+    this.cancel(name);
+    this.timers.set(name, setTimeout(() => {
+      this.timers.delete(name);
+      run();
+    }, ms));
+  }
+
+  private cancel(name: string): void {
+    const timer = this.timers.get(name);
+    if (timer !== undefined) clearTimeout(timer);
+    this.timers.delete(name);
+  }
+
+  private startTicking(): void {
+    this.ticker ??= setInterval(() => this.tick(), TICK_MS);
+  }
+
+  /** Leave the room and let the face go; the visit itself goes on. */
+  private letGo(): void {
+    const { room, face } = this;
+    this.room = null;
+    this.face = null;
+    this.faceLoaded = false;
+    this.faceWaitingSince = null;
+    this.cancel("back");
+    this.cancel("face");
+    this.cancel("goodbye");
+    this.outbox.clear();
+    this.answerMessage = null;
+    this.connectedAt = null;
+    this.lostSince = null;
+    this.lostTimes = 0;
+    if (face) this.show({ faceStatus: "none" });
+    this.cancel("floor");
+    this.show({ speakerVideo: false, speakerScreen: false, floor: "none", publishing: NOT_PUBLISHING, floorProblem: null, turn: "none", turnProblem: false });
+    void Promise.resolve(room?.leave())
+      .catch(() => undefined)
+      .then(() => face?.dispose());
+  }
+
+  private release(): void {
+    this.life += 1;
+    this.letGo();
+    this.timers.forEach((timer) => clearTimeout(timer));
+    this.timers.clear();
+    if (this.ticker !== null) clearInterval(this.ticker);
+    this.ticker = null;
+  }
+}

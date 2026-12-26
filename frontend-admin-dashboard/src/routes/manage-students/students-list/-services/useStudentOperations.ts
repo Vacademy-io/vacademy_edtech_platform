@@ -1,10 +1,10 @@
 // services/student-operations/useStudentOperations.ts
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { STUDENT_UPDATE_OPERATION } from '@/constants/urls';
 import { useToast } from '@/hooks/use-toast';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 
 interface UpdateBatchRequest {
     students: {
@@ -15,9 +15,7 @@ interface UpdateBatchRequest {
 }
 
 const updateStudentBatch = async ({ students, newPackageSessionId }: UpdateBatchRequest) => {
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const tokenData = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = tokenData && Object.keys(tokenData.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
     const response = await authenticatedAxiosInstance.post(STUDENT_UPDATE_OPERATION, {
         operation: 'UPDATE_BATCH',
         requests: students.map(({ userId, currentPackageSessionId }) => ({
@@ -33,20 +31,23 @@ const updateStudentBatch = async ({ students, newPackageSessionId }: UpdateBatch
 export const useUpdateBatchMutation = () => {
     const queryClient = useQueryClient();
     const { toast } = useToast();
+    const { t } = useTranslation('manageStudentsUseStudentOperations');
 
     return useMutation({
         mutationFn: updateStudentBatch,
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['students'] });
+            // the header Total/Active/Inactive badges are separate queries
+            queryClient.invalidateQueries({ queryKey: ['student-count'] });
             toast({
-                title: 'Success',
-                description: 'Batch updated successfully',
+                title: t('success'),
+                description: t('updateBatchSuccess'),
             });
         },
         onError: (error) => {
             toast({
-                title: 'Error',
-                description: 'Failed to update batch. Please try again.',
+                title: t('error'),
+                description: t('updateBatchError'),
                 variant: 'destructive',
             });
             console.error('Error updating batch:', error);
@@ -63,9 +64,7 @@ interface ExtendSessionRequest {
 }
 
 const extendStudentSession = async ({ students, newExpiryDate }: ExtendSessionRequest) => {
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const tokenData = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = tokenData && Object.keys(tokenData.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
     const response = await authenticatedAxiosInstance.post(STUDENT_UPDATE_OPERATION, {
         operation: 'ADD_EXPIRY',
         requests: students.map(({ userId, currentPackageSessionId }) => ({
@@ -81,20 +80,23 @@ const extendStudentSession = async ({ students, newExpiryDate }: ExtendSessionRe
 export const useExtendSessionMutation = () => {
     const queryClient = useQueryClient();
     const { toast } = useToast();
+    const { t } = useTranslation('manageStudentsUseStudentOperations');
 
     return useMutation({
         mutationFn: extendStudentSession,
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['students'] });
+            // the header Total/Active/Inactive badges are separate queries
+            queryClient.invalidateQueries({ queryKey: ['student-count'] });
             toast({
-                title: 'Success',
-                description: 'Session extended successfully',
+                title: t('success'),
+                description: t('extendSessionSuccess'),
             });
         },
         onError: (error) => {
             toast({
-                title: 'Error',
-                description: 'Failed to extend session. Please try again.',
+                title: t('error'),
+                description: t('extendSessionError'),
                 variant: 'destructive',
             });
             console.error('Error extending session:', error);
@@ -112,9 +114,7 @@ interface TerminateStudentRequest {
 }
 
 const terminateStudent = async ({ students }: TerminateStudentRequest) => {
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const tokenData = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = tokenData && Object.keys(tokenData.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
     const response = await authenticatedAxiosInstance.post(STUDENT_UPDATE_OPERATION, {
         operation: 'MAKE_INACTIVE',
         requests: students.map(({ userId, packageSessionIds }) => ({
@@ -131,20 +131,23 @@ const terminateStudent = async ({ students }: TerminateStudentRequest) => {
 export const useTerminateStudentMutation = () => {
     const queryClient = useQueryClient();
     const { toast } = useToast();
+    const { t } = useTranslation('manageStudentsUseStudentOperations');
 
     return useMutation({
         mutationFn: terminateStudent,
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['students'] });
+            // the header Total/Active/Inactive badges are separate queries
+            queryClient.invalidateQueries({ queryKey: ['student-count'] });
             toast({
-                title: 'Success',
-                description: 'Student registration terminated successfully',
+                title: t('success'),
+                description: t('terminateStudentSuccess'),
             });
         },
         onError: (error) => {
             toast({
-                title: 'Error',
-                description: 'Failed to terminate registration. Please try again.',
+                title: t('error'),
+                description: t('terminateStudentError'),
                 variant: 'destructive',
             });
             console.error('Error terminating registration:', error);
@@ -160,9 +163,7 @@ interface DeleteStudentRequest {
 }
 
 const deleteStudent = async ({ students }: DeleteStudentRequest) => {
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const tokenData = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = tokenData && Object.keys(tokenData.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
     const response = await authenticatedAxiosInstance.post(STUDENT_UPDATE_OPERATION, {
         operation: 'TERMINATE',
         requests: students.map(({ userId, currentPackageSessionId }) => ({
@@ -178,20 +179,23 @@ const deleteStudent = async ({ students }: DeleteStudentRequest) => {
 export const useDeleteStudentMutation = () => {
     const queryClient = useQueryClient();
     const { toast } = useToast();
+    const { t } = useTranslation('manageStudentsUseStudentOperations');
 
     return useMutation({
         mutationFn: deleteStudent,
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['students'] });
+            // the header Total/Active/Inactive badges are separate queries
+            queryClient.invalidateQueries({ queryKey: ['student-count'] });
             toast({
-                title: 'Success',
-                description: 'Student deleted successfully',
+                title: t('success'),
+                description: t('deleteStudentSuccess'),
             });
         },
         onError: (error) => {
             toast({
-                title: 'Error',
-                description: 'Failed to delete student. Please try again.',
+                title: t('error'),
+                description: t('deleteStudentError'),
                 variant: 'destructive',
             });
             console.error('Error deleting student:', error);

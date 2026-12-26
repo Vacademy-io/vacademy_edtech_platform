@@ -1,0 +1,52 @@
+{
+    "heading": {
+        "goalsTitle": "Encabezado sobre los chips de objetivos"
+    },
+    "featured": {
+        "title": "Diseño destacado",
+        "hint": "Chips de objetivos, una ruta destacada y las demás rutas como tarjetas. Desactive partes para dividirlas en dos secciones.",
+        "showGoals": "Chips de objetivos",
+        "showFeatured": "Ruta destacada",
+        "showGrid": "Más rutas de aprendizaje",
+        "showGridHint": "Todas las demás rutas, como tarjetas.",
+        "sharedFrom": "Los objetivos y la ruta destacada provienen de la sección “{{name}}” de esta página. Edítelos allí.",
+        "syncNote": "Los objetivos y la ruta destacada también se copian a las otras secciones de rutas de aprendizaje de esta página que muestran esta biblioteca ({{count}}).",
+        "path": "Ruta destacada",
+        "pathFirst": "La primera ruta (predeterminado)",
+        "pathLoading": "Cargando páginas de producto…",
+        "pathOutside": "{{value}} (no está en esta biblioteca)",
+        "pathOutsideWarning": "Esta sección no muestra esta página de producto (está fuera de la biblioteca o de la carpeta elegida, o en una carpeta de próximamente), por lo que el sitio destaca la primera ruta. Elija otra.",
+        "badge": "Insignia de la ruta destacada",
+        "badgePlaceholder": "Ruta más popular",
+        "sharedFromOpen": "Abrir esa sección",
+        "sectionNumber": "sección {{n}}",
+        "differsFeatured": "La otra sección destaca una ruta o insignia distinta. Al cambiarlas aquí se reemplaza su copia.",
+        "differsGoals": "La otra sección tiene objetivos distintos. Al editar los objetivos aquí se reemplazan los suyos.",
+        "statusDraft": "borrador",
+        "statusInactive": "inactiva"
+    },
+    "goals": {
+        "title": "Chips de objetivos",
+        "hint": "Cada chip muestra las rutas de las áreas que elija.",
+        "allLabel": "Primer chip",
+        "allPlaceholder": "Todas las rutas",
+        "label": "Texto del chip",
+        "key": "Clave del enlace",
+        "keyHint": "Se usa en la dirección como ?goal=…: cámbiela solo si ningún enlace la usa todavía.",
+        "streams": "Áreas",
+        "customTag": "Personalizado: {{value}}",
+        "noStreams": "La biblioteca aún no tiene carpetas de áreas para elegir.",
+        "remove": "Quitar objetivo",
+        "add": "Agregar un objetivo",
+        "hiddenUntilFilled": "Oculto en el sitio hasta que tenga texto del chip y clave del enlace.",
+        "foldersLoading": "Cargando las áreas de la biblioteca…",
+        "foldersFailed": "No se pudieron cargar las áreas de la biblioteca.",
+        "retry": "Reintentar",
+        "noLibrary": "Elija una biblioteca arriba para seleccionar sus áreas."
+    },
+    "more": {
+        "title": "Encabezado de las demás rutas",
+        "titlePlaceholder": "Más rutas de aprendizaje",
+        "note": "Nota junto al encabezado"
+    }
+}

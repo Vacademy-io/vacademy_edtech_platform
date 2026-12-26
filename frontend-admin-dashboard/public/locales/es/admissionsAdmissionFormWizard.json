@@ -1,0 +1,36 @@
+{
+    "pageTitle": "Formulario de admisión",
+    "backToAdmissionList": "Volver a la lista de admisiones",
+    "downloadPdf": "Descargar PDF",
+    "downloadingPdf": "Generando...",
+    "print": "Imprimir",
+    "previous": "Anterior",
+    "saveNext": "Guardar y continuar",
+    "submitAdmission": "Enviar admisión",
+    "submitting": "Enviando...",
+    "printDocumentTitle": "Formulario de admisión - {{studentName}}",
+    "steps": {
+        "studentDetails": "Datos de {{learnerLabel}}",
+        "previousSchoolPersonalDetails": "Escuela anterior y datos personales",
+        "parentDetails": "Datos del padre/madre de {{learnerLabel}}",
+        "addressDetails": "Datos del domicilio",
+        "finish": "Finalizar",
+        "feeAssignment": "Asignación de cuotas"
+    },
+    "trackingLabel": {
+        "application": "ID de seguimiento de la solicitud",
+        "enquiry": "ID de seguimiento de la consulta",
+        "admission": "ID de seguimiento de la admisión"
+    },
+    "toast": {
+        "pdfTemplateNotReady": "La plantilla PDF no está lista. Inténtelo de nuevo.",
+        "generatingPdf": "Generando PDF...",
+        "pdfDownloaded": "¡PDF descargado!",
+        "pdfGenerationFailed": "No se pudo generar el PDF. Inténtelo de nuevo.",
+        "popupBlocked": "Ventana emergente bloqueada. Permita las ventanas emergentes para imprimir.",
+        "instituteDetailsUnavailable": "Los datos del instituto no están disponibles. Inténtelo de nuevo.",
+        "admissionSubmitted": "¡Admisión enviada correctamente! ID: {{admissionId}}",
+        "admissionSubmitFailed": "No se pudo enviar el formulario de admisión. Inténtelo de nuevo.",
+        "submissionError": "Ocurrió un error. Verifique su conexión de red e inténtelo de nuevo."
+    }
+}

@@ -4,6 +4,7 @@ import { getInstituteId } from '@/constants/helper';
 import { useRouter, useSearch } from '@tanstack/react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { SubjectType, useStudyLibraryStore } from '@/stores/study-library/use-study-library-store';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { useStudyLibraryContext } from '@/providers/study-library/init-study-library-provider';
@@ -14,6 +15,7 @@ import { useGetPackageSessionIdFromCourseInit } from '@/utils/helpers/study-libr
 // import { StudyLibraryIntroKey } from '@/constants/storage/introKey';
 // import { studyLibrarySteps } from '@/constants/intro/steps';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { EngagementTab } from './engagement/EngagementTab';
 import {
     ADMIN_DISPLAY_SETTINGS_KEY,
     TEACHER_DISPLAY_SETTINGS_KEY, CUSTOM_ROLE_DISPLAY_SETTINGS_KEY,
@@ -48,14 +50,14 @@ import {
     DotsThree,
     DotsSixVertical,
     Copy,
-} from 'phosphor-react';
+} from '@phosphor-icons/react';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { getCourseSettings, saveCourseSettings } from '@/services/course-settings';
+import { getCourseSettings, saveDripConditionChanges } from '@/services/course-settings';
 import { MyButton } from '@/components/design-system/button';
 import AddTeachers from '@/routes/dashboard/-components/AddTeachers';
 import { AddSubjectButton } from '../subjects/-components/add-subject.tsx/add-subject-button';
@@ -70,7 +72,7 @@ import { ChapterWithSlides as ChapterWithSlidesStore } from '@/stores/study-libr
 import { ChapterWithSlides } from '../../-services/getAllSlides';
 import {
     TabType,
-    tabs,
+    buildTabs,
     DEFAULT_HIDDEN_COURSE_DETAILS_TABS,
 } from '../subjects/-constants/constant';
 import { useDeleteModule } from '../subjects/modules/-services/delete-module';
@@ -95,10 +97,15 @@ import Assessments from '../subjects/-components/assessment-list';
 import LiveSessions from '../subjects/-components/live-sessions-list';
 import BatchReports from '@/routes/study-library/reports/-components/batch/batchReports';
 import { CertificatesTab } from './certificates/CertificatesTab';
+import { SyllabusTab } from './syllabus/SyllabusTab';
+import { useSyllabusTrackingGate } from '@/services/syllabus-tracking';
 import { getIcon } from '../subjects/modules/chapters/slides/-components/slides-sidebar/slides-sidebar-slides';
 import { useContentStore } from '../subjects/modules/chapters/slides/-stores/chapter-sidebar-store';
 import { TeachersList } from '../subjects/-components/teacher-list';
-import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
+import {
+    getTerminology,
+    getTerminologyPlural,
+} from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { useFileUpload } from '@/hooks/use-file-upload';
 import { convertCapitalToTitleCase } from '@/lib/utils';
@@ -109,6 +116,8 @@ import { hasFacultyAssignedPermission } from '@/lib/auth/facultyAccessUtils';
 import { useCourseSettings } from '@/hooks/useCourseSettings';
 import { ContentDripConditionDialog } from './ContentDripConditionDialog';
 import { DripScheduleDialog } from './DripScheduleDialog';
+import { FreePreviewDialog } from './FreePreviewDialog';
+import { freePreviewQuery } from '../-services/free-preview';
 import type {
     DripCondition,
     DripConditionContentLevel,
@@ -118,16 +127,27 @@ import { DEFAULT_DRIP_SCHEDULE } from '@/types/course-settings';
 import { OfflineAvailabilityDialog } from './OfflineAvailabilityDialog';
 import type { OfflineSourceType } from '@/types/offline-access';
 import { OfflineTelemetryCard } from './OfflineTelemetryCard';
-import { WifiSlash, LockSimple, CalendarBlank } from '@phosphor-icons/react';
+import { WifiSlash, LockSimple, CalendarBlank, Eye } from '@phosphor-icons/react';
 import { AddSubjectForm } from '../subjects/-components/add-subject.tsx/add-subject-form';
 import { AddModulesForm } from '../subjects/modules/-components/add-modules.tsx/add-modules-form';
+import { useContentScope, useLectureScope } from '@/services/content-scope';
+import { applyLectureAccess } from '@/lib/content-scope';
+import {
+    LectureScopeChip,
+    SharedLectureHint,
+} from '@/components/study-library/lecture-scope/lecture-scope';
+import {
+    SharedBatchNotice,
+    SharedStructureWarning,
+} from '@/components/common/study-library/batch-content/shared-content-notice';
 import { AddChapterForm } from '../subjects/modules/chapters/-components/chapter-material/add-chapters/add-chapter-form';
 import { getAuthoredChapterDescription } from '@/constants/study-library/content-description';
 import { MyDialog } from '@/components/design-system/dialog';
-import Planning from '../subjects/-components/planning';
-import Activity from '../subjects/-components/activity';
 import PulseTab from './pulse/PulseTab';
+import QuizResultsTab from './quiz-results/QuizResultsTab';
 import { PackageSettingsPanel } from './package-settings/PackageSettingsPanel';
+import { TutorModeTab } from './tutor-mode/TutorModeTab';
+import { AiKnowledgeTab } from './ai-knowledge/AiKnowledgeTab';
 import {
     CopyContentDialog,
     type CopyContentSelection,
@@ -135,10 +155,13 @@ import {
 import { useCopyCourseContent } from '@/services/study-library/course-operations/copy-course-content';
 import { handleGetSlideCountDetails } from '../-services/get-slides-count';
 import { CopyContentLineageBadge } from './CopyContentLineageBadge';
+import { CopyToDestinationDialog, type CopyToTarget } from './CopyToDestinationDialog';
 import { BulkUploadDialogButton } from '@/components/common/study-library/bulk-content-uploading/bulk-upload-dialog-button';
 import { BatchChatPanel } from '@/components/chat/BatchChatPanel';
 import { getNotificationSettings } from '@/services/notification-settings';
 import { useOfflineAccessEnabled } from '@/routes/settings/-hooks/use-offline-access-enabled';
+import { useCourseKnowledgeStatus } from '@/services/course-knowledge-settings';
+import { applyOpenOverrides, readOpenOverrides, writeOpenOverrides } from './outline-open-state';
 
 // Map between DisplaySettings ids and UI tab values
 const mapDisplayIdToUiValue = (id: CourseDetailsTabId): string => {
@@ -160,6 +183,7 @@ const ChapterHeaderActions = ({
     submitFn: (() => void) | null;
     isPending: boolean;
 }) => {
+    const { t } = useTranslation('courseStructure');
     return (
         <>
             <MyButton
@@ -168,9 +192,11 @@ const ChapterHeaderActions = ({
                 layoutVariant="default"
                 onClick={() => submitFn?.()}
                 disabled={isPending || !submitFn}
-                className="min-w-[120px]"
+                className="px-8"
             >
-                {isPending ? 'Updating...' : 'Save Changes'}
+                {isPending
+                    ? t('chapterHeader.updating')
+                    : t('chapterHeader.saveChanges')}
             </MyButton>
         </>
     );
@@ -212,6 +238,7 @@ const ThumbnailImage = ({
     fallbackColor: string;
 }) => {
     const { getPublicUrl } = useFileUpload();
+    const { t } = useTranslation('courseStructure');
     const [imageUrl, setImageUrl] = useState<string>('');
     const [isLoading, setIsLoading] = useState(false);
 
@@ -256,7 +283,7 @@ const ThumbnailImage = ({
     if (imageUrl && thumbnailId) {
         return (
             <div className="mb-2 flex aspect-[16/9] items-center justify-center overflow-hidden rounded-lg">
-                <img src={imageUrl} alt="Thumbnail" className="size-full object-cover" />
+                <img src={imageUrl} alt={t('thumbnailAlt')} className="size-full object-cover" />
             </div>
         );
     }
@@ -305,6 +332,7 @@ export const CourseStructureDetails = ({
     selectedBatchId?: string;
 }) => {
     const router = useRouter();
+    const { t } = useTranslation('courseStructure');
     const searchParams = router.state.location.search;
     // Reactive read of the content-structure drill position from the URL.
     // Drilling in pushes these params (creating history entries) and a sync
@@ -369,6 +397,8 @@ export const CourseStructureDetails = ({
 
     const courseId: string = searchParams.courseId || '';
     const readOnly = Boolean(isReadOnly);
+    const contentScope = useContentScope();
+    const branchRestricted = contentScope.enabled && contentScope.restricted;
     // Role Display Settings (course details tabs)
     const [roleDisplay, setRoleDisplay] = useState<DisplaySettingsData | null>(null);
     // When readOnly + this flag is true, slide/chapter clicks navigate into
@@ -392,19 +422,34 @@ export const CourseStructureDetails = ({
     //  direct-edit. The "Editing Restricted" banner / in-place editing of
     //  the course form are still tied to `directEditPublishedCourse` —
     //  these two structure toggles are surgical.
+    //
+    //  Branch lectures: `branchRestricted` is true only when the institute
+    //  turned the feature on AND this user is limited to their own batches.
+    //  For them subjects and modules are shared structure (never editable),
+    //  and each lecture is resolved on its own by `lectureFlags` (further down).
+    //  A role allowed to change shared content (`sharedContent`) may edit
+    //  subjects and modules too; whole-batch actions (copy content, bulk
+    //  upload, drip rules) stay off for every branch-limited user.
+    const sharedContentEditor = branchRestricted && contentScope.sharedContent;
+    const structureLocked = branchRestricted && !sharedContentEditor;
     const canEditAllowed =
-        canEditStructureBase ||
-        roleDisplay?.coursePage?.canEditCourseStructure === true;
+        !structureLocked &&
+        (sharedContentEditor ||
+            canEditStructureBase ||
+            roleDisplay?.coursePage?.canEditCourseStructure === true);
     const canDeleteAllowed =
-        canEditStructureBase ||
-        roleDisplay?.coursePage?.canDeleteCourseStructure === true;
+        !structureLocked &&
+        (sharedContentEditor ||
+            canEditStructureBase ||
+            roleDisplay?.coursePage?.canDeleteCourseStructure === true);
     // Used by the banner gate, Add buttons, and drag-reorder — these still
     // honour `directEditPublishedCourse` so direct-edit teachers can at least
     // navigate the structure even when the per-row toggles are off.
     const canEditStructure =
-        canEditAllowed ||
-        canDeleteAllowed ||
-        roleDisplay?.coursePage?.directEditPublishedCourse === true;
+        !structureLocked &&
+        (canEditAllowed ||
+            canDeleteAllowed ||
+            roleDisplay?.coursePage?.directEditPublishedCourse === true);
     // Per-role visibility of the "Add" creation buttons in the Outline &
     // Content Structure tabs. Default (undefined/true) shows them; admin can
     // hide any of them for a role from Display Settings → Course Page. The
@@ -412,8 +457,8 @@ export const CourseStructureDetails = ({
     // components; these flags additionally hide the wrapping "add card" in the
     // Content Structure grid (and gate the inline Add Slide buttons, which
     // have no shared component).
-    const showAddSubject = roleDisplay?.coursePage?.showAddSubject !== false;
-    const showAddModule = roleDisplay?.coursePage?.showAddModule !== false;
+    const showAddSubject = !structureLocked && roleDisplay?.coursePage?.showAddSubject !== false;
+    const showAddModule = !structureLocked && roleDisplay?.coursePage?.showAddModule !== false;
     const showAddChapter = roleDisplay?.coursePage?.showAddChapter !== false;
     const showAddSlide = roleDisplay?.coursePage?.showAddSlide !== false;
     // Module / chapter descriptions on the Content Structure folder cards.
@@ -529,6 +574,15 @@ export const CourseStructureDetails = ({
     const offlineAccessEnabled = useOfflineAccessEnabled();
     const isOfflineAccessDisabled = !offlineAccessEnabled;
 
+    // The AI knowledge tab exists only once the platform has made course knowledge
+    // available to the institute. Unknown (loading/error) counts as NOT available,
+    // so the tab never flashes in for institutes that do not have the feature.
+    const courseKnowledgeStatusQuery = useCourseKnowledgeStatus();
+    const isAiKnowledgeAvailable = courseKnowledgeStatusQuery.data?.available === true;
+    // Syllabus tracking is off per institute until switched on in Settings.
+    const { enabled: isSyllabusTrackingOn, isLoading: isSyllabusGateLoading } = useSyllabusTrackingGate();
+    const isAiKnowledgeSettled = !courseKnowledgeStatusQuery.isLoading;
+
     // Ensure selected tab is visible per role display settings; otherwise, switch to default/first visible
     useEffect(() => {
         if (!roleDisplay?.courseDetails?.tabs) return;
@@ -544,6 +598,9 @@ export const CourseStructureDetails = ({
         // it and the Downloads effect would flip selectedTab back and forth when
         // a role also has the fallback tab hidden.
         if (isOfflineAccessDisabled) visibilityMap.set(TabType.DOWNLOADS, false);
+        // Same for AI knowledge: the tab strip drops it unless the feature is available.
+        if (!isAiKnowledgeAvailable) visibilityMap.set(TabType.AI_KNOWLEDGE, false);
+        if (!isSyllabusTrackingOn) visibilityMap.set(TabType.SYLLABUS, false);
         // A hidden-by-default tab absent from the config counts as not visible,
         // so a stale localStorage selection of it redirects to a visible tab.
         const isCurrentVisible = visibilityMap.has(selectedTab)
@@ -558,7 +615,7 @@ export const CourseStructureDetails = ({
             // Only fall back to it when chat is actually enabled — otherwise the
             // chat-enabled effect below bounces straight off it and the two effects flip
             // selectedTab forever.
-            const firstVisible = tabs.find(
+            const firstVisible = buildTabs(t).find(
                 (t) =>
                     (t.value !== TabType.DISCUSSION || isChatEnabled) &&
                     visibilityMap.get(t.value) !== false
@@ -572,7 +629,14 @@ export const CourseStructureDetails = ({
             }
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [roleDisplay, selectedTab, isChatEnabled, isOfflineAccessDisabled]);
+    }, [
+        roleDisplay,
+        selectedTab,
+        isChatEnabled,
+        isOfflineAccessDisabled,
+        isAiKnowledgeAvailable,
+        isSyllabusTrackingOn,
+    ]);
 
     // Effect to update tab selection when settings load
     useEffect(() => {
@@ -640,6 +704,8 @@ export const CourseStructureDetails = ({
         itemName: string | null;
     }>({ open: false, level: 'chapter', itemId: null, itemName: null });
     const [dripScheduleOpen, setDripScheduleOpen] = useState(false);
+    // Lessons visitors can open before enrolling; a chapter id ticks that chapter's lessons.
+    const [freePreviewDialog, setFreePreviewDialog] = useState<{ chapterId: string | null } | null>(null);
     const [dripConditionsEnabled, setDripConditionsEnabled] = useState(false);
     const [dripEnforcing, setDripEnforcing] = useState(false);
     const [dripConditions, setDripConditions] = useState<DripCondition[]>([]);
@@ -702,14 +768,6 @@ export const CourseStructureDetails = ({
     //     steps: studyLibrarySteps.addSubjectStep,
     // });
 
-    const initialSubjects = getCourseSubjects(courseId, selectedSession || '', levelId);
-    const [subjects, setSubjects] = useState(initialSubjects);
-
-    useEffect(() => {
-        const newSubjects = getCourseSubjects(courseId, selectedSession || '', levelId);
-        setSubjects(newSubjects);
-    }, [selectedSession, studyLibraryData, courseId, levelId, selectedBatchId]);
-
     // Try to get packageSessionId from course-init API first (new approach)
     const packageSessionIdFromCourseInit = useGetPackageSessionIdFromCourseInit(
         courseId,
@@ -727,8 +785,54 @@ export const CourseStructureDetails = ({
 
     // Outline + Content Structure fetches use this id.
     const packageSessionIds = contentPackageSessionId;
-    // Batch-oriented tabs (Teacher/Learner/Assessment/Planning/Activity) also use the same id.
+    // Batch-oriented tabs (Teacher/Learner/Assessment) also use the same id.
     const batchPackageSessionId = contentPackageSessionId;
+
+    // The shown batch's OWN subjects (course-init lists them per batch); a session + level with
+    // several batches used to show the merged list and open subjects[0] of another batch.
+    const initialSubjects = getCourseSubjects(
+        courseId,
+        selectedSession || '',
+        levelId,
+        packageSessionIds
+    );
+    const [subjects, setSubjects] = useState(initialSubjects);
+
+    useEffect(() => {
+        const newSubjects = getCourseSubjects(
+            courseId,
+            selectedSession || '',
+            levelId,
+            packageSessionIds
+        );
+        setSubjects(newSubjects);
+    }, [selectedSession, studyLibraryData, courseId, levelId, selectedBatchId, packageSessionIds]);
+
+
+    // The role flags (readOnly, canEdit…, showAddSlide), resolved for ONE lecture.
+    // Every lecture row / card reads its flags from here (under the same names),
+    // so a shared lecture is read-only and an own lecture is editable wherever
+    // those flags are used. When branch lectures do not apply, this returns the
+    // flags unchanged.
+    const lectureScope = useLectureScope({ courseId, currentBatchId: packageSessionIds });
+    const lectureFlags = (lecture: { chapter_in_package_sessions?: string[] }) => {
+        const { access, tag } = lectureScope.resolve(lecture.chapter_in_package_sessions);
+        return {
+            ...applyLectureAccess(
+                {
+                    readOnly,
+                    canEditStructure,
+                    canEditAllowed,
+                    canDeleteAllowed,
+                    showAddSlide,
+                    canReorder: canEditStructure,
+                },
+                access
+            ),
+            lectureAccess: access,
+            lectureTag: tag,
+        };
+    };
 
     // ---- Import Content (per-batch) -----------------------------------------
     // Lets the admin seed the currently-viewed batch's content from any other
@@ -736,6 +840,22 @@ export const CourseStructureDetails = ({
     // REFERENCE) is picked in the dialog. REFERENCE mode is locked off when the
     // target batch already has slides — see COPY_COURSE_CONTENT_IMPLEMENTATION.md.
     const [showCopyContentDialog, setShowCopyContentDialog] = useState(false);
+    const [copyToTarget, setCopyToTarget] = useState<CopyToTarget | null>(null);
+
+    const freePreview = useQuery({
+        ...freePreviewQuery(courseId, batchPackageSessionId ?? ''),
+        enabled: !!courseId && !!batchPackageSessionId && canEditStructure && !readOnly,
+    });
+    const freeLessonIds = useMemo(
+        () => new Set((freePreview.data?.lessons ?? []).map((l) => l.slide_id)),
+        [freePreview.data]
+    );
+    const freeTag = (slideId: string) =>
+        freeLessonIds.has(slideId) ? (
+            <span className="shrink-0 rounded-full bg-success-50 px-2 py-0.5 text-caption font-medium text-success-700">
+                {t('freePreview.tag')}
+            </span>
+        ) : null;
     const copyCourseContentMutation = useCopyCourseContent();
 
     // Slide count for the current batch — drives the "has existing content?"
@@ -762,19 +882,17 @@ export const CourseStructureDetails = ({
     const handleCopyContentConfirm = async (selection: CopyContentSelection) => {
         setShowCopyContentDialog(false);
         if (!batchPackageSessionId) {
-            toast.error('No batch selected — pick a session/level first.');
+            toast.error(t('importContent.noBatchSelected'));
             return;
         }
         if (selection.sourcePackageSessionId === batchPackageSessionId) {
-            toast.error('Source and target batch are the same — pick a different batch.');
+            toast.error(t('importContent.sameBatch'));
             return;
         }
         // Defense-in-depth: if the dialog let REFERENCE through despite the
         // target having content, refuse on the parent side too.
         if (selection.mode === 'REFERENCE' && targetBatchHasContent) {
-            toast.error(
-                'This batch already has its own content. Linking it would mix linked and existing lessons. Choose "Make a separate copy" instead.'
-            );
+            toast.error(t('importContent.targetHasContent'));
             return;
         }
         try {
@@ -783,23 +901,37 @@ export const CourseStructureDetails = ({
                 targetPackageSessionIds: [batchPackageSessionId],
                 mode: selection.mode,
             });
-            const summary = `${result.copiedSubjects} subject(s), ${result.copiedModules} module(s), ${result.copiedChapters} chapter(s), ${result.copiedSlides} slide(s)`;
-            const modeLabel =
-                selection.mode === 'REFERENCE' ? 'linked from source' : 'copied in';
+            const summary = t('importContent.summary', {
+                subjects: result.copiedSubjects,
+                modules: result.copiedModules,
+                chapters: result.copiedChapters,
+                slides: result.copiedSlides,
+            });
+            const modeLabel = t(
+                selection.mode === 'REFERENCE'
+                    ? 'importContent.modeLinked'
+                    : 'importContent.modeCopied'
+            );
             if (
                 selection.mode === 'VALUE' &&
                 result.warnings &&
                 result.warnings.length > 0
             ) {
                 toast.warning(
-                    `Content ${modeLabel} (${summary}). ${result.warnings.length} drip-condition warning(s).`
+                    t('importContent.warningSuffix', {
+                        summary: t('importContent.successMessage', {
+                            mode: modeLabel,
+                            summary,
+                        }),
+                        count: result.warnings.length,
+                    })
                 );
             } else {
-                toast.success(`Content ${modeLabel} (${summary}).`);
+                toast.success(t('importContent.successMessage', { mode: modeLabel, summary }));
             }
         } catch (err) {
             console.error('Import content failed:', err);
-            toast.error('Failed to import content into this batch.');
+            toast.error(t('importContent.failed'));
         }
     };
     // Visibility rule for the "Import Content" button:
@@ -813,6 +945,7 @@ export const CourseStructureDetails = ({
     //     out of the UI removes the foot-gun until that flow is hardened.
     const canCopyContent =
         canEditStructure &&
+        !branchRestricted &&
         !!batchPackageSessionId &&
         slidesCountQuery.isSuccess &&
         !targetBatchHasContent;
@@ -890,7 +1023,8 @@ export const CourseStructureDetails = ({
                     const updatedSubjects = getCourseSubjects(
                         courseId,
                         selectedSession || '',
-                        levelId
+                        levelId,
+                        packageSessionIds
                     );
                     if (updatedSubjects.length > 0 && packageSessionIds) {
                         const updatedModulesMap = await fetchModules({
@@ -928,9 +1062,11 @@ export const CourseStructureDetails = ({
                                 allChapterIds.add(chapWithMeta.chapter.id);
                             });
                         });
-                    setOpenSubjects(allSubjectIds);
-                    setOpenModules(allModuleIds);
-                    setOpenChapters(allChapterIds);
+                    // Keep what the admin closed or opened before a reload or refetch.
+                    const overrides = readOpenOverrides(courseId);
+                    setOpenSubjects(applyOpenOverrides(allSubjectIds, overrides));
+                    setOpenModules(applyOpenOverrides(allModuleIds, overrides));
+                    setOpenChapters(applyOpenOverrides(allChapterIds, overrides));
                 } catch (error) {
                     console.error('Failed to fetch modules:', error);
                     setSubjectModulesMap({});
@@ -977,11 +1113,13 @@ export const CourseStructureDetails = ({
         }
 
         const defaultState = courseSettings?.outlineSettings?.defaultState;
+        // The default only decides for items the admin never opened or closed.
+        const overrides = readOpenOverrides(courseId);
         if (defaultState === 'expanded' && selectedTab === TabType.OUTLINE) {
             // Expand subjects (always applicable)
             if (subjects && subjects.length > 0) {
                 const allSubjectIds = new Set(subjects.map((subject) => subject.id));
-                setOpenSubjects(allSubjectIds);
+                setOpenSubjects(applyOpenOverrides(allSubjectIds, overrides));
             }
 
             // Expand modules and chapters if they exist
@@ -993,7 +1131,7 @@ export const CourseStructureDetails = ({
                         allModuleIds.add(moduleData.module.id);
                     });
                 });
-                setOpenModules(allModuleIds);
+                setOpenModules(applyOpenOverrides(allModuleIds, overrides));
 
                 // Expand all chapters
                 const allChapterIds = new Set<string>();
@@ -1004,13 +1142,13 @@ export const CourseStructureDetails = ({
                         });
                     });
                 });
-                setOpenChapters(allChapterIds);
+                setOpenChapters(applyOpenOverrides(allChapterIds, overrides));
             }
         } else if (defaultState === 'collapsed') {
-            // Ensure everything is collapsed
-            setOpenSubjects(new Set());
-            setOpenModules(new Set());
-            setOpenChapters(new Set());
+            // Collapse everything except what the admin chose to keep open
+            setOpenSubjects(applyOpenOverrides(new Set(), overrides));
+            setOpenModules(applyOpenOverrides(new Set(), overrides));
+            setOpenChapters(applyOpenOverrides(new Set(), overrides));
         }
     }, [
         settingsLoading,
@@ -1044,7 +1182,9 @@ export const CourseStructureDetails = ({
         const loadDripSettings = async () => {
             setLoadingDripConditions(true);
             try {
-                const settings = await getCourseSettings();
+                // Fresh from the server: the cached copy can be a day old and
+                // would hide rules saved from another tab or by another admin.
+                const settings = await getCourseSettings(true);
                 setDripConditionsEnabled(settings.dripConditions.enabled || false);
                 setDripConditions(settings.dripConditions.conditions || []);
                 setDripEnforcing(settings.dripConditions.applyConfiguredRules === true);
@@ -1075,19 +1215,11 @@ export const CourseStructureDetails = ({
 
     const handleSaveChapterDripConditions = async (updatedConditions: DripCondition[]) => {
         try {
-            const settings = await getCourseSettings();
-            const newSettings = {
-                ...settings,
-                dripConditions: {
-                    ...settings.dripConditions,
-                    conditions: updatedConditions,
-                },
-            };
-            await saveCourseSettings(newSettings);
-            setDripConditions(updatedConditions);
+            const merged = await saveDripConditionChanges(dripConditions, updatedConditions);
+            setDripConditions(merged);
         } catch (error) {
             console.error('Failed to save drip conditions:', error);
-            alert('Failed to save drip conditions. Please try again.');
+            alert(t('dripConditions.saveFailed'));
         }
     };
 
@@ -1141,7 +1273,8 @@ export const CourseStructureDetails = ({
                     const updatedSubjects = getCourseSubjects(
                         courseId,
                         selectedSession || '',
-                        levelId
+                        levelId,
+                        packageSessionIds
                     );
                     setSubjects(updatedSubjects);
                 },
@@ -1172,7 +1305,8 @@ export const CourseStructureDetails = ({
                     const updatedSubjects = getCourseSubjects(
                         courseId,
                         selectedSession || '',
-                        levelId
+                        levelId,
+                        packageSessionIds
                     );
                     if (updatedSubjects.length > 0 && packageSessionIds) {
                         const updatedModulesMap = await fetchModules({
@@ -1217,7 +1351,7 @@ export const CourseStructureDetails = ({
                 onError: (error) => {
                     console.error('Failed to update subject order:', error);
                     setSubjects(previousSubjects);
-                    toast.error('Failed to reorder subjects. Changes have been reverted.');
+                    toast.error(t('dripConditions.reorderSubjectsFailed'));
                 },
             }
         );
@@ -1255,7 +1389,7 @@ export const CourseStructureDetails = ({
                 onError: (error) => {
                     console.error('Failed to update module order:', error);
                     setSubjectModulesMap(previousModulesMap);
-                    toast.error('Failed to reorder modules. Changes have been reverted.');
+                    toast.error(t('dripConditions.reorderModulesFailed'));
                 },
             }
         );
@@ -1305,7 +1439,7 @@ export const CourseStructureDetails = ({
             onError: (error) => {
                 console.error('Failed to update chapter order:', error);
                 setSubjectModulesMap(previousModulesMap);
-                toast.error('Failed to reorder chapters. Changes have been reverted.');
+                toast.error(t('dripConditions.reorderChaptersFailed'));
             },
         });
     };
@@ -1339,7 +1473,8 @@ export const CourseStructureDetails = ({
                                 const updatedSubjects = getCourseSubjects(
                                     courseId,
                                     selectedSession || '',
-                                    levelId
+                                    levelId,
+                                    packageSessionIds
                                 );
                                 if (updatedSubjects.length > 0 && packageSessionIds) {
                                     const updatedModulesMap = await fetchModules({
@@ -1369,7 +1504,8 @@ export const CourseStructureDetails = ({
                                 const updatedSubjects = getCourseSubjects(
                                     courseId,
                                     selectedSession || '',
-                                    levelId
+                                    levelId,
+                                    packageSessionIds
                                 );
                                 if (updatedSubjects.length > 0 && packageSessionIds) {
                                     const updatedModulesMap = await fetchModules({
@@ -1490,7 +1626,9 @@ export const CourseStructureDetails = ({
     ) => {
         setter((prev) => {
             const u = new Set(prev);
-            u.has(id) ? u.delete(id) : u.add(id);
+            const open = !u.has(id);
+            open ? u.add(id) : u.delete(id);
+            writeOpenOverrides(courseId, [id], open);
             return u;
         });
     };
@@ -1512,12 +1650,23 @@ export const CourseStructureDetails = ({
                 });
             });
 
+        writeOpenOverrides(courseId, [...allSubjectIds, ...allModuleIds, ...allChapterIds], true);
         setOpenSubjects(allSubjectIds);
         setOpenModules(allModuleIds);
         setOpenChapters(allChapterIds);
     };
 
     const collapseAll = () => {
+        writeOpenOverrides(
+            courseId,
+            [
+                ...subjects.map((s) => s.id),
+                ...Object.values(subjectModulesMap)
+                    .flat()
+                    .flatMap((m) => [m.module.id, ...m.chapters.map((c) => c.chapter.id)]),
+            ],
+            false
+        );
         setOpenSubjects(new Set());
         setOpenModules(new Set());
         setOpenChapters(new Set());
@@ -1555,11 +1704,11 @@ export const CourseStructureDetails = ({
             slide: chaptersInOrder.flatMap((ch) =>
                 (chapterSlidesMap[ch.chapter.id] ?? []).map((slide) => ({
                     id: slide.id,
-                    name: slide.title || 'Untitled slide',
+                    name: slide.title || t('untitledSlide'),
                 }))
             ),
         };
-    }, [subjects, subjectModulesMap, chapterSlidesMap]);
+    }, [subjects, subjectModulesMap, chapterSlidesMap, t]);
 
     const totalExpandable = subjects.length + totalModulesCount + totalChaptersCount;
     const totalOpen = openSubjects.size + openModules.size + openChapters.size;
@@ -1705,20 +1854,30 @@ export const CourseStructureDetails = ({
         subjectModulesMap,
         courseStructure,
     ]);
+    // This batch shares subjects / chapters with other batches: anything added here shows there
+    // too. Offered to editors only; renders nothing for a batch that owns its content.
+    const sharedBatchNotice =
+        !readOnly && canEditStructure && !!batchPackageSessionId ? (
+            <SharedBatchNotice packageSessionId={batchPackageSessionId} canEdit={true} />
+        ) : null;
     const tabContent: Record<TabType, React.ReactNode> = {
         [TabType.OUTLINE]: (
             <div className="relative">
+                {sharedBatchNotice && <div className="px-6 pb-3">{sharedBatchNotice}</div>}
                 {/* Sticky header with expand/collapse buttons */}
                 <div className="sticky top-0 z-10 mb-3 border-b border-gray-200 bg-white px-6 py-3">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-1">
-                            <h3 className="text-sm font-medium text-gray-700">Course Structure</h3>
+                            <h3 className="text-sm font-medium text-gray-700">
+                                {t('courseStructureHeading')}
+                            </h3>
                             <CopyContentLineageBadge packageSessionId={batchPackageSessionId} />
                         </div>
                         <div className="flex items-center gap-2">
                             {roleDisplay?.coursePage?.showBulkUpload === true &&
                                 !readOnly &&
                                 canEditStructure &&
+                                !branchRestricted &&
                                 !!packageSessionIds && (
                                 <BulkUploadDialogButton
                                     context={{
@@ -1727,16 +1886,14 @@ export const CourseStructureDetails = ({
                                         levelId,
                                         packageSessionId: packageSessionIds,
                                         courseDepth: courseStructure,
-                                        instituteId:
-                                            (tokenData &&
-                                                Object.keys(tokenData.authorities)[0]) ||
-                                            '',
+                                        instituteId: getInstituteId() || '',
                                     }}
                                     onCompleted={async () => {
                                         const updatedSubjects = getCourseSubjects(
                                             courseId,
                                             selectedSession || '',
-                                            levelId
+                                            levelId,
+                                            packageSessionIds
                                         );
                                         setSubjects(updatedSubjects);
                                         if (updatedSubjects.length > 0 && packageSessionIds) {
@@ -1762,7 +1919,10 @@ export const CourseStructureDetails = ({
                                         : 'Import Content'}
                                 </MyButton>
                             )}
-                            {!readOnly && canEditStructure && dripConditionsEnabled && (
+                            {!readOnly &&
+                                canEditStructure &&
+                                !branchRestricted &&
+                                dripConditionsEnabled && (
                                 <MyButton
                                     buttonType="secondary"
                                     onClick={() => setDripScheduleOpen(true)}
@@ -1770,7 +1930,19 @@ export const CourseStructureDetails = ({
                                     disable={loadingDripConditions}
                                 >
                                     <CalendarBlank size={14} weight="bold" />
-                                    Schedule Unlock
+                                    {t('scheduleUnlock')}
+                                </MyButton>
+                            )}
+                            {!readOnly && canEditStructure && !branchRestricted && !!batchPackageSessionId && (
+                                <MyButton
+                                    buttonType="secondary"
+                                    onClick={() => setFreePreviewDialog({ chapterId: null })}
+                                    className="flex items-center gap-1.5 !px-3 !py-1 text-xs"
+                                >
+                                    <Eye size={14} weight="bold" />
+                                    {freeLessonIds.size > 0
+                                        ? t('freePreview.buttonCount', { count: freeLessonIds.size })
+                                        : t('freePreview.button')}
                                 </MyButton>
                             )}
                             {!readOnly && totalExpandable > 0 && (
@@ -1782,12 +1954,12 @@ export const CourseStructureDetails = ({
                                     {isAllExpanded ? (
                                         <>
                                             <ArrowsIn size={14} weight="bold" />
-                                            Collapse All
+                                            {t('collapseAll')}
                                         </>
                                     ) : (
                                         <>
                                             <ArrowsOut size={14} weight="bold" />
-                                            Expand All
+                                            {t('expandAll')}
                                         </>
                                     )}
                                 </MyButton>
@@ -2157,6 +2329,19 @@ export const CourseStructureDetails = ({
                                                                                                                     .chapter
                                                                                                                     .id
                                                                                                             );
+                                                                                                        // Branch lectures: this row reads the role flags resolved for THIS lecture.
+                                                                                                        const {
+                                                                                                            readOnly,
+                                                                                                            canEditAllowed,
+                                                                                                            canDeleteAllowed,
+                                                                                                            showAddSlide,
+                                                                                                            canReorder,
+                                                                                                            lectureAccess,
+                                                                                                            lectureTag,
+                                                                                                        } =
+                                                                                                            lectureFlags(
+                                                                                                                ch
+                                                                                                            );
                                                                                                         return (
                                                                                                             <SortableItem
                                                                                                                 key={
@@ -2238,10 +2423,15 @@ export const CourseStructureDetails = ({
                                                                                                                                             .chapter_name
                                                                                                                                     )}
                                                                                                                                 </span>
+                                                                                                                                <LectureScopeChip
+                                                                                                                                    tag={
+                                                                                                                                        lectureTag
+                                                                                                                                    }
+                                                                                                                                />
                                                                                                                             </div>
                                                                                                                             {!readOnly && (
                                                                                                                                 <div className="flex items-center gap-1">
-                                                                                                                                    {canEditStructure && (
+                                                                                                                                    {canReorder && (
                                                                                                                                         <SortableDragHandle className="inline-flex size-6 cursor-grab items-center justify-center rounded-md border border-neutral-300 opacity-0 transition-opacity hover:bg-gray-100 group-hover/chapter-trigger:opacity-100">
                                                                                                                                             <DotsSixVertical
                                                                                                                                                 size={
@@ -2309,9 +2499,23 @@ export const CourseStructureDetails = ({
                                                                                                                                                     }
                                                                                                                                                     className="mr-2"
                                                                                                                                                 />
-                                                                                                                                                Edit
+                                                                                                                                                {t('actions.edit')}
                                                                                                                                             </DropdownMenuItem>
                                                                                                                                             )}
+{/* Copy this chapter into another course/module */}
+<DropdownMenuItem
+    onClick={(e) => {
+        e.stopPropagation();
+        setCopyToTarget({
+            kind: 'chapter',
+            name: ch.chapter.chapter_name,
+            chapterIds: [ch.chapter.id],
+        });
+    }}
+>
+    <Copy size={14} className="me-2 text-primary-500" />
+    {t('actions.copyTo')}
+</DropdownMenuItem>
                                                                                                                                             {canDeleteAllowed && (
                                                                                                                                             <DropdownMenuItem
                                                                                                                                                 onClick={(
@@ -2344,7 +2548,7 @@ export const CourseStructureDetails = ({
                                                                                                                                                     }
                                                                                                                                                     className="mr-2"
                                                                                                                                                 />
-                                                                                                                                                Delete
+                                                                                                                                                {t('actions.delete')}
                                                                                                                                             </DropdownMenuItem>
                                                                                                                                             )}
                                                                                                                                             {dripConditionsEnabled && (
@@ -2370,7 +2574,18 @@ export const CourseStructureDetails = ({
                                                                                                                                                         }
                                                                                                                                                         className="mr-2 text-purple-600"
                                                                                                                                                     />
-                                                                                                                                                    Unlock Rule
+                                                                                                                                                    {t('actions.unlockRule')}
+                                                                                                                                                </DropdownMenuItem>
+                                                                                                                                            )}
+                                                                                                                                            {canEditStructure && (
+                                                                                                                                                <DropdownMenuItem
+                                                                                                                                                    onClick={(e) => {
+                                                                                                                                                        e.stopPropagation();
+                                                                                                                                                        setFreePreviewDialog({ chapterId: ch.chapter.id });
+                                                                                                                                                    }}
+                                                                                                                                                >
+                                                                                                                                                    <Eye size={14} className="mr-2 text-success-600" />
+                                                                                                                                                    {t('freePreview.button')}
                                                                                                                                                 </DropdownMenuItem>
                                                                                                                                             )}
                                                                                                                                             {offlineAccessEnabled && (
@@ -2384,7 +2599,7 @@ export const CourseStructureDetails = ({
                                                                                                                                                     }}
                                                                                                                                                 >
                                                                                                                                                     <WifiSlash size={14} className="mr-2 text-primary-500" />
-                                                                                                                                                    Offline Availability
+                                                                                                                                                    {t('actions.offlineAvailability')}
                                                                                                                                                 </DropdownMenuItem>
                                                                                                                                             )}
                                                                                                                                         </DropdownMenuContent>
@@ -2395,12 +2610,17 @@ export const CourseStructureDetails = ({
                                                                                                                         </CollapsibleTrigger>
                                                                                                                         <CollapsibleContent className="py-1 pl-2 sm:pl-9">
                                                                                                                             <div className="relative space-y-1.5 border-l-2 border-dashed border-gray-200 pl-2 sm:pl-6">
-                                                                                                                                {!readOnly && showAddSlide && (
-                                                                                                                                    <MyButton
-                                                                                                                                        buttonType="text"
-                                                                                                                                        onClick={(
-                                                                                                                                            e
-                                                                                                                                        ) => {
+                                                                                                                                {lectureAccess ===
+                                                                                                                                    'shared' && (
+                                                                                                                                    <SharedLectureHint className="ps-2" />
+                                                                                                                                )}
+                                                                                                                                {!readOnly &&
+                                                                                                                                    showAddSlide && (
+                                                                                                                                        <MyButton
+                                                                                                                                            buttonType="text"
+                                                                                                                                            onClick={(
+                                                                                                                                                e
+                                                                                                                                            ) => {
                                                                                                                                             e.stopPropagation();
                                                                                                                                             handleChapterNavigation(
                                                                                                                                                 subject.id,
@@ -2422,11 +2642,8 @@ export const CourseStructureDetails = ({
                                                                                                                                             className="text-primary-400 group-hover:text-primary-500"
                                                                                                                                         />
                                                                                                                                         <span className="font-medium">
-                                                                                                                                            Add{' '}
-                                                                                                                                            {getTerminology(
-                                                                                                                                                ContentTerms.Slides,
-                                                                                                                                                SystemTerms.Slides
-                                                                                                                                            )}
+                                                                                                                                            {t('add')}{' '}
+                                                                                                                                            {getTerminology(ContentTerms.Slides, SystemTerms.Slides)}
                                                                                                                                         </span>
                                                                                                                                     </MyButton>
                                                                                                                                 )}
@@ -2442,14 +2659,9 @@ export const CourseStructureDetails = ({
                                                                                                                                     .length ===
                                                                                                                                     0 ? (
                                                                                                                                     <div className="px-2 py-1 text-xs text-gray-400">
-                                                                                                                                        No{' '}
-                                                                                                                                        {getTerminology(
-                                                                                                                                            ContentTerms.Slides,
-                                                                                                                                            SystemTerms.Slides
-                                                                                                                                        )}{' '}
-                                                                                                                                        in
-                                                                                                                                        this
-                                                                                                                                        chapter.
+                                                                                                                                        {t('noSlidesInChapter', {
+                                                                                                                                            term: getTerminology(ContentTerms.Slides, SystemTerms.Slides),
+                                                                                                                                        })}
                                                                                                                                     </div>
                                                                                                                                 ) : (
                                                                                                                                     (
@@ -2518,6 +2730,7 @@ export const CourseStructureDetails = ({
                                                                                                                                                         slide.title
                                                                                                                                                     }
                                                                                                                                                 </span>
+                                                                                                                                                {freeTag(slide.id)}
                                                                                                                                             </div>
                                                                                                                                         )
                                                                                                                                     )
@@ -2815,6 +3028,20 @@ export const CourseStructureDetails = ({
                                                                                                                     .chapter
                                                                                                                     .id
                                                                                                             );
+                                                                                                        // Branch lectures: this row reads the role flags resolved for THIS lecture.
+                                                                                                        const {
+                                                                                                            readOnly,
+                                                                                                            canEditStructure,
+                                                                                                            canEditAllowed,
+                                                                                                            canDeleteAllowed,
+                                                                                                            showAddSlide,
+                                                                                                            canReorder,
+                                                                                                            lectureAccess,
+                                                                                                            lectureTag,
+                                                                                                        } =
+                                                                                                            lectureFlags(
+                                                                                                                ch
+                                                                                                            );
                                                                                                         return (
                                                                                                             <SortableItem
                                                                                                                 key={
@@ -2896,22 +3123,31 @@ export const CourseStructureDetails = ({
                                                                                                                                             .chapter_name
                                                                                                                                     )}
                                                                                                                                 </span>
+                                                                                                                                <LectureScopeChip
+                                                                                                                                    tag={
+                                                                                                                                        lectureTag
+                                                                                                                                    }
+                                                                                                                                />
                                                                                                                             </div>
                                                                                                                             {canEditStructure && (
                                                                                                                                 <div className="flex items-center gap-1">
-                                                                                                                                    <SortableDragHandle className="inline-flex size-6 cursor-grab items-center justify-center rounded-md border border-neutral-300 opacity-0 transition-opacity hover:bg-gray-100 group-hover/chapter-trigger:opacity-100">
-                                                                                                                                        <DotsSixVertical
-                                                                                                                                            size={
-                                                                                                                                                14
-                                                                                                                                            }
-                                                                                                                                        />
-                                                                                                                                    </SortableDragHandle>
-                                                                                {(canEditAllowed || canDeleteAllowed || dripConditionsEnabled) && (
-                                                                                                                                    <DropdownMenu>
-                                                                                                                                        <DropdownMenuTrigger
-                                                                                                                                            asChild
-                                                                                                                                        >
-                                                                                                                                            <MyButton
+                                                                                                                                    {canReorder && (
+                                                                                                                                        <SortableDragHandle className="inline-flex size-6 cursor-grab items-center justify-center rounded-md border border-neutral-300 opacity-0 transition-opacity hover:bg-gray-100 group-hover/chapter-trigger:opacity-100">
+                                                                                                                                            <DotsSixVertical
+                                                                                                                                                size={
+                                                                                                                                                    14
+                                                                                                                                                }
+                                                                                                                                            />
+                                                                                                                                        </SortableDragHandle>
+                                                                                                                                    )}
+                                                                                                                                    {(canEditAllowed ||
+                                                                                                                                        canDeleteAllowed ||
+                                                                                                                                        dripConditionsEnabled) && (
+                                                                                                                                        <DropdownMenu>
+                                                                                                                                            <DropdownMenuTrigger
+                                                                                                                                                asChild
+                                                                                                                                            >
+                                                                                                                                                <MyButton
                                                                                                                                                 buttonType="secondary"
                                                                                                                                                 layoutVariant="icon"
                                                                                                                                                 scale="small"
@@ -2965,9 +3201,23 @@ export const CourseStructureDetails = ({
                                                                                                                                                     }
                                                                                                                                                     className="mr-2"
                                                                                                                                                 />
-                                                                                                                                                Edit
+                                                                                                                                                {t('actions.edit')}
                                                                                                                                             </DropdownMenuItem>
                                                                                                                                             )}
+{/* Copy this chapter into another course/module */}
+<DropdownMenuItem
+    onClick={(e) => {
+        e.stopPropagation();
+        setCopyToTarget({
+            kind: 'chapter',
+            name: ch.chapter.chapter_name,
+            chapterIds: [ch.chapter.id],
+        });
+    }}
+>
+    <Copy size={14} className="me-2 text-primary-500" />
+    {t('actions.copyTo')}
+</DropdownMenuItem>
                                                                                                                                             {canDeleteAllowed && (
                                                                                                                                             <DropdownMenuItem
                                                                                                                                                 onClick={(
@@ -3000,7 +3250,7 @@ export const CourseStructureDetails = ({
                                                                                                                                                     }
                                                                                                                                                     className="mr-2"
                                                                                                                                                 />
-                                                                                                                                                Delete
+                                                                                                                                                {t('actions.delete')}
                                                                                                                                             </DropdownMenuItem>
                                                                                                                                             )}
                                                                                                                                             {dripConditionsEnabled && (
@@ -3026,7 +3276,18 @@ export const CourseStructureDetails = ({
                                                                                                                                                         }
                                                                                                                                                         className="mr-2 text-purple-600"
                                                                                                                                                     />
-                                                                                                                                                    Unlock Rule
+                                                                                                                                                    {t('actions.unlockRule')}
+                                                                                                                                                </DropdownMenuItem>
+                                                                                                                                            )}
+                                                                                                                                            {canEditStructure && (
+                                                                                                                                                <DropdownMenuItem
+                                                                                                                                                    onClick={(e) => {
+                                                                                                                                                        e.stopPropagation();
+                                                                                                                                                        setFreePreviewDialog({ chapterId: ch.chapter.id });
+                                                                                                                                                    }}
+                                                                                                                                                >
+                                                                                                                                                    <Eye size={14} className="mr-2 text-success-600" />
+                                                                                                                                                    {t('freePreview.button')}
                                                                                                                                                 </DropdownMenuItem>
                                                                                                                                             )}
                                                                                                                                             {offlineAccessEnabled && (
@@ -3040,7 +3301,7 @@ export const CourseStructureDetails = ({
                                                                                                                                                     }}
                                                                                                                                                 >
                                                                                                                                                     <WifiSlash size={14} className="mr-2 text-primary-500" />
-                                                                                                                                                    Offline Availability
+                                                                                                                                                    {t('actions.offlineAvailability')}
                                                                                                                                                 </DropdownMenuItem>
                                                                                                                                             )}
                                                                                                                                         </DropdownMenuContent>
@@ -3051,12 +3312,17 @@ export const CourseStructureDetails = ({
                                                                                                                         </CollapsibleTrigger>
                                                                                                                         <CollapsibleContent className="py-1 pl-2 sm:pl-9">
                                                                                                                             <div className="relative space-y-1.5 border-l-2 border-dashed border-gray-200 pl-2 sm:pl-6">
-                                                                                                                                {!readOnly && showAddSlide && (
-                                                                                                                                    <MyButton
-                                                                                                                                        buttonType="text"
-                                                                                                                                        onClick={(
-                                                                                                                                            e
-                                                                                                                                        ) => {
+                                                                                                                                {lectureAccess ===
+                                                                                                                                    'shared' && (
+                                                                                                                                    <SharedLectureHint className="ps-2" />
+                                                                                                                                )}
+                                                                                                                                {!readOnly &&
+                                                                                                                                    showAddSlide && (
+                                                                                                                                        <MyButton
+                                                                                                                                            buttonType="text"
+                                                                                                                                            onClick={(
+                                                                                                                                                e
+                                                                                                                                            ) => {
                                                                                                                                             e.stopPropagation();
                                                                                                                                             handleChapterNavigation(
                                                                                                                                                 subject.id,
@@ -3078,11 +3344,8 @@ export const CourseStructureDetails = ({
                                                                                                                                             className="text-primary-400 group-hover:text-primary-500"
                                                                                                                                         />
                                                                                                                                         <span className="font-medium">
-                                                                                                                                            Add{' '}
-                                                                                                                                            {getTerminology(
-                                                                                                                                                ContentTerms.Slides,
-                                                                                                                                                SystemTerms.Slides
-                                                                                                                                            )}
+                                                                                                                                            {t('add')}{' '}
+                                                                                                                                            {getTerminology(ContentTerms.Slides, SystemTerms.Slides)}
                                                                                                                                         </span>
                                                                                                                                     </MyButton>
                                                                                                                                 )}
@@ -3098,14 +3361,9 @@ export const CourseStructureDetails = ({
                                                                                                                                     .length ===
                                                                                                                                     0 ? (
                                                                                                                                     <div className="px-2 py-1 text-xs text-gray-400">
-                                                                                                                                        No{' '}
-                                                                                                                                        {getTerminology(
-                                                                                                                                            ContentTerms.Slides,
-                                                                                                                                            SystemTerms.Slides
-                                                                                                                                        )}{' '}
-                                                                                                                                        in
-                                                                                                                                        this
-                                                                                                                                        chapter.
+                                                                                                                                        {t('noSlidesInChapter', {
+                                                                                                                                            term: getTerminology(ContentTerms.Slides, SystemTerms.Slides),
+                                                                                                                                        })}
                                                                                                                                     </div>
                                                                                                                                 ) : (
                                                                                                                                     (
@@ -3174,6 +3432,7 @@ export const CourseStructureDetails = ({
                                                                                                                                                         slide.title
                                                                                                                                                     }
                                                                                                                                                 </span>
+                                                                                                                                                {freeTag(slide.id)}
                                                                                                                                             </div>
                                                                                                                                         )
                                                                                                                                     )
@@ -3342,6 +3601,19 @@ export const CourseStructureDetails = ({
                                                                                                                     .chapter
                                                                                                                     .id
                                                                                                             );
+                                                                                                        // Branch lectures: this row reads the role flags resolved for THIS lecture.
+                                                                                                        const {
+                                                                                                            canEditStructure,
+                                                                                                            canEditAllowed,
+                                                                                                            canDeleteAllowed,
+                                                                                                            showAddSlide,
+                                                                                                            canReorder,
+                                                                                                            lectureAccess,
+                                                                                                            lectureTag,
+                                                                                                        } =
+                                                                                                            lectureFlags(
+                                                                                                                ch
+                                                                                                            );
                                                                                                         return (
                                                                                                             <SortableItem
                                                                                                                 key={
@@ -3423,22 +3695,31 @@ export const CourseStructureDetails = ({
                                                                                                                                             .chapter_name
                                                                                                                                     )}
                                                                                                                                 </span>
+                                                                                                                                <LectureScopeChip
+                                                                                                                                    tag={
+                                                                                                                                        lectureTag
+                                                                                                                                    }
+                                                                                                                                />
                                                                                                                             </div>
                                                                                                                             {canEditStructure && (
                                                                                                                                 <div className="flex items-center gap-1">
-                                                                                                                                    <SortableDragHandle className="inline-flex size-6 cursor-grab items-center justify-center rounded-md border border-neutral-300 opacity-0 transition-opacity hover:bg-gray-100 group-hover/chapter-trigger:opacity-100">
-                                                                                                                                        <DotsSixVertical
-                                                                                                                                            size={
-                                                                                                                                                14
-                                                                                                                                            }
-                                                                                                                                        />
-                                                                                                                                    </SortableDragHandle>
-                                                                                {(canEditAllowed || canDeleteAllowed || dripConditionsEnabled) && (
-                                                                                                                                    <DropdownMenu>
-                                                                                                                                        <DropdownMenuTrigger
-                                                                                                                                            asChild
-                                                                                                                                        >
-                                                                                                                                            <MyButton
+                                                                                                                                    {canReorder && (
+                                                                                                                                        <SortableDragHandle className="inline-flex size-6 cursor-grab items-center justify-center rounded-md border border-neutral-300 opacity-0 transition-opacity hover:bg-gray-100 group-hover/chapter-trigger:opacity-100">
+                                                                                                                                            <DotsSixVertical
+                                                                                                                                                size={
+                                                                                                                                                    14
+                                                                                                                                                }
+                                                                                                                                            />
+                                                                                                                                        </SortableDragHandle>
+                                                                                                                                    )}
+                                                                                                                                    {(canEditAllowed ||
+                                                                                                                                        canDeleteAllowed ||
+                                                                                                                                        dripConditionsEnabled) && (
+                                                                                                                                        <DropdownMenu>
+                                                                                                                                            <DropdownMenuTrigger
+                                                                                                                                                asChild
+                                                                                                                                            >
+                                                                                                                                                <MyButton
                                                                                                                                                 buttonType="secondary"
                                                                                                                                                 layoutVariant="icon"
                                                                                                                                                 scale="small"
@@ -3492,9 +3773,23 @@ export const CourseStructureDetails = ({
                                                                                                                                                     }
                                                                                                                                                     className="mr-2"
                                                                                                                                                 />
-                                                                                                                                                Edit
+                                                                                                                                                {t('actions.edit')}
                                                                                                                                             </DropdownMenuItem>
                                                                                                                                             )}
+{/* Copy this chapter into another course/module */}
+<DropdownMenuItem
+    onClick={(e) => {
+        e.stopPropagation();
+        setCopyToTarget({
+            kind: 'chapter',
+            name: ch.chapter.chapter_name,
+            chapterIds: [ch.chapter.id],
+        });
+    }}
+>
+    <Copy size={14} className="me-2 text-primary-500" />
+    {t('actions.copyTo')}
+</DropdownMenuItem>
                                                                                                                                             {canDeleteAllowed && (
                                                                                                                                             <DropdownMenuItem
                                                                                                                                                 onClick={(
@@ -3527,7 +3822,7 @@ export const CourseStructureDetails = ({
                                                                                                                                                     }
                                                                                                                                                     className="mr-2"
                                                                                                                                                 />
-                                                                                                                                                Delete
+                                                                                                                                                {t('actions.delete')}
                                                                                                                                             </DropdownMenuItem>
                                                                                                                                             )}
                                                                                                                                             {dripConditionsEnabled && (
@@ -3553,7 +3848,18 @@ export const CourseStructureDetails = ({
                                                                                                                                                         }
                                                                                                                                                         className="mr-2 text-purple-600"
                                                                                                                                                     />
-                                                                                                                                                    Unlock Rule
+                                                                                                                                                    {t('actions.unlockRule')}
+                                                                                                                                                </DropdownMenuItem>
+                                                                                                                                            )}
+                                                                                                                                            {canEditStructure && (
+                                                                                                                                                <DropdownMenuItem
+                                                                                                                                                    onClick={(e) => {
+                                                                                                                                                        e.stopPropagation();
+                                                                                                                                                        setFreePreviewDialog({ chapterId: ch.chapter.id });
+                                                                                                                                                    }}
+                                                                                                                                                >
+                                                                                                                                                    <Eye size={14} className="mr-2 text-success-600" />
+                                                                                                                                                    {t('freePreview.button')}
                                                                                                                                                 </DropdownMenuItem>
                                                                                                                                             )}
                                                                                                                                             {offlineAccessEnabled && (
@@ -3567,7 +3873,7 @@ export const CourseStructureDetails = ({
                                                                                                                                                     }}
                                                                                                                                                 >
                                                                                                                                                     <WifiSlash size={14} className="mr-2 text-primary-500" />
-                                                                                                                                                    Offline Availability
+                                                                                                                                                    {t('actions.offlineAvailability')}
                                                                                                                                                 </DropdownMenuItem>
                                                                                                                                             )}
                                                                                                                                         </DropdownMenuContent>
@@ -3578,6 +3884,10 @@ export const CourseStructureDetails = ({
                                                                                                                         </CollapsibleTrigger>
                                                                                                                         <CollapsibleContent className="py-1 pl-2 sm:pl-9">
                                                                                                                             <div className="relative space-y-1.5 border-l-2 border-dashed border-gray-200 pl-2 sm:pl-6">
+                                                                                                                                {lectureAccess ===
+                                                                                                                                    'shared' && (
+                                                                                                                                    <SharedLectureHint className="ps-2" />
+                                                                                                                                )}
                                                                                                                                 {showAddSlide && (
                                                                                                                                 <MyButton
                                                                                                                                     buttonType="text"
@@ -3605,11 +3915,8 @@ export const CourseStructureDetails = ({
                                                                                                                                         className="text-primary-400 group-hover:text-primary-500"
                                                                                                                                     />
                                                                                                                                     <span className="font-medium">
-                                                                                                                                        Add{' '}
-                                                                                                                                        {getTerminology(
-                                                                                                                                            ContentTerms.Slides,
-                                                                                                                                            SystemTerms.Slides
-                                                                                                                                        )}
+                                                                                                                                        {t('add')}{' '}
+                                                                                                                                        {getTerminology(ContentTerms.Slides, SystemTerms.Slides)}
                                                                                                                                     </span>
                                                                                                                                 </MyButton>
                                                                                                                                 )}
@@ -3625,14 +3932,9 @@ export const CourseStructureDetails = ({
                                                                                                                                     .length ===
                                                                                                                                     0 ? (
                                                                                                                                     <div className="px-2 py-1 text-xs text-gray-400">
-                                                                                                                                        No{' '}
-                                                                                                                                        {getTerminology(
-                                                                                                                                            ContentTerms.Slides,
-                                                                                                                                            SystemTerms.Slides
-                                                                                                                                        )}{' '}
-                                                                                                                                        in
-                                                                                                                                        this
-                                                                                                                                        chapter.
+                                                                                                                                        {t('noSlidesInChapter', {
+                                                                                                                                            term: getTerminology(ContentTerms.Slides, SystemTerms.Slides),
+                                                                                                                                        })}
                                                                                                                                     </div>
                                                                                                                                 ) : (
                                                                                                                                     (
@@ -3701,6 +4003,7 @@ export const CourseStructureDetails = ({
                                                                                                                                                         slide.title
                                                                                                                                                     }
                                                                                                                                                 </span>
+                                                                                                                                                {freeTag(slide.id)}
                                                                                                                                             </div>
                                                                                                                                         )
                                                                                                                                     )
@@ -3760,11 +4063,8 @@ export const CourseStructureDetails = ({
                                                     className="text-primary-400 group-hover:text-primary-500"
                                                 />
                                                 <span className="font-medium">
-                                                    Add{' '}
-                                                    {getTerminology(
-                                                        ContentTerms.Slides,
-                                                        SystemTerms.Slides
-                                                    )}
+                                                    {t('add')}{' '}
+                                                    {getTerminology(ContentTerms.Slides, SystemTerms.Slides)}
                                                 </span>
                                             </MyButton>,
                                             ] : []),
@@ -3801,8 +4101,9 @@ export const CourseStructureDetails = ({
                                                             className="min-w-0 flex-1 truncate"
                                                             title={slide.title}
                                                         >
-                                                            {slide.title || `Slide ${sIdx + 1}`}
+                                                            {slide.title || t('numbering.slide', { number: sIdx + 1 })}
                                                         </span>
+                                                        {freeTag(slide.id)}
                                                     </div>
                                                 )
                                             ),
@@ -3830,15 +4131,20 @@ export const CourseStructureDetails = ({
                 <div className="flex flex-col items-start justify-between gap-2 md:flex-row md:items-center">
                     <div className="flex-1">
                         <h2 className="text-base font-semibold text-gray-800">
-                            Manage {getTerminology(RoleTerms.Teacher, SystemTerms.Teacher)}
+                            {t('manageTeachers', {
+                                teacher: getTerminologyPlural(
+                                    RoleTerms.Teacher,
+                                    SystemTerms.Teacher
+                                ),
+                            })}
                         </h2>
                         <p className="mt-0.5 text-xs text-gray-500">
-                            View and manage{' '}
-                            {getTerminology(
-                                RoleTerms.Teacher,
-                                SystemTerms.Teacher
-                            ).toLocaleLowerCase()}
-                            s assigned to this batch.
+                            {t('viewAndManageTeachers', {
+                                teacher: getTerminologyPlural(
+                                    RoleTerms.Teacher,
+                                    SystemTerms.Teacher
+                                ).toLocaleLowerCase(),
+                            })}
                         </p>
                     </div>
                     <AddTeachers packageSessionId={batchPackageSessionId ?? ''} courseId={courseId} />
@@ -3851,13 +4157,18 @@ export const CourseStructureDetails = ({
                 <Assessments packageSessionId={batchPackageSessionId ?? ''} />
             </div>
         ),
+        [TabType.QUIZ_RESULTS]: (
+            <div className="rounded-md bg-white p-4 shadow-sm">
+                <QuizResultsTab packageSessionId={batchPackageSessionId ?? ''} />
+            </div>
+        ),
         [TabType.LIVE_SESSION]: batchPackageSessionId ? (
             <div className="rounded-md bg-white text-sm text-gray-600 shadow-sm">
                 <LiveSessions packageSessionId={batchPackageSessionId} />
             </div>
         ) : (
             <div className="rounded-md bg-white p-6 text-center text-sm text-neutral-500 shadow-sm">
-                Select a batch to view its live sessions.
+                {t('selectBatchFor.liveSessions')}
             </div>
         ),
         [TabType.REPORTS]: batchPackageSessionId ? (
@@ -3866,7 +4177,7 @@ export const CourseStructureDetails = ({
             </div>
         ) : (
             <div className="rounded-md bg-white p-6 text-center text-sm text-neutral-500 shadow-sm">
-                Select a batch to view its reports.
+                {t('selectBatchFor.reports')}
             </div>
         ),
         // courseName is intentionally omitted — the backend falls back to the
@@ -3883,24 +4194,25 @@ export const CourseStructureDetails = ({
             </div>
         ) : (
             <div className="rounded-md bg-white p-6 text-center text-sm text-neutral-500 shadow-sm">
-                Select a batch to view its offline downloads.
+                {t('selectBatchFor.offlineDownloads')}
             </div>
         ),
         [TabType.CONTENT_STRUCTURE]: (
             <div className="p-6 py-2">
+                {sharedBatchNotice && <div className="mb-4">{sharedBatchNotice}</div>}
                 <div className="mb-4">
                     <div className="flex items-start justify-between">
                         <div>
                             <div className="flex items-center gap-1">
                                 <h3 className="mb-2 text-lg font-semibold text-gray-800">
-                                    Content Structure
+                                    {t('contentStructureHeading')}
                                 </h3>
                                 <CopyContentLineageBadge
                                     packageSessionId={batchPackageSessionId}
                                 />
                             </div>
                             <p className="text-sm text-gray-600">
-                                Navigate through your course content using folders
+                                {t('navigateFolders')}
                             </p>
                         </div>
                         {canCopyContent && (
@@ -3912,8 +4224,8 @@ export const CourseStructureDetails = ({
                             >
                                 <Copy size={14} weight="bold" />
                                 {copyCourseContentMutation.isPending
-                                    ? 'Importing…'
-                                    : 'Import Content'}
+                                    ? t('importContent.importing')
+                                    : t('importContent.importButton')}
                             </MyButton>
                         )}
                     </div>
@@ -3925,7 +4237,7 @@ export const CourseStructureDetails = ({
                                 onClick={() => navigateToLevel(-1)}
                                 className="text-blue-600 hover:text-blue-800"
                             >
-                                Course
+                                {getTerminology(ContentTerms.Course, SystemTerms.Course)}
                             </button>
                             {navigationBreadcrumb.map((crumb, index) => (
                                 <div key={crumb.id} className="flex items-center space-x-2">
@@ -3988,7 +4300,7 @@ export const CourseStructureDetails = ({
                                         {roleDisplay?.coursePage?.viewContentNumbering !==
                                             false && (
                                                 <p className="text-xs text-gray-500">
-                                                    Subject {idx + 1}
+                                                    {t('numbering.subject', { number: idx + 1 })}
                                                 </p>
                                             )}
 
@@ -4013,7 +4325,7 @@ export const CourseStructureDetails = ({
                                                                 size={14}
                                                                 className="mr-2 text-blue-600"
                                                             />
-                                                            Edit
+                                                            {t('actions.edit')}
                                                         </DropdownMenuItem>
                                                         )}
                                                         {canDeleteAllowed && (
@@ -4028,7 +4340,7 @@ export const CourseStructureDetails = ({
                                                             className="text-red-600"
                                                         >
                                                             <Trash size={14} className="mr-2" />
-                                                            Delete
+                                                            {t('actions.delete')}
                                                         </DropdownMenuItem>
                                                         )}
                                                         {dripConditionsEnabled && (
@@ -4046,7 +4358,7 @@ export const CourseStructureDetails = ({
                                                                     size={14}
                                                                     className="mr-2 text-purple-600"
                                                                 />
-                                                                Unlock Rule
+                                                                {t('actions.unlockRule')}
                                                             </DropdownMenuItem>
                                                         )}
                                                         {/* Sets the rule for every chapter under
@@ -4068,7 +4380,7 @@ export const CourseStructureDetails = ({
                                                                     size={14}
                                                                     className="mr-2 text-primary-500"
                                                                 />
-                                                                Offline Availability
+                                                                {t('actions.offlineAvailability')}
                                                             </DropdownMenuItem>
                                                         )}
                                                     </DropdownMenuContent>
@@ -4142,7 +4454,7 @@ export const CourseStructureDetails = ({
                                                 {roleDisplay?.coursePage?.viewContentNumbering !==
                                                     false && (
                                                         <p className="text-xs text-gray-500">
-                                                            Module {modIdx + 1}
+                                                            {t('numbering.module', { number: modIdx + 1 })}
                                                         </p>
                                                     )}
 
@@ -4181,9 +4493,23 @@ export const CourseStructureDetails = ({
                                                                         size={14}
                                                                         className="mr-2 text-blue-600"
                                                                     />
-                                                                    Edit
+                                                                    {t('actions.edit')}
                                                                 </DropdownMenuItem>
                                                                 )}
+{/* Copy every chapter of this module into another course/module */}
+<DropdownMenuItem
+    onClick={(e) => {
+        e.stopPropagation();
+        setCopyToTarget({
+            kind: 'module',
+            name: mod.module.module_name,
+            chapterIds: (mod.chapters ?? []).map((c) => c.chapter.id),
+        });
+    }}
+>
+    <Copy size={14} className="me-2 text-primary-500" />
+    {t('actions.copyTo')}
+</DropdownMenuItem>
                                                                 {canDeleteAllowed && (
                                                                 <DropdownMenuItem
                                                                     onClick={(e) => {
@@ -4205,7 +4531,7 @@ export const CourseStructureDetails = ({
                                                                         size={14}
                                                                         className="mr-2"
                                                                     />
-                                                                    Delete
+                                                                    {t('actions.delete')}
                                                                 </DropdownMenuItem>
                                                                 )}
                                                                 {dripConditionsEnabled && (
@@ -4223,7 +4549,7 @@ export const CourseStructureDetails = ({
                                                                             size={14}
                                                                             className="mr-2 text-purple-600"
                                                                         />
-                                                                        Unlock Rule
+                                                                        {t('actions.unlockRule')}
                                                                     </DropdownMenuItem>
                                                                 )}
                                                                 {/* Same rule, one level down: covers every chapter in this
@@ -4243,7 +4569,7 @@ export const CourseStructureDetails = ({
                                                                             size={14}
                                                                             className="mr-2 text-primary-500"
                                                                         />
-                                                                        Offline Availability
+                                                                        {t('actions.offlineAvailability')}
                                                                     </DropdownMenuItem>
                                                                 )}
                                                             </DropdownMenuContent>
@@ -4319,7 +4645,7 @@ export const CourseStructureDetails = ({
                                                 {roleDisplay?.coursePage?.viewContentNumbering !==
                                                     false && (
                                                         <p className="text-xs text-gray-500">
-                                                            Module {modIdx + 1}
+                                                            {t('numbering.module', { number: modIdx + 1 })}
                                                         </p>
                                                     )}
 
@@ -4358,9 +4684,23 @@ export const CourseStructureDetails = ({
                                                                         size={14}
                                                                         className="mr-2 text-blue-600"
                                                                     />
-                                                                    Edit
+                                                                    {t('actions.edit')}
                                                                 </DropdownMenuItem>
                                                                 )}
+{/* Copy every chapter of this module into another course/module */}
+<DropdownMenuItem
+    onClick={(e) => {
+        e.stopPropagation();
+        setCopyToTarget({
+            kind: 'module',
+            name: mod.module.module_name,
+            chapterIds: (mod.chapters ?? []).map((c) => c.chapter.id),
+        });
+    }}
+>
+    <Copy size={14} className="me-2 text-primary-500" />
+    {t('actions.copyTo')}
+</DropdownMenuItem>
                                                                 {canDeleteAllowed && (
                                                                 <DropdownMenuItem
                                                                     onClick={(e) => {
@@ -4382,7 +4722,7 @@ export const CourseStructureDetails = ({
                                                                         size={14}
                                                                         className="mr-2"
                                                                     />
-                                                                    Delete
+                                                                    {t('actions.delete')}
                                                                 </DropdownMenuItem>
                                                                 )}
                                                                 {dripConditionsEnabled && (
@@ -4400,7 +4740,7 @@ export const CourseStructureDetails = ({
                                                                             size={14}
                                                                             className="mr-2 text-purple-600"
                                                                         />
-                                                                        Unlock Rule
+                                                                        {t('actions.unlockRule')}
                                                                     </DropdownMenuItem>
                                                                 )}
                                                                 {/* Same rule, one level down: covers every chapter in this
@@ -4420,7 +4760,7 @@ export const CourseStructureDetails = ({
                                                                             size={14}
                                                                             className="mr-2 text-primary-500"
                                                                         />
-                                                                        Offline Availability
+                                                                        {t('actions.offlineAvailability')}
                                                                     </DropdownMenuItem>
                                                                 )}
                                                             </DropdownMenuContent>
@@ -4496,12 +4836,17 @@ export const CourseStructureDetails = ({
                                             >
                                                 {convertCapitalToTitleCase(ch.chapter.chapter_name)}
                                             </h4>
+                                            {/* Branch lectures: tag + flags below are resolved for THIS lecture. */}
+                                            <LectureScopeChip
+                                                tag={lectureFlags(ch).lectureTag}
+                                                className="mb-1"
+                                            />
 
                                             {/* Chapter Number */}
                                             {roleDisplay?.coursePage?.viewContentNumbering !==
                                                 false && (
                                                     <p className="text-xs text-gray-500">
-                                                        Chapter {chIdx + 1}
+                                                        {t('numbering.chapter', { number: chIdx + 1 })}
                                                     </p>
                                                 )}
 
@@ -4515,7 +4860,7 @@ export const CourseStructureDetails = ({
                                             )}
 
                                             {/* Edit and Delete Buttons */}
-                                            {canEditStructure && (
+                                            {lectureFlags(ch).canEditStructure && (
                                                 <div className="absolute right-2 top-2 flex gap-1">
                                                     <DropdownMenu>
                                                         <DropdownMenuTrigger asChild>
@@ -4527,13 +4872,13 @@ export const CourseStructureDetails = ({
                                                             </button>
                                                         </DropdownMenuTrigger>
                                                         <DropdownMenuContent align="end">
-                                                            {canEditAllowed && (
-                                                            <DropdownMenuItem
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    openEditDialog('chapter', {
-                                                                        ...ch.chapter,
-                                                                        subjectId:
+                                                            {lectureFlags(ch).canEditAllowed && (
+                                                                <DropdownMenuItem
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        openEditDialog('chapter', {
+                                                                            ...ch.chapter,
+                                                                            subjectId:
                                                                             selectedSubjectId,
                                                                         moduleId: selectedModuleId,
                                                                         chapter_in_package_sessions: ch.chapter_in_package_sessions,
@@ -4544,9 +4889,23 @@ export const CourseStructureDetails = ({
                                                                     size={14}
                                                                     className="mr-2 text-blue-600"
                                                                 />
-                                                                Edit
+                                                                {t('actions.edit')}
                                                             </DropdownMenuItem>
                                                             )}
+{/* Copy this chapter into another course/module */}
+<DropdownMenuItem
+    onClick={(e) => {
+        e.stopPropagation();
+        setCopyToTarget({
+            kind: 'chapter',
+            name: ch.chapter.chapter_name,
+            chapterIds: [ch.chapter.id],
+        });
+    }}
+>
+    <Copy size={14} className="me-2 text-primary-500" />
+    {t('actions.copyTo')}
+</DropdownMenuItem>
                                                             {dripConditionsEnabled && (
                                                                 <DropdownMenuItem
                                                                     onClick={(e) => {
@@ -4562,7 +4921,18 @@ export const CourseStructureDetails = ({
                                                                         size={14}
                                                                         className="mr-2 text-purple-600"
                                                                     />
-                                                                    Unlock Rule
+                                                                    {t('actions.unlockRule')}
+                                                                </DropdownMenuItem>
+                                                            )}
+                                                            {canEditStructure && (
+                                                                <DropdownMenuItem
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        setFreePreviewDialog({ chapterId: ch.chapter.id });
+                                                                    }}
+                                                                >
+                                                                    <Eye size={14} className="mr-2 text-success-600" />
+                                                                    {t('freePreview.button')}
                                                                 </DropdownMenuItem>
                                                             )}
                                                             {offlineAccessEnabled && (
@@ -4576,16 +4946,16 @@ export const CourseStructureDetails = ({
                                                                     }}
                                                                 >
                                                                     <WifiSlash size={14} className="mr-2 text-primary-500" />
-                                                                    Offline Availability
+                                                                    {t('actions.offlineAvailability')}
                                                                 </DropdownMenuItem>
                                                             )}
-                                                            {canDeleteAllowed && (
-                                                            <DropdownMenuItem
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    openDeleteConfirmation(
-                                                                        'chapter',
-                                                                        {
+                                                            {lectureFlags(ch).canDeleteAllowed && (
+                                                                <DropdownMenuItem
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        openDeleteConfirmation(
+                                                                            'chapter',
+                                                                            {
                                                                             id: ch.chapter.id,
                                                                             name: ch.chapter
                                                                                 .chapter_name,
@@ -4599,7 +4969,7 @@ export const CourseStructureDetails = ({
                                                                 className="text-red-600"
                                                             >
                                                                 <Trash size={14} className="mr-2" />
-                                                                Delete
+                                                                {t('actions.delete')}
                                                             </DropdownMenuItem>
                                                             )}
                                                         </DropdownMenuContent>
@@ -4674,12 +5044,17 @@ export const CourseStructureDetails = ({
                                             >
                                                 {convertCapitalToTitleCase(ch.chapter.chapter_name)}
                                             </h4>
+                                            {/* Branch lectures: tag + flags below are resolved for THIS lecture. */}
+                                            <LectureScopeChip
+                                                tag={lectureFlags(ch).lectureTag}
+                                                className="mb-1"
+                                            />
 
                                             {/* Chapter Number */}
                                             {roleDisplay?.coursePage?.viewContentNumbering !==
                                                 false && (
                                                     <p className="text-xs text-gray-500">
-                                                        Chapter {chIdx + 1}
+                                                        {t('numbering.chapter', { number: chIdx + 1 })}
                                                     </p>
                                                 )}
 
@@ -4693,7 +5068,7 @@ export const CourseStructureDetails = ({
                                             )}
 
                                             {/* Edit and Delete Buttons */}
-                                            {canEditStructure && (
+                                            {lectureFlags(ch).canEditStructure && (
                                                 <div className="absolute right-2 top-2 flex gap-1">
                                                     <DropdownMenu>
                                                         <DropdownMenuTrigger asChild>
@@ -4705,13 +5080,13 @@ export const CourseStructureDetails = ({
                                                             </button>
                                                         </DropdownMenuTrigger>
                                                         <DropdownMenuContent align="end">
-                                                            {canEditAllowed && (
-                                                            <DropdownMenuItem
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    openEditDialog('chapter', {
-                                                                        ...ch.chapter,
-                                                                        subjectId:
+                                                            {lectureFlags(ch).canEditAllowed && (
+                                                                <DropdownMenuItem
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        openEditDialog('chapter', {
+                                                                            ...ch.chapter,
+                                                                            subjectId:
                                                                             subjects[0]?.id || '',
                                                                         moduleId: selectedModuleId,
                                                                         chapter_in_package_sessions: ch.chapter_in_package_sessions,
@@ -4722,9 +5097,23 @@ export const CourseStructureDetails = ({
                                                                     size={14}
                                                                     className="mr-2 text-blue-600"
                                                                 />
-                                                                Edit
+                                                                {t('actions.edit')}
                                                             </DropdownMenuItem>
                                                             )}
+{/* Copy this chapter into another course/module */}
+<DropdownMenuItem
+    onClick={(e) => {
+        e.stopPropagation();
+        setCopyToTarget({
+            kind: 'chapter',
+            name: ch.chapter.chapter_name,
+            chapterIds: [ch.chapter.id],
+        });
+    }}
+>
+    <Copy size={14} className="me-2 text-primary-500" />
+    {t('actions.copyTo')}
+</DropdownMenuItem>
                                                             {dripConditionsEnabled && (
                                                                 <DropdownMenuItem
                                                                     onClick={(e) => {
@@ -4740,7 +5129,18 @@ export const CourseStructureDetails = ({
                                                                         size={14}
                                                                         className="mr-2 text-purple-600"
                                                                     />
-                                                                    Unlock Rule
+                                                                    {t('actions.unlockRule')}
+                                                                </DropdownMenuItem>
+                                                            )}
+                                                            {canEditStructure && (
+                                                                <DropdownMenuItem
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        setFreePreviewDialog({ chapterId: ch.chapter.id });
+                                                                    }}
+                                                                >
+                                                                    <Eye size={14} className="mr-2 text-success-600" />
+                                                                    {t('freePreview.button')}
                                                                 </DropdownMenuItem>
                                                             )}
                                                             {offlineAccessEnabled && (
@@ -4754,16 +5154,16 @@ export const CourseStructureDetails = ({
                                                                     }}
                                                                 >
                                                                     <WifiSlash size={14} className="mr-2 text-primary-500" />
-                                                                    Offline Availability
+                                                                    {t('actions.offlineAvailability')}
                                                                 </DropdownMenuItem>
                                                             )}
-                                                            {canDeleteAllowed && (
-                                                            <DropdownMenuItem
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    openDeleteConfirmation(
-                                                                        'chapter',
-                                                                        {
+                                                            {lectureFlags(ch).canDeleteAllowed && (
+                                                                <DropdownMenuItem
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        openDeleteConfirmation(
+                                                                            'chapter',
+                                                                            {
                                                                             id: ch.chapter.id,
                                                                             name: ch.chapter
                                                                                 .chapter_name,
@@ -4778,7 +5178,7 @@ export const CourseStructureDetails = ({
                                                                 className="text-red-600"
                                                             >
                                                                 <Trash size={14} className="mr-2" />
-                                                                Delete
+                                                                {t('actions.delete')}
                                                             </DropdownMenuItem>
                                                             )}
                                                         </DropdownMenuContent>
@@ -4853,12 +5253,17 @@ export const CourseStructureDetails = ({
                                                         ch.chapter.chapter_name
                                                     )}
                                                 </h4>
+                                                {/* Branch lectures: tag + flags below are resolved for THIS lecture. */}
+                                                <LectureScopeChip
+                                                    tag={lectureFlags(ch).lectureTag}
+                                                    className="mb-1"
+                                                />
 
                                                 {/* Chapter Number */}
                                                 {roleDisplay?.coursePage?.viewContentNumbering !==
                                                     false && (
                                                         <p className="text-xs text-gray-500">
-                                                            Chapter {chIdx + 1}
+                                                            {t('numbering.chapter', { number: chIdx + 1 })}
                                                         </p>
                                                     )}
 
@@ -4870,7 +5275,7 @@ export const CourseStructureDetails = ({
                                                 />
 
                                                 {/* Edit and Delete Buttons */}
-                                                {canEditStructure && (
+                                                {lectureFlags(ch).canEditStructure && (
                                                     <div className="absolute right-2 top-2 flex gap-1">
                                                         <DropdownMenu>
                                                             <DropdownMenuTrigger asChild>
@@ -4882,13 +5287,16 @@ export const CourseStructureDetails = ({
                                                                 </button>
                                                             </DropdownMenuTrigger>
                                                             <DropdownMenuContent align="end">
-                                                                {canEditAllowed && (
-                                                                <DropdownMenuItem
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        openEditDialog('chapter', {
-                                                                            ...ch.chapter,
-                                                                            subjectId:
+                                                                {lectureFlags(ch)
+                                                                    .canEditAllowed && (
+                                                                    <DropdownMenuItem
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            openEditDialog(
+                                                                                'chapter',
+                                                                                {
+                                                                                    ...ch.chapter,
+                                                                                    subjectId:
                                                                                 subjects[0]?.id ||
                                                                                 '',
                                                                             moduleId: subjects[0]
@@ -4904,9 +5312,23 @@ export const CourseStructureDetails = ({
                                                                         size={14}
                                                                         className="mr-2 text-blue-600"
                                                                     />
-                                                                    Edit
+                                                                    {t('actions.edit')}
                                                                 </DropdownMenuItem>
                                                                 )}
+{/* Copy this chapter into another course/module */}
+<DropdownMenuItem
+    onClick={(e) => {
+        e.stopPropagation();
+        setCopyToTarget({
+            kind: 'chapter',
+            name: ch.chapter.chapter_name,
+            chapterIds: [ch.chapter.id],
+        });
+    }}
+>
+    <Copy size={14} className="me-2 text-primary-500" />
+    {t('actions.copyTo')}
+</DropdownMenuItem>
                                                                 {dripConditionsEnabled && (
                                                                     <DropdownMenuItem
                                                                         onClick={(e) => {
@@ -4923,7 +5345,18 @@ export const CourseStructureDetails = ({
                                                                             size={14}
                                                                             className="mr-2 text-purple-600"
                                                                         />
-                                                                        Unlock Rule
+                                                                        {t('actions.unlockRule')}
+                                                                    </DropdownMenuItem>
+                                                                )}
+                                                                {canEditStructure && (
+                                                                    <DropdownMenuItem
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            setFreePreviewDialog({ chapterId: ch.chapter.id });
+                                                                        }}
+                                                                    >
+                                                                        <Eye size={14} className="mr-2 text-success-600" />
+                                                                        {t('freePreview.button')}
                                                                     </DropdownMenuItem>
                                                                 )}
                                                                 {offlineAccessEnabled && (
@@ -4937,16 +5370,17 @@ export const CourseStructureDetails = ({
                                                                         }}
                                                                     >
                                                                         <WifiSlash size={14} className="mr-2 text-primary-500" />
-                                                                        Offline Availability
+                                                                        {t('actions.offlineAvailability')}
                                                                     </DropdownMenuItem>
                                                                 )}
-                                                                {canDeleteAllowed && (
-                                                                <DropdownMenuItem
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        openDeleteConfirmation(
-                                                                            'chapter',
-                                                                            {
+                                                                {lectureFlags(ch)
+                                                                    .canDeleteAllowed && (
+                                                                    <DropdownMenuItem
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            openDeleteConfirmation(
+                                                                                'chapter',
+                                                                                {
                                                                                 id: ch.chapter.id,
                                                                                 name: ch.chapter
                                                                                     .chapter_name,
@@ -4971,7 +5405,7 @@ export const CourseStructureDetails = ({
                                                                         size={14}
                                                                         className="mr-2"
                                                                     />
-                                                                    Delete
+                                                                    {t('actions.delete')}
                                                                 </DropdownMenuItem>
                                                                 )}
                                                             </DropdownMenuContent>
@@ -5013,12 +5447,12 @@ export const CourseStructureDetails = ({
                                         className="mb-1 truncate text-sm font-medium text-gray-800"
                                         title={slide.title}
                                     >
-                                        {slide.title || `Slide ${sIdx + 1}`}
+                                        {slide.title || t('numbering.slide', { number: sIdx + 1 })}
                                     </h4>
 
                                     {/* Slide Number */}
                                     {roleDisplay?.coursePage?.viewContentNumbering !== false && (
-                                        <p className="text-xs text-gray-500">Slide {sIdx + 1}</p>
+                                        <p className="text-xs text-gray-500">{t('numbering.slide', { number: sIdx + 1 })}</p>
                                     )}
                                 </div>
                             </div>
@@ -5117,7 +5551,7 @@ export const CourseStructureDetails = ({
                                 >
                                     <Plus size={24} className="text-primary-500" />
                                     <span className="text-sm font-medium text-primary-700">
-                                        Add{' '}
+                                        {t('add')}{' '}
                                         {getTerminology(ContentTerms.Slides, SystemTerms.Slides)}
                                     </span>
                                 </div>
@@ -5126,14 +5560,9 @@ export const CourseStructureDetails = ({
                 </div>
             </div>
         ),
-        [TabType.PLANNING]: (
-            <div className="rounded-md bg-white p-3 text-sm text-gray-600 shadow-sm">
-                <Planning packageSessionId={batchPackageSessionId ?? ''} />
-            </div>
-        ),
-        [TabType.ACTIVITY]: (
-            <div className="rounded-md bg-white p-3 text-sm text-gray-600 shadow-sm">
-                <Activity packageSessionId={batchPackageSessionId ?? ''} />
+        [TabType.ENGAGEMENT]: (
+            <div className="rounded-md bg-white p-3 shadow-sm">
+                <EngagementTab packageSessionId={batchPackageSessionId ?? ''} />
             </div>
         ),
         [TabType.PULSE]: (
@@ -5146,11 +5575,26 @@ export const CourseStructureDetails = ({
                 <PackageSettingsPanel packageId={courseId} />
             </div>
         ),
+        [TabType.TUTOR_MODE]: (
+            <div className="rounded-md bg-white p-3 shadow-sm">
+                <TutorModeTab key={courseId} packageId={courseId} />
+            </div>
+        ),
+        [TabType.AI_KNOWLEDGE]: (
+            <div className="rounded-md bg-white p-3 shadow-sm">
+                <AiKnowledgeTab key={courseId} packageId={courseId} />
+            </div>
+        ),
+        [TabType.SYLLABUS]: (
+            <div className="rounded-md bg-white p-3 shadow-sm">
+                <SyllabusTab packageSessionId={batchPackageSessionId ?? ''} />
+            </div>
+        ),
         [TabType.DISCUSSION]: batchPackageSessionId ? (
             <BatchChatPanel packageSessionId={batchPackageSessionId} />
         ) : (
             <div className="rounded-md bg-white p-6 text-center text-sm text-neutral-500 shadow-sm">
-                Select a batch to view its discussion.
+                {t('selectBatchFor.discussion')}
             </div>
         ),
     };
@@ -5183,17 +5627,51 @@ export const CourseStructureDetails = ({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isOfflineAccessDisabled, selectedTab]);
 
+    // And for AI knowledge: once the status has settled as not available (or the
+    // feature is switched off for the institute), move off a stale selection of it.
+    useEffect(() => {
+        if (
+            selectedTab === TabType.AI_KNOWLEDGE &&
+            isAiKnowledgeSettled &&
+            !isAiKnowledgeAvailable
+        ) {
+            setSelectedTab(TabType.OUTLINE);
+            localStorage.setItem(getStorageKey(), TabType.OUTLINE);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isAiKnowledgeAvailable, isAiKnowledgeSettled, selectedTab]);
+
+    // And for Syllabus: once the switch has loaded as off, move off a stale selection of it.
+    useEffect(() => {
+        if (selectedTab === TabType.SYLLABUS && !isSyllabusGateLoading && !isSyllabusTrackingOn) {
+            setSelectedTab(TabType.OUTLINE);
+            localStorage.setItem(getStorageKey(), TabType.OUTLINE);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isSyllabusTrackingOn, isSyllabusGateLoading, selectedTab]);
+
     // Compute final visible/reordered tabs once for rendering below.
     // Discussion is handled separately (gated on chat-enabled) and conditionally
     // appended after the role/settings reorder pipeline below.
     const finalTabs = (() => {
-        let reorderedTabs = tabs.filter((tab) => tab.value !== TabType.DISCUSSION);
+        let reorderedTabs = buildTabs(t).filter((tab) => tab.value !== TabType.DISCUSSION);
 
         // Offline access off (confirmed) → the Downloads tab is meaningless; hide it
         // regardless of role config. When on, it stays in the pipeline and the
         // role-config visibility below applies as usual.
         if (isOfflineAccessDisabled) {
             reorderedTabs = reorderedTabs.filter((tab) => tab.value !== TabType.DOWNLOADS);
+        }
+
+        // Course knowledge not available to the institute → no AI knowledge tab,
+        // whatever the role config says.
+        if (!isAiKnowledgeAvailable) {
+            reorderedTabs = reorderedTabs.filter((tab) => tab.value !== TabType.AI_KNOWLEDGE);
+        }
+
+        // Syllabus tracking switched off for the institute → no Syllabus tab.
+        if (!isSyllabusTrackingOn) {
+            reorderedTabs = reorderedTabs.filter((tab) => tab.value !== TabType.SYLLABUS);
         }
 
         const details = roleDisplay?.courseDetails;
@@ -5250,7 +5728,7 @@ export const CourseStructureDetails = ({
 
         // Append the Discussion tab last, only when chat is enabled for the institute.
         if (isChatEnabled) {
-            const discussionTab = tabs.find((tab) => tab.value === TabType.DISCUSSION);
+            const discussionTab = buildTabs(t).find((tab) => tab.value === TabType.DISCUSSION);
             if (discussionTab) reorderedTabs = [...reorderedTabs, discussionTab];
         }
 
@@ -5262,24 +5740,24 @@ export const CourseStructureDetails = ({
     ) : (
         <div className="flex w-full flex-col gap-3 rounded-lg bg-white py-4 text-neutral-700">
             {/* Restriction Message */}
-            {!canEditStructure && (
+            {!canEditStructure && !branchRestricted && (
                 <div className="mx-4 rounded-md border border-orange-200 bg-orange-50 p-3">
                     <div className="flex items-center gap-2">
                         <div className="font-medium text-orange-600">
-                            Editing Restricted: This course is{' '}
-                            {isPublishedCourse
-                                ? 'published'
-                                : isInReviewCourse
-                                    ? 'under review'
-                                    : 'restricted'}
-                            .
+                            {t('restriction.banner', {
+                                status: isPublishedCourse
+                                    ? t('restriction.statusPublished')
+                                    : isInReviewCourse
+                                        ? t('restriction.statusUnderReview')
+                                        : t('restriction.statusRestricted'),
+                            })}
                         </div>
                         <div className="text-sm text-orange-600">
                             {isPublishedCourse
-                                ? 'Go to My Courses to create an editable copy.'
+                                ? t('restriction.publishedHint')
                                 : isInReviewCourse
-                                    ? "You cannot edit the content while it's under review."
-                                    : 'You cannot edit this content.'}
+                                    ? t('restriction.reviewHint')
+                                    : t('restriction.restrictedHint')}
                         </div>
                     </div>
                 </div>
@@ -5316,7 +5794,7 @@ export const CourseStructureDetails = ({
                                 <div className="flex flex-col items-center gap-3">
                                     <DashboardLoader size={24} />
                                     <div className="text-sm font-medium text-gray-600">
-                                        Updating course structure...
+                                        {t('updatingStructure')}
                                     </div>
                                 </div>
                             </div>
@@ -5337,11 +5815,14 @@ export const CourseStructureDetails = ({
                 onConfirm={handleCopyContentConfirm}
             />
 
+            {/* Copy a chapter / module into another course */}
+            <CopyToDestinationDialog target={copyToTarget} onClose={() => setCopyToTarget(null)} />
+
             {/* Edit Dialogs */}
             {/* Subject Edit Dialog */}
             <MyDialog
-                heading="Edit Subject"
-                dialogWidth="w-[400px]"
+                heading={t('editSubjectHeading')}
+                dialogWidth="min-w-slide-dialog-sm w-auto"
                 open={editDialog.isOpen && editDialog.type === 'subject'}
                 onOpenChange={(open) => !open && closeEditDialog()}
             >
@@ -5355,11 +5836,14 @@ export const CourseStructureDetails = ({
 
             {/* Module Edit Dialog */}
             <MyDialog
-                heading="Edit Module"
-                dialogWidth="w-[400px]"
+                heading={t('editModuleHeading')}
+                dialogWidth="min-w-slide-dialog-sm w-auto"
                 open={editDialog.isOpen && editDialog.type === 'module'}
                 onOpenChange={(open) => !open && closeEditDialog()}
             >
+                {editDialog.item && editDialog.type === 'module' && (
+                    <SharedStructureWarning packageSessionId={batchPackageSessionId} />
+                )}
                 {editDialog.item && editDialog.type === 'module' && (
                     <AddModulesForm
                         initialValues={editDialog.item as Module}
@@ -5370,8 +5854,8 @@ export const CourseStructureDetails = ({
 
             {/* Chapter Edit Dialog */}
             <MyDialog
-                heading="Edit Chapter"
-                dialogWidth="min-w-[800px]"
+                heading={t('editChapterHeading')}
+                dialogWidth="w-dialog-lg"
                 open={editDialog.isOpen && editDialog.type === 'chapter'}
                 onOpenChange={(open) => !open && closeEditDialog()}
                 headerActions={
@@ -5413,7 +5897,8 @@ export const CourseStructureDetails = ({
                                     const updatedSubjects = getCourseSubjects(
                                         courseId,
                                         selectedSession || '',
-                                        levelId
+                                        levelId,
+                                        packageSessionIds
                                     );
                                     if (updatedSubjects.length > 0 && packageSessionIds) {
                                         const updatedModulesMap = await fetchModules({
@@ -5428,6 +5913,7 @@ export const CourseStructureDetails = ({
                                 session_id={selectedSession}
                                 level_id={selectedLevel}
                                 subject_id={chapterItem.subjectId}
+                                open_package_session_id={packageSessionIds}
                                 hideSubmitButton={true}
                                 onFormReady={handleChapterFormReady}
                             />
@@ -5444,19 +5930,24 @@ export const CourseStructureDetails = ({
             >
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Confirm Deletion</AlertDialogTitle>
+                        <AlertDialogTitle>{t('confirmDeletion.title')}</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Are you sure you want to delete &quot;{deleteConfirmation.item?.name}
-                            &quot;? This action cannot be undone.
+                            {t('confirmDeletion.body', {
+                                name: deleteConfirmation.item?.name ?? '',
+                            })}
                         </AlertDialogDescription>
+                        {(deleteConfirmation.type === 'module' ||
+                            deleteConfirmation.type === 'subject') && (
+                            <SharedStructureWarning packageSessionId={batchPackageSessionId} />
+                        )}
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel>{t('confirmDeletion.cancel')}</AlertDialogCancel>
                         <AlertDialogAction
                             onClick={handleConfirmDelete}
                             className="bg-red-600 hover:bg-red-700"
                         >
-                            Delete
+                            {t('actions.delete')}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
@@ -5486,8 +5977,17 @@ export const CourseStructureDetails = ({
                 onSave={handleSaveChapterDripConditions}
                 defaults={dripScheduleDefaults}
                 dripEnabled={dripConditionsEnabled}
-                enforcing={dripEnforcing}
             />
+
+            {freePreviewDialog && batchPackageSessionId && (
+                <FreePreviewDialog
+                    open
+                    onClose={() => setFreePreviewDialog(null)}
+                    courseId={courseId}
+                    packageSessionId={batchPackageSessionId}
+                    chapterId={freePreviewDialog.chapterId}
+                />
+            )}
 
             {/* Offline Availability Dialog (subject / module / chapter) */}
             {offlineDialog.open && batchPackageSessionId && (
@@ -5497,7 +5997,7 @@ export const CourseStructureDetails = ({
                     sourceType={offlineDialog.sourceType}
                     sourceId={offlineDialog.sourceId ?? ''}
                     packageSessionId={batchPackageSessionId}
-                    nodeName={offlineDialog.nodeName ?? 'This content'}
+                    nodeName={offlineDialog.nodeName ?? t('defaultNodeName')}
                 />
             )}
         </div>

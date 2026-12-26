@@ -1,0 +1,178 @@
+{
+    "productPageOffer": {
+        "seeAll": "Смотреть все",
+        "pickPage": "Выберите страницу продукта на панели свойств, чтобы показать здесь её курсы.",
+        "loading": "Загрузка курсов…",
+        "noCourses": "На этой странице продукта пока нет активных курсов.",
+        "courseFallback": "Курс",
+        "free": "Бесплатно",
+        "viewCourse": "Открыть курс",
+        "enrolNow": "Записаться",
+        "addToCart": "В корзину",
+        "checkout": "Перейти к оформлению",
+        "basketPreviewCount_one": "Выбран {{count}} курс",
+        "basketPreviewCount_few": "Выбрано {{count}} курса",
+        "basketPreviewCount_many": "Выбрано {{count}} курсов",
+        "basketPreviewCount_other": "Выбрано {{count}} курса",
+        "hiddenCountCapped_one": "+ ещё {{count}} курс — ряд заканчивается карточкой со ссылкой на полную страницу продукта.",
+        "hiddenCountCapped_few": "+ ещё {{count}} курса — ряд заканчивается карточкой со ссылкой на полную страницу продукта.",
+        "hiddenCountCapped_many": "+ ещё {{count}} курсов — ряд заканчивается карточкой со ссылкой на полную страницу продукта.",
+        "hiddenCountCapped_other": "+ ещё {{count}} курса — ряд заканчивается карточкой со ссылкой на полную страницу продукта.",
+        "hiddenCountPaged_one": "+ ещё {{count}} курс — посетители листают страницы ({{totalPages}}){{suffix}}.",
+        "hiddenCountPaged_few": "+ ещё {{count}} курса — посетители листают страницы ({{totalPages}}){{suffix}}.",
+        "hiddenCountPaged_many": "+ ещё {{count}} курсов — посетители листают страницы ({{totalPages}}){{suffix}}.",
+        "hiddenCountPaged_other": "+ ещё {{count}} курса — посетители листают страницы ({{totalPages}}){{suffix}}.",
+        "pagedSuffixCarousel": ", каждый ряд прокручивается по горизонтали",
+        "pagedSuffixScrollable": ", прокрутка внутри раздела"
+    },
+    "leadForm": {
+        "pickCampaign": "Выберите кампанию на панели свойств — здесь отобразятся поля её формы.",
+        "loading": "Загрузка полей формы…",
+        "noFields": "В этой кампании пока нет полей формы — добавьте их в Менеджере аудитории.",
+        "submit": "Отправить"
+    },
+    "detailBlocks": {
+        "empty": "Добавьте блок для каждой программы, которую хотите описать."
+    },
+    "header": {
+        "getStarted": "Начать",
+        "logoAlt": "Логотип"
+    },
+    "hero": {
+        "titleFallback": "Заголовок баннера",
+        "getStarted": "Начать",
+        "photoFallback": "Фото {{index}}",
+        "imageArea": "Область изображения"
+    },
+    "footer": {
+        "platform": "Платформа",
+        "bottomNote": "© 2025"
+    },
+    "stats": {
+        "empty": "Показатели пока не добавлены"
+    },
+    "testimonial": {
+        "textFallback": "Текст отзыва…",
+        "authorFallback": "Ученик",
+        "empty": "Добавьте отзывы на панели свойств"
+    },
+    "mediaShowcase": {
+        "slideFallback": "Слайд {{index}}",
+        "moreSlides_one": "ещё +{{count}}",
+        "moreSlides_few": "ещё +{{count}}",
+        "moreSlides_many": "ещё +{{count}}",
+        "moreSlides_other": "ещё +{{count}}",
+        "slideCount_one": "{{count}} слайд · слайдер",
+        "slideCount_few": "{{count}} слайда · слайдер",
+        "slideCount_many": "{{count}} слайдов · слайдер",
+        "slideCount_other": "{{count}} слайда · слайдер",
+        "mediaItemFallback": "Медиафайл",
+        "typeImage": "Изображение",
+        "typeVideo": "Видео",
+        "empty": "Добавьте слайды или медиафайлы на панели свойств"
+    },
+    "video": {
+        "addUrl": "Добавьте ссылку на видео в свойствах"
+    },
+    "ctaBanner": {
+        "headingFallback": "Призыв к действию"
+    },
+    "gallery": {
+        "imageFallback": "Изображение {{index}}"
+    },
+    "dataPlaceholder": {
+        "defaultDescription": "Показывает актуальные данные на опубликованной странице"
+    },
+    "marquee": {
+        "defaultItem1": "Курсы с высокими оценками",
+        "defaultItem2": "Более 10 000 учеников",
+        "defaultItem3": "Опытные преподаватели",
+        "scrollingHint": "→ бегущая строка"
+    },
+    "dispatcher": {
+        "buyRentHeading": "Выберите свой путь",
+        "buy": "Купить",
+        "rent": "Взять в аренду",
+        "courseCatalogLabel": "Каталог курсов",
+        "courseCatalogDesc": "Показывает актуальные курсы — «{{title}}»",
+        "ourCoursesDefault": "Наши курсы",
+        "bookCatalogueLabel": "Каталог книг",
+        "bookCatalogueDesc": "Показывает актуальные книги — «{{title}}»",
+        "bookCollectionDefault": "Коллекция книг",
+        "cartLabel": "Корзина",
+        "cartDesc": "Корзина ученика с товарами и оформлением заказа",
+        "courseDetailsLabel": "О курсе",
+        "courseDetailsDesc": "Показывает данные текущего курса",
+        "bookDetailsLabel": "О книге",
+        "bookDetailsDesc": "Показывает данные текущей книги",
+        "policyLabel": "Страница политики",
+        "policyDesc": "Показывает политику / условия",
+        "tabItemFallback": "Элемент {{index}}",
+        "tabTabFallback": "Вкладка {{index}}",
+        "tabContentDefault": "Содержимое вкладки",
+        "logoCloudEmptyTicker": "Добавьте элементы бегущей строки на панели свойств",
+        "logoCloudEmptyLogos": "Добавьте логотипы на панели свойств",
+        "mapEmbedPreview": "Предпросмотр карты",
+        "mapEmbedAddUrl": "Добавьте ссылку для встраивания Google Maps",
+        "countdownHeadingFallback": "До начала события",
+        "unitDays": "Дни",
+        "unitHours": "Часы",
+        "unitMins": "Мин",
+        "unitSecs": "Сек",
+        "textBlockDefault": "Текстовый блок — нажмите, чтобы изменить содержимое",
+        "uploadImage": "Загрузить изображение",
+        "buttonFallback": "Кнопка",
+        "newsletterPlaceholder": "Введите ваш email",
+        "newsletterButton": "Подписаться",
+        "columnLayoutLabel": "Колонок: {{cols}} · отступ: {{gap}}",
+        "slotEmpty": "Ячейка {{index}} — пусто",
+        "slotComponentCount_one": "{{count}} компонент",
+        "slotComponentCount_few": "{{count}} компонента",
+        "slotComponentCount_many": "{{count}} компонентов",
+        "slotComponentCount_other": "{{count}} компонента",
+        "filterCategory": "Категория",
+        "filterLevel": "Уровень",
+        "filterPrice": "Цена",
+        "courseImage": "Изображение курса",
+        "courseGridNote": "Сетка курсов · содержимое загружается при открытии",
+        "htmlPageEmptyTitle": "Пустая HTML-страница",
+        "htmlPageEmptyBody": "Вставьте HTML и CSS на панели свойств.",
+        "htmlBlockLabel": "HTML-блок",
+        "htmlBlockEmpty": "Пустой HTML-блок",
+        "unknownComponent": "Неизвестный компонент: {{type}}"
+    },
+    "documentViewer": {
+        "noFile": "PDF пока нет",
+        "addPdf": "Добавьте PDF на панели справа",
+        "openDocument": "Открыть документ",
+        "download": "Скачать PDF"
+    },
+    "scormViewer": {
+        "title": "Пакет SCORM",
+        "noPackage": "Загрузите zip-архив SCORM на панели",
+        "playsInPreview": "Пакет воспроизводится в режиме «Сайт»"
+    },
+    "blog": {
+        "sampleCategory": "Советы по учёбе",
+        "sampleTitle": "Пример записи {{n}}",
+        "sampleExcerpt": "Здесь отображается краткий анонс статьи.",
+        "readMore": "Читать далее",
+        "liveNote": "Опубликованные записи появятся здесь на сайте. Пишите их в разделе «Управление страницами → Блог»."
+    },
+    "jobOpenings": {
+        "view": "Посмотреть описание вакансии",
+        "empty": "Вакансий пока нет — добавьте в настройках раздела.",
+        "liveNote": "Каждая вакансия открывается на отдельной странице на сайте."
+    },
+    "catalogFeatures": {
+        "hero": "Баннер",
+        "streamIcons": "Значки направлений",
+        "streamTabs": "Вкладки направлений",
+        "filterSidebar": "Боковая панель фильтров",
+        "highlightedRows_one": "{{count}} выделенная строка",
+        "highlightedRows_few": "{{count}} выделенные строки",
+        "highlightedRows_many": "{{count}} выделенных строк",
+        "highlightedRows_other": "{{count}} выделенной строки",
+        "editorialCards": "Редакционные карточки"
+    }
+}

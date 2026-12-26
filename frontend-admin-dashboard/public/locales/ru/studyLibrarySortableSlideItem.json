@@ -1,0 +1,64 @@
+{
+    "labels": {
+        "videoScript": "Сценарий видео",
+        "mermaidDiagramCode": "Код диаграммы Mermaid",
+        "codeSnippet": "Фрагмент кода",
+        "diagramPreview": "Предпросмотр диаграммы",
+        "mermaidCode": "Код Mermaid",
+        "video": "Видео",
+        "code": "Код",
+        "output": "Результат",
+        "aiVideo": "ИИ-видео",
+        "aiGeneratedVideo": "Видео, созданное ИИ",
+        "quizContent": "Содержимое викторины",
+        "content": "Содержимое",
+        "assignment": "Задание",
+        "aiPrompt": "Запрос для ИИ"
+    },
+    "actions": {
+        "regenerate": "Сгенерировать заново",
+        "regenerateVideoScript": "Заново создать сценарий видео",
+        "regenerateDiagram": "Заново создать диаграмму",
+        "regenerateCode": "Заново создать код",
+        "regenerateContent": "Заново создать содержимое",
+        "regenerateQuiz": "Заново создать викторину",
+        "regenerateAssignment": "Заново создать задание",
+        "regenerateSection": "Сгенерировать заново: {{label}}",
+        "runCode": "Запустить код",
+        "running": "Выполняется...",
+        "showOutput": "Показать результат",
+        "save": "Сохранить",
+        "cancel": "Отмена",
+        "edit": "Изменить",
+        "delete": "Удалить",
+        "watchOnYoutube": "▶ Смотреть на YouTube",
+        "hideAiPrompt": "Скрыть запрос для ИИ",
+        "viewAiPrompt": "Показать запрос для ИИ",
+        "hideContent": "Скрыть содержимое",
+        "viewContent": "Показать содержимое"
+    },
+    "status": {
+        "generatingDocument": "Создание документа...",
+        "generatingQuiz": "Создание викторины...",
+        "generatingVideo": "Создание видео...",
+        "generatingContent": "Создание содержимого...",
+        "generatingVideoProgress": "Создание видео... {{progress}}%",
+        "noContentAvailable": "Содержимого пока нет",
+        "noVideoAvailable": "Видео недоступно",
+        "videoNotAvailableYet": "Видео пока недоступно",
+        "loadingPythonEnv": "Загрузка среды Python (при первом запуске это может занять несколько секунд)...",
+        "noOutputYet": "Результата пока нет. Нажмите \"Запустить код\", чтобы выполнить.",
+        "failedToLoadScript": "Не удалось загрузить сценарий",
+        "mermaidSectionEmpty": "⚠️ В разделе Mermaid нет содержимого",
+        "youtubeVideoAvailable": "Доступно видео YouTube",
+        "noVideoUrlFound": "URL видео не найден",
+        "checkContentForYoutubeLinks": "Проверьте, есть ли в содержимом ссылки на YouTube"
+    },
+    "alt": {
+        "videoThumbnail": "Миниатюра видео"
+    },
+    "quizNote": {
+        "label": "Примечание:",
+        "body": "Оформляйте вопросы как \"Question 1\", \"Question 2\" и т. д. с нумерованными списками вариантов. Правильный ответ указывайте под списком вариантов в виде \"Correct Answer: [option text]\"."
+    }
+}

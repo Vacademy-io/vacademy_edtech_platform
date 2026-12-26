@@ -1,0 +1,17 @@
+{
+    "android": "Android",
+    "appNameSuffix": "App para {{platformName}}",
+    "back": "Atrás",
+    "getTheAdminApp": "Obtener la app de administrador",
+    "installAppDescription": "Instale la app Vacademy Admin en su teléfono. Elija su plataforma para recibir el enlace de descarga por WhatsApp.",
+    "invalidMobileNumber": "Ingrese un número de móvil válido (con código de país para números fuera de la India).",
+    "ios": "iOS",
+    "linkSendFailedToast": "No se pudo enviar el enlace. Inténtelo de nuevo.",
+    "linkSentToast": "Enlace enviado: revise WhatsApp en ese número.",
+    "mobileNumberLabel": "Número de móvil",
+    "mobileNumberPlaceholder": "p. ej., 9876543210",
+    "sendLink": "Enviar enlace",
+    "sendOverWhatsappNote": "Enviaremos el enlace de la app a su número de móvil por WhatsApp.",
+    "sendTheAppLink": "Enviar el enlace de la app",
+    "sending": "Enviando…"
+}

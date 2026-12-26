@@ -1,0 +1,87 @@
+{
+    "regenerateSlideDialog": {
+        "title": "Создать страницу заново",
+        "promptPlaceholder": "Опишите, как заново создать эту страницу...",
+        "regenerate": "Создать заново"
+    },
+    "regenerateSessionDialog": {
+        "title": "Создать заново: {{term}}",
+        "promptLabel": "Запрос",
+        "promptPlaceholder": "Опишите, как заново создать это занятие...",
+        "lengthLabel": "Длительность: {{term}}",
+        "lengthPlaceholder": "Выберите длительность занятия",
+        "length45": "45 минут",
+        "length60": "60 минут",
+        "length90": "90 минут",
+        "lengthCustom": "Другая",
+        "customLengthPlaceholder": "Введите длительность в минутах",
+        "componentsLabel": "Компоненты занятия",
+        "includeDiagrams": "Включить диаграммы",
+        "includeCodeSnippets": "Включить фрагменты кода",
+        "includePracticeProblems": "Включить практические задачи",
+        "includeQuizzes": "Включить тесты",
+        "includeAssignments": "Включить задания",
+        "includeSolutions": "Включить решения",
+        "numberOfLabel": "Количество: {{term}}",
+        "topicsCountPlaceholder": "напр., 3, 4, 5 и т. д.",
+        "topicsInLabel": "{{plural}} в разделе «{{term}}» (необязательно)",
+        "topicsPlaceholder": "Введите тему и нажмите Enter",
+        "regenerate": "Создать заново"
+    },
+    "addSlideDialog": {
+        "generationTitle": "Запрос для генерации ИИ",
+        "selectTypeTitle": "Выберите тип страницы",
+        "selectTypeDescription": "Выберите тип страницы, которую хотите добавить в это занятие.",
+        "types": {
+            "document": "Документ",
+            "pdf": "PDF",
+            "video": "Видео",
+            "image": "Изображение",
+            "jupyter": "Jupyter",
+            "codeEditor": "Редактор кода",
+            "scratch": "Scratch",
+            "videoJupyter": "Видео + Jupyter",
+            "videoCode": "Видео + код",
+            "videoScratch": "Видео + Scratch",
+            "quiz": "Тест",
+            "assignment": "Задание"
+        },
+        "promptPlaceholder": "Опишите страницу, которую хотите создать...",
+        "back": "Назад",
+        "createPage": "Создать страницу"
+    },
+    "addSessionDialog": {
+        "title": "Добавить: {{term}}",
+        "nameLabel": "Название: {{term}}",
+        "namePlaceholder": "Введите название: {{term}}",
+        "cancel": "Отмена",
+        "add": "Добавить: {{term}}"
+    },
+    "generateCourseAssetsDialog": {
+        "title": "Окончательное подтверждение",
+        "reviewNotice": "Перед продолжением внимательно проверьте текст каждой страницы.",
+        "noComingBack": "После продолжения ИИ начнёт создавать контент курса, и отменить это будет нельзя.",
+        "estimatedCost": "Ориентировочная стоимость: ≈ {{credits}} кредитов",
+        "usageBilled_one": "+ {{count}} слайд с ИИ-видео/слайдами/сторибуком оплачивается по фактическому использованию",
+        "usageBilled_few": "+ {{count}} слайда с ИИ-видео/слайдами/сторибуком оплачиваются по фактическому использованию",
+        "usageBilled_many": "+ {{count}} слайдов с ИИ-видео/слайдами/сторибуком оплачиваются по фактическому использованию",
+        "usageBilled_other": "+ {{count}} слайдов с ИИ-видео/слайдами/сторибуком оплачиваются по фактическому использованию",
+        "insufficientBalance": "Кредитов на балансе института может не хватить — пополните баланс перед продолжением.",
+        "cancel": "Отмена",
+        "proceed": "Продолжить"
+    },
+    "leaveDuringGenerationDialog": {
+        "title": "Генерация ещё идёт",
+        "progressPrefix": "Создано страниц: только {{progressLabel}}. ",
+        "warning": "Если вы уйдёте сейчас, генерация остановится и всё созданное будет потеряно. Потраченные кредиты не возвращаются.",
+        "leaveAndStop": "Уйти и остановить",
+        "stayOnPage": "Остаться на странице"
+    },
+    "backToLibraryDialog": {
+        "title": "Вернуться в библиотеку курсов?",
+        "description": "Вы уверены, что хотите вернуться в библиотеку курсов? Можно удалить текущий курс или сохранить его в черновики.",
+        "cancel": "Отмена",
+        "discardCourse": "Удалить курс",
+        "saveToDrafts": "Сохранить в черновики"
+    }
+}

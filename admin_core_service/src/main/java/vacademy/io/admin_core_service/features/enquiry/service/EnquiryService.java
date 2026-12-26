@@ -7,6 +7,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
+import vacademy.io.admin_core_service.core.security.InstituteRecord;
+import vacademy.io.admin_core_service.core.security.ReadRule;
+import vacademy.io.admin_core_service.core.security.ReadTestsD;
 import vacademy.io.admin_core_service.features.applicant.entity.Applicant;
 import vacademy.io.admin_core_service.features.applicant.entity.ApplicationStage;
 import vacademy.io.admin_core_service.features.applicant.repository.ApplicantRepository;
@@ -85,6 +88,12 @@ public class EnquiryService {
     @Autowired
     private LeadTriggerContextBuilder leadTriggerContextBuilder;
 
+    @Autowired
+    private ReadRule readRule;
+
+    @Autowired
+    private ReadTestsD readTests;
+
     /**
      * Resolve the institute that owns an enquiry via its linked audience_response → audience.
      * Returns null if the enquiry isn't linked to a campaign (emit is then skipped).
@@ -98,10 +107,13 @@ public class EnquiryService {
                 .orElse(null);
     }
 
-    public AdminEnquiryDetailResponseDTO getAdminEnquiryDetails(String enquiryId) {
+    /** The whole enquiry, for staff of the institute it belongs to: that of the lead list it came in through. */
+    public AdminEnquiryDetailResponseDTO getAdminEnquiryDetails(String enquiryId, CustomUserDetails user) {
         // Step 1: Fetch the Enquiry itself
         Enquiry enquiry = enquiryRepository.findById(UUID.fromString(enquiryId))
                 .orElseThrow(() -> new VacademyException("Enquiry not found with ID: " + enquiryId));
+        readRule.require("enquiry.adminDetails", "not_staff", user,
+                () -> readTests.staffOf(user, InstituteRecord.ENQUIRY, enquiry.getId().toString()));
 
         // Step 2: Fetch the linked AudienceResponse
         AudienceResponse ar = audienceResponseRepository.findByEnquiryId(enquiryId)

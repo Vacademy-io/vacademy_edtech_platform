@@ -15,8 +15,7 @@ import { MyButton } from '@/components/design-system/button';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import ImageCropperDialog from '@/components/design-system/image-cropper-dialog';
 import { useFileUpload } from '@/hooks/use-file-upload';
-import { TokenKey } from '@/constants/auth/tokens';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { ImageSquare, PencilSimpleLine, Trash, Image, TextT } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { getTerminology, getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
@@ -57,9 +56,7 @@ export function CourseContentDialog({
     onSave,
     defaultTab = 'content',
 }: CourseContentDialogProps) {
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const tokenData = getTokenDecodedData(accessToken);
-    const instituteId = tokenData && Object.keys(tokenData.authorities)[0];
+    const instituteId = getCurrentInstituteId();
 
     const { uploadFile, getPublicUrl } = useFileUpload();
 

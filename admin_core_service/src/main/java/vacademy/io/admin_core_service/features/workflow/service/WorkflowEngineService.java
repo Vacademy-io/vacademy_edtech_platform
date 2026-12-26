@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.workflow.engine.NodeHandler;
 import vacademy.io.admin_core_service.features.workflow.engine.NodeHandlerRegistry;
+import vacademy.io.admin_core_service.features.workflow.engine.WorkflowRun;
 import vacademy.io.admin_core_service.features.workflow.entity.NodeTemplate;
 import vacademy.io.admin_core_service.features.workflow.entity.Workflow;
 import vacademy.io.admin_core_service.features.workflow.entity.WorkflowNodeMapping;
@@ -39,7 +40,15 @@ public class WorkflowEngineService {
     // upstream of a long DELAY are not re-sent when the workflow is resumed from __resumed_at_node.
     private static final String EXECUTED_NOTIFICATION_NODES_KEY = "__executed_notification_nodes";
 
+    /**
+     * The running workflow's name, for send nodes to say which workflow a message came from
+     * (WhatsApp Inbox / student timeline). Engine-internal, like the key above, so it can never
+     * collide with a key a workflow author puts on the context.
+     */
+    public static final String WORKFLOW_NAME_KEY = "__workflowName";
+
     public Map<String, Object> run(String workflowId, Map<String, Object> seedContext) {
+        WorkflowRun outerRun = WorkflowRun.current();
         try {
             // Check for dry-run mode from seedContext
             boolean dryRun = false;
@@ -49,6 +58,7 @@ public class WorkflowEngineService {
             }
 
             Workflow wf = workflowRepository.findById(workflowId).orElseThrow();
+            WorkflowRun.set(WorkflowRun.starting(workflowId, wf.getInstituteId()));
             List<WorkflowNodeMapping> mappings = mappingRepository.findByWorkflowIdOrderByNodeOrderAsc(workflowId);
 
             if (mappings.isEmpty()) {
@@ -67,6 +77,7 @@ public class WorkflowEngineService {
                 ctx.putAll(seedContext);
             }
             ctx.put("workflowId", workflowId);
+            ctx.put(WORKFLOW_NAME_KEY, wf.getName());
             ctx.put("instituteId", wf.getInstituteId());
 
             // Resolve and inject the institute name so SEND_EMAIL templates can use
@@ -189,7 +200,7 @@ public class WorkflowEngineService {
 
                 String effectiveConfig = mergeConfig(tmpl.getConfigJson(), current.getOverrideConfig());
                 String nodeType = tmpl.getNodeType();
-                log.info("Node type: {}, effective config: {}", nodeType, effectiveConfig);
+                log.info("Node type: {}, node: {}", nodeType, current.getNodeTemplateId());
 
                 // Prevent duplicate notification sends in diamond DAG patterns:
                 // If multiple paths converge on the same SEND_EMAIL or SEND_WHATSAPP node,
@@ -355,6 +366,8 @@ public class WorkflowEngineService {
             SentryLogger.logError(e, "Unhandled exception in workflow engine",
                     Map.of("workflow.id", workflowId, "layer", "2-workflow-engine"));
             return seedContext != null ? seedContext : new HashMap<>();
+        } finally {
+            WorkflowRun.set(outerRun);
         }
     }
 
@@ -396,8 +409,6 @@ public class WorkflowEngineService {
             JsonNode routing = root.path("routing");
 
             log.info("=== ROUTING EVALUATION START ===");
-            log.info("Evaluating routing for config: {}", configJson);
-            log.info("Routing node: {}", routing);
             log.info("Context keys: {}", ctx.keySet());
 
             if (routing.isMissingNode() || !routing.isArray()) {

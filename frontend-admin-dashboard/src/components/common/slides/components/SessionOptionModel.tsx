@@ -9,6 +9,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2, X, Settings2, Trophy, Timer, MinusCircle } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
+import { GameShowOptionsFields } from '../game-show/GameShowOptionsFields';
+import {
+    gameShowCreateFields,
+    loadGameShowSettings,
+    saveGameShowSettings,
+} from '../game-show/gameShowModel';
+import { unlockStageSound } from '../game-show/gameSound';
+import type { GameShowSessionSettings } from '../game-show/types';
 
 export interface SessionOptions {
     can_join_in_between: boolean;
@@ -22,11 +30,16 @@ export interface SessionOptions {
     negative_marks_per_wrong_answer: number;
 }
 
+/** Create payload: the classic options plus gameShowCreateFields() (Classic: only its leaderboard choice). */
+export type SessionCreateOptions = SessionOptions & Partial<GameShowSessionSettings>;
+
 interface SessionOptionsModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onSubmit: (options: SessionOptions) => void;
+    onSubmit: (options: SessionCreateOptions) => void;
     isCreatingSession: boolean;
+    /** Deck id: the Game Show choices are remembered per presentation. */
+    presentationId?: string;
 }
 
 export const SessionOptionsModal: React.FC<SessionOptionsModalProps> = ({
@@ -34,7 +47,11 @@ export const SessionOptionsModal: React.FC<SessionOptionsModalProps> = ({
     onClose,
     onSubmit,
     isCreatingSession,
+    presentationId,
 }) => {
+    const [game, setGame] = useState<GameShowSessionSettings>(() => loadGameShowSettings(presentationId));
+    const isGameShow = game.game_mode === 'GAME_SHOW';
+
     const [options, setOptions] = useState<SessionOptions>({
         can_join_in_between: true,
         show_results_at_last_slide: true,
@@ -64,14 +81,18 @@ export const SessionOptionsModal: React.FC<SessionOptionsModalProps> = ({
 
     const handleFormSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        onSubmit(options);
+        saveGameShowSettings(presentationId, game);
+        // Start Live click = the gesture that unlocks the big-screen sound.
+        if (isGameShow) unlockStageSound(game.theme_id);
+        // Classic adds only its "leaderboard after every question" choice.
+        onSubmit({ ...options, ...gameShowCreateFields(game) });
     };
 
     if (!isOpen) return null;
 
     return (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm transition-opacity duration-300 ease-in-out">
-            <div className="w-full max-w-md max-h-[90vh] overflow-y-auto scale-100 transform rounded-xl bg-white p-6 shadow-2xl transition-all duration-300 ease-in-out sm:p-8">
+            <div className={`w-full ${isGameShow ? 'max-w-2xl' : 'max-w-md'} max-h-[90vh] overflow-y-auto scale-100 transform rounded-xl bg-white p-6 shadow-2xl transition-all duration-300 ease-in-out sm:p-8`}>
                 <div className="mb-6 flex items-center justify-between border-b border-slate-200 pb-3">
                     <h2 className="flex items-center text-xl font-semibold text-slate-800 sm:text-2xl">
                         <Settings2 className="mr-2.5 size-6 text-orange-500" />
@@ -88,6 +109,14 @@ export const SessionOptionsModal: React.FC<SessionOptionsModalProps> = ({
                 </div>
 
                 <form onSubmit={handleFormSubmit} className="space-y-6">
+                    <GameShowOptionsFields
+                        value={game}
+                        onChange={setGame}
+                        disabled={isCreatingSession}
+                        ranksHidden={!options.show_results_at_last_slide}
+                        timerOff={!(Number(options.default_seconds_for_question) > 0)}
+                    />
+
                     {/* Boolean Toggles */}
                     <div className="space-y-4">
                         <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50/50 p-3 transition-colors hover:border-orange-300/70">
@@ -133,7 +162,7 @@ export const SessionOptionsModal: React.FC<SessionOptionsModalProps> = ({
                         </div>
 
                         {/* Scoring Config — visible only when show_results_at_last_slide is ON */}
-                        {options.show_results_at_last_slide && (
+                        {options.show_results_at_last_slide && !isGameShow && (
                             <div className="ml-2 space-y-3 rounded-lg border border-amber-200 bg-amber-50/50 p-4 animate-in fade-in slide-in-from-top-2 duration-200">
                                 <p className="text-xs font-semibold text-amber-700 uppercase tracking-wider flex items-center gap-1.5">
                                     <Trophy className="size-3.5" />

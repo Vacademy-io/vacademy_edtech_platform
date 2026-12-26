@@ -1,0 +1,14 @@
+{
+    "chart": {
+        "markLabel": "балл",
+        "rankAxis": "Орын",
+        "marksObtainedAxis": "Алынған балл"
+    },
+    "header": {
+        "title": "Балл-орын графигі"
+    },
+    "toasts": {
+        "pdfExportSuccess": "Оқушылардың орын мен балл деректері PDF-ке сәтті экспортталды",
+        "csvExportSuccess": "Оқушылардың орын мен балл деректері CSV-ге сәтті экспортталды"
+    }
+}

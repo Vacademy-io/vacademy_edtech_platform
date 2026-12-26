@@ -2,6 +2,21 @@
    Play Theme – Duolingo-inspired gamified skin
    SOLID colors, NO gradients, BOLD shapes, FUN illustrations
    Applied via .ui-play class on <html> (mutually exclusive with .ui-vibrant)
+
+   Two skins share this sheet (lib/app-skin.ts): Cleaner Play is .ui-play
+   alone; Play is .ui-play plus .ui-play-vivid.
+
+   The shared look in one paragraph: white cards on the institute's
+   canvas, a cool hairline and a soft lift; anything you can press carries
+   a lip. The institute's own colour leads (hero wash, filled button,
+   active menu row, progress); Play's fixed hues (flame orange, points
+   gold, info blue, badge purple, success green, live red) are accents
+   that sit on small icon squares, chips and bars, never on a whole card.
+   That is all Cleaner Play shows.
+
+   Play proper paints the same screens in colour: the last section of this
+   file, "PLAY PROPER — ui-play-vivid", where each kind of card does take a
+   hue of its own. Nothing above that section may depend on .ui-play-vivid.
    ===================================================================== */
 
 /* ── Play Color Tokens ────────────────────────────────────────────── */
@@ -15,17 +30,25 @@
   --play-purple: 271 76% 53%;     /* #8E44AD — achievements */
   --play-blue: 217 89% 61%;       /* #5B9BD5 — info / levels */
   --play-pink: 340 82% 52%;       /* #E91E63 — legacy; live-class borders only */
-  --play-radius-card: 20px;
-  --play-radius-btn: 14px;
+  /* --play-radius-card / -card-sm / -btn are NOT declared here any more.
+     They live in styles/ui-axes.css, expressed as offsets from --radius
+     (card = --radius + 12, card-sm = --radius + 4, btn = --radius + 6).
+     At the default --radius: 8px that yields 20 / 12 / 14px — byte-identical
+     to the literals this block used to hold — but it also lets the Play skin
+     FOLLOW the institute's corners axis instead of pinning itself, which
+     matters because the 35 `border-radius: !important` rules below would
+     otherwise override any global roundness setting.
+
+     -badge stays a literal: a pill badge should read as a pill at every
+     corner setting, exactly like rounded-full elsewhere. */
   --play-radius-badge: 999px;
   /* Tighter, quieter radius for the Dashboard's hand-built pastel widgets —
-     additive only. The base --play-radius-card (20px) stays untouched since
+     additive only. The base --play-radius-card stays untouched since
      non-Dashboard Play surfaces consume it directly via rounded-play-card
      classes (course details, assessment cards, profile, PlayBottomNav...);
      only Dashboard-scoped components opt into this smaller value via
      rounded-play-card-sm. (Note: the .ui-play .card/.Card rule below does
      NOT match shadcn Cards — they emit no literal "card" class token.) */
-  --play-radius-card-sm: 12px;
 
   /* Duolingo-style play palette (role -> base + deep "3D" shade). Promoted from
      scattered arbitrary hex; exposed to Tailwind as the `play-*` color + shadow tokens. */
@@ -45,8 +68,12 @@
   --play-c-highlight: #FFF3CD;
   --play-c-gold: #ffc800;
   --play-c-gold-deep: #e6b400;
-  --play-c-navy: #235390;
-  --play-c-navy-deep: #1a3d6d;
+  /* "Navy" was Play's own dark blue for course pages and one tone among
+     the task badges. It now stands for the institute's colour in the same
+     roles (see the brand shades below), so those screens follow the brand
+     like the home screen does instead of adding a second lead colour. */
+  --play-c-navy: var(--play-brand);
+  --play-c-navy-deep: var(--play-brand-deep);
   --play-c-ink: #3c3c3c;
   /* Deeper press shades for cards whose SURFACE is already the -deep tone. */
   --play-c-info-deeper: #11719f;
@@ -55,21 +82,46 @@
   /* Pastel "soft" pair per role: a light tint SURFACE + a saturated INK for
      icons/text/accents on top of it — same tint+ink grammar as the Cleaner
      Play skin's --cp-*-tint tokens. Additive only: the bold -deep tokens
-     above are untouched and still used by any non-Dashboard Play surface. */
+     above are untouched and still used by any non-Dashboard Play surface.
+     Every ink reads at 4.5:1 or better on its own tint and on white, so a
+     small coloured label is as legible as the body text beside it. */
   --play-c-success-soft: #eff7e9;
   --play-c-success-soft-ink: #417915;
   --play-c-info-soft: #e9f6fb;
-  --play-c-info-soft-ink: #0e78aa;
+  --play-c-info-soft-ink: #0e75a5;
   --play-c-danger-soft: #feecec;
-  --play-c-danger-soft-ink: #db2424;
+  --play-c-danger-soft-ink: #d22323;
   --play-c-warn-soft: #fef4e7;
-  --play-c-warn-soft-ink: #c2750a;
+  --play-c-warn-soft-ink: #9e5f08;
   --play-c-accent-soft: #f6effb;
   --play-c-accent-soft-ink: #9241c8;
   --play-c-gold-soft: #fdf8e7;
-  --play-c-gold-soft-ink: #b6910c;
-  --play-c-navy-soft: #edf1f8;
-  --play-c-navy-soft-ink: #224777;
+  --play-c-gold-soft-ink: #896d09;
+  --play-c-navy-soft: var(--play-brand-soft);
+  --play-c-navy-soft-ink: var(--play-brand-ink);
+
+  /* ── Brand shades ─────────────────────────────────────────────────
+     The institute's own colour as Play draws with it: the filled button,
+     its label, its lip, brand-coloured text, and two washes. The exact
+     values are worked out from --primary-500 and written on <html> by
+     usePlaySkinRuntime (components/design-system/play); the lines below
+     are only the first paint before that runs. */
+  --play-brand: hsl(var(--primary-500));
+  --play-brand-fg: hsl(var(--primary-foreground));
+  --play-brand-deep: hsl(var(--primary-500));
+  --play-brand-ink: hsl(var(--primary-500));
+  --play-brand-soft: hsl(var(--primary-50));
+  --play-brand-tint: hsl(var(--primary-200));
+
+  /* ── Surfaces ─────────────────────────────────────────────────────
+     One card: white, a cool hairline, a soft neutral lift. A card you can
+     press also carries a lip in the deeper line colour. Text is a deep
+     slate, not mid grey, so headings stay crisp on white. */
+  --play-line: #e4e7ec;
+  --play-line-deep: #d3d8e0;
+  --play-ink-rgb: 38 45 56;
+  --play-shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 10px 24px -16px rgb(16 24 40 / 0.14);
+  --play-shadow-pop: 0 4px 12px rgb(16 24 40 / 0.06), 0 24px 48px -20px rgb(16 24 40 / 0.22);
 }
 
 /* ── Animations ───────────────────────────────────────────────────── */
@@ -132,9 +184,9 @@
      consumers only — shadcn Cards emit no "card" class token. */
   .ui-play .card,
   .ui-play .Card {
-    border-radius: var(--play-radius-card-sm) !important;
-    border: 1px solid hsl(var(--border)) !important;
-    box-shadow: 0 1px 2px rgba(60, 60, 60, 0.04), 0 4px 12px -8px rgba(60, 60, 60, 0.1) !important;
+    border-radius: var(--play-radius-card) !important;
+    border: 1px solid var(--play-line) !important;
+    box-shadow: var(--play-shadow-card) !important;
     transition: transform 200ms cubic-bezier(.2,.8,.2,1), box-shadow 200ms ease;
     background: white !important;
   }
@@ -171,28 +223,44 @@
     border-color: transparent !important;
   }
 
-  /* ── Buttons: 3D press effect (Duolingo style) ──────────────────── */
+  /* ── Buttons: 3D press effect (Duolingo style) ────────────────────
+     A filled button is the institute's colour in the shade that carries
+     its label (see --play-brand), sitting on a lip of the same hue one
+     step deeper. The lip used to be --primary-400, which is LIGHTER than
+     the button, so it read as a glow under it instead of depth. */
   .ui-play button.bg-primary-500:not([class*="shadow-play"]),
   .ui-play .btn:not([class*="shadow-play"]),
   .ui-play .my-button:not([class*="shadow-play"]) {
     border-radius: var(--play-radius-btn) !important;
     font-weight: 700 !important;
-    box-shadow: 0 2px 0 hsl(var(--primary-400)) !important;
+    box-shadow: 0 3px 0 var(--play-brand-deep) !important;
     transition: transform 100ms ease, box-shadow 100ms ease;
+  }
+
+  /* Not while disabled: a disabled button keeps its own pale fill
+     (disabled:bg-primary-200 on MyButton), or it would look live. */
+  .ui-play button.bg-primary-500:not([class*="shadow-play"]):not(:disabled) {
+    background-color: var(--play-brand) !important;
+    color: var(--play-brand-fg) !important;
   }
 
   .ui-play button.bg-primary-500:not([class*="shadow-play"]):hover,
   .ui-play .btn:not([class*="shadow-play"]):hover,
   .ui-play .my-button:not([class*="shadow-play"]):hover {
     transform: translateY(-1px);
-    box-shadow: 0 3px 0 hsl(var(--primary-400)) !important;
+    box-shadow: 0 4px 0 var(--play-brand-deep) !important;
   }
 
   .ui-play button.bg-primary-500:not([class*="shadow-play"]):active,
   .ui-play .btn:not([class*="shadow-play"]):active,
   .ui-play .my-button:not([class*="shadow-play"]):active {
     transform: translateY(3px);
-    box-shadow: 0 1px 0 hsl(var(--primary-400)) !important;
+    box-shadow: 0 0 0 var(--play-brand-deep) !important;
+  }
+
+  .ui-play button.bg-primary-500:not([class*="shadow-play"]):disabled {
+    transform: none;
+    box-shadow: none !important;
   }
 
   /* (Play navbar shell + heading nudge removed 2026-06-11: the navbar
@@ -201,7 +269,7 @@
   /* Sidebar: basic container only (detailed overrides are OUTSIDE @layer below) */
   .ui-play .sidebar-content {
     background: white !important;
-    border-right: 1px solid hsl(var(--primary-100)) !important;
+    border-right: 1px solid var(--play-line) !important;
   }
 
   .ui-play .sidebar-content .shadow-sm,
@@ -209,23 +277,24 @@
     box-shadow: none !important;
   }
 
-  /* ── Dashboard Stat Cards: pastel tint backgrounds ────────────────
-     ONLY the pastel background lives here. Border, radius, shadow, and
-     press behavior are owned by the [.ui-play_&]:! utilities inside
-     DashboardStatCard.tsx — those land in the Tailwind utilities bucket,
-     which is emitted after this components bucket, so any equal-
-     specificity !important declarations added here would silently lose.
-     Do not re-add border/shadow rules to these selectors. */
-  .ui-play .stat-card-courses {
-    background-color: var(--play-c-info-soft) !important;
+  /* ── Dashboard Stat Cards: one tint per tile, on its icon square ───
+     The tile itself is white (its border, radius, lip and press live in
+     DashboardStatCard.tsx as [.ui-play_&]:! utilities). The colour that
+     tells the three tiles apart sits only on the square behind the icon. */
+  .ui-play .play-stat-tile {
+    background-color: var(--play-brand-soft);
   }
 
-  .ui-play .stat-card-live {
-    background-color: var(--play-c-navy-soft) !important;
+  .ui-play .stat-card-courses .play-stat-tile {
+    background-color: var(--play-c-info-soft);
   }
 
-  .ui-play .stat-card-assessments {
-    background-color: var(--play-c-accent-soft) !important;
+  .ui-play .stat-card-live .play-stat-tile {
+    background-color: var(--play-c-danger-soft);
+  }
+
+  .ui-play .stat-card-assessments .play-stat-tile {
+    background-color: var(--play-c-gold-soft);
   }
 
   /* (Dead .stat-card-icon / .stat-card-title / .stat-card--* rules removed:
@@ -247,10 +316,10 @@
   /* Notification card (new state): info-soft tint + ink (softened from
      the solid legacy blue hero; the JSX pairs this with an ink text class) */
   .ui-play .notification-card-new {
-    background-color: var(--play-c-info-soft) !important;
-    border-color: hsl(var(--border)) !important;
-    border-radius: var(--play-radius-card-sm) !important;
-    box-shadow: 0 1px 2px rgba(60, 60, 60, 0.04), 0 4px 12px -8px rgba(60, 60, 60, 0.1) !important;
+    background-color: var(--play-brand-soft) !important;
+    border-color: var(--play-brand-tint) !important;
+    border-radius: var(--play-radius-card) !important;
+    box-shadow: var(--play-shadow-card) !important;
   }
 
   .ui-play .notification-card-new:hover {
@@ -264,8 +333,8 @@
      level-badge have zero JSX consumers — play card styling lives in CourseCards.tsx.) */
 
   .ui-play .course-stats {
-    background: hsl(var(--primary-50));
-    border-color: hsl(var(--primary-100));
+    background: var(--play-brand-soft);
+    border-color: var(--play-brand-tint);
     border-radius: var(--play-radius-btn);
     border-width: 1px;
   }
@@ -307,8 +376,20 @@
   }
 
   /* Looser vertical rhythm — Tailwind space-y-4 (16px) feels cramped
-     once cards have softer shadows. Bump to 20px in Play. */
-  .ui-play .dashboard-container .space-y-4 > :not([hidden]) ~ :not([hidden]) {
+     once cards have softer shadows. Bump to 20px in Play.
+
+     The dashboard wraps several widgets in `empty:hidden` boxes that take
+     themselves off the page when the widget has nothing to show. space-y
+     only skips the `hidden` attribute, so the first card that IS on the page
+     still collected a gap for the hidden boxes before it, and the columns
+     started 20px lower than the row above them. The first rule takes that
+     gap away from anything that follows an empty box; the second (more
+     specific) gives it back to anything that follows a box with content. */
+  .ui-play .dashboard-container .space-y-4 > :empty ~ * {
+    margin-top: 0 !important;
+  }
+
+  .ui-play .dashboard-container .space-y-4 > :not([hidden]):not(:empty) ~ :not([hidden]) {
     margin-top: 1.25rem !important;
   }
 
@@ -324,10 +405,10 @@
      not monotone. */
   .ui-play .dashboard-container h1 {
     font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem) !important;
-    font-weight: 900 !important;
+    font-weight: 800 !important;
     letter-spacing: -0.02em !important;
     line-height: 1.1 !important;
-    color: hsl(220 26% 18%) !important; /* near-black, friendly */
+    color: rgb(var(--play-ink-rgb)) !important;
   }
 
   .ui-play .dashboard-container h1 + p {
@@ -353,14 +434,14 @@
   /* ── Dashboard Date Pill (header) ───────────────────────────────── */
   .ui-play .dashboard-date-pill {
     border-radius: var(--play-radius-badge) !important;
-    border: 1px solid hsl(var(--primary-100)) !important;
+    border: 1px solid var(--play-line) !important;
     background: white !important;
-    box-shadow: 0 2px 8px hsl(var(--primary-300) / 0.12) !important;
+    box-shadow: none !important;
     padding: 0.5rem 1rem !important;
   }
 
   .ui-play .dashboard-date-pill .text-muted-foreground {
-    color: hsl(var(--primary-500)) !important;
+    color: var(--play-brand-ink) !important;
   }
 
   /* ── Dashboard User Avatar ──────────────────────────────────────── */
@@ -374,17 +455,13 @@
   .ui-play .group.flex.w-full.items-center.justify-between.rounded-lg {
     border-radius: var(--play-radius-card) !important;
     border-width: 1px !important;
-    box-shadow:
-      0 1px 2px hsl(var(--primary-300) / 0.06),
-      0 6px 16px -8px hsl(var(--primary-400) / 0.12);
+    box-shadow: var(--play-shadow-card);
     transition: transform 200ms cubic-bezier(.2,.8,.2,1), box-shadow 200ms ease;
   }
 
   .ui-play .group.flex.w-full.items-center.justify-between.rounded-lg:hover {
     transform: translateY(-2px);
-    box-shadow:
-      0 2px 4px hsl(var(--primary-300) / 0.08),
-      0 12px 28px -10px hsl(var(--primary-400) / 0.2);
+    box-shadow: var(--play-shadow-pop);
   }
 
   /* (Generic border+rounded-lg+hover:bg-accent interception removed 2026-06-11:
@@ -407,8 +484,8 @@
   /* ── Tabs (assessment tabs, course tabs, dashboard tabs) ────────── */
   .ui-play [role="tablist"] {
     border-radius: var(--play-radius-btn) !important;
-    background: hsl(var(--primary-50)) !important;
-    border: 1px solid hsl(var(--primary-100)) !important;
+    background: var(--play-brand-soft) !important;
+    border: 1px solid var(--play-brand-tint) !important;
     /* The active pill is ~32px tall (line-box + py). Keep the list tall enough
        that the 6px inset survives as a real top/bottom gap, and center the row
        so that gap is symmetric (grid tablists otherwise top-align the pill). */
@@ -441,8 +518,8 @@
   .ui-play [role="combobox"] {
     border-radius: var(--play-radius-btn) !important;
     border-width: 1px !important;
-    border-color: hsl(var(--primary-200)) !important;
-    font-weight: 600 !important;
+    border-color: var(--play-line-deep) !important;
+    font-weight: 500 !important;
     transition: border-color 150ms ease, box-shadow 150ms ease !important;
   }
 
@@ -450,8 +527,8 @@
   .ui-play textarea:focus,
   .ui-play select:focus,
   .ui-play [role="combobox"]:focus {
-    border-color: hsl(var(--primary-400)) !important;
-    box-shadow: 0 0 0 3px hsl(var(--primary-200) / 0.5) !important;
+    border-color: var(--play-brand) !important;
+    box-shadow: 0 0 0 3px var(--play-brand-tint) !important;
   }
 
   /* ── Tables (attendance, reports, progress) ─────────────────────── */
@@ -460,17 +537,20 @@
     overflow: hidden;
   }
 
+  /* The head is the brand's wash with brand-coloured labels. It used to be
+     --primary-400 under white text, which a light brand (teal, amber, sky)
+     turned into white on pale: column names nobody could read. */
   .ui-play thead {
-    background: hsl(var(--primary-400)) !important;
+    background: var(--play-brand-soft) !important;
   }
 
   .ui-play thead th {
-    color: white !important;
+    color: var(--play-brand-ink) !important;
     font-weight: 800 !important;
     text-transform: uppercase !important;
     letter-spacing: 0.5px !important;
     font-size: 0.7rem !important;
-    border-bottom: none !important;
+    border-bottom: 1px solid var(--play-brand-tint) !important;
   }
 
   .ui-play tbody tr {
@@ -478,12 +558,12 @@
   }
 
   .ui-play tbody tr:hover {
-    background-color: hsl(var(--primary-50)) !important;
+    background-color: var(--play-brand-soft) !important;
   }
 
   .ui-play tbody td {
-    font-weight: 600 !important;
-    border-color: hsl(var(--primary-100)) !important;
+    font-weight: 500 !important;
+    border-color: var(--play-line) !important;
   }
 
   /* ── Dialogs / Modals ───────────────────────────────────────────── */
@@ -494,18 +574,16 @@
   .ui-play [role="dialog"],
   .ui-play [role="alertdialog"] {
     border-radius: var(--play-radius-card) !important;
-    border: 1px solid hsl(var(--primary-100)) !important;
-    box-shadow:
-      0 4px 16px hsl(var(--primary-300) / 0.12),
-      0 24px 56px -16px hsl(var(--primary-400) / 0.28) !important;
+    border: 1px solid var(--play-line) !important;
+    box-shadow: var(--play-shadow-pop) !important;
   }
 
   /* ── Tooltips ───────────────────────────────────────────────────── */
   .ui-play [role="tooltip"] {
     border-radius: var(--play-radius-btn) !important;
     font-weight: 700 !important;
-    border: 1px solid hsl(var(--primary-200)) !important;
-    box-shadow: 0 4px 12px hsl(var(--primary-400) / 0.18) !important;
+    border: 1px solid var(--play-line) !important;
+    box-shadow: var(--play-shadow-card) !important;
   }
 
   /* ── Dropdowns / Popovers ───────────────────────────────────────── */
@@ -513,10 +591,8 @@
   .ui-play [role="listbox"],
   .ui-play [cmdk-list] {
     border-radius: var(--play-radius-card) !important;
-    border: 1px solid hsl(var(--primary-100)) !important;
-    box-shadow:
-      0 4px 12px hsl(var(--primary-300) / 0.1),
-      0 16px 32px -10px hsl(var(--primary-400) / 0.2) !important;
+    border: 1px solid var(--play-line) !important;
+    box-shadow: var(--play-shadow-pop) !important;
   }
 
   .ui-play [role="option"] {
@@ -527,7 +603,7 @@
 
   .ui-play [role="option"][data-highlighted],
   .ui-play [role="option"]:hover {
-    background: hsl(var(--primary-100)) !important;
+    background: var(--play-brand-soft) !important;
   }
 
   /* (Global progressbar interception removed 2026-06-11: it force-painted
@@ -543,14 +619,12 @@
   }
 
   /* ── Alert / Toast / Notification ───────────────────────────────── */
-  .ui-play [role="alert"],
+  .ui-play [role="alert"]:not([data-alert-surface="none"]),
   .ui-play [data-sonner-toast] {
     border-radius: var(--play-radius-card) !important;
     border-width: 1px !important;
     font-weight: 600 !important;
-    box-shadow:
-      0 4px 12px hsl(var(--primary-300) / 0.12),
-      0 16px 32px -12px hsl(var(--primary-400) / 0.2) !important;
+    box-shadow: var(--play-shadow-pop) !important;
   }
 
   /* ── Skeleton loaders ───────────────────────────────────────────── */
@@ -568,19 +642,15 @@
   .ui-play [class*="assessment"] .card,
   .ui-play [class*="Assessment"] {
     border-radius: var(--play-radius-card) !important;
-    border: 1px solid hsl(var(--primary-100)) !important;
-    box-shadow:
-      0 1px 2px hsl(var(--primary-300) / 0.06),
-      0 8px 24px -10px hsl(var(--primary-400) / 0.14) !important;
+    border: 1px solid var(--play-line) !important;
+    box-shadow: var(--play-shadow-card) !important;
     transition: transform 200ms cubic-bezier(.2,.8,.2,1), box-shadow 200ms ease;
   }
 
   .ui-play .assessment-card:hover,
   .ui-play [class*="assessment"] .card:hover {
     transform: translateY(-2px);
-    box-shadow:
-      0 2px 4px hsl(var(--primary-300) / 0.08),
-      0 16px 32px -10px hsl(var(--primary-400) / 0.2) !important;
+    box-shadow: var(--play-shadow-pop) !important;
   }
 
   /* Exam interface: question navigator sidebar */
@@ -623,7 +693,7 @@
   .ui-play [class*="chapter"] [class*="sidebar"] a:hover,
   .ui-play [class*="chapter"] [class*="sidebar"] button:hover {
     transform: scale(1.02);
-    background: hsl(var(--primary-50)) !important;
+    background: var(--play-brand-soft) !important;
   }
 
   /* Slide navigation (prev/next) */
@@ -631,7 +701,7 @@
   .ui-play [class*="slide"] button[class*="next"],
   .ui-play .slide-nav-btn {
     border-radius: 50% !important;
-    box-shadow: 0 4px 12px hsl(var(--primary-400) / 0.2) !important;
+    box-shadow: var(--play-shadow-card) !important;
   }
 
   /* ══════════════════════════════════════════════════════════════════
@@ -642,38 +712,38 @@
   .ui-play [class*="search"] input,
   .ui-play [class*="Search"] input {
     border-radius: var(--play-radius-badge) !important;
-    border: 1px solid hsl(var(--primary-200)) !important;
+    border: 1px solid var(--play-line-deep) !important;
     padding-left: 16px !important;
-    font-weight: 600 !important;
+    font-weight: 500 !important;
   }
 
   /* Filter chips / pills */
   .ui-play [class*="filter"] button,
   .ui-play [class*="Filter"] button {
     border-radius: var(--play-radius-badge) !important;
-    border: 1px solid hsl(var(--primary-200)) !important;
+    border: 1px solid var(--play-line-deep) !important;
     font-weight: 700 !important;
     transition: all 150ms ease;
   }
 
   .ui-play [class*="filter"] button:hover,
   .ui-play [class*="Filter"] button:hover {
-    background: hsl(var(--primary-100)) !important;
+    background: var(--play-brand-soft) !important;
     transform: scale(1.03);
   }
 
   .ui-play [class*="filter"] button[data-state="active"],
   .ui-play [class*="Filter"] button[aria-pressed="true"] {
-    background: hsl(var(--primary-400)) !important;
-    color: white !important;
-    border-color: hsl(var(--primary-400)) !important;
+    background: var(--play-brand) !important;
+    color: var(--play-brand-fg) !important;
+    border-color: var(--play-brand) !important;
   }
 
   /* Pagination */
   .ui-play [class*="pagination"] button,
   .ui-play nav[aria-label*="pagination"] button {
     border-radius: 50% !important;
-    border: 1px solid hsl(var(--primary-100)) !important;
+    border: 1px solid var(--play-line) !important;
     font-weight: 800 !important;
     min-width: 36px;
     min-height: 36px;
@@ -682,10 +752,10 @@
 
   .ui-play [class*="pagination"] button[aria-current="page"],
   .ui-play nav[aria-label*="pagination"] button[data-selected] {
-    background: hsl(var(--primary-400)) !important;
-    color: white !important;
-    border-color: hsl(var(--primary-400)) !important;
-    box-shadow: 0 2px 6px hsl(var(--primary-400) / 0.45) !important;
+    background: var(--play-brand) !important;
+    color: var(--play-brand-fg) !important;
+    border-color: var(--play-brand) !important;
+    box-shadow: 0 2px 0 var(--play-brand-deep) !important;
   }
 
   /* ══════════════════════════════════════════════════════════════════
@@ -702,7 +772,7 @@
   .ui-play [class*="calendar"],
   .ui-play [role="grid"] {
     border-radius: var(--play-radius-card) !important;
-    border: 1px solid hsl(var(--primary-100)) !important;
+    border: 1px solid var(--play-line) !important;
   }
 
   .ui-play [role="gridcell"] button {
@@ -711,9 +781,9 @@
   }
 
   .ui-play [role="gridcell"] button[aria-selected="true"] {
-    background: hsl(var(--primary-400)) !important;
-    color: white !important;
-    box-shadow: 0 2px 6px hsl(var(--primary-400) / 0.4);
+    background: var(--play-brand) !important;
+    color: var(--play-brand-fg) !important;
+    box-shadow: 0 2px 0 var(--play-brand-deep);
   }
 
   /* ══════════════════════════════════════════════════════════════════
@@ -724,10 +794,8 @@
   .ui-play [class*="LiveClass"] .card,
   .ui-play [class*="session"] .card {
     border-radius: var(--play-radius-card) !important;
-    border: 1px solid hsl(var(--play-pink) / 0.18) !important;
-    box-shadow:
-      0 1px 2px hsl(var(--play-pink) / 0.08),
-      0 12px 28px -10px hsl(var(--play-pink) / 0.25) !important;
+    border: 1px solid var(--play-line) !important;
+    box-shadow: var(--play-shadow-card) !important;
   }
 
   /* ══════════════════════════════════════════════════════════════════
@@ -743,10 +811,8 @@
   .ui-play [class*="profile"] .card,
   .ui-play [class*="Profile"] .card {
     border-radius: var(--play-radius-card) !important;
-    border: 1px solid hsl(var(--primary-100)) !important;
-    box-shadow:
-      0 1px 2px hsl(var(--primary-300) / 0.06),
-      0 8px 24px -10px hsl(var(--primary-400) / 0.14) !important;
+    border: 1px solid var(--play-line) !important;
+    box-shadow: var(--play-shadow-card) !important;
   }
 
   /* ══════════════════════════════════════════════════════════════════
@@ -756,10 +822,8 @@
   .ui-play [class*="referral"] .card,
   .ui-play [class*="Referral"] .card {
     border-radius: var(--play-radius-card) !important;
-    border: 1px solid hsl(var(--play-gold) / 0.22) !important;
-    box-shadow:
-      0 1px 2px hsl(var(--play-gold) / 0.1),
-      0 12px 28px -10px hsl(var(--play-gold) / 0.3) !important;
+    border: 1px solid var(--play-line) !important;
+    box-shadow: var(--play-shadow-card) !important;
   }
 
   /* ══════════════════════════════════════════════════════════════════
@@ -768,7 +832,7 @@
 
   /* Page headings */
   .ui-play h1 {
-    font-weight: 900 !important;
+    font-weight: 800 !important;
     letter-spacing: -0.5px;
   }
 
@@ -789,17 +853,17 @@
   }
 
   .ui-play ::-webkit-scrollbar-track {
-    background: hsl(var(--primary-50));
+    background: transparent;
     border-radius: 4px;
   }
 
   .ui-play ::-webkit-scrollbar-thumb {
-    background: hsl(var(--primary-300));
+    background: var(--play-line-deep);
     border-radius: 4px;
   }
 
   .ui-play ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--primary-400));
+    background: var(--play-c-muted);
   }
 
   /* ── Prevent double animations ──────────────────────────────────── */
@@ -816,6 +880,206 @@
 
 }
 
+/* ── One hairline for every white box ─────────────────────────────────
+   index.css forces a 1.5px half-tone border (with !important) on any
+   white, bordered, rounded box, and Tailwind copies that rule for boxes
+   that are only white in Play ([.ui-play_&]:bg-white). Cards built on the
+   shared Card therefore came out with a different edge from cards built
+   by hand. In Play both families take the Play hairline. The html prefix
+   is what lets this win over the copied rule wherever it lands in the
+   bundle. A box that must have no edge in Play should not be white-on-
+   white with these classes (see the chart area in LineChartComponent). */
+html.ui-play .bg-white.border.rounded,
+html.ui-play .bg-white.border.rounded-md,
+html.ui-play .bg-white.border.rounded-lg,
+html.ui-play .bg-white.border.rounded-xl,
+html.ui-play .bg-white.border.rounded-2xl,
+html.ui-play [class~="[.ui-play_&]:bg-white"].border.rounded,
+html.ui-play [class~="[.ui-play_&]:bg-white"].border.rounded-md,
+html.ui-play [class~="[.ui-play_&]:bg-white"].border.rounded-lg,
+html.ui-play [class~="[.ui-play_&]:bg-white"].border.rounded-xl,
+html.ui-play [class~="[.ui-play_&]:bg-white"].border.rounded-2xl {
+  border-width: 1px !important;
+  border-color: var(--play-line) !important;
+}
+
+/* …and a box that asks for no edge in Play gets none. The app-wide rule
+   above is !important, so [.ui-play_&]:border-0 alone never took effect.
+   (The attribute is named twice only to match the hairline rule's weight;
+   coming after it, this one wins.) */
+html.ui-play .border[class~="[.ui-play_&]:border-0"][class~="[.ui-play_&]:border-0"] {
+  border-width: 0 !important;
+}
+
+/* ── One fill for everything filled in the institute's colour ─────────
+   A button, badge or chip that pairs the brand background with a light
+   label (bg-primary + text-primary-foreground / text-white) takes the
+   same readable shade and label colour as Play's own buttons, wherever
+   it is in the app. Left alone: anything disabled, and anything that
+   names its own Play background. Unlayered on purpose, so Tailwind does
+   not copy the rule for every variant of these classes. */
+.ui-play .bg-primary.text-primary-foreground:not(:disabled):not([class*="[.ui-play_&]:bg-"]):not([class*="[.ui-play_&]:!bg-"]),
+.ui-play .bg-primary-500.text-primary-foreground:not(:disabled):not([class*="[.ui-play_&]:bg-"]):not([class*="[.ui-play_&]:!bg-"]),
+.ui-play .bg-primary.text-white:not(:disabled):not([class*="[.ui-play_&]:bg-"]):not([class*="[.ui-play_&]:!bg-"]),
+.ui-play .bg-primary-500.text-white:not(:disabled):not([class*="[.ui-play_&]:bg-"]):not([class*="[.ui-play_&]:!bg-"]) {
+  background-color: var(--play-brand) !important;
+  color: var(--play-brand-fg) !important;
+}
+
+/* The fill above is fixed, so hover is a small lift in brightness. */
+.ui-play button.bg-primary:not(:disabled):not([class*="[.ui-play_&]:bg-"]):not([class*="[.ui-play_&]:!bg-"]):hover,
+.ui-play button.bg-primary-500:not(:disabled):not([class*="[.ui-play_&]:bg-"]):not([class*="[.ui-play_&]:!bg-"]):hover,
+.ui-play a.bg-primary:not(:disabled):not([class*="[.ui-play_&]:bg-"]):not([class*="[.ui-play_&]:!bg-"]):hover,
+.ui-play a.bg-primary-500:not(:disabled):not([class*="[.ui-play_&]:bg-"]):not([class*="[.ui-play_&]:!bg-"]):hover {
+  filter: brightness(1.05);
+}
+
 /* (SIDEBAR OVERRIDES block removed 2026-06-11: its !important rules MASKED
    the redesigned sidebar's [.ui-play_&] JSX styling. Custom route sidebars
    fall back to the quiet CVA baseline.) */
+
+/* ══════════════════════════════════════════════════════════════════════
+   PLAY PROPER — ui-play-vivid
+   Everything above is the look Play and Cleaner Play share, and it is all
+   Cleaner Play has. Play carries ui-play-vivid as well (lib/app-skin.ts),
+   and from here down the same screens are painted in colour:
+     • the hero is filled with the institute's colour;
+     • every kind of card has a hue of its own (a "tone"): a tinted
+       surface, an edge and a lip in that hue, a filled button or icon;
+     • a white card's edge and lip carry the brand's hue, not a cool grey.
+   A component opts in with the `vivid:` variant and a data-tone. Nothing
+   here changes what Cleaner Play shows.
+   Unlayered on purpose: Tailwind copies a layered rule for every variant
+   of a utility class it names.
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* First paint only. usePlaySkinRuntime writes the exact shades on <html>
+   (worked out for contrast in brand-colours.ts) a moment later. */
+html.ui-play-vivid {
+  --play-line: hsl(var(--primary-200));
+  --play-line-deep: hsl(var(--primary-300));
+  --play-brand-wash: hsl(var(--primary-50));
+  --play-brand-edge: hsl(var(--primary-200));
+  --play-brand-lip: hsl(var(--primary-300));
+  --play-pop: var(--play-c-gold);
+  --play-pop-fg: #4a3900;
+  --play-pop-deep: #d9a600;
+  --play-pop-chip: #ffffff;
+  --play-pop-chip-fg: #836700;
+}
+
+/* ── Tones ──────────────────────────────────────────────────────────────
+   Seven shades per hue:
+     --play-tone        the filled colour (button, icon square, bar)
+     --play-tone-fg     a label or icon on it
+     --play-tone-deep   the lip under it
+     --play-tone-ink    text in that hue on the tinted surface or on white
+     --play-tone-soft   the tinted card surface
+     --play-tone-line   its 1px edge
+     --play-tone-lip    the lip under the card
+   Every -fg reads at 4.5:1 or better on its fill, and every -ink at 4.5:1
+   or better on its -soft (so on white too). The fills are too bright to
+   carry a white label, which is why the labels are a deep shade of the
+   same hue. A card with no data-tone of its own is in the brand's tone. */
+html.ui-play-vivid,
+html.ui-play-vivid [data-tone="brand"] {
+  --play-tone: var(--play-brand);
+  --play-tone-fg: var(--play-brand-fg);
+  --play-tone-deep: var(--play-brand-deep);
+  --play-tone-ink: var(--play-brand-ink);
+  --play-tone-soft: var(--play-brand-wash);
+  --play-tone-line: var(--play-brand-edge);
+  --play-tone-lip: var(--play-brand-lip);
+}
+
+html.ui-play-vivid [data-tone="sky"] {
+  --play-tone: var(--play-c-info);
+  --play-tone-fg: #04364d;
+  --play-tone-deep: var(--play-c-info-deep);
+  --play-tone-ink: #0b6f9d;
+  --play-tone-soft: #e0f4fe;
+  --play-tone-line: #a8dffb;
+  --play-tone-lip: #7dd0f9;
+}
+
+html.ui-play-vivid [data-tone="grape"] {
+  --play-tone: var(--play-c-accent);
+  --play-tone-fg: #43096f;
+  --play-tone-deep: var(--play-c-accent-deep);
+  --play-tone-ink: #8a3bbf;
+  --play-tone-soft: #f5e9ff;
+  --play-tone-line: #e3bdff;
+  --play-tone-lip: #d49bff;
+}
+
+html.ui-play-vivid [data-tone="coral"] {
+  --play-tone: var(--play-c-danger);
+  --play-tone-fg: #460000;
+  --play-tone-deep: var(--play-c-danger-deep);
+  --play-tone-ink: #c81e1e;
+  --play-tone-soft: #ffe9e9;
+  --play-tone-line: #ffbdbd;
+  --play-tone-lip: #ff9c9c;
+}
+
+html.ui-play-vivid [data-tone="tangerine"] {
+  --play-tone: var(--play-c-warn);
+  --play-tone-fg: #4d2c00;
+  --play-tone-deep: var(--play-c-warn-deep);
+  --play-tone-ink: #9a5a00;
+  --play-tone-soft: #fff0d9;
+  --play-tone-line: #ffd699;
+  --play-tone-lip: #ffc266;
+}
+
+html.ui-play-vivid [data-tone="sun"] {
+  --play-tone: var(--play-c-gold);
+  --play-tone-fg: #4a3900;
+  --play-tone-deep: var(--play-c-gold-deep);
+  --play-tone-ink: #836700;
+  --play-tone-soft: #fff6d1;
+  --play-tone-line: #ffe585;
+  --play-tone-lip: #ffd94d;
+}
+
+html.ui-play-vivid [data-tone="mint"] {
+  --play-tone: var(--play-c-success);
+  --play-tone-fg: #173b00;
+  --play-tone-deep: var(--play-c-success-deep);
+  --play-tone-ink: #3a7410;
+  --play-tone-soft: #e8f7d9;
+  --play-tone-line: #bfe89b;
+  --play-tone-lip: #a2dd70;
+}
+
+/* ── Home: the filled hero ──────────────────────────────────────────────
+   The greeting is an h1 inside .dashboard-container, whose colour the
+   shared sheet pins with !important; on the filled band it takes the
+   label colour worked out for the institute's colour. */
+html.ui-play-vivid .dashboard-container .play-hero h1 {
+  color: var(--play-brand-fg) !important;
+}
+
+/* ── A tinted box keeps its own edge ────────────────────────────────────
+   The hairline rule further up pins the edge of every white, bordered,
+   rounded box (with !important), and some Play boxes are white only in
+   Cleaner Play. In Play proper a box that names a tone edge gets it. The
+   attribute is named twice to outweigh that rule; this one also comes
+   later in the sheet. */
+html.ui-play.ui-play-vivid .border[class~="vivid:border-play-tone-line"][class~="vivid:border-play-tone-line"] {
+  border-color: var(--play-tone-line) !important;
+}
+
+/* ── A filled button in its card's hue ──────────────────────────────────
+   "One fill for everything filled in the institute's colour" (further up)
+   pins the brand fill and label on every default button, with !important.
+   In Play proper a button that asks for its card's hue (the class
+   vivid:!bg-play-tone) gets it. The selector repeats that rule's parts,
+   plus both skin classes, so that it outweighs it. */
+html.ui-play.ui-play-vivid .bg-primary.text-primary-foreground[class~="vivid:!bg-play-tone"]:not(:disabled),
+html.ui-play.ui-play-vivid .bg-primary-500.text-primary-foreground[class~="vivid:!bg-play-tone"]:not(:disabled),
+html.ui-play.ui-play-vivid .bg-primary.text-white[class~="vivid:!bg-play-tone"]:not(:disabled),
+html.ui-play.ui-play-vivid .bg-primary-500.text-white[class~="vivid:!bg-play-tone"]:not(:disabled) {
+  background-color: var(--play-tone) !important;
+  color: var(--play-tone-fg) !important;
+}

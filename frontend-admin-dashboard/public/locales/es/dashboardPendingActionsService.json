@@ -1,0 +1,14 @@
+{
+    "overdueSummary": {
+        "title": "{{amount}} en cuotas vencidas",
+        "subtitle": "Vencidas y sin pagar en toda la institución"
+    },
+    "pendingApproval": {
+        "title": "Aprobar ajuste de {{name}}",
+        "subtitle": "{{type}} · {{amount}}",
+        "defaultType": "Ajuste"
+    },
+    "unreadAlert": {
+        "defaultTitle": "Notificación"
+    }
+}

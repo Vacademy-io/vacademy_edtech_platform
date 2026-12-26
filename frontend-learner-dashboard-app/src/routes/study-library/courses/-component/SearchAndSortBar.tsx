@@ -59,12 +59,14 @@ const SearchAndSortBar: React.FC<SearchAndSortBarProps> = ({
     return (
         <div className={cn(
             "bg-card border border-border rounded-lg shadow-sm p-3 sm:p-4 mb-3 sm:mb-4",
+            // Corporate: the search and the sort sit on the canvas, not in a box.
+            "corp:border-0 dflt:border-0 corp:bg-transparent dflt:bg-transparent corp:p-0 dflt:p-0 corp:shadow-none dflt:shadow-none corp:sm:p-0 dflt:sm:p-0",
             // Vibrant — white toolbar; default card styling already matches
             // Play Styles — soft shadow + thin border via play-theme.css fallback
             "[.ui-play_&]:!bg-white [.ui-play_&]:rounded-2xl [.ui-play_&]:border [.ui-play_&]:!border-primary-100",
             "[.ui-play_&]:shadow-play-glow-primary"
         )}>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-stack sm:flex-row sm:items-center sm:justify-between">
                 {/* Filter toggle — desktop only, only shown when filter is closed */}
                 {showFilterToggle && onFilterToggle && !isFilterOpen && (
                     <Button
@@ -86,7 +88,7 @@ const SearchAndSortBar: React.FC<SearchAndSortBarProps> = ({
                     </Button>
                 )}
                 {/* Search Section */}
-                <div className="flex-1 min-w-0">
+                <div className="flex-1 min-w-0 corp:sm:max-w-sm dflt:sm:max-w-sm">
                     <div className="relative">
                         <MagnifyingGlass
                             size={18}
@@ -97,7 +99,7 @@ const SearchAndSortBar: React.FC<SearchAndSortBarProps> = ({
                             placeholder={t("catalog.search.placeholder", {
                                 courses: coursesLower,
                             })}
-                            className={cn("ps-10 w-full", "[.ui-play_&]:rounded-full [.ui-play_&]:border-2 [.ui-play_&]:border-primary-200 [.ui-play_&]:bg-primary-50 [.ui-play_&]:font-bold")}
+                            className={cn("ps-10 w-full corp:bg-card dflt:bg-card", "[.ui-play_&]:rounded-full [.ui-play_&]:border-2 [.ui-play_&]:border-primary-200 [.ui-play_&]:bg-primary-50 [.ui-play_&]:font-bold")}
                             value={inputValue}
                             onChange={(e) => setInputValue(e.target.value)}
                             onKeyDown={handleKeyDown}
@@ -108,7 +110,7 @@ const SearchAndSortBar: React.FC<SearchAndSortBarProps> = ({
 
                 {/* Sort Section */}
                 <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink-0">
-                    <label className="text-sm font-medium whitespace-nowrap hidden sm:block">
+                    <label className="text-sm font-medium whitespace-nowrap hidden sm:block corp:font-normal corp:text-muted-foreground dflt:text-muted-foreground">
                         {t("catalog.sort.label")}
                     </label>
                     <ArrowsDownUp

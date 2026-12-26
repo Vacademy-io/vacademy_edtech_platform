@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { StatusChip, type StatusType } from "@/components/design-system/status-chips";
 import type {
   OnboardingStepInstanceDTO,
@@ -8,16 +9,18 @@ import { SubmittedFormDialog } from "./submitted-form-dialog";
 
 const STEP_STATUS_META: Record<
   OnboardingStepStatus,
-  { label: string; status: StatusType }
+  { labelKey: string; status: StatusType }
 > = {
-  PENDING: { label: "Pending", status: "INFO" },
-  IN_PROGRESS: { label: "In progress", status: "WARNING" },
-  COMPLETED: { label: "Completed", status: "SUCCESS" },
-  SKIPPED: { label: "Skipped", status: "INFO" },
+  PENDING: { labelKey: "pending", status: "INFO" },
+  IN_PROGRESS: { labelKey: "inProgress", status: "WARNING" },
+  COMPLETED: { labelKey: "completed", status: "SUCCESS" },
+  SKIPPED: { labelKey: "skipped", status: "INFO" },
 };
 
 interface OnboardingProgressListProps {
   stepInstances: OnboardingStepInstanceDTO[];
+  /** Steps not reached yet, shown after the others so the family sees what is ahead. */
+  upcoming?: { step_name: string }[] | null;
 }
 
 /**
@@ -29,7 +32,9 @@ interface OnboardingProgressListProps {
  */
 export const OnboardingProgressList = ({
   stepInstances,
+  upcoming,
 }: OnboardingProgressListProps) => {
+  const { t } = useTranslation("userProfileExtra");
   const [viewingStep, setViewingStep] = useState<OnboardingStepInstanceDTO | null>(null);
 
   if (stepInstances.length === 0) return null;
@@ -56,14 +61,34 @@ export const OnboardingProgressList = ({
                   </span>
                   <span className="font-medium text-neutral-700">{step.step_name}</span>
                   {canView && (
-                    <span className="text-2xs text-primary-500 underline-offset-2">View</span>
+                    <span className="text-2xs text-primary-500 underline-offset-2">
+                      {t("onboardingProgress.view")}
+                    </span>
                   )}
                 </div>
-                <StatusChip text={meta.label} textSize="text-2xs" status={meta.status} />
+                <StatusChip
+                  text={t(`onboardingProgress.status.${meta.labelKey}`)}
+                  textSize="text-2xs"
+                  status={meta.status}
+                />
               </button>
             </li>
           );
         })}
+        {(upcoming ?? []).map((step, index) => (
+          <li
+            key={`later-${index}`}
+            className="flex w-full items-center justify-between gap-3 rounded-lg border border-dashed border-neutral-200 px-3 py-2"
+          >
+            <div className="flex items-center gap-2 text-sm">
+              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-2xs font-medium text-neutral-500">
+                {stepInstances.length + index + 1}
+              </span>
+              <span className="text-neutral-500">{step.step_name}</span>
+            </div>
+            <span className="text-2xs text-neutral-400">{t("onboardingProgress.later")}</span>
+          </li>
+        ))}
       </ol>
       <SubmittedFormDialog stepInstance={viewingStep} onOpenChange={(open) => !open && setViewingStep(null)} />
     </>

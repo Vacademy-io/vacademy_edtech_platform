@@ -1,0 +1,44 @@
+{
+    "collapsed": {
+        "expandHistory": "Развернуть историю",
+        "newVideo": "Новое видео"
+    },
+    "header": {
+        "title": "История",
+        "collapseHistory": "Свернуть историю"
+    },
+    "newVideoButton": "Новое видео",
+    "empty": {
+        "title": "Видео пока нет",
+        "subtitle": "Здесь появятся созданные вами видео"
+    },
+    "item": {
+        "retry": "Повторить"
+    },
+    "deleteDialog": {
+        "title": "Удалить видео?",
+        "description": "«{{name}}» будет безвозвратно удалено из истории.",
+        "cancel": "Отмена",
+        "confirm": "Удалить"
+    },
+    "pagination": {
+        "prev": "Назад",
+        "next": "Далее",
+        "pageIndicator": "{{current}} / {{total}}"
+    },
+    "relativeTime": {
+        "justNow": "Только что",
+        "minutesAgo_one": "{{count}} мин назад",
+        "minutesAgo_few": "{{count}} мин назад",
+        "minutesAgo_many": "{{count}} мин назад",
+        "minutesAgo_other": "{{count}} мин назад",
+        "hoursAgo_one": "{{count}} ч назад",
+        "hoursAgo_few": "{{count}} ч назад",
+        "hoursAgo_many": "{{count}} ч назад",
+        "hoursAgo_other": "{{count}} ч назад",
+        "daysAgo_one": "{{count}} дн. назад",
+        "daysAgo_few": "{{count}} дн. назад",
+        "daysAgo_many": "{{count}} дн. назад",
+        "daysAgo_other": "{{count}} дн. назад"
+    }
+}

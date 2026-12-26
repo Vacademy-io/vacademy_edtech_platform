@@ -1,0 +1,14 @@
+{
+    "chatHeading": "Чат",
+    "chatWith": "{{name}} қолданушысымен чат",
+    "started": "Басталды: {{time}}",
+    "loadingTranscript": "Чат жазбасы жүктелуде…",
+    "loadFailed": "Бұл чат жазбасын жүктеу мүмкін болмады. Қайталап көріңіз.",
+    "noMessages": "Бұл чатта хабарламалар жоқ.",
+    "practiceQuiz": "Жаттығу тесті",
+    "quizResult": "Тест нәтижесі",
+    "usedTool": "Қолданылған құрал: {{tool}}",
+    "aiUsedTool": "ЖИ құрал қолданды",
+    "toolResultNamed": "{{tool}} нәтижесі",
+    "toolResult": "Құрал нәтижесі"
+}

@@ -1,0 +1,73 @@
+{
+    "orderHint": "Drag to reorder. They are added in this order.",
+    "quiz": {
+        "bulkHint": "Bulk quizzes: select several CSV / Excel files at once. Each file becomes one quiz.",
+        "csvTemplate": "CSV template",
+        "excelTemplate": "Excel template",
+        "questionCount_one": "{{count}} question",
+        "questionCount_other": "{{count}} questions",
+        "rowsSkipped_one": "{{count}} row skipped",
+        "rowsSkipped_other": "{{count}} rows skipped",
+        "fileRejected": "{{name}} was not added. {{reason}}",
+        "editQuestions": "Edit questions",
+        "editorHeading": "Quiz",
+        "titleLabel": "Quiz title",
+        "saveQuiz": "Save quiz",
+        "noQuestions": "No questions yet. Use Add question.",
+        "titleRequired": "Enter a quiz title.",
+        "addOneQuestion": "Add at least one question."
+    },
+    "filesStaged": "{{count}} file(s) staged",
+    "prompts": {
+        "youtubeUrl": "Enter YouTube URL",
+        "externalLinkUrl": "Enter external link URL",
+        "embedUrl": "Enter URL to embed"
+    },
+    "defaultTitles": {
+        "quiz": "Quiz",
+        "youtubeVideo": "YouTube Video",
+        "link": "Link",
+        "codeEditor": "Code Editor",
+        "jupyterNotebook": "Jupyter Notebook",
+        "presentation": "Presentation",
+        "untitledDocument": "Untitled Document",
+        "embeddedUrl": "Embedded URL"
+    },
+    "bubbles": {
+        "quizCsv": "Quiz CSV / Excel",
+        "createQuiz": "Create quiz",
+        "uploadFiles": "Upload files",
+        "emptyDoc": "Empty Doc",
+        "youtube": "YouTube",
+        "externalLink": "External link",
+        "embedUrl": "Embed URL",
+        "pdf": "PDF",
+        "doc": "Doc",
+        "ppt": "PPT",
+        "presentation": "Presentation",
+        "code": "Code",
+        "jupyter": "Jupyter",
+        "image": "Image",
+        "audio": "Audio",
+        "html": "HTML",
+        "scorm": "SCORM"
+    },
+    "noItemsToAdd": "No items to add",
+    "addedSlides": "Added {{count}} slide(s)",
+    "addFailed": "Failed to add slides",
+    "heading": "Quick Add Slides",
+    "close": "Close",
+    "publishAll": "Publish All {{term}}",
+    "stagedItems": "Staged items ({{count}})",
+    "emptyState": "Nothing staged yet. Use the quick actions above to add.",
+    "adding": "Adding...",
+    "done": "Done",
+    "failed": "Failed",
+    "failedWithReason": "Failed: {{reason}}",
+    "editTitle": "Edit title",
+    "remove": "Remove",
+    "scorm": {
+        "notAllowed": "SCORM packages are not enabled for your role — skipped {{name}}",
+        "fileTooLarge": "{{name}} is {{size}} — the maximum SCORM package size is {{max}}. Skipped."
+    }
+}

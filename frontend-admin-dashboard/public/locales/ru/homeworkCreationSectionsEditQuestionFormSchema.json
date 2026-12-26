@@ -1,0 +1,14 @@
+{
+    "questionNameRequired": "Укажите название вопроса",
+    "optionRequired": "Вариант {{number}} обязателен",
+    "mcqs": {
+        "optionsRequired": "Вопросы MCQS должны содержать singleChoiceOptions",
+        "atLeastTwoOptions": "В MCQS должно быть не менее 2 вариантов",
+        "exactlyOneSelected": "В MCQS должен быть выбран ровно один вариант"
+    },
+    "mcqm": {
+        "optionsRequired": "Вопросы MCQM должны содержать multipleChoiceOptions",
+        "atLeastTwoOptions": "В MCQM должно быть не менее 2 вариантов",
+        "atLeastOneSelected": "В MCQM должен быть выбран хотя бы один вариант"
+    }
+}

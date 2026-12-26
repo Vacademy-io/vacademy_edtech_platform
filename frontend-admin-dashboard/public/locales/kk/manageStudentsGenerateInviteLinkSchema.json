@@ -1,0 +1,48 @@
+{
+    "relatedCourses": {
+        "course1": {
+            "name": "Жоғары деңгейлі математика",
+            "description": "Математикалық талдау мен алгебраны тереңдетіп оқу.",
+            "tags": {
+                "math": "Математика",
+                "advanced": "Жоғары деңгей",
+                "stem": "STEM"
+            }
+        },
+        "course2": {
+            "name": "Инженерлерге арналған физика",
+            "description": "Механика, термодинамика және тағы басқалар.",
+            "tags": {
+                "physics": "Физика",
+                "engineering": "Инженерия"
+            }
+        },
+        "course3": {
+            "name": "Шығармашылық жазу",
+            "description": "Әңгімелеу қабілетіңізді ашыңыз.",
+            "tags": {
+                "writing": "Жазу",
+                "creativity": "Шығармашылық",
+                "arts": "Өнер"
+            }
+        }
+    },
+    "billingContactFields": {
+        "nameLabel": "Төлем жөніндегі байланыс тұлғасының толық аты-жөні",
+        "emailLabel": "Төлем жөніндегі байланыс тұлғасының электрондық поштасы",
+        "roleLabel": "Рөлі"
+    },
+    "validation": {
+        "planNameRequired": "Жоспар атауы міндетті",
+        "descriptionRequired": "Сипаттама міндетті",
+        "titleRequired": "Тақырып міндетті",
+        "codeRequired": "Код міндетті",
+        "valueRequired": "Мән міндетті",
+        "expiryDateRequired": "Мерзімнің аяқталу күні міндетті",
+        "programNameRequired": "Бағдарлама атауы міндетті",
+        "refereeBenefitRequired": "Шақырушыға берілетін сыйақы міндетті",
+        "tierRequired": "Деңгей міндетті",
+        "rewardRequired": "Марапат міндетті",
+        "atLeastOneTierRequired": "Кемінде бір деңгей қажет"
+    }
+}

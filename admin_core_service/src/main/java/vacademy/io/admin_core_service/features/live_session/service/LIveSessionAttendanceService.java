@@ -7,7 +7,9 @@ import vacademy.io.admin_core_service.features.live_session.dto.AdminMarkAttenda
 import vacademy.io.admin_core_service.features.live_session.dto.MarkAttendanceRequestDTO;
 import vacademy.io.admin_core_service.features.live_session.entity.LiveSessionLogs;
 import vacademy.io.admin_core_service.features.live_session.enums.SessionLog;
+import vacademy.io.admin_core_service.features.live_session.dto.AttendanceCriteriaConfigDTO;
 import vacademy.io.admin_core_service.features.live_session.repository.LiveSessionLogsRepository;
+import vacademy.io.admin_core_service.features.live_session.repository.LiveSessionRepository;
 import vacademy.io.admin_core_service.features.live_session.scheduler.LiveSessionNotificationProcessor;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
@@ -25,26 +27,41 @@ public class LIveSessionAttendanceService {
     @Autowired
     private LiveSessionNotificationProcessor notificationProcessor;
 
-    public void markAttendance(MarkAttendanceRequestDTO request , CustomUserDetails user) {
-        String userId = request.getUserSourceId().isEmpty() ? user.getUserId() : request.getUserSourceId();
+    @Autowired
+    private AttendanceCriteriaService attendanceCriteriaService;
 
-        String previousStatus = upsertPresent(request, userId);
+    @Autowired
+    private LiveSessionRepository liveSessionRepository;
+
+    @Autowired
+    private AttendanceMarkAuthorizer markAuthorizer;
+
+    public void markAttendance(MarkAttendanceRequestDTO request , CustomUserDetails user) {
+        AttendanceMarkAuthorizer.Mark mark = markAuthorizer.forSignedInUser(request, user);
+        String previousStatus = upsertPresent(mark, request.getDetails());
+
+        // A guest registration id is not a user id, so there is nobody to notify.
+        if (!AttendanceMarkAuthorizer.USER.equals(mark.sourceType())) {
+            return;
+        }
 
         // Notify only when the attendance state actually moved. The learner
         // waiting room re-marks on a 30s poll (and again on every rejoin or
         // refresh), so an unconditional call here mailed the learner dozens of
         // times for one class. The row was always idempotent; the mail was not.
-        if (isStatusChange(previousStatus, "PRESENT")) {
-            notificationProcessor.sendAttendanceNotification(request.getSessionId(), userId, "PRESENT");
+        //
+        // And stay silent entirely while a minimum-attendance rule is in force:
+        // this row only records that the learner opened the join link, so
+        // "you were marked present" is not yet true. The provider callback
+        // decides, and notifies once with the real verdict — otherwise a learner
+        // who leaves early is told PRESENT and then ABSENT for the same class.
+        if (isStatusChange(previousStatus, "PRESENT") && !criteriaDecidesLater(mark.sessionId())) {
+            notificationProcessor.sendAttendanceNotification(mark.sessionId(), mark.sourceId(), "PRESENT");
         }
     }
 
-    public void markGuestAttendance(MarkAttendanceRequestDTO request ) {
-        upsertPresent(request, request.getUserSourceId());
-    }
-
     public void markAttendanceForGuest(MarkAttendanceRequestDTO request ) {
-        upsertPresent(request, request.getUserSourceId());
+        upsertPresent(markAuthorizer.forGuest(request), request.getDetails());
     }
 
     /**
@@ -53,16 +70,32 @@ public class LIveSessionAttendanceService {
      * hold a connection across multiple statements or race on the existence
      * check (which historically produced duplicate attendance rows).
      */
-    private String upsertPresent(MarkAttendanceRequestDTO request, String userSourceId) {
+    private String upsertPresent(AttendanceMarkAuthorizer.Mark mark, String details) {
         return liveSessionLogRepository.upsertAttendanceReturningPreviousStatus(
                 UUID.randomUUID().toString(),
-                request.getSessionId(),
-                request.getScheduleId(),
-                request.getUserSourceType(),
-                userSourceId,
+                mark.sessionId(),
+                mark.scheduleId(),
+                mark.sourceType(),
+                mark.sourceId(),
                 "PRESENT",
                 "ONLINE",
-                request.getDetails());
+                details);
+    }
+
+    /**
+     * Whether this session defers the attendance verdict to the provider callback.
+     * Any failure resolves to false, so a lookup problem can only cost the old
+     * behaviour (a join-time mail), never silence a learner who gets no other one.
+     */
+    private boolean criteriaDecidesLater(String sessionId) {
+        try {
+            return liveSessionRepository.findById(sessionId)
+                    .map(attendanceCriteriaService::resolve)
+                    .map(AttendanceCriteriaConfigDTO::isActive)
+                    .orElse(false);
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     /**
@@ -100,8 +133,17 @@ public class LIveSessionAttendanceService {
             if (existingLog.isPresent()) {
                 LiveSessionLogs log = existingLog.get();
                 statusChanged = isStatusChange(log.getStatus(), entry.getStatus());
+                if (statusChanged) {
+                    log.setLateMinutes(null);
+                    log.setAbsenceReason(null);
+                }
                 log.setStatus(entry.getStatus());
                 log.setStatusType("OFFLINE");
+                // Re-type rows an older admin screen saved as EXTERNAL_USER for
+                // enrolled learners; the report only reads USER rows for them.
+                if (entry.getUserSourceType() != null && !entry.getUserSourceType().isBlank()) {
+                    log.setUserSourceType(entry.getUserSourceType());
+                }
                 if (entry.getDetails() != null && !entry.getDetails().isBlank()) {
                     log.setDetails(entry.getDetails());
                 }

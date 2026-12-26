@@ -27,6 +27,9 @@ public class SessionSchedule {
     private String recurrenceKey;
 
     private Date meetingDate; // Optional at step 1
+
+    /** Set when this one date was moved on its own; the series edit then leaves the row alone. */
+    private Date rescheduledAt;
     private Time startTime;
     private Time lastEntryTime;
 

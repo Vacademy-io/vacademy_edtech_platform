@@ -1,0 +1,23 @@
+{
+    "validation": {
+        "urlRequired": "URL міндетті",
+        "enterValidUrl": "Жарамды URL енгізіңіз",
+        "enterValidVimeoUrl": "Жарамды Vimeo URL мекенжайын енгізіңіз"
+    },
+    "defaultVideoName": "Vimeo бейнесі",
+    "urlPlaceholder": "https://vimeo.com/...",
+    "videoThumbnailAlt": "Бейне нобайы",
+    "updatingLink": "Сілтеме жаңартылуда...",
+    "addingVideo": "Бейне қосылуда...",
+    "updateVimeoLink": "Vimeo сілтемесін жаңарту",
+    "addVimeoVideo": "Vimeo бейнесін қосу",
+    "toast": {
+        "invalidVimeoUrl": "Vimeo URL мекенжайы жарамсыз",
+        "durationReadFailed": "Vimeo-дан бейне ұзақтығын оқу мүмкін болмады. Бейне жеке болуы немесе oEmbed сәтсіз болуы мүмкін. Қайталап көріңіз.",
+        "linkUpdated": "Vimeo сілтемесі сәтті жаңартылды!",
+        "videoAdded": "Vimeo бейнесі сәтті қосылды!",
+        "updateLinkFailed": "Сілтемені жаңарту сәтсіз аяқталды",
+        "addVideoFailed": "Бейнені қосу сәтсіз аяқталды",
+        "reorderFailed": "Слайд жасалды, бірақ ретін өзгерту сәтсіз аяқталды"
+    }
+}

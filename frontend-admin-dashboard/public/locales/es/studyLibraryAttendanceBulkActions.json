@@ -1,0 +1,11 @@
+{
+    "options": {
+        "sendWhatsApp": "Enviar mensaje de WhatsApp",
+        "sendEmail": "Enviar correo electrónico"
+    },
+    "studentsSelected_one": "{{count}} estudiante seleccionado",
+    "studentsSelected_many": "{{count}} estudiantes seleccionados",
+    "studentsSelected_other": "{{count}} estudiantes seleccionados",
+    "clearSelection": "Borrar selección",
+    "bulkActions": "Acciones masivas"
+}

@@ -1,0 +1,63 @@
+{
+    "errors": {
+        "build": "Бұл есепті құрастыру мүмкін болмады."
+    },
+    "empty": {
+        "nothingToFile": "Тапсыратын ештеңе жоқ"
+    },
+    "ecr": {
+        "emptyText": "Осы ай үшін PF жарналары жазылмаған."
+    },
+    "esi": {
+        "emptyText": "Осы айда ешбір қызметкер ESI жалақы шегіне енбеді."
+    },
+    "pt": {
+        "emptyText": "Осы айда кәсіби салық ұсталмаған.",
+        "slabSummary": "Санаттар жиынтығы"
+    },
+    "wps": {
+        "emptyText": "Осы ай үшін бекітілген жалақы жазбалары жоқ."
+    },
+    "stats": {
+        "members": "Мүшелер",
+        "epfWages": "EPF жалақысы",
+        "epfContribution": "EPF жарнасы",
+        "epsContribution": "EPS жарнасы",
+        "insuredPersons": "Сақтандырылған тұлғалар",
+        "totalWages": "Жалпы жалақы",
+        "ipContribution": "IP жарнасы",
+        "employerContribution": "Жұмыс беруші жарнасы",
+        "state": "Штат",
+        "employees": "Қызметкерлер",
+        "totalPt": "Жалпы PT",
+        "totalNetPay": "Жалпы қолға берілетін сома",
+        "establishment": "Мекеме"
+    },
+    "table": {
+        "member": "Мүше",
+        "uan": "UAN",
+        "epfWages": "EPF жалақысы",
+        "employeeShare": "Қызметкер",
+        "eps": "EPS",
+        "diff": "Айырма",
+        "ncp": "NCP",
+        "employee": "Қызметкер",
+        "ipNumber": "IP нөмірі",
+        "days": "Күн",
+        "wage": "Жалақы",
+        "ip": "IP",
+        "employer": "Жұмыс беруші",
+        "slabAmount": "Санат сомасы",
+        "employees": "Қызметкерлер",
+        "total": "Барлығы",
+        "gross": "Брутто",
+        "pt": "PT",
+        "iban": "IBAN",
+        "basic": "Негізгі",
+        "other": "Басқа",
+        "deductions": "Ұстап қалулар",
+        "net": "Нетто",
+        "fixed": "Тіркелген",
+        "variable": "Айнымалы"
+    }
+}

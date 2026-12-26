@@ -1,0 +1,16 @@
+{
+    "heading": {
+        "title": "Центр тестирования",
+        "description": "Создание, управление и оценка тестов"
+    },
+    "badges": {
+        "tests": "Тесты",
+        "papers": "Работы"
+    },
+    "features": {
+        "createAssessment": "Создать тест",
+        "viewAssessments": "Просмотреть тесты",
+        "questionPapers": "Экзаменационные работы",
+        "evaluationCenter": "Центр проверки"
+    }
+}

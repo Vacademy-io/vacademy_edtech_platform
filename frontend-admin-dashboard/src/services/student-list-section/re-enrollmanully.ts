@@ -1,18 +1,15 @@
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { ENROLL_STUDENT_MANUALLY } from '@/constants/urls';
 import { EnrollStudentRequest } from '@/types/students/type-enroll-student-manually';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { getSelectedSubOrgId } from '@/lib/auth/facultyAccessUtils';
+import { toAdminDiscountPayload } from '@/services/admin-discounts';
+import { getCustomFieldSettingsFromCache } from '@/services/custom-field-settings';
 
 export const reEnrollStudent = async ({ formData }: EnrollStudentRequest): Promise<string> => {
     try {
-        const accessToken = getTokenFromCookie(TokenKey.accessToken);
-        const tokenData = getTokenDecodedData(accessToken);
-        const instituteIds = Object.keys(tokenData?.authorities || {});
-        if (instituteIds.length === 0) throw new Error('No institute ID found in token');
-
-        const INSTITUTE_ID = instituteIds[0];
+        const INSTITUTE_ID = getCurrentInstituteId();
+        if (!INSTITUTE_ID) throw new Error('No institute ID found in token');
 
         // Build payment_initiation_request
         const paymentInitiationRequest = {
@@ -23,6 +20,19 @@ export const reEnrollStudent = async ({ formData }: EnrollStudentRequest): Promi
                 transaction_id: formData.stepFourData?.transaction_id || undefined,
             },
         };
+
+        // Custom field answers from step two (custom fields, and with split names the
+        // First Name / Last Name fields) — previously dropped on re-enrolment.
+        const customFieldSettings = getCustomFieldSettingsFromCache();
+        const customFieldIds = new Set([
+            ...(customFieldSettings?.customFields?.map((cf) => cf.id) || []),
+            ...(customFieldSettings?.fixedFields?.map((cf) => cf.id) || []),
+        ]);
+        const customFieldValues = formData.stepTwoData?.custom_fields
+            ? Object.entries(formData.stepTwoData.custom_fields)
+                  .filter(([fieldId, value]) => customFieldIds.has(fieldId) && value !== undefined)
+                  .map(([custom_field_id, value]) => ({ custom_field_id, value }))
+            : [];
 
         // Build learner_extra_details object with parent/guardian fields
         const learnerExtraDetails = {
@@ -55,7 +65,15 @@ export const reEnrollStudent = async ({ formData }: EnrollStudentRequest): Promi
                 payment_option_id: formData.stepThreeData?.invite?.payment_option_id || '',
                 plan_id: formData.stepFourData?.plan_id || undefined,
                 payment_initiation_request: paymentInitiationRequest,
+                // Admin-granted discount (ONE_TIME / SUBSCRIPTION only). Omitted when "No
+                // discount" — the backend then charges the plan price as before.
+                admin_discount: toAdminDiscountPayload(formData.stepFourData?.admin_discount, {
+                    includeCycles:
+                        (formData.stepThreeData?.invite?.payment_option_type || '').toUpperCase() ===
+                        'SUBSCRIPTION',
+                }),
                 learner_extra_details: learnerExtraDetails,
+                custom_field_values: customFieldValues,
                 // Same override as first-time enrollment — the wizard shares step three,
                 // so the admin sees the Access Days field on re-enrollment too and it has
                 // to mean the same thing here.

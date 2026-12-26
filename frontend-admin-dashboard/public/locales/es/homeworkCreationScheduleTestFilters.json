@@ -1,0 +1,7 @@
+{
+    "selectedCount": "{{count}} seleccionados",
+    "search": {
+        "placeholder": "Buscar {{label}}...",
+        "noResults": "No se encontraron resultados."
+    }
+}

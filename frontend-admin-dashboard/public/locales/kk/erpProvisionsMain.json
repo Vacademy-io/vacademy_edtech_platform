@@ -1,0 +1,92 @@
+{
+    "description": "Институт қызметкерлеріне ұзақ еңбек өтілі үшін және жылдық заңды сыйақы бойынша қанша қарыз болатыны. Бұл бухгалтерлік резервтер — оларды жалақыға іске асырмайынша ешкімге ештеңе төленбейді.",
+    "tabs": {
+        "eosb": "Қызметтің аяқталуы (EOSB)",
+        "gratuity": "Сыйақы (Gratuity)",
+        "bonus": "Заңды сыйақы"
+    },
+    "asOf": {
+        "label": "Күні бойынша",
+        "downloadCsv": "CSV жүктеп алу",
+        "preparing": "Дайындалуда…"
+    },
+    "gratuity": {
+        "downloadSuccess": "Gratuity резерві жүктелді",
+        "downloadError": "Gratuity резервін жүктеу мүмкін болмады.",
+        "computeError": "Gratuity резервін есептеу мүмкін болмады.",
+        "emptyTitle": "Резерв жасайтын қызметкерлер жоқ",
+        "emptyDescription": "Тізімдегі ешкімнің осы күнге еңбек өтілі тіркелмеген.",
+        "stats": {
+            "employees": "Қызметкерлер",
+            "totalLiability": "Жалпы міндеттеме",
+            "vested": "Құқық алған",
+            "monthlyRunRate": "Айлық көрсеткіш"
+        },
+        "table": {
+            "employee": "Қызметкер",
+            "years": "Жылдар",
+            "monthlyBasic": "Айлық негізгі жалақы",
+            "liability": "Міндеттеме",
+            "runRate": "Көрсеткіш",
+            "vested": "Құқық алған"
+        },
+        "vestedChip": "Құқық алған",
+        "notYetChip": "Әзірге жоқ"
+    },
+    "eosb": {
+        "downloadSuccess": "EOSB резерві жүктелді",
+        "downloadError": "EOSB резервін жүктеу мүмкін болмады.",
+        "description": "Заңды міндеттеме — қызметкер бүгін талап ете алатын сома; бухгалтерлік есептеу — кітаптарда бұрыннан болуы керек сома. Қызметкер құқық алғанша олар өзгеше болады.",
+        "computeError": "EOSB резервін есептеу мүмкін болмады.",
+        "emptyTitle": "Резерв жасайтын қызметкерлер жоқ",
+        "emptyDescription": "Тізімдегі ешкімнің осы күнге еңбек өтілі тіркелмеген.",
+        "stats": {
+            "employees": "Қызметкерлер",
+            "statutoryLiability": "Заңды міндеттеме",
+            "accountingAccrual": "Бухгалтерлік есептеу",
+            "monthlyRunRate": "Айлық көрсеткіш"
+        },
+        "table": {
+            "employee": "Қызметкер",
+            "years": "Жылдар",
+            "monthlyBasic": "Айлық негізгі жалақы",
+            "statutory": "Заңды",
+            "accrual": "Есептеу",
+            "eligible": "Құқығы бар"
+        },
+        "eligibleChip": "Құқығы бар",
+        "notYetChip": "Әзірге жоқ"
+    },
+    "bonus": {
+        "financialYear": "Қаржы жылы",
+        "rate": "Мөлшерлеме (%)",
+        "rateHint": "Заң 8,33%-дан 20%-ға дейін рұқсат етеді.",
+        "invalidRateTitle": "8,33 және 20 арасындағы мөлшерлемені енгізіңіз",
+        "invalidRateDescription": "Сыйақы төлеу туралы заң оларды ең аз және ең көп мән етіп белгілейді.",
+        "computeError": "Сыйақыны есептеу мүмкін болмады.",
+        "emptyTitle": "Есептейтін ешкім жоқ",
+        "emptyDescription": "Осы қаржы жылында тізімде қызметкерлер болмаған.",
+        "stats": {
+            "eligibleEmployees": "Құқығы бар қызметкерлер",
+            "totalBonus": "Жалпы сыйақы",
+            "appliedRate": "Қолданылған мөлшерлеме"
+        },
+        "payCardTitle": "Бұл сыйақыны төлеу",
+        "payCardDescription": "Әр құқығы бар қызметкерге BONUS түріндегі бір түзету жасайды. Сол айдың сыйақы жалақы есептеуі оларды төлейді және салық салады.",
+        "payoutLabel": "Төлем",
+        "materializing": "Жасалуда…",
+        "materialize": "Іске асыру",
+        "table": {
+            "employee": "Қызметкер",
+            "monthlyBasic": "Айлық негізгі жалақы",
+            "months": "Айлар",
+            "wageBase": "Жалақы базасы",
+            "bonus": "Сыйақы"
+        },
+        "materializeSuccess_one": "{{period}} үшін {{count}} сыйақы түзетуі жасалды",
+        "materializeSuccess_other": "{{period}} үшін {{count}} сыйақы түзетуі жасалды",
+        "alreadyExisted_one": " · {{count}} бұрыннан бар",
+        "alreadyExisted_other": " · {{count}} бұрыннан бар",
+        "materializeError": "Сыйақы түзетулерін жасау мүмкін болмады."
+    }
+}

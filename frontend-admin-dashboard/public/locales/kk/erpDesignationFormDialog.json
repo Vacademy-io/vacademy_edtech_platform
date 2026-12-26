@@ -1,0 +1,29 @@
+{
+    "editHeading": "Лауазымды өңдеу",
+    "addHeading": "Лауазым қосу",
+    "cancel": "Бас тарту",
+    "saveChanges": "Өзгерістерді сақтау",
+    "saving": "Сақталуда…",
+    "fields": {
+        "nameLabel": "Атауы",
+        "namePlaceholder": "мысалы, Аға мұғалім",
+        "codeLabel": "Коды",
+        "codePlaceholder": "мысалы, SR-TCH",
+        "levelLabel": "Деңгей",
+        "levelPlaceholder": "мысалы, 3",
+        "levelHelp": "Жоғары мән жоғары лауазымды білдіреді.",
+        "gradeLabel": "Разряд",
+        "gradePlaceholder": "мысалы, L3",
+        "descriptionLabel": "Сипаттамасы",
+        "descriptionPlaceholder": "Бұл лауазым нені қамтиды"
+    },
+    "toasts": {
+        "updated": "Лауазым жаңартылды",
+        "added": "Лауазым қосылды"
+    },
+    "errors": {
+        "nameRequired": "Лауазымға атау беріңіз",
+        "levelWholeNumber": "Бүтін сан енгізіңіз",
+        "saveFailed": "Лауазымды сақтау мүмкін болмады"
+    }
+}

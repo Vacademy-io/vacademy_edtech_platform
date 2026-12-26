@@ -1,0 +1,28 @@
+{
+    "channelSelect": {
+        "metaDirect": "Meta Direct",
+        "allProviders": "Все провайдеры"
+    },
+    "settingsButton": {
+        "title": "Настройки сценария — включая то, кого уведомлять при передаче бота человеку",
+        "label": "Настройки"
+    },
+    "saveButton": {
+        "saving": "Сохранение...",
+        "dirty": "Сохранить *",
+        "default": "Сохранить"
+    },
+    "activateButton": {
+        "deactivate": "Деактивировать",
+        "activate": "Активировать"
+    },
+    "toast": {
+        "saveSuccess": "Сценарий успешно сохранён",
+        "activeSaveBlocked": "Нельзя сохранить активный сценарий. Сначала деактивируйте его, затем сохраните.",
+        "saveFailed": "Не удалось сохранить сценарий",
+        "saveFlowFirst": "Сначала сохраните сценарий",
+        "deactivated": "Сценарий деактивирован",
+        "activated": "Сценарий активирован",
+        "validationFailed": "Проверка не пройдена"
+    }
+}

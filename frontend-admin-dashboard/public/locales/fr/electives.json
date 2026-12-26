@@ -1,0 +1,45 @@
+{
+    "chooseOf": "{{name}} (en choisir {{count}})",
+    "chooseExactly": "{{name}} : choisissez exactement {{count}}, ou rien pour l'instant.",
+    "removedSubject": "Matière supprimée",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "edit": "Modifier",
+    "search": "Rechercher",
+    "failed": "Cela n'a pas fonctionné. Veuillez réessayer.",
+    "card": {
+        "title": "Matières choisies",
+        "notChosen": "Pas encore choisi. En attendant, toutes les matières sont visibles.",
+        "choose": "Choisir",
+        "change": "Modifier",
+        "saved": "Matières enregistrées"
+    },
+    "page": {
+        "title": "Options",
+        "subtitle": "Matières d'un groupe que chaque élève choisit, comme une troisième langue. Créez un bloc, indiquez combien en prendre, et notez le choix de chaque élève à l'inscription. Une fois choisi, l'élève ne voit que ces matières.",
+        "chooseBatch": "Choisir un {{batch}}",
+        "noBatches": "Aucun {{batches}} trouvé.",
+        "pickFirst": "Choisissez un groupe pour voir ses matières et définir les options.",
+        "fewSubjects": "Ce groupe a moins de deux matières : rien à choisir. Ajoutez d'abord ses matières.",
+        "noGroups": "Aucun bloc d'options : chaque élève suit toutes les matières de ce groupe.",
+        "newGroup": "Nouveau bloc d'options",
+        "rule": "Ils en choisissent {{count}} sur {{of}}",
+        "takers": "Élèves : {{count}}",
+        "remove": "Supprimer",
+        "removed": "Bloc supprimé. Tout le monde suit à nouveau ses matières.",
+        "everyone": "Toute matière hors bloc est suivie par tous."
+    },
+    "group": {
+        "new": "Nouveau bloc d'options",
+        "edit": "Modifier le bloc d'options",
+        "name": "Nom",
+        "namePlaceholder": "ex. Troisième langue",
+        "subjects": "Matières au choix",
+        "chooseSubjects": "Choisir des matières",
+        "count": "Combien chaque élève en prend",
+        "needTwo": "Mettez au moins deux matières dans le bloc.",
+        "badCount": "Saisissez un nombre de 1 à {{max}}.",
+        "editHint": "Le choix d'un élève pour une matière retirée du bloc est oublié.",
+        "saved": "Bloc d'options enregistré"
+    }
+}

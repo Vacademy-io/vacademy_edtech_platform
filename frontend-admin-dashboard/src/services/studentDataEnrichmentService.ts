@@ -1,13 +1,9 @@
 /**
  * Student Data Enrichment Service
  *
- * This service handles fetching and enriching student data from various sources
- * with NO hardcoded or generated data - only real backend data
+ * Builds the per-learner record a bulk email's variables are filled from: the learner's own row
+ * plus cached institute details. NO hardcoded or generated data.
  */
-
-import { STUDENT_DATA_ENRICHMENT_BASE } from '@/constants/urls';
-import { getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
 
 export interface EnrichedStudentData {
     // Basic student info
@@ -114,164 +110,28 @@ export interface DataEnrichmentOptions {
     includeCustomFields?: boolean;
 }
 
-// API Payload interfaces for dynamic data fetching
-export interface CourseDataRequest {
-    courseId: string;
-    instituteId: string;
-    includeDetails?: boolean;
-    includePricing?: boolean;
-    includeInstructor?: boolean;
-}
-
-export interface BatchDataRequest {
-    batchId: string;
-    instituteId: string;
-    includeSchedule?: boolean;
-    includeStudents?: boolean;
-}
-
-export interface AttendanceDataRequest {
-    studentId: string;
-    instituteId: string;
-    courseId?: string;
-    batchId?: string;
-    dateRange?: {
-        startDate: string;
-        endDate: string;
-    };
-    includeDetails?: boolean;
-}
-
-export interface LiveClassDataRequest {
-    studentId: string;
-    instituteId: string;
-    courseId?: string;
-    batchId?: string;
-    includeUpcoming?: boolean;
-    includePast?: boolean;
-    limit?: number;
-}
-
-export interface ReferralDataRequest {
-    studentId: string;
-    instituteId: string;
-    includeStats?: boolean;
-    includeRewards?: boolean;
-    includeHistory?: boolean;
-}
-
 export class StudentDataEnrichmentService {
-    private baseURL: string;
-    private authToken: string;
-
-    constructor() {
-        this.baseURL = STUDENT_DATA_ENRICHMENT_BASE;
-        this.authToken = getTokenFromCookie(TokenKey.accessToken) || '';
-    }
-
     /**
-     * Refresh the authentication token
-     */
-    private refreshToken(): void {
-        this.authToken = getTokenFromCookie(TokenKey.accessToken) || '';
-    }
-
-    /**
-     * Make authenticated API request
-     */
-    private async makeRequest(endpoint: string, options: RequestInit = {}): Promise<any> {
-        try {
-            // Refresh token if needed
-            if (!this.authToken) {
-                this.refreshToken();
-            }
-
-            if (!this.authToken) {
-                throw new Error('No authentication token available');
-            }
-
-
-            const response = await fetch(`${this.baseURL}${endpoint}`, {
-                ...options,
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${this.authToken}`,
-                    ...options.headers,
-                },
-            });
-
-            if (!response.ok) {
-                throw new Error(`API request failed: ${response.status} ${response.statusText}`);
-            }
-
-            const contentType = response.headers.get('content-type');
-            if (contentType && contentType.includes('application/json')) {
-                return await response.json();
-            } else {
-                // If not JSON, read as text to see what we got
-                const textResponse = await response.text();
-                console.warn(
-                    `Non-JSON response received for ${endpoint}:`,
-                    textResponse.substring(0, 200)
-                );
-                throw new Error(
-                    `API returned non-JSON response: ${textResponse.substring(0, 100)}`
-                );
-            }
-        } catch (error) {
-            throw error;
-        }
-    }
-
-    /**
-     * Enrich student data by fetching missing information from APIs
-     * NO hardcoded or generated data - only real backend data
-     * Only fetches data for variables that are actually used in the template
+     * One record per learner, from the learner's row and the cached institute details. Makes no
+     * request per learner.
+     *
+     * Course, batch, attendance, live class and referral details used to be fetched here per
+     * learner, all at once, from admin-core endpoints that were never built: every call returned
+     * 404, so those values were always empty, and a send to tens of thousands of learners fired
+     * tens of thousands of requests at admin-core. The options and used variables are still
+     * accepted so callers need not change.
      */
     async enrichStudentData(
         students: any[],
-        options: DataEnrichmentOptions = {},
-        usedVariables: string[] = []
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        _options: DataEnrichmentOptions = {},
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        _usedVariables: string[] = []
     ): Promise<EnrichedStudentData[]> {
-        const {
-            includeCourse = true,
-            includeBatch = true,
-            includeInstitute = true,
-            includeAttendance = true,
-            includeLiveClass = true,
-            includeReferral = true,
-            includeCustomFields = true,
-        } = options;
-
-
         try {
-            // Determine which data to fetch based on used variables
-            const shouldFetchCourse = usedVariables.some(v =>
-                v.includes('course_') || v.includes('course_name') || v.includes('course_description') ||
-                v.includes('course_price') || v.includes('course_duration') || v.includes('course_instructor')
-            );
-            const shouldFetchBatch = usedVariables.some(v =>
-                v.includes('batch_') || v.includes('batch_name') || v.includes('batch_id') ||
-                v.includes('batch_start_date') || v.includes('batch_end_date')
-            );
-            const shouldFetchAttendance = usedVariables.some(v =>
-                v.includes('attendance_') || v.includes('attendance_status') || v.includes('attendance_percentage') ||
-                v.includes('attendance_total_classes') || v.includes('attendance_attended_classes')
-            );
-            const shouldFetchLiveClass = usedVariables.some(v =>
-                v.includes('live_class_') || v.includes('live_class_name') || v.includes('live_class_time') ||
-                v.includes('live_class_link') || v.includes('live_class_instructor')
-            );
-            const shouldFetchReferral = usedVariables.some(v =>
-                v.includes('referral_') || v.includes('referral_code') || v.includes('referral_count') ||
-                v.includes('referral_rewards') || v.includes('referral_status')
-            );
-
-
             // Get institute data from cache first (no API call needed)
             const instituteData = await this.getCachedInstituteData();
 
-            // Enrich student data with real API calls for missing data
             const enrichedStudents: EnrichedStudentData[] = await Promise.all(
                 students.map(async (student) => {
                     const enriched: EnrichedStudentData = {
@@ -297,21 +157,9 @@ export class StudentDataEnrichmentService {
                         enriched.institute_logo = instituteData.institute_logo;
                     }
 
-                    // Fetch missing data via API calls (only for used variables)
-                    await this.fetchMissingStudentData(enriched, student, {
-                        ...options,
-                        includeCourse: shouldFetchCourse,
-                        includeBatch: shouldFetchBatch,
-                        includeAttendance: shouldFetchAttendance,
-                        includeLiveClass: shouldFetchLiveClass,
-                        includeReferral: shouldFetchReferral,
-                        includeCustomFields: false // Skip custom fields for now
-                    });
-
                     return enriched;
                 })
             );
-
 
             return enrichedStudents;
         } catch (error) {
@@ -340,292 +188,6 @@ export class StudentDataEnrichmentService {
                 return enriched;
             })
         );
-    }
-
-    /**
-     * Fetch missing student data via API calls
-     * Only fetches data that exists in backend - no fallbacks
-     */
-    private async fetchMissingStudentData(
-        enriched: EnrichedStudentData,
-        student: any,
-        options: DataEnrichmentOptions
-    ): Promise<void> {
-        const {
-            includeCourse = true,
-            includeBatch = true,
-            includeAttendance = true,
-            includeLiveClass = true,
-            includeReferral = true,
-            includeCustomFields = true,
-        } = options;
-
-        try {
-            // Fetch course data if missing and requested
-            if (includeCourse && !enriched.course_name) {
-                const courseData = await this.fetchCourseData(
-                    student.course_id || student.package_session_id,
-                    this.getCurrentInstituteId()
-                );
-                if (courseData) {
-                    enriched.course_name = courseData.name;
-                    enriched.course_description = courseData.description;
-                    enriched.course_price = courseData.price;
-                    enriched.course_duration = courseData.duration;
-                    enriched.course_instructor = courseData.instructor;
-                    enriched.course_start_date = courseData.startDate;
-                    enriched.course_end_date = courseData.endDate;
-                }
-            }
-
-            // Fetch batch data if missing and requested
-            if (includeBatch && !enriched.batch_name) {
-                const batchData = await this.fetchBatchData(
-                    student.batch_id || student.package_session_id,
-                    this.getCurrentInstituteId()
-                );
-                if (batchData) {
-                    enriched.batch_name = batchData.name;
-                    enriched.batch_id = batchData.id;
-                    enriched.batch_start_date = batchData.startDate;
-                    enriched.batch_end_date = batchData.endDate;
-                }
-            }
-
-            // Fetch attendance data if missing and requested
-            if (includeAttendance && !enriched.attendance_status) {
-                const attendanceData = await this.fetchAttendanceData(
-                    student.user_id,
-                    student.course_id,
-                    student.batch_id
-                );
-                if (attendanceData) {
-                    enriched.attendance_status = attendanceData.status;
-                    enriched.attendance_percentage = attendanceData.percentage;
-                    enriched.attendance_total_classes = attendanceData.totalClasses;
-                    enriched.attendance_attended_classes = attendanceData.attendedClasses;
-                    enriched.attendance_last_class_date = attendanceData.lastClassDate;
-                }
-            }
-
-            // Fetch live class data if missing and requested
-            if (includeLiveClass && !enriched.live_class_title) {
-                const liveClassData = await this.fetchLiveClassData(
-                    student.user_id,
-                    student.course_id,
-                    student.batch_id
-                );
-                if (liveClassData) {
-                    enriched.live_class_title = liveClassData.title;
-                    enriched.live_class_name = liveClassData.name;
-                    enriched.live_class_date = liveClassData.date;
-                    enriched.live_class_time = liveClassData.time;
-                    enriched.live_class_start_time = liveClassData.startTime;
-                    enriched.live_class_end_time = liveClassData.endTime;
-                    enriched.live_class_duration = liveClassData.duration;
-                    enriched.live_class_instructor = liveClassData.instructor;
-                    enriched.live_class_meeting_link = liveClassData.meetingLink;
-                    enriched.live_class_meeting_id = liveClassData.meetingId;
-                    enriched.live_class_password = liveClassData.password;
-                    enriched.live_class_platform = liveClassData.platform;
-                    enriched.live_class_status = liveClassData.status;
-                    enriched.live_class_description = liveClassData.description;
-                }
-            }
-
-            // Fetch referral data if missing and requested
-            if (includeReferral && !enriched.referral_code) {
-                const referralData = await this.fetchReferralData(student.user_id);
-                if (referralData) {
-                    enriched.referral_code = referralData.code;
-                    enriched.referral_count = referralData.count;
-                    enriched.referral_rewards = referralData.rewards;
-                    enriched.referral_bonus = referralData.bonus;
-                    enriched.referral_status = referralData.status;
-                    enriched.referral_benefits = referralData.benefits;
-                    enriched.referral_program_start = referralData.programStart;
-                    enriched.referral_program_end = referralData.programEnd;
-                }
-            }
-        } catch (error) {
-        }
-    }
-
-    /**
-     * Fetch course data from API with proper payload
-     */
-    private async fetchCourseData(courseId: string, instituteId?: string): Promise<any> {
-        try {
-            const payload: CourseDataRequest = {
-                courseId,
-                instituteId: instituteId || this.getCurrentInstituteId() || '',
-                includeDetails: true,
-                includePricing: true,
-                includeInstructor: true
-            };
-
-            const response = await this.makeRequest('/courses/details', {
-                method: 'POST',
-                body: JSON.stringify(payload)
-            });
-
-            return {
-                name: response.name || response.title,
-                description: response.description,
-                price: response.price || response.cost,
-                duration: response.duration || response.length,
-                instructor: response.instructor || response.teacher,
-                startDate: response.start_date,
-                endDate: response.end_date,
-            };
-        } catch (error) {
-            return null;
-        }
-    }
-
-    /**
-     * Fetch batch data from API with proper payload
-     */
-    private async fetchBatchData(batchId: string, instituteId?: string): Promise<any> {
-        try {
-            const payload: BatchDataRequest = {
-                batchId,
-                instituteId: instituteId || this.getCurrentInstituteId() || '',
-                includeSchedule: true,
-                includeStudents: false
-            };
-
-            const response = await this.makeRequest('/batches/details', {
-                method: 'POST',
-                body: JSON.stringify(payload)
-            });
-
-            return {
-                name: response.name || response.batch_name,
-                id: response.id || response.batch_id,
-                startDate: response.start_date || response.startDate,
-                endDate: response.end_date || response.endDate,
-                capacity: response.capacity,
-                enrolled: response.enrolled_count,
-                status: response.status
-            };
-        } catch (error) {
-            return null;
-        }
-    }
-
-    /**
-     * Fetch attendance data from API with proper payload
-     */
-    private async fetchAttendanceData(studentId: string, courseId?: string, batchId?: string): Promise<any> {
-        try {
-            const payload: AttendanceDataRequest = {
-                studentId,
-                instituteId: this.getCurrentInstituteId() || '',
-                courseId,
-                batchId,
-                includeDetails: true,
-                dateRange: {
-                    startDate: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(), // Last 30 days
-                    endDate: new Date().toISOString()
-                }
-            };
-
-            const response = await this.makeRequest('/students/attendance', {
-                method: 'POST',
-                body: JSON.stringify(payload)
-            });
-
-            return {
-                status: response.attendance_status || response.status,
-                percentage: response.attendance_percentage || response.percentage,
-                totalClasses: response.total_classes || response.total_sessions,
-                attendedClasses: response.attended_classes || response.attended_sessions,
-                lastClassDate: response.last_class_date,
-                attendanceHistory: response.attendance_history || []
-            };
-        } catch (error) {
-            return null;
-        }
-    }
-
-    /**
-     * Fetch live class data from API with proper payload
-     */
-    private async fetchLiveClassData(studentId: string, courseId?: string, batchId?: string): Promise<any> {
-        try {
-            const payload: LiveClassDataRequest = {
-                studentId,
-                instituteId: this.getCurrentInstituteId() || '',
-                courseId,
-                batchId,
-                includeUpcoming: true,
-                includePast: false,
-                limit: 5
-            };
-
-            const response = await this.makeRequest('/students/live-classes', {
-                method: 'POST',
-                body: JSON.stringify(payload)
-            });
-
-            // Get the most recent/upcoming live class
-            const liveClass = response.live_classes?.[0] || response;
-
-            return {
-                title: liveClass.title || liveClass.class_title,
-                name: liveClass.name || liveClass.class_name,
-                date: liveClass.date || liveClass.class_date,
-                time: liveClass.time || liveClass.class_time,
-                startTime: liveClass.start_time,
-                endTime: liveClass.end_time,
-                duration: liveClass.duration,
-                instructor: liveClass.instructor || liveClass.teacher,
-                meetingLink: liveClass.meeting_link || liveClass.zoom_link,
-                meetingId: liveClass.meeting_id,
-                password: liveClass.password,
-                platform: liveClass.platform || 'Zoom',
-                status: liveClass.status,
-                description: liveClass.description
-            };
-        } catch (error) {
-            return null;
-        }
-    }
-
-    /**
-     * Fetch referral data from API with proper payload
-     */
-    private async fetchReferralData(studentId: string): Promise<any> {
-        try {
-            const payload: ReferralDataRequest = {
-                studentId,
-                instituteId: this.getCurrentInstituteId() || '',
-                includeStats: true,
-                includeRewards: true,
-                includeHistory: false
-            };
-
-            const response = await this.makeRequest('/students/referral', {
-                method: 'POST',
-                body: JSON.stringify(payload)
-            });
-
-            return {
-                code: response.referral_code || response.code,
-                count: response.referral_count || response.count,
-                rewards: response.referral_rewards || response.rewards,
-                bonus: response.referral_bonus || response.bonus,
-                status: response.referral_status || response.status,
-                benefits: response.referral_benefits || response.benefits,
-                programStart: response.referral_program_start,
-                programEnd: response.referral_program_end,
-                totalEarnings: response.total_earnings,
-                pendingRewards: response.pending_rewards
-            };
-        } catch (error) {
-            return null;
-        }
     }
 
     /**

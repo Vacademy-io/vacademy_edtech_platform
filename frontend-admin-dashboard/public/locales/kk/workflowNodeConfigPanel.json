@@ -1,0 +1,243 @@
+{
+    "common": {
+        "sourceList": "Бастапқы тізім",
+        "resultKey": "Нәтиже кілті",
+        "templateVariables": "Үлгі айнымалылары",
+        "selectANode": "Баптау үшін түйінді таңдаңыз",
+        "nodeName": "Түйін атауы",
+        "nodeNamePlaceholder": "Түйін атауын енгізіңіз",
+        "requiredParameters": "Міндетті параметрлер",
+        "autoFilled": "Жұмыс процесі контекстінен автоматты толтырылды",
+        "pickOrTypeValueFor": "{{param}} үшін мәнді таңдаңыз немесе теріңіз...",
+        "enterParam": "{{param}} енгізіңіз...",
+        "deleteNode": "Түйінді жою",
+        "configurationJson": "Конфигурация (JSON)"
+    },
+    "triggerScope": {
+        "noScope": "Бұл оқиға бүкіл институт үшін іске қосылады — оның аясын шектейтін ештеңе жоқ."
+    },
+    "trigger": {
+        "triggerEvent": "Триггер оқиғасы",
+        "selectEvent": "Оқиғаны таңдаңыз..."
+    },
+    "email": {
+        "sendEmailsTo": "Электрондық хаттарды жіберу",
+        "selectDataSource": "Деректер көзін таңдаңыз...",
+        "eventPerson": "Бұл оқиғаны тудырған білім алушы",
+        "eventPersonDesc": "Оқиға қатысты адам, мысалы жаңа ғана тіркелген білім алушы",
+        "eventMember": "Бұл оқиғаны тудырған мүше",
+        "eventMemberDesc": "Оқиға қатысты қосалқы ұйым мүшесі",
+        "respondentEmails": "Жауап берушілердің хаттары (триггерден)",
+        "respondentEmailsDesc": "Форма жіберілімінен алынған алушысы/тақырыбы/мәтіні дайын хат",
+        "adminEmails": "Әкімші хаттары (триггерден)",
+        "adminEmailsDesc": "Әкімшілерге арналған электрондық пошта хабарландырулары",
+        "audienceLeads": "Аудитория лидтері (сұраудан)",
+        "audienceLeadsDesc": "Арнайы өріс деректері бар лидтер тізімі",
+        "students": "Студенттер (сұраудан)",
+        "studentsDesc": "Аты, электрондық поштасы, телефоны бар студенттер тізімі",
+        "enrolledStudents": "Тіркелген студенттер (сұраудан)",
+        "enrolledStudentsDesc": "Аты, электрондық поштасы, ұялы телефоны бар тіркелген студенттер тізімі",
+        "queryResults": "Сұрау нәтижелері ({{queryKey}})",
+        "queryResultsDesc": "Сұрау түйінінің нәтижелері",
+        "connectUpstreamData": "Деректер көздерін автоматты анықтау үшін алдыңғы жағына Триггер немесе Сұрау түйінін қосыңыз.",
+        "pickRecipients": "Алушылар тізімін таңдаңыз...",
+        "emailTemplate": "Электрондық хат үлгісі",
+        "emailTemplateOptional": "(міндетті емес — деректер көзіндегі дайын хатты пайдалану үшін өткізіп жіберіңіз)",
+        "noTemplatePlaceholder": "Үлгісіз (деректер көзінің тақырыбы/мәтіні)",
+        "noTemplateSearchEmpty": "Іздеуіңізге сәйкес электрондық хат үлгісі табылмады.",
+        "sendToField": "Жіберілетін өріс",
+        "sendToFieldHint": "(әр элементтен қай пошта өрісі алынады)",
+        "autoDetectToEmail": "Автоматты анықтау (to, email)",
+        "studentEmail": "Студенттің электрондық поштасы",
+        "fatherParentEmail": "Әкесінің/ата-анасының электрондық поштасы",
+        "guardianEmail": "Қамқоршының электрондық поштасы",
+        "motherEmail": "Анасының электрондық поштасы",
+        "toPrebuiltRecipient": "To (дайын алушы)",
+        "templateVariablesHint": "Үлгідегі әр толтырғышты деректер өрісімен сәйкестендіріңіз. Ашылмалы тізімнен таңдаңыз немесе арнайы өріс атауын теріңіз.",
+        "selectAField": "Өрісті таңдаңыз...",
+        "itemFieldsGroup": "Элемент өрістері (тізімнен)",
+        "contextFieldsGroup": "Контекст / триггер өрістері",
+        "customFieldsGroup": "Арнайы өрістер (атауын қолмен теріңіз)",
+        "typeCustomFieldBelow": "Арнайы өріс атауын төменге теріңіз",
+        "customValue": "Арнайы: {{value}}",
+        "customFieldPlaceholder": "Немесе арнайы өріс атауын теріңіз (мысалы, Full Name, Phone Number)",
+        "field": {
+            "recipientEmail": "Алушының электрондық поштасы",
+            "emailSubject": "Хат тақырыбы",
+            "email": "Электрондық пошта",
+            "parentEmail": "Ата-ананың электрондық поштасы",
+            "parentName": "Ата-ананың аты",
+            "mobileNumber": "Ұялы телефон нөмірі",
+            "userId": "Пайдаланушы ID",
+            "studentName": "Студенттің аты",
+            "studentEmail": "Студенттің электрондық поштасы",
+            "enrollmentNumber": "Тіркеу нөмірі",
+            "attendancePercentage": "Қатысу %",
+            "totalDuration": "Жалпы ұзақтық (мин)",
+            "chatCount": "Чат хабарламаларының саны",
+            "handRaiseCount": "Қол көтеру саны",
+            "sessionsAttended": "Қатысқан сабақтар",
+            "reportStartDate": "Есептің басталу күні",
+            "reportEndDate": "Есептің аяқталу күні",
+            "fullName": "Толық аты-жөні",
+            "username": "Пайдаланушы аты",
+            "batchId": "Топ ID"
+        },
+        "context": {
+            "instituteName": "Институт атауы (авто)",
+            "instituteId": "Институт ID (авто)",
+            "learnerUsername": "Білім алушының пайдаланушы аты (триггерден)",
+            "learnerPassword": "Білім алушының құпиясөзі (триггерден)",
+            "learnerFullName": "Білім алушының толық аты-жөні (триггерден)",
+            "learnerEmail": "Білім алушының электрондық поштасы (триггерден)",
+            "learnerMobile": "Білім алушының ұялы телефоны (триггерден)",
+            "liveSessionTitle": "Тікелей сабақ атауы (триггерден)",
+            "sessionStartTime": "Сабақтың басталу уақыты (триггерден)",
+            "sessionMeetLink": "Сабаққа қосылу сілтемесі (триггерден)",
+            "campaignName": "Науқан атауы (триггерден)",
+            "submissionTime": "Жіберілген уақыты (триггерден)"
+        }
+    },
+    "whatsapp": {
+        "template": "WhatsApp үлгісі",
+        "selectTemplate": "Үлгіні таңдаңыз...",
+        "noTemplateSearchEmpty": "Іздеуіңізге сәйкес WhatsApp үлгісі табылмады.",
+        "sendTo": "WhatsApp жіберу",
+        "selectRecipients": "Алушыларды таңдаңыз...",
+        "connectUpstreamRecipients": "Алушыларды автоматты анықтау үшін алдыңғы жағына Триггер немесе Сұрау түйінін қосыңыз.",
+        "leadSubmitter": "Лид жіберуші (триггерден)",
+        "leadSubmitterDesc": "Форманы жіберген жалғыз пайдаланушы — оның mobileNumber мәні қолданылады",
+        "audienceLeads": "Аудитория лидтері (сұраудан)",
+        "audienceLeadsDesc": "Арнайы өрістерінде телефоны бар лидтер",
+        "students": "Студенттер (сұраудан)",
+        "studentsDesc": "mobileNumber бар студенттер",
+        "enrolledStudents": "Тіркелген студенттер (сұраудан)",
+        "enrolledStudentsDesc": "mobileNumber бар тіркелген студенттер",
+        "queryResults": "Сұрау нәтижелері ({{queryKey}})",
+        "queryResultsDesc": "Сұрау түйінінің нәтижелері",
+        "valueForField": "{{field}} үшін мән..."
+    },
+    "http": {
+        "requestType": "Сұрау түрі",
+        "externalApi": "Сыртқы API",
+        "internalService": "Ішкі қызмет",
+        "url": "URL",
+        "internalUrlPlaceholder": "/admin-core-service/v1/...",
+        "externalUrlPlaceholder": "https://api.example.com/endpoint",
+        "method": "Әдіс",
+        "headers": "Тақырыпшалар",
+        "optional": "(міндетті емес)",
+        "queryParameters": "Сұрау параметрлері",
+        "requestBody": "Сұрау денесі",
+        "requestBodyJson": "(JSON)",
+        "resultKeyHint": "Жауап #ctx['{{resultKey}}']['body'] ретінде қолжетімді болады",
+        "condition": "Шарт",
+        "conditionHint": "(міндетті емес — жалған болса, сұрау өткізіледі)",
+        "conditionPlaceholder": "Әрқашан орындау үшін бос қалдырыңыз"
+    },
+    "query": {
+        "query": "Сұрау",
+        "selectQuery": "Сұрауды таңдаңыз...",
+        "optionalFilters": "Қосымша сүзгілер",
+        "optional": "(міндетті емес)"
+    },
+    "delay": {
+        "waitMode": "Күту режимі",
+        "fixedDuration": "Белгіленген ұзақтық",
+        "untilNextWeekday": "Аптаның келесі күніне дейін",
+        "waitFor": "Күту ұзақтығы",
+        "pauseResumeAfter_one": "Жұмыс процесі тоқтап, {{count}} күннен кейін автоматты түрде жалғасады.",
+        "pauseResumeAfter_other": "Жұмыс процесі тоқтап, {{count}} күннен кейін автоматты түрде жалғасады.",
+        "waitUntilNext": "Келесі күнге дейін күту",
+        "timezone": "Уақыт белдеуі",
+        "pausesUntil": "Келесі {{day}} күні сағат {{time}} дейін тоқтайды. Аптаның сол күнінде болған оқиға толық бір апта күтеді.",
+        "day": {
+            "monday": "Дүйсенбі",
+            "tuesday": "Сейсенбі",
+            "wednesday": "Сәрсенбі",
+            "thursday": "Бейсенбі",
+            "friday": "Жұма",
+            "saturday": "Сенбі",
+            "sunday": "Жексенбі"
+        },
+        "unit": {
+            "seconds": "Секунд",
+            "minutes": "Минут",
+            "hours": "Сағат",
+            "days": "Күн"
+        }
+    },
+    "filter": {
+        "pickListToFilter": "Сүзілетін тізімді таңдаңыз...",
+        "keepItemsWhere": "Мына шартқа сай элементтерді қалдыру",
+        "saveFilteredListAs": "Сүзілген тізімді сақтау атауы"
+    },
+    "aggregate": {
+        "pickListToAggregate": "Жинақталатын тізімді таңдаңыз...",
+        "operations": "Амалдар"
+    },
+    "condition": {
+        "trueLabel": "Ақиқат белгісі",
+        "falseLabel": "Жалған белгісі"
+    },
+    "loop": {
+        "sourceExpression": "Бастапқы өрнек",
+        "pickListVariable": "Тізім айнымалысын таңдаңыз...",
+        "itemVariableName": "Элемент айнымалысының атауы",
+        "itemVariableHint": "Келесі түйіндерде әр элементке #ctx['{variableName}'] арқылы қол жеткізіңіз",
+        "outputKey": "Шығыс кілті"
+    },
+    "merge": {
+        "waitForNodeIds": "Күтілетін түйін ID-лері (үтірмен бөлінген)",
+        "waitForHint": "Жалғастырмас бұрын нәтижесі болуы тиіс алдыңғы түйіндердің ID-лері.",
+        "strategy": "Стратегия",
+        "waitAll": "БАРЛЫҚ алдыңғы түйінді күту",
+        "waitAny": "КЕЗ КЕЛГЕН алдыңғы түйін аяқталғанда жалғастыру"
+    },
+    "scheduleTask": {
+        "delayDuration": "Кідіріс ұзақтығы (ISO-8601)",
+        "delayDurationHint": "PT1H = 1 сағат, P3D = 3 күн, PT30M = 30 минут",
+        "targetWorkflowId": "Мақсатты жұмыс процесінің ID (міндетті емес)",
+        "targetWorkflowIdPlaceholder": "Ағымдағы жұмыс процесі үшін бос қалдырыңыз",
+        "contextKeysToForward": "Берілетін контекст кілттері (үтірмен бөлінген)"
+    },
+    "updateRecord": {
+        "table": "Кесте",
+        "selectTable": "Кестені таңдаңыз...",
+        "findRecordsWhere": "Мына шартқа сай жазбаларды табу",
+        "setValuesTo": "Мәндерді орнату",
+        "columnPlaceholder": "баған",
+        "matchValuePlaceholder": "сәйкестік мәні",
+        "newValuePlaceholder": "жаңа мән"
+    },
+    "pushNotification": {
+        "title": "Тақырып",
+        "titlePlaceholder": "Жаңа тапсырма жарияланды!",
+        "body": "Мәтін",
+        "bodyPlaceholder": "Курсыңыздағы жаңа тапсырманы қараңыз",
+        "recipientTokens": "Алушы токендері",
+        "recipientTokensPlaceholder": "FCM токендер тізімін таңдаңыз...",
+        "dataPayload": "Деректер жүктемесі (JSON, міндетті емес)"
+    },
+    "leadStatus": {
+        "label": "Лид күйі",
+        "selectStatus": "Күйді таңдаңыз..."
+    },
+    "leadTier": {
+        "label": "Лид деңгейі",
+        "selectTier": "Деңгейді таңдаңыз..."
+    },
+    "callAi": {
+        "agent": "Агент",
+        "selectAgent": "Агентті таңдаңыз...",
+        "infoPrefix": "Агенттер Баптаулар → AI Calling (Campaigns / AI Agents) бөлімінде тіркеледі. Қоңырау нәтижесі мына түрде қайтарылады:",
+        "infoOutcomeSuffix": "(ASSIGN | STOP | RETRY),",
+        "infoAnd": "және",
+        "provider": "Провайдер (міндетті емес)",
+        "instituteDefault": "Институттың әдепкісі",
+        "instituteDefaultWithProvider": "Институттың әдепкісі ({{provider}})",
+        "ignoreAssignedGuardLabel": "Кеңесшісі бар лидтерге де қоңырау шалу",
+        "ignoreAssignedGuardHint": "Әдепкіде өшірулі: бот кеңесшіге бекітілген лидтерді өткізіп жібереді. Бекітілген лидтерді әдейі нысанаға алатын жұмыс процестері үшін қосыңыз — мысалы, кеңесші жаңа ғана DNP деп белгілеген лидке қайта қоңырау шалу — әйтпесе түйін нөмір термей тоқтайды. Күндік қоңырау шектеулері сонда да қолданылады.",
+        "extraMetadata": "Агентке арналған қосымша метадеректер (JSON, міндетті емес)"
+    }
+}

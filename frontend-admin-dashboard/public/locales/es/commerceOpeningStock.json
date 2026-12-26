@@ -1,0 +1,47 @@
+{
+    "title": "Stock inicial",
+    "description": "Antes de que este lugar empiece a vender aquí: costos de artículos cargados, stock inicial recibido y contado, y un reconteo ciego de al menos una décima parte del conteo con una coincidencia del 98 % o más.",
+    "status": {
+        "NOT_STARTED": "Sin iniciar",
+        "RECEIVING": "En recepción",
+        "COUNTING": "En conteo",
+        "RECOUNT_FAILED": "Reconteo fallido",
+        "PASSED": "Aprobado"
+    },
+    "statusHelp": {
+        "NOT_STARTED": "Aún no se ha recibido stock inicial aquí. Recíbelo con el origen Stock inicial.",
+        "RECEIVING": "El stock inicial está recibido. Imprime las etiquetas, etiqueta cada artículo y luego inicia un conteo escaneando las etiquetas.",
+        "COUNTING": "Hay un conteo abierto. Cuando se guarde, una segunda persona hace un reconteo ciego de al menos una décima parte de sus líneas.",
+        "RECOUNT_FAILED": "El reconteo ciego no se aprobó. Cuenta el lugar de nuevo y vuelve a recontar.",
+        "PASSED": "El reconteo ciego se aprobó y el conteo que verificó está contabilizado."
+    },
+    "figures": {
+        "costs": "Costos de artículos (productos aquí)",
+        "costsValue": "{{withCost}} de {{tracked}} artículos",
+        "receipts": "Recepciones iniciales",
+        "receiptsValue": "{{receipts}} recepción(es), {{units}} unidades",
+        "unitsCosted": "Unidades con costo",
+        "unitsCostedValue": "{{costed}} de {{units}}",
+        "value": "Valor al costo",
+        "recount": "Reconteo ciego",
+        "recountValue": "{{compared}} de {{lines}} líneas ({{sample}} %)",
+        "recountNone": "Aún no realizado",
+        "agreement": "Coincidencia",
+        "agreementValue": "{{percent}} %"
+    },
+    "blockers": {
+        "COSTS_MISSING": "{{items}} artículo(s) aún no tienen costo. Un gerente o el contador debe cargar primero los costos de artículos.",
+        "UNCOSTED_OPENING_RECEIPT": "Una recepción inicial de aquí tiene líneas sin costo. Anúlala y recibe esos artículos de nuevo con un costo.",
+        "SAMPLE_TOO_SMALL": "El reconteo verificó {{compared}} línea(s); se necesitan al menos {{needed}} (una décima parte del conteo).",
+        "AGREEMENT_BELOW_98": "El reconteo coincidió en el {{percent}} % de sus líneas; se necesita el 98 %.",
+        "COUNT_NOT_POSTED": "El reconteo se aprobó, pero el conteo que verificó sigue abierto. Contabiliza ese conteo para que sus cifras pasen a ser stock."
+    },
+    "withoutCost": "Sin costo: {{skus}}",
+    "otherWithoutCost": "{{items}} artículo(s) más de la tienda aún no tienen costo (no están en este lugar).",
+    "uncostedReceipts": "Recepciones con líneas sin costo: {{numbers}}",
+    "actions": {
+        "receive": "Recibir stock inicial",
+        "labels": "Imprimir etiquetas",
+        "counts": "Conteos"
+    }
+}

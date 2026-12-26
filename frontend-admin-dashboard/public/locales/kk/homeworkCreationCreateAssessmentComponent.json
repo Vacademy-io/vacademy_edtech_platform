@@ -1,0 +1,15 @@
+{
+    "steps": {
+        "basicInfo": "Негізгі ақпарат",
+        "addQuestion": "Сұрақ қосу",
+        "addParticipants": "Қатысушыларды қосу",
+        "accessControl": "Қолжетімділік"
+    },
+    "page": {
+        "title": "Бағалау жасау",
+        "metaDescription": "Бұл бет әкімші арқылы оқушыларға бағалау жасауға арналған."
+    },
+    "noCourseDialog": {
+        "type": "Бағалау жасау"
+    }
+}

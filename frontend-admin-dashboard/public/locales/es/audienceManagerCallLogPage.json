@@ -1,0 +1,27 @@
+{
+    "header": {
+        "navTitle": "Registro de llamadas",
+        "title": "Registro de llamadas",
+        "subtitle": "Todas las llamadas de su equipo: con IA y humanas, entrantes y salientes, de todos los proveedores. Filtre, asigne resultado y exporte.",
+        "callingSettings": "Ajustes de llamadas",
+        "refresh": "Actualizar"
+    },
+    "filters": {
+        "presetLabel": "{{days}} d",
+        "from": "Desde",
+        "to": "Hasta",
+        "apply": "Aplicar",
+        "reset": "Restablecer",
+        "noInstitute": "Seleccione un instituto para ver el registro de llamadas.",
+        "presetHours": "{{hours}} h",
+        "customHoursPlaceholder": "Últimas N h",
+        "customHoursLabel": "Últimas N horas"
+    },
+    "counsellorPicker": {
+        "ariaLabel": "Filtrar por asesor",
+        "allCounsellors": "Todos los asesores"
+    },
+    "callIntelligence": {
+        "heading": "Call Intelligence"
+    }
+}

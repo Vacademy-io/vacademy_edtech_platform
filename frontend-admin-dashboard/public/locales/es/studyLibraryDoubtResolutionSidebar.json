@@ -1,0 +1,9 @@
+{
+    "errorFetchingDoubts": "Error al obtener las dudas",
+    "doubtResolution": "Resolución de dudas",
+    "tabs": {
+        "all": "Todas",
+        "resolved": "Resueltas",
+        "unresolved": "Sin resolver"
+    }
+}

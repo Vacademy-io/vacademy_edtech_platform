@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from ..core.caller_rules import staff_of_body_institute
 from ..db import db_dependency
 from ..services.api_key_resolver import ApiKeyResolver
 from ..services.embedding_service import EmbeddingService
@@ -38,7 +39,7 @@ class IngestResponse(BaseModel):
     source_type: str
 
 
-@router.post("/embed", response_model=IngestResponse)
+@router.post("/embed", response_model=IngestResponse, dependencies=[Depends(staff_of_body_institute)])
 async def embed_content(
     request: IngestRequest,
     db: Session = Depends(db_dependency),
@@ -68,7 +69,7 @@ async def embed_content(
         await embedding_service.close()
 
 
-@router.post("/embed-batch")
+@router.post("/embed-batch", dependencies=[Depends(staff_of_body_institute)])
 async def embed_batch(
     request: IngestBatchRequest,
     db: Session = Depends(db_dependency),

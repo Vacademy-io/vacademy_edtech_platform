@@ -1,0 +1,45 @@
+{
+    "title": "Demostración de asignación de ID de opciones",
+    "subtitle": "Cómo se asignan los ID de opciones a contenido legible",
+    "common": {
+        "questionLabel": "Pregunta:",
+        "responseLabel": "Respuesta:"
+    },
+    "before": {
+        "title": "Antes (ID de opciones sin procesar)",
+        "selectedOptions": "Opciones seleccionadas: {{ids}}"
+    },
+    "after": {
+        "title": "Después (contenido asignado)",
+        "selected": "Seleccionadas: {{options}}"
+    },
+    "allOptions": {
+        "title": "Todas las opciones disponibles",
+        "selectedBadge": "Seleccionada"
+    },
+    "process": {
+        "title": "Proceso de asignación:",
+        "steps": {
+            "fetchQuestions": {
+                "label": "API de obtención de preguntas:",
+                "description": "Obtener preguntas con opciones desde el servidor"
+            },
+            "createOptionsMap": {
+                "label": "Crear mapa de opciones:",
+                "description": "Asignar los ID de opciones a su texto"
+            },
+            "parseResponse": {
+                "label": "Analizar respuesta:",
+                "description": "Extraer los ID de opciones seleccionadas de la respuesta del usuario"
+            },
+            "mapIdsToContent": {
+                "label": "Asignar ID a contenido:",
+                "description": "Reemplazar los ID de opciones por texto legible"
+            },
+            "displayEnhancedUi": {
+                "label": "Mostrar interfaz mejorada:",
+                "description": "Mostrar el contenido real de la pregunta y las opciones seleccionadas"
+            }
+        }
+    }
+}

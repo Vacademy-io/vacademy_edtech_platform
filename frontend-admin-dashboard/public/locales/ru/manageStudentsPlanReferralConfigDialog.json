@@ -1,0 +1,59 @@
+{
+    "dialog": {
+        "titleSelectPlan": "Выберите тарифный план",
+        "titleConfigureReferral": "Настройка реферальной программы для {{planName}}",
+        "descriptionSelectPlan": "Выберите тарифный план, для которого нужно настроить рефералы",
+        "descriptionSelectReferral": "Выберите реферальную программу для этого тарифного плана"
+    },
+    "planList": {
+        "empty": "Нет доступных тарифных планов",
+        "noReferralConfigured": "Реферальная программа не настроена"
+    },
+    "currentReferral": {
+        "configuredLabel": "Сейчас настроено: {{name}}",
+        "changeHint": "Нажмите на другую программу ниже, чтобы изменить, или удалите текущую",
+        "remove": "Удалить"
+    },
+    "referralList": {
+        "empty": "Нет доступных реферальных программ",
+        "currentBadge": "Текущая"
+    },
+    "refereeBenefit": {
+        "label": "Приглашённый получает:",
+        "freeDays_one": "{{count}} бесплатный день",
+        "freeDays_few": "{{count}} бесплатных дня",
+        "freeDays_many": "{{count}} бесплатных дней",
+        "freeDays_other": "{{count}} бесплатного дня",
+        "bonusContentDefaultTitle": "Бонусные материалы",
+        "contentTypePrefix": "Тип:",
+        "contentTypeLink": "Внешняя ссылка",
+        "contentTypeFile": "Загрузка файла",
+        "templatePrefix": "Шаблон:",
+        "discountPercentage": "Скидка {{value}}%",
+        "discountFixed": "Скидка ₹{{value}}",
+        "pointsSystemTitle": "Система баллов",
+        "pointsPerReferral_one": "{{count}} балл за приглашение",
+        "pointsPerReferral_few": "{{count}} балла за приглашение",
+        "pointsPerReferral_many": "{{count}} баллов за приглашение",
+        "pointsPerReferral_other": "{{count}} балла за приглашение",
+        "genericOff": "Скидка {{value}}"
+    },
+    "referrerBenefit": {
+        "label": "Пригласивший получает:",
+        "refCount_one": "{{count}} реф.",
+        "refCount_few": "{{count}} реф.",
+        "refCount_many": "{{count}} реф.",
+        "refCount_other": "{{count}} реф.",
+        "typePoints": "Баллы",
+        "typeContent": "Материалы",
+        "typeReward": "Награда",
+        "noRewards": "Нет наград",
+        "moreCount": "ещё +{{count}}"
+    },
+    "vesting": {
+        "label": "Период закрепления: {{count}} дн."
+    },
+    "actions": {
+        "addNewReferral": "+ Добавить реферальную программу"
+    }
+}

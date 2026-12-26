@@ -1,0 +1,26 @@
+{
+    "heading": "Editar pregunta {{number}}",
+    "fields": {
+        "question": "Pregunta",
+        "htmlHint": "Texto sin formato o HTML. Las fórmulas entre $…$ se componen en el examen.",
+        "options": "Opciones",
+        "tickOne": "marque la correcta",
+        "tickAll": "marque todas las correctas",
+        "markCorrect": "Marcar la opción {{letter}} como correcta",
+        "removeOption": "Quitar opción",
+        "addOption": "Agregar opción",
+        "answer": "Respuesta modelo",
+        "scheme": "Esquema de puntuación",
+        "schemeHint": "Un paso por línea; se imprime en la clave de respuestas del docente."
+    },
+    "errors": {
+        "emptyQuestion": "La pregunta no puede estar vacía.",
+        "optionsAndAnswer": "Ingrese al menos dos opciones y marque la correcta.",
+        "saveFailed": "No se pudo guardar la pregunta."
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "save": "Guardar cambios",
+        "saving": "Guardando…"
+    }
+}

@@ -10,7 +10,6 @@ first.
 > **Related docs (cross-reference, don't duplicate):**
 > - [WORKFLOW_ENHANCEMENT.md](WORKFLOW_ENHANCEMENT.md) — chronological change log of past enhancements
 > - [WORKFLOW_CREATION_GUIDE.md](WORKFLOW_CREATION_GUIDE.md) — admin-facing "build your first workflow" walkthrough
-> - [WORKFLOW_AUDIT.md](WORKFLOW_AUDIT.md) — security / correctness audit findings
 > - [../admin_core_service/WORKFLOW_EXECUTION_LOG.md](../admin_core_service/WORKFLOW_EXECUTION_LOG.md) — execution log schema details
 
 ## How to use this doc
@@ -290,7 +289,7 @@ Generic HTTP call. Used for LMS provisioning, third-party integrations.
   "config": {
     "resultKey": "createUserHttpResponse",
     "config": {
-      "requestType": "EXTERNAL",                  // EXTERNAL or INTERNAL
+      "requestType": "EXTERNAL",                  // EXTERNAL, or INTERNAL for the calls listed in WORKFLOW_CREATION_GUIDE.md
       "condition": "#ctx['learndashUserId'] == null",  // optional — skip if false
       "method": "POST",
       "url": "#ctx['lmsConfig']['apiUrl'] + '/users'",
@@ -484,7 +483,7 @@ Resolves a lead by `responseId`/`leadId` (never `eventId`) and calls `changeLead
 
 ### CALL_AI
 
-Places an AI voice call and drives a re-dial loop using the DELAY pause/resume machinery (`pause_reason` `AI_CALL_RETRY`/`AI_CALL_RECHECK`). Downstream nodes branch on `#ctx['callOutcome']`. This is the highest-volume node in production (Shiksha Nation "AI-call new leads").
+Places an AI voice call and drives a re-dial loop using the DELAY pause/resume machinery (`pause_reason` `AI_CALL_RETRY`/`AI_CALL_RECHECK`). Downstream nodes branch on `#ctx['callOutcome']`. This is the highest-volume node in production (one client "AI-call new leads").
 
 > **Dead / stub node types:** `ROUTER` is in the `NodeType` enum and the FE palette but has **no handler** — a workflow containing it can't execute that node. `SEND_PUSH_NOTIFICATION` is a stub (see above). Don't author either.
 

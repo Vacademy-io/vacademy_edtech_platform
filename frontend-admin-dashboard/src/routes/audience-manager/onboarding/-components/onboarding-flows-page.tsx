@@ -7,23 +7,41 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
-import { Lock, Plus, Path, PencilSimple, TrashSimple } from '@phosphor-icons/react';
+import {
+    CheckCircle,
+    Hourglass,
+    Lock,
+    Plus,
+    Path,
+    PauseCircle,
+    PencilSimple,
+    TrashSimple,
+} from '@phosphor-icons/react';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { MyButton } from '@/components/design-system/button';
 import { MyTable } from '@/components/design-system/table';
 import { MyDialog } from '@/components/design-system/dialog';
+import { StatStrip } from '@/components/shared/crm-enhance';
+import { SettingsQuickAccessButton } from '@/components/settings/quick-access/SettingsQuickAccessButton';
+import { SettingsTabs } from '@/routes/settings/-constants/terms';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { useOnboardingSettings } from '@/hooks/use-onboarding-settings';
 import { CreateFlowDialog } from './create-flow-dialog';
+import { ProcessTemplateDialog } from './process-template-dialog';
+import type { TemplateId } from '../-services/process-templates';
+import { describeAudience, describeStart, useFlowRuleOptions } from '../-services/flow-rules';
 import {
     archiveOnboardingFlow,
     fetchOnboardingFlows,
+    fetchOnboardingStatusCounts,
     onboardingFlowsKey,
     type OnboardingFlowDTO,
 } from '../-services/onboarding-service';
 
-function StatusBadge({ status }: { status: string }) {
+function StatusBadge({ status, t }: { status: string; t: TFunction }) {
     const toneClass =
         status === 'ACTIVE'
             ? 'bg-success-50 text-success-700'
@@ -32,24 +50,37 @@ function StatusBadge({ status }: { status: string }) {
               : 'bg-warning-50 text-warning-700';
     return (
         <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-caption font-medium ${toneClass}`}>
-            {status === 'DRAFT' ? 'Draft' : status === 'ACTIVE' ? 'Active' : 'Archived'}
+            {status === 'DRAFT'
+                ? t('statusLabels.draft')
+                : status === 'ACTIVE'
+                  ? t('statusLabels.active')
+                  : t('statusLabels.archived')}
         </span>
     );
 }
 
-export function OnboardingFlowsPage() {
+export function OnboardingFlowsPage({
+    startTemplate,
+}: {
+    /** Opens New process on this template straight away (from the admission set-up card). */
+    startTemplate?: TemplateId;
+} = {}) {
+    const { t, i18n } = useTranslation('audienceManagerOnboardingFlowsPage');
+    const { t: tRules } = useTranslation('audienceManagerOnboardingRules');
     const setNavHeading = useNavHeadingStore((s) => s.setNavHeading);
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">Onboarding</h1>);
-    }, [setNavHeading]);
+        setNavHeading(<h1 className="text-lg">{t('navHeading.onboarding')}</h1>);
+    }, [setNavHeading, t]);
 
     const navigate = useNavigate();
     const { instituteDetails } = useInstituteDetailsStore();
     const instituteId = instituteDetails?.id ?? '';
     const { enabled: onboardingEnabled, isLoading: settingsLoading } = useOnboardingSettings();
     const [createOpen, setCreateOpen] = useState(false);
+    const [templatesOpen, setTemplatesOpen] = useState(!!startTemplate);
     const [deleteTarget, setDeleteTarget] = useState<OnboardingFlowDTO | null>(null);
     const queryClient = useQueryClient();
+    const ruleOptions = useFlowRuleOptions(onboardingEnabled ? instituteId : '');
 
     const flowsQuery = useQuery({
         queryKey: onboardingFlowsKey(instituteId),
@@ -58,15 +89,25 @@ export function OnboardingFlowsPage() {
         staleTime: 60 * 1000,
     });
 
+    // Instance counts for the summary cards: one grouped request, the same cache entry
+    // as the Dashboard tab's count cards (all flows).
+    const countsQuery = useQuery({
+        queryKey: ['onboarding-status-counts', instituteId, null],
+        queryFn: () => fetchOnboardingStatusCounts(instituteId),
+        enabled: !!instituteId && onboardingEnabled,
+        staleTime: 5 * 60 * 1000,
+        refetchOnWindowFocus: false,
+    });
+
     const { mutate: archiveFlow, isPending: isArchiving } = useMutation({
         mutationFn: (flowId: string) => archiveOnboardingFlow(flowId),
         onSuccess: () => {
-            toast.success('Onboarding flow deleted');
+            toast.success(t('toasts.deleted'));
             setDeleteTarget(null);
             queryClient.invalidateQueries({ queryKey: onboardingFlowsKey(instituteId) });
         },
         onError: () => {
-            toast.error('Could not delete the flow. Please try again.');
+            toast.error(t('toasts.deleteError'));
         },
     });
 
@@ -74,50 +115,135 @@ export function OnboardingFlowsPage() {
         () => [
             {
                 accessorKey: 'name',
-                header: 'Name',
-                size: 280,
+                header: t('columns.name'),
+                size: 230,
                 cell: ({ row }) => (
-                    <button
-                        type="button"
-                        onClick={() =>
-                            navigate({
-                                to: '/audience-manager/onboarding/$flowId',
-                                params: { flowId: row.original.id },
-                            })
-                        }
-                        className="text-left text-body font-medium text-primary-600 hover:underline"
-                    >
-                        {row.original.name}
-                    </button>
-                ),
-            },
-            {
-                accessorKey: 'description',
-                header: 'Description',
-                size: 560,
-                cell: ({ row }) => (
-                    <div className="truncate text-body text-neutral-600" title={row.original.description ?? ''}>
-                        {row.original.description || '—'}
+                    <div className="flex min-w-0 flex-col gap-0.5 py-1">
+                        <button
+                            type="button"
+                            onClick={() =>
+                                navigate({
+                                    to: '/audience-manager/onboarding/$flowId',
+                                    params: { flowId: row.original.id },
+                                })
+                            }
+                            className="w-fit text-left text-body font-medium text-primary-600 hover:underline"
+                        >
+                            {row.original.name}
+                        </button>
+                        <span
+                            className="truncate text-caption text-neutral-500"
+                            title={row.original.description ?? ''}
+                        >
+                            {row.original.description || '—'}
+                        </span>
                     </div>
                 ),
             },
             {
-                accessorKey: 'status',
-                header: 'Status',
-                size: 140,
-                cell: ({ row }) => <StatusBadge status={row.original.status} />,
+                id: 'who',
+                header: tRules('who.title'),
+                size: 220,
+                cell: ({ row }) => {
+                    const parts = describeAudience(row.original.audience_rule, ruleOptions, tRules);
+                    return (
+                        <div className="flex flex-col gap-0.5 py-1 text-caption text-neutral-700">
+                            {parts.length === 0 ? (
+                                <span>{tRules('who.everyone')}</span>
+                            ) : (
+                                parts.map((part) => <span key={part}>{part}</span>)
+                            )}
+                        </div>
+                    );
+                },
             },
             {
-                id: 'stepCount',
-                header: 'Steps',
-                size: 100,
+                id: 'when',
+                header: tRules('when.title'),
+                size: 180,
                 cell: ({ row }) => (
-                    <div className="text-body text-neutral-700">{row.original.steps?.length ?? 0}</div>
+                    <span className="text-caption text-neutral-700">
+                        {describeStart(row.original.start_rule, ruleOptions, tRules)}
+                    </span>
                 ),
             },
             {
+                accessorKey: 'status',
+                header: t('columns.status'),
+                size: 100,
+                cell: ({ row }) => <StatusBadge status={row.original.status} t={t} />,
+            },
+            {
+                id: 'people',
+                header: tRules('people.column'),
+                size: 160,
+                cell: ({ row }) => {
+                    const stuck = row.original.people_stuck ?? 0;
+                    return (
+                        <div className="flex flex-col gap-0.5 text-caption text-neutral-700">
+                            <span>
+                                {tRules('people.summary', {
+                                    inProgress: row.original.people_in_progress ?? 0,
+                                    completed: row.original.people_completed ?? 0,
+                                })}
+                            </span>
+                            {stuck > 0 && (
+                                <span className="font-medium text-warning-700">
+                                    {tRules('people.stuck', { count: stuck })}
+                                </span>
+                            )}
+                        </div>
+                    );
+                },
+            },
+            {
+                id: 'stepCount',
+                header: t('columns.steps'),
+                size: 90,
+                cell: ({ row }) => {
+                    const count = row.original.steps?.length ?? 0;
+                    return count === 0 ? (
+                        <span className="text-caption text-neutral-400">
+                            {t('columns.noSteps')}
+                        </span>
+                    ) : (
+                        <div className="flex items-center gap-2 text-body text-neutral-700">
+                            <span className="flex gap-0.5" aria-hidden>
+                                {Array.from({ length: Math.min(count, 8) }, (_, i) => (
+                                    <span
+                                        key={i}
+                                        className="size-1.5 rounded-full bg-primary-400"
+                                    />
+                                ))}
+                            </span>
+                            <span className="tabular-nums">{count}</span>
+                        </div>
+                    );
+                },
+            },
+            {
+                id: 'updated',
+                header: t('columns.updated'),
+                size: 110,
+                cell: ({ row }) => {
+                    const v = row.original.updated_at ?? row.original.created_at;
+                    const d = v ? new Date(v) : null;
+                    return (
+                        <span className="text-caption text-neutral-600">
+                            {d && !Number.isNaN(d.getTime())
+                                ? d.toLocaleDateString(i18n.language, {
+                                      day: 'numeric',
+                                      month: 'short',
+                                      year: 'numeric',
+                                  })
+                                : '—'}
+                        </span>
+                    );
+                },
+            },
+            {
                 id: 'actions',
-                header: 'Actions',
+                header: t('columns.actions'),
                 size: 200,
                 cell: ({ row }) => (
                     <div className="flex items-center gap-2">
@@ -131,7 +257,7 @@ export function OnboardingFlowsPage() {
                                 })
                             }
                         >
-                            <PencilSimple size={14} /> Manage
+                            <PencilSimple size={14} /> {t('actions.manage')}
                         </MyButton>
                         <MyButton
                             buttonType="secondary"
@@ -145,13 +271,13 @@ export function OnboardingFlowsPage() {
                 ),
             },
         ],
-        [navigate]
+        [navigate, t, tRules, i18n.language, ruleOptions]
     );
 
     if (settingsLoading) {
         return (
             <div className="flex min-h-64 items-center justify-center text-body text-neutral-500">
-                Loading…
+                {t('loading')}
             </div>
         );
     }
@@ -162,10 +288,10 @@ export function OnboardingFlowsPage() {
                 <div className="flex size-14 items-center justify-center rounded-full bg-neutral-100">
                     <Lock size={24} className="text-neutral-500" />
                 </div>
-                <h2 className="text-h3 font-medium text-neutral-900">Onboarding Flows is not enabled</h2>
+                <h2 className="text-h3 font-medium text-neutral-900">{t('notEnabled.title')}</h2>
                 <p className="text-subtitle text-neutral-500">
-                    An admin can turn this on under{' '}
-                    <span className="font-medium">Settings → Onboarding Settings</span>.
+                    {t('notEnabled.prefix')}{' '}
+                    <span className="font-medium">{t('notEnabled.settingsPath')}</span>.
                 </p>
             </div>
         );
@@ -175,31 +301,93 @@ export function OnboardingFlowsPage() {
     // list once deleted, since fetchOnboardingFlows(instituteId) with no status returns every
     // status and there's no separate "show archived" toggle in v1.
     const flows = (flowsQuery.data ?? []).filter((f) => f.status !== 'ARCHIVED');
+    const activeFlows = flows.filter((f) => f.status === 'ACTIVE').length;
+    const draftFlows = flows.filter((f) => f.status === 'DRAFT').length;
+    const stuckPeople = flows.reduce((sum, f) => sum + (f.people_stuck ?? 0), 0);
+    const counts = countsQuery.data;
+    const countsLoading = countsQuery.isLoading;
 
     return (
         <div className="flex flex-col gap-4 p-2">
             <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex flex-col gap-1">
-                    <h1 className="text-h1 font-medium text-neutral-900">Onboarding Flows</h1>
-                    <p className="text-subtitle text-neutral-500">
-                        Ordered checklists a lead/student goes through between agreeing to join and
-                        being fully enrolled.
-                    </p>
+                <div className="flex min-w-0 items-start gap-3">
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
+                        <Path size={22} weight="duotone" />
+                    </span>
+                    <div className="flex flex-col gap-1">
+                        <h1 className="text-h2 font-semibold text-neutral-900">
+                            {t('page.title')}
+                        </h1>
+                        <p className="text-body text-neutral-500">{t('page.subtitle')}</p>
+                    </div>
                 </div>
-                <MyButton buttonType="primary" scale="medium" onClick={() => setCreateOpen(true)}>
-                    <Plus size={16} weight="bold" /> Create Flow
-                </MyButton>
+                <div className="flex flex-wrap items-center gap-2">
+                    <SettingsQuickAccessButton
+                        settingsKey={SettingsTabs.OnboardingSettings}
+                        label={t('actions.settings')}
+                    />
+                    <MyButton
+                        buttonType="primary"
+                        scale="medium"
+                        onClick={() => setTemplatesOpen(true)}
+                    >
+                        <Plus size={16} weight="bold" /> {t('actions.createFlow')}
+                    </MyButton>
+                </div>
             </div>
+
+            {instituteId && !flowsQuery.isError && (
+                <StatStrip
+                    items={[
+                        {
+                            key: 'active',
+                            icon: Path,
+                            label: t('summary.activeFlows'),
+                            value: flowsQuery.isLoading ? undefined : activeFlows,
+                            detail: flowsQuery.isLoading
+                                ? undefined
+                                : t('summary.drafts', { count: draftFlows }),
+                            loading: flowsQuery.isLoading,
+                        },
+                        {
+                            key: 'inProgress',
+                            icon: Hourglass,
+                            tint: 'info',
+                            label: t('summary.inProgress'),
+                            value: counts ? counts.IN_PROGRESS ?? 0 : undefined,
+                            detail: t('summary.inProgressDetail'),
+                            loading: countsLoading,
+                        },
+                        {
+                            key: 'completed',
+                            icon: CheckCircle,
+                            tint: 'success',
+                            label: t('summary.completed'),
+                            value: counts ? counts.COMPLETED ?? 0 : undefined,
+                            loading: countsLoading,
+                        },
+                        {
+                            key: 'stuck',
+                            icon: PauseCircle,
+                            tint: 'warning',
+                            label: tRules('people.stuckTitle'),
+                            value: flowsQuery.isLoading ? undefined : stuckPeople,
+                            detail: tRules('people.stuckDetail'),
+                            loading: flowsQuery.isLoading,
+                        },
+                    ]}
+                />
+            )}
 
             {!instituteId ? (
                 <div className="rounded-lg border border-warning-200 bg-warning-50 p-4 text-body text-warning-700">
-                    Pick an institute to view onboarding flows.
+                    {t('states.noInstitute')}
                 </div>
             ) : flowsQuery.isError ? (
                 <div className="flex flex-col items-center gap-3 rounded-lg border border-danger-200 bg-danger-50 p-8 text-center">
-                    <p className="text-body text-danger-700">Couldn&apos;t load onboarding flows.</p>
+                    <p className="text-body text-danger-700">{t('states.loadError')}</p>
                     <MyButton buttonType="secondary" scale="small" onClick={() => flowsQuery.refetch()}>
-                        Retry
+                        {t('actions.retry')}
                     </MyButton>
                 </div>
             ) : !flowsQuery.isLoading && flows.length === 0 ? (
@@ -207,17 +395,22 @@ export function OnboardingFlowsPage() {
                     <div className="flex size-16 items-center justify-center rounded-full border border-neutral-100 bg-neutral-50">
                         <Path size={32} className="text-neutral-400" weight="duotone" />
                     </div>
-                    <h3 className="text-lg font-semibold text-neutral-900">No onboarding flows yet</h3>
-                    <p className="max-w-sm text-body text-neutral-500">
-                        Create your first flow to define the steps a lead or student completes on
-                        the way to being fully enrolled.
-                    </p>
-                    <MyButton buttonType="primary" scale="medium" onClick={() => setCreateOpen(true)}>
-                        <Plus size={16} weight="bold" /> Create Flow
+                    <h3 className="text-lg font-semibold text-neutral-900">{t('states.emptyTitle')}</h3>
+                    <p className="max-w-sm text-body text-neutral-500">{t('states.emptyDescription')}</p>
+                    <MyButton buttonType="primary" scale="medium" onClick={() => setTemplatesOpen(true)}>
+                        <Plus size={16} weight="bold" /> {t('actions.createFlow')}
                     </MyButton>
                 </div>
             ) : (
-                <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
+                <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 px-4 py-3">
+                        <div>
+                            <h2 className="text-subtitle font-semibold text-neutral-900">
+                                {t('table.title')}
+                            </h2>
+                            <p className="text-caption text-neutral-500">{t('table.subtitle')}</p>
+                        </div>
+                    </div>
                     <MyTable<OnboardingFlowDTO>
                         data={{
                             content: flows,
@@ -235,6 +428,17 @@ export function OnboardingFlowsPage() {
                 </div>
             )}
 
+            <ProcessTemplateDialog
+                instituteId={instituteId}
+                open={templatesOpen}
+                onOpenChange={setTemplatesOpen}
+                initialTemplate={startTemplate}
+                onStartEmpty={() => setCreateOpen(true)}
+                onCreated={(flow) =>
+                    navigate({ to: '/audience-manager/onboarding/$flowId', params: { flowId: flow.id } })
+                }
+            />
+
             <CreateFlowDialog
                 instituteId={instituteId}
                 open={createOpen}
@@ -247,7 +451,7 @@ export function OnboardingFlowsPage() {
             <MyDialog
                 open={!!deleteTarget}
                 onOpenChange={(open) => !open && setDeleteTarget(null)}
-                heading="Delete Onboarding Flow"
+                heading={t('deleteDialog.heading')}
                 dialogWidth="max-w-md"
                 footer={
                     <div className="flex w-full items-center justify-end gap-2">
@@ -257,7 +461,7 @@ export function OnboardingFlowsPage() {
                             onClick={() => setDeleteTarget(null)}
                             disable={isArchiving}
                         >
-                            Cancel
+                            {t('actions.cancel')}
                         </MyButton>
                         <MyButton
                             buttonType="primary"
@@ -266,16 +470,15 @@ export function OnboardingFlowsPage() {
                             onClick={() => deleteTarget && archiveFlow(deleteTarget.id)}
                             disable={isArchiving}
                         >
-                            {isArchiving ? 'Deleting…' : 'Delete Flow'}
+                            {isArchiving ? t('actions.deleting') : t('actions.deleteFlow')}
                         </MyButton>
                     </div>
                 }
             >
                 <div className="px-6 py-6 text-body text-neutral-600">
-                    Delete <span className="font-medium text-neutral-900">{deleteTarget?.name}</span>? This
-                    archives the flow — new instances can no longer be started from it, and it&apos;s
-                    removed from this list, but any onboarding instances already in progress on it are
-                    left untouched.
+                    {t('deleteDialog.confirmPrefix')}{' '}
+                    <span className="font-medium text-neutral-900">{deleteTarget?.name}</span>
+                    {t('deleteDialog.confirmSuffix')}
                 </div>
             </MyDialog>
         </div>

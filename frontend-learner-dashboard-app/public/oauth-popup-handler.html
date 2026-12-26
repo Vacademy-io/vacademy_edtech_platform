@@ -2,6 +2,50 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <script>
+      // Sign-in hand-off: keep credentials out of the address.
+      // parseUrlParams below reads them.
+      (function () {
+        try {
+          var has = function (s) {
+            return s.has("accessToken") || s.has("refreshToken");
+          };
+          // Taken from the query, or from the fragment (#accessToken=...) when
+          // auth-service puts them there so they never reach a server.
+          var without = function (raw) {
+            return raw
+              .split("&")
+              .filter(function (p) {
+                return !has(new URLSearchParams(p));
+              })
+              .join("&");
+          };
+          var search = location.search.slice(1);
+          var hash = (location.hash || "").slice(1);
+          var q = new URLSearchParams(search);
+          var inQuery = has(q);
+          if (!inQuery) {
+            q = new URLSearchParams(hash);
+            if (!has(q)) return;
+          }
+          var kept = inQuery ? without(search) : search;
+          var keptHash = inQuery ? hash : without(hash);
+          Object.defineProperty(window, "__arrivalTokens", {
+            configurable: true,
+            value: {
+              accessToken: q.get("accessToken"),
+              refreshToken: q.get("refreshToken"),
+              path: location.pathname
+            }
+          });
+          history.replaceState(
+            history.state,
+            "",
+            location.pathname + (kept ? "?" + kept : "") + (keptHash ? "#" + keptHash : "")
+          );
+        } catch (e) {}
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>OAuth Authentication</title>
     <style>
@@ -104,7 +148,7 @@
                 if (window.opener) {
                     if (window.DEBUG) console.log('[OAuth Popup][DEBUG] Sending postMessage to opener', payload);
                     openerMessageAttempted = true;
-                    window.opener.postMessage(payload, '*');
+                    window.opener.postMessage(payload, window.location.origin);
                 }
             } catch (e) { openerMessageFailed = true; }
 
@@ -222,8 +266,8 @@
                 emailVerified: urlParams.get('emailVerified'),
                 error: urlParams.get('error') || hashParams.get('error'),
                 error_description: urlParams.get('error_description') || hashParams.get('error_description'),
-                accessToken: urlParams.get('accessToken') || hashParams.get('accessToken'),
-                refreshToken: urlParams.get('refreshToken') || hashParams.get('refreshToken')
+                accessToken: urlParams.get('accessToken') || hashParams.get('accessToken') || (window.__arrivalTokens || {}).accessToken,
+                refreshToken: urlParams.get('refreshToken') || hashParams.get('refreshToken') || (window.__arrivalTokens || {}).refreshToken
             };
         }
 

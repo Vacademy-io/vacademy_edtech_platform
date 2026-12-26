@@ -4,14 +4,17 @@
  * Data: GET /admin-core-service/v1/lead-followup/my-pending WITHOUT instituteId,
  * which the backend scopes to the caller's own open follow-ups (created_by =
  * caller) — so every counsellor (and admin) is only nagged about their own
- * commitments. Polled every minute.
+ * commitments. Polled every minute. Where the institute turned on a reminder
+ * switch (Lead settings → Follow-up fields: remindAssignedCounsellor,
+ * hideRemindersForClosedPeople) the call names the institute so the backend
+ * applies it; otherwise the request is exactly as before.
  *
  * Two consumers:
  *   1. `FollowUpReminderDialog` — a global CENTERED modal mounted in __root.tsx
  *      that pops automatically when a follow-up is due (≤15 min away) or
  *      overdue. Closing it without acting snoozes the shown items locally for
  *      15 minutes (it comes back — that's the point); per-item actions are
- *      Mark done (close API), Snooze 1h/3h/tomorrow (reschedule API) and a
+ *      Mark done (shared close popover — closing note required), Snooze 1h/3h/tomorrow (reschedule API) and a
  *      jump to the Follow-ups page.
  *   2. The navbar bell — `useDueFollowupReminders` feeds a "Follow-up
  *      reminders" section + the badge count so the bell agrees with the modal.
@@ -43,12 +46,11 @@ import {
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
-import {
-    CLOSE_LEAD_FOLLOWUP,
-    MY_PENDING_LEAD_FOLLOWUPS,
-    UPDATE_LEAD_FOLLOWUP,
-} from '@/constants/urls';
+import { MY_PENDING_LEAD_FOLLOWUPS, UPDATE_LEAD_FOLLOWUP } from '@/constants/urls';
+import { CompleteFollowUpPopover } from './complete-followup-popover';
+import { useFollowUpFeatures } from './follow-up-fields';
 import { getUserId } from '@/utils/userDetails';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { cn, parseHtmlToString } from '@/lib/utils';
 
 // ── Types + fetch ──────────────────────────────────────────────────────
@@ -63,13 +65,18 @@ export interface PendingFollowup {
     status: string;
     is_closed: boolean;
     content: string | null;
+    created_at?: string | null;
     lead_name: string | null;
     lead_mobile: string | null;
     lead_user_id: string | null;
 }
 
-async function fetchMyPendingFollowups(): Promise<PendingFollowup[]> {
-    const { data } = await authenticatedAxiosInstance.get(MY_PENDING_LEAD_FOLLOWUPS);
+/** `reminderInstituteId` only when one of the institute's reminder switches is on. */
+async function fetchMyPendingFollowups(reminderInstituteId?: string): Promise<PendingFollowup[]> {
+    const { data } = await authenticatedAxiosInstance.get(
+        MY_PENDING_LEAD_FOLLOWUPS,
+        reminderInstituteId ? { params: { reminderInstituteId } } : undefined
+    );
     return Array.isArray(data) ? data : [];
 }
 
@@ -126,10 +133,15 @@ export function useDueFollowupReminders(): DueFollowupReminders {
     const accessToken = getTokenFromCookie(TokenKey.accessToken);
     const userId = getUserId();
     const [tick, setTick] = useState(0);
+    const { remindAssignedCounsellor, hideRemindersForClosedPeople } = useFollowUpFeatures();
+    const reminderInstituteId =
+        remindAssignedCounsellor || hideRemindersForClosedPeople
+            ? getCurrentInstituteId()
+            : undefined;
 
     const query = useQuery({
-        queryKey: ['my-pending-followups', userId],
-        queryFn: fetchMyPendingFollowups,
+        queryKey: ['my-pending-followups', userId, reminderInstituteId ?? null],
+        queryFn: () => fetchMyPendingFollowups(reminderInstituteId),
         enabled: !!accessToken && !!userId,
         refetchInterval: POLL_MS,
         staleTime: 30_000,
@@ -160,14 +172,35 @@ export function useDueFollowupReminders(): DueFollowupReminders {
 
 // ── Time helpers ───────────────────────────────────────────────────────
 
-/** "Overdue by 2h" / "Due now" / "Due in 10m" for a schedule time. */
-export function dueLabel(scheduleTime: string | null): {
+/**
+ * "Overdue by 2h" / "Due now" / "Due in 10m" for a schedule time.
+ *
+ * `byDate` (Lead settings → "Overdue by date, not time"): only a past DATE is overdue —
+ * a follow-up whose time passed earlier today reads "Due today", and an older one
+ * "Overdue by Nd" in calendar days. Off = by the minute, as before.
+ */
+export function dueLabel(
+    scheduleTime: string | null,
+    byDate = false
+): {
     text: string;
     tone: 'overdue' | 'now' | 'soon';
 } {
     const ts = scheduleTime ? Date.parse(scheduleTime) : NaN;
     if (Number.isNaN(ts)) return { text: 'Due', tone: 'now' };
     const diffMin = Math.round((ts - Date.now()) / 60000);
+    if (byDate && diffMin < -1) {
+        const startOfToday = new Date();
+        startOfToday.setHours(0, 0, 0, 0);
+        if (ts >= startOfToday.getTime()) return { text: 'Due today', tone: 'now' };
+        const dueDay = new Date(ts);
+        dueDay.setHours(0, 0, 0, 0);
+        const days = Math.max(
+            1,
+            Math.round((startOfToday.getTime() - dueDay.getTime()) / 86_400_000)
+        );
+        return { text: `Overdue by ${days}d`, tone: 'overdue' };
+    }
     if (diffMin <= -60 * 24) return { text: `Overdue by ${Math.floor(-diffMin / 1440)}d`, tone: 'overdue' };
     if (diffMin <= -60) return { text: `Overdue by ${Math.floor(-diffMin / 60)}h`, tone: 'overdue' };
     if (diffMin < -1) return { text: `Overdue by ${-diffMin}m`, tone: 'overdue' };
@@ -194,11 +227,23 @@ const MAX_SHOWN = 6;
 
 // ── Global centered dialog ─────────────────────────────────────────────
 
+/**
+ * " · Created 12 Oct, 4:10 PM" — only with the institute's follow-up history
+ * switch on. Reads the switch here, not in the dialog: the dialog is mounted on
+ * every page from __root, this only once a reminder row is on screen.
+ */
+function CreatedOn({ raw }: { raw: string }) {
+    const { showHistory } = useFollowUpFeatures();
+    if (!showHistory) return null;
+    return <> · Created {format(new Date(raw), 'd MMM, h:mm a')}</>;
+}
+
 export function FollowUpReminderDialog() {
     const { visible } = useDueFollowupReminders();
     const [open, setOpen] = useState(false);
     // Bump to re-read localStorage snoozes after we write them.
     const [, setSnoozeVersion] = useState(0);
+    const { overdueByDate, remindAssignedCounsellor } = useFollowUpFeatures();
     const navigate = useNavigate();
     const queryClient = useQueryClient();
 
@@ -211,21 +256,6 @@ export function FollowUpReminderDialog() {
 
     const invalidate = () =>
         queryClient.invalidateQueries({ queryKey: ['my-pending-followups'] });
-
-    const doneMutation = useMutation({
-        mutationFn: (f: PendingFollowup) =>
-            authenticatedAxiosInstance.put(CLOSE_LEAD_FOLLOWUP(f.id), {
-                closer_reason: 'Completed from reminder',
-            }),
-        onSuccess: (_, f) => {
-            toast.success(`Follow-up with ${f.lead_name ?? 'lead'} marked done`);
-            queryClient.invalidateQueries({
-                queryKey: ['lead-followups', f.audience_response_id],
-            });
-            void invalidate();
-        },
-        onError: () => toast.error('Failed to close follow-up'),
-    });
 
     const snoozeMutation = useMutation({
         mutationFn: ({ f, until }: { f: PendingFollowup; until: Date }) =>
@@ -275,15 +305,19 @@ export function FollowUpReminderDialog() {
                         Follow-up reminder{visible.length > 1 ? 's' : ''}
                     </DialogTitle>
                     <DialogDescription className="text-xs text-neutral-600">
-                        {visible.length === 1
-                            ? 'A follow-up you scheduled is due — don’t let this lead slip.'
-                            : `${visible.length} follow-ups you scheduled are due — don’t let these leads slip.`}
+                        {remindAssignedCounsellor
+                            ? visible.length === 1
+                                ? 'A follow-up on your lead is due — don’t let this lead slip.'
+                                : `${visible.length} follow-ups on your leads are due — don’t let these leads slip.`
+                            : visible.length === 1
+                              ? 'A follow-up you scheduled is due — don’t let this lead slip.'
+                              : `${visible.length} follow-ups you scheduled are due — don’t let these leads slip.`}
                     </DialogDescription>
                 </DialogHeader>
 
                 <div className="flex max-h-96 flex-col gap-2 overflow-y-auto px-5 py-4">
                     {shown.map((f) => {
-                        const due = dueLabel(f.schedule_time);
+                        const due = dueLabel(f.schedule_time, overdueByDate);
                         const preview = contentPreview(f);
                         return (
                             <div
@@ -325,19 +359,28 @@ export function FollowUpReminderDialog() {
                                 )}
                                 {f.schedule_time && (
                                     <p className="text-xs text-neutral-400">
-                                        Scheduled {format(new Date(f.schedule_time), 'd MMM, h:mm a')}
+                                        Scheduled{' '}
+                                        {format(new Date(f.schedule_time), 'd MMM, h:mm a')}
+                                        {f.created_at && <CreatedOn raw={f.created_at} />}
                                     </p>
                                 )}
                                 <div className="flex flex-wrap items-center gap-1.5">
-                                    <Button
-                                        size="sm"
-                                        className="h-7 gap-1 bg-success-600 px-2.5 text-xs text-white hover:bg-success-700"
-                                        disabled={doneMutation.isPending}
-                                        onClick={() => doneMutation.mutate(f)}
-                                    >
-                                        <CheckCircle size={13} weight="bold" />
-                                        Mark done
-                                    </Button>
+                                    <CompleteFollowUpPopover
+                                        audienceResponseId={f.audience_response_id}
+                                        userId={f.lead_user_id ?? ''}
+                                        followupId={f.id}
+                                        invalidateKeys={[['my-pending-followups']]}
+                                        align="start"
+                                        trigger={
+                                            <Button
+                                                size="sm"
+                                                className="h-7 gap-1 bg-success-600 px-2.5 text-xs text-white hover:bg-success-700"
+                                            >
+                                                <CheckCircle size={13} weight="bold" />
+                                                Mark done
+                                            </Button>
+                                        }
+                                    />
                                     <DropdownMenu>
                                         <DropdownMenuTrigger asChild>
                                             <Button

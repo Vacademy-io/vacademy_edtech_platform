@@ -1,0 +1,30 @@
+{
+    "untitled": "Атауы жоқ {{term}}",
+    "helmet": {
+        "title": "{{termPlural}} басқару",
+        "titleWithName": "{{name}} — {{termPlural}} басқару"
+    },
+    "backToList": "{{termPlural}} тізіміне оралу",
+    "subtitle": {
+        "manage": "Осы {{term}} әкімшісінің төлемін, білім алушыларын, шот-фактураларын және команда мүшелерін басқарыңыз.",
+        "view": "Осы {{term}} әкімшісінің төлемін, білім алушыларын, шот-фактураларын және команда мүшелерін қараңыз."
+    },
+    "editTerm": "{{term}} өңдеу",
+    "resync": {
+        "action": "Шақыруларды қайта синхрондау",
+        "inProgress": "Қайта синхрондалуда…",
+        "failed": "Шақыруларды қайта синхрондау сәтсіз аяқталды",
+        "alreadyInSync": "Қазірдің өзінде синхрондалған — өзгеріс қажет емес",
+        "createdSummary": "{{courses}} бойынша {{invites}} қайта синхрондалды",
+        "inviteCount_one": "{{count}} шақыру",
+        "inviteCount_other": "{{count}} шақыру",
+        "courseCount_one": "{{count}} курс",
+        "courseCount_other": "{{count}} курс",
+        "renamedSummary_one": "{{count}} атау баптауларыңызға сай өзгертілді",
+        "renamedSummary_other": "{{count}} атау баптауларыңызға сай өзгертілді"
+    },
+    "notFound": {
+        "message": "Осы сілтемеге сәйкес {{term}} табылмады.",
+        "goingBack": "Тізімге оралу…"
+    }
+}

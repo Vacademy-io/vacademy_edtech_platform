@@ -8,6 +8,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import vacademy.io.assessment_service.features.assessment.dto.admin_get_dto.AdminAssessmentFilter;
+import vacademy.io.assessment_service.features.assessment.enums.AssessmentStatus;
 import vacademy.io.assessment_service.features.assessment.dto.admin_get_dto.AdminBasicAssessmentListItemDto;
 import vacademy.io.assessment_service.features.assessment.dto.admin_get_dto.AllAdminAssessmentResponse;
 import vacademy.io.assessment_service.features.assessment.repository.AssessmentRepository;
@@ -54,6 +55,9 @@ public class AdminAssessmentAccessManager {
         if (adminAssessmentFilter.getAssessmentStatuses() == null) {
             adminAssessmentFilter.setAssessmentStatuses(new ArrayList<>());
         }
+        // A test hidden from learners stays in the admin's published tabs.
+        adminAssessmentFilter.setAssessmentStatuses(
+                AssessmentStatus.withHiddenForAdmin(adminAssessmentFilter.getAssessmentStatuses()));
         if (adminAssessmentFilter.getAssessmentModes() == null) {
             adminAssessmentFilter.setAssessmentModes(new ArrayList<>());
         }

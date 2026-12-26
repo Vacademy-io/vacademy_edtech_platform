@@ -13,7 +13,9 @@ import {
   PARENT_PORTAL_CHILD_INVOICES,
   PARENT_PORTAL_CHILD_BADGES,
   PARENT_PORTAL_CHILD_CERTIFICATES,
+  PARENT_PORTAL_CHILD_SYLLABUS_COVERED,
 } from "@/constants/urls";
+import type { SyllabusCoveredBatch } from "@/services/syllabus-covered";
 import { BASE_URL } from "@/constants/urls";
 import type {
   ChildOverview,
@@ -208,4 +210,51 @@ export async function fetchChildReportDetail(processId: string): Promise<ChildRe
     `${BASE_URL}/admin-core-service/v1/student-analysis/report/${processId}`,
   );
   return data;
+}
+
+/** Feedback the child's tutors left visible after live classes, newest first. */
+export interface ChildClassFeedback {
+  id: string;
+  class_title: string | null;
+  class_date: string | null;
+  teacher_name: string | null;
+  feedback: string | null;
+  topics_covered: string | null;
+  improvement_areas: string | null;
+  homework: string | null;
+  created_at: string | null;
+}
+
+export async function fetchChildClassFeedback(childUserId: string): Promise<ChildClassFeedback[]> {
+  const { data } = await authenticatedAxiosInstance.get(
+    `${PARENT_PORTAL_V1}/children/${childUserId}/class-feedback`,
+  );
+  return data ?? [];
+}
+
+/**
+ * Syllabus portions the child's batches covered, by date. Gated by the
+ * institute's syllabus-tracking setting (NOT the parent-portal module list):
+ * `{shown:false}` when it is off. Omit packageSessionId for every batch.
+ */
+export type ChildSyllabusCoveredResponse =
+  | { shown: false }
+  | { shown: true; batches: SyllabusCoveredBatch[] };
+
+export async function fetchChildSyllabusCovered(
+  childUserId: string,
+  packageSessionId?: string,
+): Promise<ChildSyllabusCoveredResponse> {
+  const { data } = await authenticatedAxiosInstance.get(
+    PARENT_PORTAL_CHILD_SYLLABUS_COVERED(childUserId),
+    { params: packageSessionId ? { packageSessionId } : undefined },
+  );
+  if (!data || data.shown !== true) return { shown: false };
+  const batches: SyllabusCoveredBatch[] = Array.isArray(data.batches)
+    ? data.batches.map((b: SyllabusCoveredBatch) => ({
+        ...b,
+        days: Array.isArray(b?.days) ? b.days : [],
+      }))
+    : [];
+  return { shown: true, batches };
 }

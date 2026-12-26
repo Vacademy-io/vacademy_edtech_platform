@@ -1,4 +1,5 @@
-import React, { useMemo, useEffect } from 'react';
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
+import React, { useMemo } from 'react';
 import {
     Dialog,
     DialogContent,
@@ -12,9 +13,11 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { BarChart2, CheckCircle, Percent, TrendingUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { QuizSlideData } from '../utils/types';
+import { latestResponsePerParticipant, selectedOptionIds } from '../utils/liveSession';
 
 interface ResponseData {
     username: string;
+    submitted_at?: number;
     response_data: {
         selected_option_ids: string[];
     };
@@ -35,19 +38,6 @@ export const ResponseDistributionModal: React.FC<DistributionModalProps> = ({
     slideData,
     addedQuestion,
 }) => {
-    useEffect(() => {
-        if (isOpen) {
-            console.log(
-                '[Distribution] Modal opened. Received slideData with options:',
-                JSON.stringify(slideData?.elements?.singleChoiceOptions, null, 2)
-            );
-            console.log(
-                '[Distribution] Modal opened. Received responses:',
-                JSON.stringify(responses, null, 2)
-            );
-        }
-    }, [isOpen, slideData, responses]);
-
     const distributionData = useMemo(() => {
         const slideOptions: Array<{ id: string; name: string; isSelected?: boolean }> =
             slideData?.elements?.singleChoiceOptions || [];
@@ -61,26 +51,25 @@ export const ResponseDistributionModal: React.FC<DistributionModalProps> = ({
             return { stats: [], totalResponses: 0 };
         }
 
-        const totalResponses = responses.length;
+        // One answer per participant: their latest attempt.
+        const latest = latestResponsePerParticipant(responses);
+        const totalResponses = latest.length;
         if (totalResponses === 0) {
             return { stats: [], totalResponses: 0 };
         }
 
-        // Count responses per position index (0-based) using DB option UUIDs
+        // Count every option each participant selected (MCQM can have several), by
+        // position, matching DB option UUIDs first and slide option ids second.
         const indexCounts = new Array(optionCount).fill(0);
-        for (const res of responses) {
-            const selectedId = res.response_data?.selected_option_ids?.[0];
-            if (!selectedId) continue;
-            // Match against DB UUIDs first
-            const dbIdx = dbOptions.findIndex((opt) => opt.id === selectedId);
-            if (dbIdx >= 0) {
-                indexCounts[dbIdx]++;
-                continue;
-            }
-            // Fall back to slide option IDs
-            const slideIdx = slideOptions.findIndex((opt) => opt.id === selectedId);
-            if (slideIdx >= 0) {
-                indexCounts[slideIdx]++;
+        for (const res of latest) {
+            const counted = new Set<number>();
+            for (const selectedId of selectedOptionIds(res)) {
+                let idx = dbOptions.findIndex((opt) => opt.id === selectedId);
+                if (idx < 0) idx = slideOptions.findIndex((opt) => opt.id === selectedId);
+                if (idx >= 0 && !counted.has(idx)) {
+                    counted.add(idx);
+                    indexCounts[idx]++;
+                }
             }
         }
 
@@ -127,7 +116,7 @@ export const ResponseDistributionModal: React.FC<DistributionModalProps> = ({
                             <span className="font-semibold text-blue-700">
                                 {distributionData.totalResponses}
                             </span>
-                            <span className="text-blue-600">total responses</span>
+                            <span className="text-blue-600">participants answered</span>
                         </span>
                     </DialogDescription>
                 </DialogHeader>
@@ -163,7 +152,7 @@ export const ResponseDistributionModal: React.FC<DistributionModalProps> = ({
                                             <div
                                                 className="prose prose-sm min-w-0 max-w-none flex-1 text-slate-700 transition-colors duration-200 group-hover:text-slate-800"
                                                 dangerouslySetInnerHTML={{
-                                                    __html: optionStat.name,
+                                                    __html: sanitizeContentHtml(optionStat.name),
                                                 }}
                                             />
                                         </div>

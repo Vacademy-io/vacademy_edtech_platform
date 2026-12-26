@@ -1,0 +1,13 @@
+{
+    "status": {
+        "SUCCESS": "Успешно",
+        "FAILED": "Ошибка",
+        "PARTIAL_SUCCESS": "Частично",
+        "SKIPPED": "Пропущено",
+        "RUNNING": "Выполняется"
+    },
+    "error": "Ошибка: ",
+    "details": "Подробности",
+    "started": "Начато: ",
+    "completed": "Завершено: "
+}

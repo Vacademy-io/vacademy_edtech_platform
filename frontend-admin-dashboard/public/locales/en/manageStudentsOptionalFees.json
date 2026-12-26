@@ -1,0 +1,19 @@
+{
+    "title": "Optional fees",
+    "taking": "Taking it · {{owed}} still to pay",
+    "notTaking": "Not taking it · {{total}} for the year",
+    "add": "Add",
+    "stop": "Stop",
+    "fromAdd": "They start on",
+    "fromStop": "They stop on",
+    "willBill": "Will bill {{amount}}. Instalments: {{count}}. Only what falls due from this date is counted.",
+    "nothingLeft": "Every instalment falls due before this date, so nothing would be billed. Choose an earlier date.",
+    "reason": "Reason (optional)",
+    "stopHint": "What is unpaid from this date stops being owed. What they have paid stays paid.",
+    "cancel": "Cancel",
+    "confirmAdd": "Add and bill",
+    "confirmStop": "Stop it",
+    "added": "{{name}} added",
+    "stopped": "{{name}} stopped",
+    "failed": "That did not work. Please try again."
+}

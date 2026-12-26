@@ -1,0 +1,38 @@
+{
+    "source": {
+        "pdf": "PDF-тен",
+        "audio": "Аудиодан",
+        "image": "Суреттен",
+        "doc": "Құжаттан",
+        "none": "Тақырыптан"
+    },
+    "status": {
+        "completed": "Дайын",
+        "failed": "Сәтсіз",
+        "inProgress": "Орындалуда"
+    },
+    "friendlyHeading": {
+        "vsmartUpload": "Сұрақ қағаздарыңыз",
+        "vsmartExtract": "Алынған сұрақтарыңыз",
+        "vsmartImage": "Алынған сұрақтарыңыз",
+        "vsmartAudio": "Аудио негізіндегі қағаздарыңыз",
+        "vsmartTopics": "Тақырып негізіндегі қағаздарыңыз",
+        "vsmartChat": "Чат сеанстарыңыз",
+        "vsmartOrganizer": "Сұрыпталған жиынтықтарыңыз",
+        "vsmartSorter": "Сұрыпталған жиынтықтарыңыз",
+        "vsmartLecturer": "Сабақ жоспарларыңыз",
+        "vsmartFeedback": "Дәріс талдауларыңыз"
+    },
+    "relativeTime": {
+        "justNow": "жаңа ғана",
+        "minutesAgo_one": "{{count}} мин бұрын",
+        "minutesAgo_other": "{{count}} мин бұрын",
+        "hoursAgo_one": "{{count}} сағ бұрын",
+        "hoursAgo_other": "{{count}} сағ бұрын",
+        "daysAgo_one": "{{count}} күн бұрын",
+        "daysAgo_other": "{{count}} күн бұрын"
+    },
+    "taskDisplayName": {
+        "untitledDraft": "Атаусыз жоба"
+    }
+}

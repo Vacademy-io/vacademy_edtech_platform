@@ -1,0 +1,18 @@
+{
+    "tabs": {
+        "outline": "Жоспар",
+        "contentStructure": "Мазмұн құрылымы",
+        "assessment": "Бағалау",
+        "quizResults": "Тест нәтижелері",
+        "pulse": "Пульс",
+        "reports": "Есептер",
+        "certificates": "Сертификаттар",
+        "downloads": "Жүктеулер",
+        "settings": "Баптаулар",
+        "discussion": "Талқылау",
+        "tutorMode": "Репетитор режимі",
+        "aiKnowledge": "ЖИ білім қоры",
+        "syllabus": "Оқу бағдарламасы",
+        "engagement": "Тартылу"
+    }
+}

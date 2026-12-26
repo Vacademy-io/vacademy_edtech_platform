@@ -1,0 +1,17 @@
+{
+    "leadSourceLabel": "Лид көзі:",
+    "selectSourcePlaceholder": "Көзді таңдаңыз",
+    "zohoForms": "Zoho Forms",
+    "facebookLeads": "Facebook Leads",
+    "startDate": "Басталу күні",
+    "endDate": "Аяқталу күні",
+    "to": "—",
+    "quick": "Жылдам:",
+    "last7Days": "Соңғы 7 күн",
+    "last14Days": "Соңғы 14 күн",
+    "last30Days": "Соңғы 30 күн",
+    "last90Days": "Соңғы 90 күн",
+    "thisMonth": "Осы ай",
+    "lastMonth": "Өткен ай",
+    "refresh": "Жаңарту"
+}

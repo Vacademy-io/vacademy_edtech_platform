@@ -1,0 +1,38 @@
+{
+    "uploadQuestions": "Сұрақтарды жүктеу",
+    "downloadTemplate": "Үлгіні жүктеп алу",
+    "supportedQuestionTypes": "MCQS, MCQM және TRUE_FALSE сұрақ түрлерін қолдайды",
+    "csv": "CSV",
+    "excel": "Excel",
+    "columnsLabel": "Бағандар:",
+    "columnsHelp": "Қажетінше нұсқалар қосыңыз (option_e, option_f, ...) — correct_answer нұсқа әрпіне (A, B, C, ...) сәйкес болуы тиіс. TRUE_FALSE үшін A (True) немесе B (False) пайдаланыңыз.",
+    "multipleCorrectAnswersLabel": "Бірнеше дұрыс жауап:",
+    "multipleCorrectAnswersHelpBefore": "correct_answer ішінде барлық дұрыс әріптерді тізіңіз, мысалы",
+    "multipleCorrectAnswersHelpAfter": "— сұрақ MCQ (бірнеше дұрыс жауап) ретінде импортталады. CSV-де үтір жаңа баған болып оқылмауы үшін оны қос тырнақшаға алыңыз. question_type бос қалдырылса, ол автоматты түрде анықталады.",
+    "clickToSelectFile": "Файл таңдау үшін басыңыз",
+    "supportedFileTypes": ".csv, .xlsx немесе .xls файлдарына қолдау көрсетіледі",
+    "parseSummary": {
+        "added_one": "{{count}} сұрақ сәтті қосылды,",
+        "added_other": "{{count}} сұрақ сәтті қосылды,",
+        "skipped_one": "{{count}} жол өткізіп жіберілді.",
+        "skipped_other": "{{count}} жол өткізіп жіберілді."
+    },
+    "parseErrorsHeading_one": "Талдау қателері ({{count}}):",
+    "parseErrorsHeading_other": "Талдау қателері ({{count}}):",
+    "rowError": "{{row}}-жол: {{message}}",
+    "noValidQuestionsFound": "Жарамды сұрақтар табылмады. Қателерді түзетіп, қайталап көріңіз.",
+    "cancel": "Бас тарту",
+    "parseAndPreview": "Талдау және алдын ала қарау",
+    "errors": {
+        "fileEmpty": "Файл бос.",
+        "missingColumns": "Міндетті баған(дар) жоқ: {{columns}}.",
+        "noOptionColumns": "Нұсқа бағандары табылмады. Кемінде option_a, option_b, ... қосыңыз.",
+        "questionTextEmpty": "question_text бос.",
+        "unsupportedQuestionType": "Қолдау көрсетілмейтін question_type \"{{type}}\". Тек MCQS, MCQM және TRUE_FALSE рұқсат етілген.",
+        "invalidCorrectAnswer": "Жарамсыз correct_answer \"{{value}}\". {{letters}} пайдаланыңыз (бірнеше дұрыс жауап болса, үтірмен бөліңіз).",
+        "referencedOptionsEmpty_one": "correct_answer {{letters}} нұсқасына сілтейді, бірақ {{columns}} бос.",
+        "referencedOptionsEmpty_other": "correct_answer {{letters}} нұсқаларына сілтейді, бірақ {{columns}} бос.",
+        "needsAtLeastTwoOptions": "{{questionType}} кемінде 2 нұсқаны қажет етеді (option_a және option_b).",
+        "invalidTrueFalseAnswer": "TRUE_FALSE үшін жарамсыз correct_answer \"{{value}}\". A (True) немесе B (False) пайдаланыңыз."
+    }
+}

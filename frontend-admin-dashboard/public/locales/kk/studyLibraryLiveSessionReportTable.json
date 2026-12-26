@@ -1,0 +1,10 @@
+{
+    "srNo": "Р/с №",
+    "membersName": "Мүшенің аты",
+    "attendanceStatus": "Қатысу күйі",
+    "present": "Қатысты",
+    "absent": "Қатыспады",
+    "unmarked": "Белгіленбеген",
+    "membersPhoneNumber": "Мүшенің телефон нөмірі",
+    "membersEmail": "Мүшенің эл. поштасы"
+}

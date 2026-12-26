@@ -3,8 +3,10 @@
 import type React from "react"
 
 import { useState, useRef } from "react"
+import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
-import { UploadSimple, X, FileText } from "@phosphor-icons/react"
+import { Progress } from "@/components/ui/progress"
+import { UploadSimple, X, FileText, SpinnerGap } from "@phosphor-icons/react"
 
 export type AllowedFileType = "pdf" | "image" | "doc" | "video" | "audio"
 
@@ -93,12 +95,16 @@ const buildAcceptAttr = (allowed: AllowedFileType[]): string =>
     ])
     .join(",")
 
-const buildHintLabel = (allowed: AllowedFileType[]): string =>
-  allowed.map((t) => ALLOWED_TYPE_SPECS[t].label).join(", ")
+const buildHintLabel = (
+  allowed: AllowedFileType[],
+  translateLabel: (type: AllowedFileType) => string
+): string => allowed.map((t) => translateLabel(t)).join(", ")
 
 interface FileUploaderProps {
   onUpload: (file: File) => Promise<boolean>
   isUploading: boolean
+  /** 0–100 while a file is uploading; omit when the caller cannot report it. */
+  uploadProgress?: number
   uploadedFiles: File[]
   onRemove: (index: number) => void
   allowedFileTypes?: AllowedFileType[]
@@ -108,13 +114,18 @@ interface FileUploaderProps {
 export const FileUploader = ({
   onUpload,
   isUploading,
+  uploadProgress,
   uploadedFiles,
   onRemove,
   allowedFileTypes,
   onRejected,
 }: FileUploaderProps) => {
+  const { t } = useTranslation("libraryCommonB")
   const [dragActive, setDragActive] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+
+  const translateTypeLabel = (type: AllowedFileType) =>
+    t(`fileUploader.types.${type}`)
 
   // Empty / unset → no restriction: accept any of the known types.
   const isUnrestricted = !allowedFileTypes || allowedFileTypes.length === 0
@@ -124,11 +135,13 @@ export const FileUploader = ({
   // entirely (undefined) instead of an empty string so "unrestricted" truly
   // opens the general file browser.
   const acceptAttr = isUnrestricted ? undefined : buildAcceptAttr(allowed)
-  const hintLabel = isUnrestricted ? "Any file" : buildHintLabel(allowed)
+  const hintLabel = isUnrestricted
+    ? t("fileUploader.anyFile")
+    : buildHintLabel(allowed, translateTypeLabel)
 
   const guardedUpload = async (file: File) => {
     if (!isUnrestricted && !isFileAllowed(file, allowed)) {
-      const reason = `Only ${hintLabel} files are allowed for this assignment.`
+      const reason = t("fileUploader.onlyTypesAllowed", { types: hintLabel })
       onRejected?.(file, reason)
       return
     }
@@ -149,6 +162,8 @@ export const FileUploader = ({
     e.preventDefault()
     e.stopPropagation()
     setDragActive(false)
+    // One file at a time: a drop mid-upload would start a second one.
+    if (isUploading) return
 
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       await guardedUpload(e.dataTransfer.files[0])
@@ -195,9 +210,9 @@ export const FileUploader = ({
             <UploadSimple className="h-6 w-6 text-gray-500" />
           </div>
           <div className="text-sm text-gray-600">
-            <span className="font-medium">Click to upload</span> or drag and drop
+            <span className="font-medium">{t("fileUploader.clickToUpload")}</span> {t("fileUploader.orDragAndDrop")}
           </div>
-          <p className="text-xs text-gray-500">{hintLabel} up to 10MB</p>
+          <p className="text-xs text-gray-500">{t("fileUploader.sizeLimit", { hint: hintLabel })}</p>
           <Button
             type="button"
             variant="outline"
@@ -205,15 +220,31 @@ export const FileUploader = ({
             onClick={() => inputRef.current?.click()}
             disabled={isUploading}
           >
-            {isUploading ? "Uploading..." : "Select File"}
+            {isUploading ? (
+              <>
+                <SpinnerGap className="size-4 animate-spin" aria-hidden="true" />
+                {uploadProgress !== undefined
+                  ? t("fileUploader.uploadingPercent", { percent: uploadProgress })
+                  : t("fileUploader.uploading")}
+              </>
+            ) : (
+              t("fileUploader.selectFile")
+            )}
           </Button>
+          {isUploading && uploadProgress !== undefined && (
+            <Progress
+              value={uploadProgress}
+              aria-label={t("fileUploader.uploading")}
+              className="h-1.5 w-full max-w-xs"
+            />
+          )}
         </div>
       </div>
 
       {/* Uploaded Files List */}
       {uploadedFiles.length > 0 && (
-        <div className="mt-4">
-          <h4 className="text-sm font-medium mb-2">Uploaded Files</h4>
+        <div className="mt-4 space-y-2">
+          <h4 className="text-sm font-medium">{t("fileUploader.uploadedFiles")}</h4>
           <div className="space-y-2">
             {uploadedFiles.map((file, index) => (
               <div

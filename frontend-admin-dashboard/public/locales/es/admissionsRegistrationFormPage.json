@@ -1,0 +1,71 @@
+{
+    "pageTitle": "Nueva solicitud",
+    "sectionHasErrors": "Tiene errores",
+    "stepProgress": "Paso {{current}} de {{total}}",
+    "sections": {
+        "student": {
+            "label": "Datos del estudiante",
+            "shortLabel": "Estudiante"
+        },
+        "academic": {
+            "label": "Información académica",
+            "shortLabel": "Académico"
+        },
+        "parent": {
+            "label": "Padres y tutores",
+            "shortLabel": "Padres"
+        },
+        "address": {
+            "label": "Dirección",
+            "shortLabel": "Dirección"
+        },
+        "payment": {
+            "label": "Pago",
+            "shortLabel": "Pago"
+        }
+    },
+    "buttons": {
+        "downloadPdf": "Descargar PDF",
+        "generatingPdf": "Generando...",
+        "print": "Imprimir",
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "submitApplication": "Enviar solicitud",
+        "backToList": "Volver a la lista"
+    },
+    "toasts": {
+        "pdfTemplateNotReady": "La plantilla PDF no está lista. Inténtelo de nuevo.",
+        "generatingPdf": "Generando PDF...",
+        "pdfDownloaded": "¡PDF descargado!",
+        "pdfGenerationFailed": "Error al generar el PDF. Inténtelo de nuevo.",
+        "popupBlocked": "Ventana emergente bloqueada. Permita las ventanas emergentes para imprimir.",
+        "submitFailed": "Error al enviar la solicitud. Inténtelo de nuevo."
+    },
+    "validation": {
+        "studentNameRequired": "El nombre del estudiante es obligatorio",
+        "dobRequired": "La fecha de nacimiento es obligatoria",
+        "genderRequired": "El género es obligatorio",
+        "nationalityRequired": "La nacionalidad es obligatoria",
+        "categoryRequired": "La categoría es obligatoria",
+        "classRequired": "Seleccione una clase/grado en la sección de información académica",
+        "boardRequired": "La preferencia de junta educativa es obligatoria",
+        "parentRequired": "Se requiere al menos un padre o madre con nombre y móvil",
+        "fatherEmailInvalid": "El correo del padre no es válido",
+        "motherEmailInvalid": "El correo de la madre no es válido",
+        "addressFieldsRequired": "Complete todos los campos obligatorios de la dirección (calle, zona, ciudad, estado)",
+        "countryRequired": "El país es obligatorio",
+        "pincodeInvalid": "Ingrese un código postal válido de 6 dígitos",
+        "sessionMissing": "Falta el ID de sesión. Seleccione una sesión de la lista de registro"
+    },
+    "confirmSubmit": "¿Está seguro de que desea enviar esta solicitud? Revise todos los datos antes de continuar.",
+    "print": {
+        "documentTitle": "Formulario de solicitud - {{name}}"
+    },
+    "payment": {
+        "defaultFeeName": "Tarifa de solicitud / inscripción"
+    },
+    "header": {
+        "backToList": "Volver a solicitudes",
+        "stepBadge": "Paso {{current}} de {{total}}"
+    }
+}

@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/form';
 import { useVimotionOnboardingStore } from '../store';
 import { contactSchema, type ContactValues } from '../schema';
-import { requestSignupOtp } from '../../api/signup';
+import { requestSignupOtp, vimotionErrorMessage } from '../../api/signup';
 
 export function ContactStep() {
     const { contact, inviteCode, setContact, setStep } = useVimotionOnboardingStore();
@@ -45,7 +45,7 @@ export function ContactStep() {
             setStep('otp');
         },
         onError: (err: unknown) => {
-            const msg = err instanceof Error ? err.message : 'Failed to send OTP';
+            const msg = vimotionErrorMessage(err, 'Failed to send OTP');
             toast.error(msg);
         },
     });

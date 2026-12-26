@@ -1,0 +1,52 @@
+{
+    "unnamedEmployee": "Empleado sin nombre",
+    "heading": "Tablero diario",
+    "subtitle": "Todos los activos el {{date}}, incluidas las personas sin registro del día: selecciónelas y marque el día de una sola vez.",
+    "stats": {
+        "presentThisMonth": "Presentes este mes",
+        "absent": "Ausentes",
+        "onLeave": "De licencia",
+        "halfDays": "Medios días",
+        "unmarkedToday": "Sin marcar hoy",
+        "everyoneHasRecord": "Todos los empleados tienen registro"
+    },
+    "dateLabel": "Fecha",
+    "findEmployeeLabel": "Buscar un empleado",
+    "findEmployeePlaceholder": "Nombre o código",
+    "backToToday": "Volver a hoy",
+    "freezeExplanation": "La asistencia de un mes se congela una vez que se procesa la nómina de ese mes: las cifras ya se pagaron. A partir de ese momento se rechaza el marcado, y el mensaje que reciba indica qué hay que deshacer en ERP → Nómina antes de poder editar el día.",
+    "dayLevelExplanation": "Este instituto maneja la asistencia en modo por día: los empleados no registran entrada ni salida, por lo que esas columnas están ocultas. Cámbielo en Turnos y feriados → Configuración.",
+    "notSavedTitle": "No se guardó la asistencia",
+    "dismissAria": "Descartar",
+    "bulkBar": {
+        "markAs_one": "Marcar {{count}} empleado como",
+        "markAs_many": "Marcar {{count}} empleados como",
+        "markAs_other": "Marcar {{count}} empleados como",
+        "remarksPlaceholder": "Observaciones (opcional)",
+        "marking": "Marcando…",
+        "applyTo": "Aplicar a {{count}}",
+        "clearSelection": "Borrar selección"
+    },
+    "loadError": "No se pudo cargar la asistencia del día.",
+    "noSearchMatchTitle": "Ningún empleado coincide con esa búsqueda",
+    "noSearchMatchDescription": "Borre la búsqueda para ver a todos los activos en este día.",
+    "clearSearch": "Borrar búsqueda",
+    "noActiveEmployeesTitle": "No hay empleados activos para marcar",
+    "noActiveEmployeesDescription": "La asistencia se toma sobre los perfiles de empleados de RR. HH. Primero agregue personas en ERP → Personas.",
+    "viewOnlyNote": "Puede revisar la asistencia pero no cambiarla: marcar un día requiere el rol de Administrador de RR. HH. en este instituto.",
+    "markSuccess_one": "{{count}} empleado marcado como {{status}}",
+    "markSuccess_many": "{{count}} empleados marcados como {{status}}",
+    "markSuccess_other": "{{count}} empleados marcados como {{status}}",
+    "markError": "No se pudo marcar la asistencia de este día.",
+    "selectAllAria": "Seleccionar a todos los empleados",
+    "selectEmployeeAria": "Seleccionar a {{name}}",
+    "columns": {
+        "employee": "Empleado",
+        "status": "Estado",
+        "checkIn": "Entrada",
+        "checkOut": "Salida",
+        "hours": "Horas",
+        "source": "Origen",
+        "remarks": "Observaciones"
+    }
+}

@@ -1,0 +1,22 @@
+{
+    "totalEnrolled": {
+        "title": "Total de matriculados",
+        "subtitle": "Estudiantes de este lote"
+    },
+    "certificatesGenerated": {
+        "title": "Certificados generados",
+        "subtitle": "Emitidos hasta ahora"
+    },
+    "certificatesPending": {
+        "title": "Certificados pendientes",
+        "subtitle": "Aún sin emitir"
+    },
+    "awaitingGeneration": {
+        "title": "Pendientes de generar",
+        "subtitle": "Superan el {{threshold}}%, sin certificado"
+    },
+    "closeToThreshold": {
+        "title": "Cerca del umbral",
+        "subtitle": "{{nearFloor}}–{{thresholdMinusOne}}% completado"
+    }
+}

@@ -1,0 +1,16 @@
+{
+    "settings": {
+        "title": "Configuración de preguntas",
+        "questionType": "Tipo de pregunta",
+        "numericalType": "Tipo numérico",
+        "decimalPrecision": "Precisión decimal"
+    },
+    "comprehensionText": "Texto de comprensión",
+    "question": {
+        "label": "Pregunta"
+    },
+    "defaults": {
+        "answer": "Respuesta:",
+        "explanation": "Explicación:"
+    }
+}

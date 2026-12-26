@@ -2258,8 +2258,10 @@ export const TemplateEditorGrapes: React.FC<TemplateEditorGrapesProps> = ({ temp
         let processedCss = css || '';
 
         // Create a temporary DOM element to parse HTML
-        const tempDiv = document.createElement('div');
-        tempDiv.innerHTML = html;
+        // Parse in an inert <template> so stored markup cannot run handlers while scanned.
+        const parsedTemplate = document.createElement('template');
+        parsedTemplate.innerHTML = html;
+        const tempDiv = parsedTemplate.content;
 
         // Find all img tags - only collect base64 images for S3 upload
         const allImages = tempDiv.querySelectorAll('img');
@@ -2868,7 +2870,7 @@ export const TemplateEditorGrapes: React.FC<TemplateEditorGrapesProps> = ({ temp
         }
 
         // Return the modified HTML and CSS with S3 URLs (or original if upload failed)
-        const finalHtml = tempDiv.innerHTML;
+        const finalHtml = parsedTemplate.innerHTML;
         const hasBase64InFinal = finalHtml.includes('data:image') || processedCss.includes('data:image');
         const hasS3InFinal = finalHtml.includes('s3.') || finalHtml.includes('amazonaws.com') || finalHtml.includes('cloudfront.net') ||
             processedCss.includes('s3.') || processedCss.includes('amazonaws.com') || processedCss.includes('cloudfront.net');

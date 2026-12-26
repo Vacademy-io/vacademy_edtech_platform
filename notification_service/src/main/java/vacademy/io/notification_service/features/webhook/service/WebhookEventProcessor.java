@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
+import vacademy.io.common.logging.SentryLogger;
 import vacademy.io.notification_service.features.chatbot_flow.engine.ChatbotFlowEngine;
 import vacademy.io.notification_service.features.combot.action.dto.FlowContext;
 import vacademy.io.notification_service.features.combot.action.service.FlowActionRouter;
@@ -16,12 +17,17 @@ import vacademy.io.notification_service.features.combot.entity.ChannelFlowConfig
 import vacademy.io.notification_service.features.combot.entity.ChannelToInstituteMapping;
 import vacademy.io.notification_service.features.combot.repository.ChannelFlowConfigRepository;
 import vacademy.io.notification_service.features.combot.repository.ChannelToInstituteMappingRepository;
+import vacademy.io.notification_service.features.credential_text.CredentialWhatsAppText;
 import vacademy.io.notification_service.features.notification_log.entity.NotificationLog;
 import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
+import vacademy.io.notification_service.features.notification_log.service.WhatsAppPricingRecorder;
 import vacademy.io.notification_service.features.webhook.dto.UnifiedWebhookEvent;
+import vacademy.io.notification_service.util.LogMask;
 
 import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -47,6 +53,19 @@ public class WebhookEventProcessor {
     @Autowired
     private CombotWebhookService combotWebhookService;
 
+    // Field-injected, not a constructor argument, so the hand-built test fixtures keep compiling;
+    // it is null there, hence the null check at the call site.
+    @Autowired
+    private WhatsAppPricingRecorder whatsAppPricingRecorder;
+
+    // Field-injected for the same reason; null in the hand-built fixtures.
+    @Autowired
+    private WhatsAppAccountFailureAdminNotifier accountFailureAdminNotifier;
+
+    // Field-injected for the same reason; null in the hand-built fixtures.
+    @Autowired
+    private CredentialWhatsAppText credentialWhatsAppText;
+
     // Notification types for webhook events
     private static final String WHATSAPP_STATUS_EVENT = "WHATSAPP_STATUS_EVENT";
     private static final String WHATSAPP_INCOMING_MESSAGE = "WHATSAPP_MESSAGE_INCOMING";
@@ -54,6 +73,23 @@ public class WebhookEventProcessor {
 
     // Dedup: WATI sends to both /{channelId} and /{channelId}/incoming
     private final ConcurrentHashMap<String, Long> processedMessageIds = new ConcurrentHashMap<>();
+
+    /**
+     * Provider error codes that mean the ACCOUNT cannot send at all, not that one recipient could
+     * not be reached. Recipient-level codes (131026 undeliverable, 131047 re-engagement window,
+     * 131049 per-user marketing cap) are deliberately absent — they are normal traffic and alerting
+     * on them would bury the ones that need a human.
+     * <p>
+     * 131042 business eligibility / payment method, 131031 account restricted or locked,
+     * 131045 phone number not registered or certificate problem.
+     */
+    private static final Set<String> ACCOUNT_LEVEL_FAILURE_CODES = Set.of("131042", "131031", "131045");
+
+    private static final long ACCOUNT_FAILURE_ALERT_WINDOW_MS = 30 * 60 * 1000L;
+
+    // institute:errorCode → last alert time, so a dead account raises one Sentry event per half
+    // hour instead of one per rejected message.
+    private final ConcurrentHashMap<String, Long> accountFailureAlertedAt = new ConcurrentHashMap<>();
 
     /**
      * Process a unified webhook event from any vendor.
@@ -112,9 +148,6 @@ public class WebhookEventProcessor {
         // Channel ID is the phone number for WhatsApp
         notificationLog.setChannelId(event.getPhoneNumber());
 
-        // Body contains event details
-        notificationLog.setBody(buildEventBody(event));
-
         // Source is the vendor name (WATI, META, etc.)
         notificationLog.setSource(event.getVendor());
 
@@ -138,6 +171,30 @@ public class WebhookEventProcessor {
         if (event.getBusinessChannelId() != null) {
             channelMappingRepository.findById(event.getBusinessChannelId())
                     .ifPresent(m -> notificationLog.setInstituteId(m.getInstituteId()));
+        }
+
+        // A message of ours about a login, reported back with its text filled in.
+        if (credentialWhatsAppText != null) {
+            credentialWhatsAppText.leaveOutOwnLogin(event, notificationLog.getInstituteId());
+        }
+
+        // Body contains event details
+        notificationLog.setBody(buildEventBody(event));
+
+        // Record the verdict this event carried on the row itself. Without it the status lives
+        // only inside the raw payload, in a different shape per vendor, so nothing can later ask
+        // "what did the provider say about this message" — which is exactly what a send row that
+        // was written AFTER its own status webhook needs to ask. See
+        // NotificationLogRepository#backfillDeliveryStatusFromRecordedEvents.
+        switch (event.getEventType()) {
+            case SENT, DELIVERED, READ, FAILED -> {
+                notificationLog.setDeliveryStatus(event.getEventType().name());
+                notificationLog.setDeliveryErrorCode(truncate(event.getErrorCode(), 50));
+                notificationLog.setDeliveryErrorMessage(truncate(event.getErrorMessage(), 500));
+                notificationLog.setDeliveryUpdatedAt(
+                        event.getTimestamp() != null ? event.getTimestamp() : Instant.now());
+            }
+            default -> { /* replies and verification responses are not delivery statuses */ }
         }
 
         // Store raw payload as JSON
@@ -197,6 +254,7 @@ public class WebhookEventProcessor {
                 maskPhoneNumber(event.getPhoneNumber()),
                 event.getBusinessChannelId(),
                 logEntry.getId());
+        reconcileOutboundRow(event, "SENT");
     }
 
     private void handleMessageDelivered(UnifiedWebhookEvent event, NotificationLog logEntry) {
@@ -205,6 +263,7 @@ public class WebhookEventProcessor {
                 maskPhoneNumber(event.getPhoneNumber()),
                 event.getBusinessChannelId(),
                 logEntry.getId());
+        reconcileOutboundRow(event, "DELIVERED");
     }
 
     private void handleMessageRead(UnifiedWebhookEvent event, NotificationLog logEntry) {
@@ -213,6 +272,7 @@ public class WebhookEventProcessor {
                 maskPhoneNumber(event.getPhoneNumber()),
                 event.getBusinessChannelId(),
                 logEntry.getId());
+        reconcileOutboundRow(event, "READ");
     }
 
     private void handleMessageFailed(UnifiedWebhookEvent event, NotificationLog logEntry) {
@@ -223,6 +283,117 @@ public class WebhookEventProcessor {
                 event.getErrorMessage(),
                 event.getErrorCode(),
                 logEntry.getId());
+        reconcileOutboundRow(event, "FAILED");
+        alertIfAccountLevelFailure(event, logEntry);
+    }
+
+    /**
+     * Stamp the provider's verdict onto the outbound row that sent the message, so the Inbox and the
+     * communication timeline stop reporting a rejected message as delivered. A provider 2xx is only
+     * an acceptance receipt; this webhook is the first and only place the real outcome is known.
+     * <p>
+     * Best-effort by contract: the status row has already been persisted by the caller, so a failure
+     * here loses an annotation, never an event. Webhook processing must not break because a
+     * reconciliation UPDATE did.
+     */
+    private void reconcileOutboundRow(UnifiedWebhookEvent event, String status) {
+        String providerMessageId = event.getExternalMessageId();
+        if (providerMessageId == null || providerMessageId.isBlank()) {
+            return;
+        }
+        try {
+            int updated = notificationLogRepository.applyDeliveryStatusByProviderMessageId(
+                    providerMessageId,
+                    status,
+                    event.getErrorCode(),
+                    event.getErrorMessage(),
+                    event.getTimestamp() != null ? event.getTimestamp() : Instant.now());
+            if (updated == 0) {
+                // Normal for a status that outran its own send row, or a send path that stores no
+                // wamid — worth a debug line when tracing "why is this message still unmarked".
+                log.debug("No outbound row to mark {} for messageId={}", status, providerMessageId);
+            }
+        } catch (Exception e) {
+            log.warn("Could not stamp delivery status {} on outbound row for messageId={}: {}",
+                    status, providerMessageId, e.getMessage());
+        }
+        // Meta's pricing rides on the same status (statuses[0] of the raw payload); WATI payloads
+        // carry none and record nothing. Never throws.
+        if (whatsAppPricingRecorder != null) {
+            whatsAppPricingRecorder.recordFromMetaPayload(providerMessageId, event.getRawPayload());
+        }
+    }
+
+    /**
+     * Raise a Sentry event for failures that are ACCOUNT-level rather than recipient-level. These
+     * kill every send on the number until a human fixes billing or the account itself, and they are
+     * invisible everywhere else: the send API still returns success, and Meta's own health_status
+     * keeps reporting can_send_message=AVAILABLE throughout. HCCA lost 202 messages over three weeks
+     * to 131042 with nothing to alert on.
+     * <p>
+     * Throttled to one event per institute+code per 30 minutes — a broken account fails EVERY send,
+     * so an unthrottled alert would be a few hundred identical Sentry events an hour.
+     */
+    private void alertIfAccountLevelFailure(UnifiedWebhookEvent event, NotificationLog logEntry) {
+        String code = event.getErrorCode();
+        if (code == null || !ACCOUNT_LEVEL_FAILURE_CODES.contains(code.trim())) {
+            return;
+        }
+        String instituteId = logEntry.getInstituteId() != null ? logEntry.getInstituteId() : "unknown";
+        String throttleKey = instituteId + ":" + code.trim();
+        long now = System.currentTimeMillis();
+        Long lastAlert = accountFailureAlertedAt.get(throttleKey);
+        if (lastAlert != null && now - lastAlert < ACCOUNT_FAILURE_ALERT_WINDOW_MS) {
+            return;
+        }
+        accountFailureAlertedAt.put(throttleKey, now);
+        accountFailureAlertedAt.entrySet()
+                .removeIf(e -> now - e.getValue() > ACCOUNT_FAILURE_ALERT_WINDOW_MS * 2);
+
+        SentryLogger.logError(
+                new IllegalStateException("WhatsApp account-level send failure: " + code),
+                "WhatsApp sends are failing for the whole account — every message on this number is "
+                        + "being rejected by the provider, while the send API still reports success",
+                Map.of(
+                        "institute.id", instituteId,
+                        "whatsapp.error.code", code.trim(),
+                        "whatsapp.error.message",
+                        event.getErrorMessage() != null ? event.getErrorMessage() : "unknown",
+                        "whatsapp.business.channel.id",
+                        event.getBusinessChannelId() != null ? event.getBusinessChannelId() : "unknown",
+                        "vendor", event.getVendor() != null ? event.getVendor() : "unknown"));
+
+        // Sentry only reaches the platform team; the institute's own admins are the ones who can
+        // fix billing or the account. Async and throttled to once a day per institute and code.
+        // Guarded: a rejected async hand-off (full pool) must never fail the webhook itself.
+        if (accountFailureAdminNotifier != null && logEntry.getInstituteId() != null) {
+            try {
+                accountFailureAdminNotifier.notifyAdmins(logEntry.getInstituteId(), code.trim(),
+                        event.getErrorMessage(), displayPhoneNumber(event), event.getTimestamp());
+            } catch (Exception e) {
+                log.warn("Could not hand off the WhatsApp account alert for institute {}: {}",
+                        logEntry.getInstituteId(), e.getMessage());
+            }
+        }
+    }
+
+    /** Meta puts the sending number in entry[0].changes[0].value.metadata; null when absent (WATI). */
+    @SuppressWarnings("unchecked")
+    static String displayPhoneNumber(UnifiedWebhookEvent event) {
+        try {
+            Object entries = event.getRawPayload() == null ? null : event.getRawPayload().get("entry");
+            if (!(entries instanceof java.util.List<?> entryList) || entryList.isEmpty()) return null;
+            Object changes = ((Map<String, Object>) entryList.get(0)).get("changes");
+            if (!(changes instanceof java.util.List<?> changeList) || changeList.isEmpty()) return null;
+            Object value = ((Map<String, Object>) changeList.get(0)).get("value");
+            if (!(value instanceof Map<?, ?> valueMap)) return null;
+            Object metadata = valueMap.get("metadata");
+            if (!(metadata instanceof Map<?, ?> metadataMap)) return null;
+            Object number = metadataMap.get("display_phone_number");
+            return number == null ? null : number.toString();
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     /**
@@ -232,7 +403,7 @@ public class WebhookEventProcessor {
         log.info("User reply received - phone={}, businessChannel={}, text={}, logId={}",
                 maskPhoneNumber(event.getPhoneNumber()),
                 event.getBusinessChannelId(),
-                truncateText(event.getMessageText(), 50),
+                LogMask.length(event.getMessageText()),
                 logEntry.getId());
 
         // Route through FlowActionRouter for WATI webhooks
@@ -243,7 +414,7 @@ public class WebhookEventProcessor {
         log.info("Verification response received - phone={}, businessChannel={}, text={}, logId={}",
                 maskPhoneNumber(event.getPhoneNumber()),
                 event.getBusinessChannelId(),
-                event.getMessageText(),
+                LogMask.length(event.getMessageText()),
                 logEntry.getId());
 
         // Also route verification responses through action router
@@ -288,6 +459,8 @@ public class WebhookEventProcessor {
                         maskPhoneNumber(event.getPhoneNumber()), businessChannelId);
                 return;
             }
+
+            combotWebhookService.clearOptOutOnKeyword(event.getMessageText(), event.getPhoneNumber(), instituteId);
 
             // 1b. NEW: Try chatbot flow engine first (graph-based flows)
             boolean handledByNewFlow = chatbotFlowEngine.handleIncomingMessage(
@@ -400,5 +573,14 @@ public class WebhookEventProcessor {
         if (text == null)
             return null;
         return text.length() <= maxLength ? text : text.substring(0, maxLength) + "...";
+    }
+
+    /**
+     * Hard cut to a column's width — no ellipsis, unlike {@link #truncateText}. A value that
+     * overflowed delivery_error_code/message would abort the insert and lose the whole event.
+     */
+    private static String truncate(String value, int maxLength) {
+        if (value == null) return null;
+        return value.length() <= maxLength ? value : value.substring(0, maxLength);
     }
 }

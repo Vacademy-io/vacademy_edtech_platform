@@ -11,7 +11,6 @@ import vacademy.io.admin_core_service.features.audience.dto.CounselorPerformance
 import vacademy.io.admin_core_service.features.audience.dto.reports.TeamRollupReportDTO;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.admin_core_service.features.auth_service.service.OrganizationTeamAuthClient;
-import vacademy.io.admin_core_service.features.counsellor_workbench.service.CounsellorScopeService;
 import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.auth.dto.organization.OrgTeamDTO;
 import vacademy.io.common.auth.dto.organization.TeamMemberDTO;
@@ -22,7 +21,6 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -61,7 +59,7 @@ import java.util.stream.Collectors;
 public class ManagerReportService {
 
     private final LeadReportService leadReportService;
-    private final CounsellorScopeService counsellorScopeService;
+    private final ReportScopeResolver scopeResolver;
     private final OrganizationTeamAuthClient orgTeamClient;
     private final AuthService authService;
     private final NamedParameterJdbcTemplate jdbc;
@@ -93,10 +91,8 @@ public class ManagerReportService {
 
         // 2. RBAC narrowing: a scoped caller (COUNSELLOR role) only sees teams containing ≥1 of
         //    their descendants, and per-team membership is intersected with that descendant set.
-        boolean callerScoped = counsellorScopeService.isScopedCaller(instituteId, callerUserId);
-        Set<String> callerDescendants = callerScoped
-                ? new HashSet<>(counsellorScopeService.scopedCounsellorUserIds(instituteId, callerUserId))
-                : Collections.emptySet();
+        //    Centre staff see the teams their centre's staff are in, the same way.
+        Set<String> visible = scopeResolver.visibleUserIds(instituteId, callerUserId);
 
         List<TeamRollupReportDTO.Row> rows = new ArrayList<>();
         Set<String> allMemberIds = new LinkedHashSet<>(); // de-dup union for the totals target
@@ -115,8 +111,8 @@ public class ManagerReportService {
                     .filter(u -> u != null && !u.isBlank())
                     .collect(Collectors.toCollection(LinkedHashSet::new));
 
-            if (callerScoped) {
-                memberIds.retainAll(callerDescendants);
+            if (visible != null) {
+                memberIds.retainAll(visible);
                 if (memberIds.isEmpty()) {
                     // No descendants of the caller in this team → not reportable for them.
                     continue;

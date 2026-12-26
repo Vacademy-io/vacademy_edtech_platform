@@ -1,0 +1,39 @@
+{
+    "dialog": {
+        "titlePrefix": "Flujos de trabajo vinculados a",
+        "description": "Flujos de trabajo que se activan para esta campaña, ya sea dirigidos específicamente a ella o ejecutados globalmente en todas las campañas. Incluye flujos basados en eventos (al enviar un prospecto) Y programados (p. ej., correos de seguimiento)."
+    },
+    "status": {
+        "refreshing": "Actualizando…",
+        "foundCount_one": "{{count}} flujo de trabajo encontrado",
+        "foundCount_many": "{{count}} flujos de trabajo encontrados",
+        "foundCount_other": "{{count}} flujos de trabajo encontrados",
+        "loading": "Cargando flujos de trabajo…",
+        "error": "No se pudieron cargar los flujos de trabajo. Haga clic en Actualizar para reintentar."
+    },
+    "actions": {
+        "refresh": "Actualizar",
+        "open": "Abrir",
+        "close": "Cerrar"
+    },
+    "empty": {
+        "title": "Aún no hay flujos de trabajo vinculados a esta campaña.",
+        "hint": "Use “Configurar flujo de trabajo” en el menú para crear uno."
+    },
+    "badge": {
+        "specific": "Esta campaña",
+        "global": "Todas las campañas",
+        "matchReason": {
+            "eventDriven": "Al enviar",
+            "scheduled": "Programado"
+        }
+    },
+    "workflowStatus": {
+        "active": "Activo",
+        "draft": "Borrador",
+        "inactive": "Inactivo"
+    },
+    "workflow": {
+        "triggerLabel": "Disparador: {{name}}"
+    }
+}

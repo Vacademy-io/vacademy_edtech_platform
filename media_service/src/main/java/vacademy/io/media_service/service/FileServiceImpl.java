@@ -1,5 +1,7 @@
 package vacademy.io.media_service.service;
 
+import vacademy.io.media_service.security.MediaPublicCopyGuard;
+
 import com.amazonaws.HttpMethod;
 import com.amazonaws.services.s3.AmazonS3;
 import com.amazonaws.services.s3.model.CopyObjectRequest;
@@ -7,6 +9,8 @@ import com.amazonaws.services.s3.model.ObjectMetadata;
 import com.amazonaws.services.s3.model.GeneratePresignedUrlRequest;
 import com.amazonaws.services.s3.model.ListObjectsV2Result;
 import com.amazonaws.services.s3.model.S3ObjectSummary;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +18,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
+import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.exceptions.DatabaseException;
 import vacademy.io.common.media.dto.FileDetailsDTO;
 import vacademy.io.common.media.utils.MediaUtil;
@@ -32,6 +37,11 @@ import java.io.IOException;
 import java.net.URL;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.function.Predicate;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 @Service
 @Slf4j
@@ -58,6 +68,43 @@ public class FileServiceImpl implements FileService {
      * revalidating rather than re-fetching on every page load.
      */
     private static final String PUBLIC_ASSET_CACHE_CONTROL = "public, max-age=31536000, immutable";
+
+    /** SigV4 presigned URLs are valid for at most 7 days; the SDK throws beyond that. */
+    private static final long MAX_PRESIGN_MILLIS = 7L * 24 * 60 * 60 * 1000;
+
+    /**
+     * Keys known to be in the public bucket, so a permanent URL is only checked
+     * (and if needed published) once per pod. Keys embed a fresh UUID and public
+     * objects are never removed by this service, so an entry never goes stale; the
+     * cap only bounds memory.
+     */
+    @Autowired(required = false)
+    private MediaPublicCopyGuard publicCopyGuard;
+
+    private final Cache<String, Boolean> publishedKeys = Caffeine.newBuilder().maximumSize(200_000).build();
+
+    /** Key prefix of {@link #uploadFile} / {@link #uploadFileWithDetails}: written to the public bucket only. */
+    static final String SERVICE_UPLOAD_PREFIX = "SERVICE_UPLOAD/";
+
+    /**
+     * SERVICE_UPLOAD keys already checked: true = only in the public bucket, false = in the main
+     * bucket. A key that is in neither yet is not remembered. Keys embed a fresh UUID and are
+     * never moved, so an entry never goes stale; the cap only bounds memory.
+     */
+    private final Cache<String, Boolean> publicOnlyKeys = Caffeine.newBuilder().maximumSize(200_000).build();
+
+    /**
+     * Runs a batch's publish checks side by side. Each uncached key costs an S3 round
+     * trip (~65 ms from prod), and catalogue callers give a whole batch 5 s.
+     */
+    private final ExecutorService publishPool = Executors.newFixedThreadPool(16, r -> {
+        Thread t = new Thread(r, "cdn-publish");
+        t.setDaemon(true);
+        return t;
+    });
+
+    /** How long a batch waits for its parallel publish checks before resolving the rest inline. */
+    private static final long BATCH_PUBLISH_WAIT_MILLIS = 3_000;
 
     @Autowired
     private FileMetadataRepository fileMetadataRepository;
@@ -201,22 +248,19 @@ public class FileServiceImpl implements FileService {
     }
 
     @Override
+    public PreSignedUrlResponse getUploadUrlForFile(String fileId, String requiredSource) {
+        FileMetadata file = fileMetadataRepository.findById(fileId)
+                .filter(f -> requiredSource.equals(f.getSource()))
+                .orElseThrow(() -> new VacademyException("File not found"));
+        URL url = s3Client.generatePresignedUrl(new GeneratePresignedUrlRequest(bucketName, file.getKey())
+                .withMethod(HttpMethod.PUT)
+                .withExpiration(new Date(System.currentTimeMillis() + 3600000)));
+        return new PreSignedUrlResponse(file.getId(), url.toString());
+    }
+
+    @Override
     public String getPublicUrlWithExpiry(String key, Integer days) {
-        Date expiration = addTime(days);
-
-        String signed = trySignedPrivateCdnUrl(key, expiration);
-        if (signed != null) {
-            return signed;
-        }
-
-        // Create a request to generate the pre-signed URL
-        GeneratePresignedUrlRequest generatePresignedUrlRequest = new GeneratePresignedUrlRequest(bucketName, key)
-                .withMethod(HttpMethod.GET)
-                .withExpiration(expiration);
-
-        // Generate the pre-signed URL
-        URL url = s3Client.generatePresignedUrl(generatePresignedUrlRequest);
-        return url.toString();
+        return signedGetUrl(key, addTime(days));
     }
 
     @Override
@@ -226,25 +270,66 @@ public class FileServiceImpl implements FileService {
             Optional<FileMetadata> fileMetadata = fileMetadataRepository.findById(id);
             if (fileMetadata.isEmpty())
                 throw new FileDownloadException("File Not Found");
-
-            String signed = trySignedPrivateCdnUrl(fileMetadata.get().getKey(), expiryDate);
-            if (signed != null) {
-                return signed;
-            }
-
-            // Create a request to generate the pre-signed URL
-            GeneratePresignedUrlRequest generatePresignedUrlRequest = new GeneratePresignedUrlRequest(bucketName,
-                    fileMetadata.get().getKey())
-                    .withMethod(HttpMethod.GET)
-                    .withExpiration(expiryDate);
-
-            // Generate the pre-signed URL
-            URL url = s3Client.generatePresignedUrl(generatePresignedUrlRequest);
-            return url.toString();
+            return signedGetUrl(fileMetadata.get().getKey(), expiryDate);
         } catch (Exception e) {
             log.warn("Could not build URL for file {}: {}", id, e.getMessage());
             return null;
         }
+    }
+
+    @Override
+    public String signedGetUrlUntil(String key, Date expiresAt) {
+        return signedGetUrl(key, expiresAt);
+    }
+
+    /**
+     * A time-limited GET link for a stored object: the private CDN when configured, else an S3
+     * presign. Signed against the bucket that actually holds the object: a SERVICE_UPLOAD object
+     * (upload-file / upload-file-v2, e.g. the AI copy check's annotated copies) is written to the
+     * public bucket only, and a main-bucket link for it 403s (results released with such a copy
+     * sent nothing). The private CDN reads the main bucket, so it is skipped for those.
+     */
+    private String signedGetUrl(String key, Date expiresAt) {
+        if (isPublicOnly(key)) {
+            return s3Client.generatePresignedUrl(new GeneratePresignedUrlRequest(publicBucket, key)
+                    .withMethod(HttpMethod.GET)
+                    .withExpiration(presignExpiry(expiresAt))).toString();
+        }
+        String signed = trySignedPrivateCdnUrl(key, expiresAt);
+        if (signed != null) {
+            return signed;
+        }
+        return s3Client.generatePresignedUrl(new GeneratePresignedUrlRequest(bucketName, key)
+                .withMethod(HttpMethod.GET)
+                .withExpiration(presignExpiry(expiresAt))).toString();
+    }
+
+    /**
+     * True when a SERVICE_UPLOAD key is only in the public bucket. Other keys are never checked
+     * (presigned uploads write to the main bucket); a SERVICE_UPLOAD key that is in the main bucket
+     * (older uploads), or that cannot be checked, keeps the main bucket as before.
+     */
+    boolean isPublicOnly(String key) {
+        if (key == null || !key.startsWith(SERVICE_UPLOAD_PREFIX)) {
+            return false;
+        }
+        Boolean known = publicOnlyKeys.getIfPresent(key);
+        if (known != null) {
+            return known;
+        }
+        try {
+            if (s3Client.doesObjectExist(bucketName, key)) {
+                publicOnlyKeys.put(key, Boolean.FALSE);
+                return false;
+            }
+            if (s3Client.doesObjectExist(publicBucket, key)) {
+                publicOnlyKeys.put(key, Boolean.TRUE);
+                return true;
+            }
+        } catch (Exception e) {
+            log.warn("Could not check where {} is stored: {}", key, e.getMessage());
+        }
+        return false;
     }
 
     /**
@@ -253,7 +338,7 @@ public class FileServiceImpl implements FileService {
      * throws — a signing problem must degrade to presign, not break playback.
      */
     private String trySignedPrivateCdnUrl(String objectKey, Date expiresAt) {
-        if (!cloudFrontSignerService.isEnabled() || !StringUtils.hasText(objectKey)) {
+        if (!cloudFrontSignerService.canSign(objectKey)) {
             return null;
         }
         try {
@@ -281,7 +366,7 @@ public class FileServiceImpl implements FileService {
         if (fileMetadata.isEmpty())
             throw new FileDownloadException("File Not Found");
 
-        return cdnUrlService.publicUrl(fileMetadata.get().getKey());
+        return publishedPublicUrl(fileMetadata.get(), null);
     }
 
     @Override
@@ -290,6 +375,11 @@ public class FileServiceImpl implements FileService {
             return false;
         }
         Optional<FileMetadata> metadata = fileMetadataRepository.findById(request.getFileId());
+        // AI Evaluation API files (answer sheets, checked copies) are never linked to a user
+        // or copied to the public bucket (acknowledge-get-details would publish them).
+        if (metadata.isPresent() && EvalApiFileService.isReservedSource(metadata.get().getSource())) {
+            return false;
+        }
         if (metadata.isPresent()) {
             metadata.get().setFileSize(request.getFileSize());
             metadata.get().setHeight(request.getHeight());
@@ -324,26 +414,13 @@ public class FileServiceImpl implements FileService {
         Optional<FileMetadata> fileMetadata = fileMetadataRepository.findTopBySourceAndSourceId(source, sourceId);
         if (fileMetadata.isEmpty())
             throw new FileDownloadException("File Not Found");
-
-        String signed = trySignedPrivateCdnUrl(fileMetadata.get().getKey(), expiration);
-        if (signed != null) {
-            return signed;
-        }
-
-        // Create a request to generate the pre-signed URL
-        GeneratePresignedUrlRequest generatePresignedUrlRequest = new GeneratePresignedUrlRequest(bucketName,
-                fileMetadata.get().getKey())
-                .withMethod(HttpMethod.GET)
-                .withExpiration(expiration);
-
-        // Generate the pre-signed URL
-        URL url = s3Client.generatePresignedUrl(generatePresignedUrlRequest);
-        return url.toString();
+        return signedGetUrl(fileMetadata.get().getKey(), expiration);
     }
 
     @Override
     public List<Map<String, String>> getMultiplePublicUrlWithExpiryAndId(String fileIds) {
         List<String> dividedFileIds = MediaUtil.getFileIdsFromParam(fileIds);
+        publishInParallel(dividedFileIds);
         List<Map<String, String>> fileIdAndUrlList = new ArrayList<>();
         dividedFileIds.forEach((fileId) -> {
             try {
@@ -378,8 +455,31 @@ public class FileServiceImpl implements FileService {
         return objects.isEmpty();
     }
 
+    /** file_metadata.key is VARCHAR(255): a longer key cannot be saved and the upload fails. */
+    static final int MAX_KEY_LENGTH = 255;
+
     private String generateFileKey(String fileName, String source, String sourceId) {
-        return source + "/" + sourceId + "/" + UUID.randomUUID() + "-" + formatFileName(fileName);
+        String prefix = source + "/" + sourceId + "/" + UUID.randomUUID() + "-";
+        return prefix + fitFileName(formatFileName(fileName), MAX_KEY_LENGTH - prefix.length());
+    }
+
+    /**
+     * The file name part of a key, shortened to {@code room} characters when the whole key would
+     * not fit the key column (long names, or a form folder in front of them). The extension is
+     * kept and a surrogate pair is never split; file_name still holds the full name.
+     */
+    static String fitFileName(String name, int room) {
+        if (name == null || room <= 0 || name.length() <= room) {
+            return name;
+        }
+        int dot = name.lastIndexOf('.');
+        int extLength = dot > 0 ? name.length() - dot : 0;
+        String ext = extLength > 0 && extLength <= 16 && extLength < room ? name.substring(dot) : "";
+        int cut = room - ext.length();
+        if (cut > 0 && Character.isHighSurrogate(name.charAt(cut - 1))) {
+            cut--;
+        }
+        return name.substring(0, cut) + ext;
     }
 
     public FileDetailsDTO getFileDetailsWithExpiryAndId(String id, Integer days) {
@@ -452,16 +552,30 @@ public class FileServiceImpl implements FileService {
 
     @Override
     public FileDetailsDTO acknowledgeClientUploadAndGetPublicUrl(AcknowledgeRequest acknowledgeRequest) {
+        return acknowledgeClientUploadAndGetPublicUrl(acknowledgeRequest, file -> true);
+    }
+
+    @Override
+    public FileDetailsDTO acknowledgeClientUploadAndGetPublicUrl(AcknowledgeRequest acknowledgeRequest,
+            Predicate<FileMetadata> mayPublish) {
         if (!acknowledgeClientUpload(acknowledgeRequest)) {
             return null;
         }
         FileMetadata fileMetadata = fileMetadataRepository.findById(acknowledgeRequest.getFileId())
                 .orElseThrow(() -> new DatabaseException("File Not Found"));
-        copyFileToPublicBucket(fileMetadata.getKey());
+        // Keys the CDN serves from the main bucket are never copied to the public bucket:
+        // the copy would be a second, unsigned way to read them. They get the same link
+        // get-public-url gives (signed for the folders that hand out signed links).
+        boolean signedOnly = isSignedOnly(fileMetadata)
+                || (StringUtils.hasText(fileMetadata.getKey())
+                        && cdnUrlService.isRoutedToPrivateOrigin(fileMetadata.getKey().trim()));
+        if (!signedOnly && mayPublish.test(fileMetadata)) {
+            copyFileToPublicBucket(fileMetadata.getKey());
+        }
         // Just copied to the public bucket, so the public-bucket fallback is
         // correct here (matches the pre-CDN behavior of this endpoint).
         FileDetailsDTO.FileDetailsDTOBuilder builder = FileDetailsDTO.builder()
-                .url(cdnUrlService.publicUrl(fileMetadata.getKey()))
+                .url(signedOnly ? publishedPublicUrl(fileMetadata, null) : cdnUrlService.publicUrl(fileMetadata.getKey()))
                 .sourceId(fileMetadata.getSourceId())
                 .source(fileMetadata.getSource())
                 .id(fileMetadata.getId())
@@ -481,16 +595,215 @@ public class FileServiceImpl implements FileService {
 
     @Override
     public String getPublicUrl(String id) {
+        return getPublicUrl(id, true);
+    }
+
+    /**
+     * @param callerTrusted false for an anonymous caller of the open route: a copy from the
+     *                      private bucket then goes through {@link MediaPublicCopyGuard}
+     */
+    @Override
+    public String getPublicUrl(String id, boolean callerTrusted) {
+        return getPublicUrl(id, callerTrusted, file -> true);
+    }
+
+    @Override
+    public Optional<FileMetadata> findMetadata(String id) {
+        return fileMetadataRepository.findById(id);
+    }
+
+    @Override
+    public boolean isInPublicBucket(String key) {
+        if (!StringUtils.hasText(key)) {
+            return false;
+        }
+        String k = key.trim();
+        if (publishedKeys.getIfPresent(k) != null) {
+            return true;
+        }
+        try {
+            if (s3Client.doesObjectExist(publicBucket, k)) {
+                publishedKeys.put(k, Boolean.TRUE);
+                return true;
+            }
+        } catch (Exception e) {
+            log.warn("Could not check the public bucket for {}: {}", k, e.getMessage());
+        }
+        return false;
+    }
+
+    @Override
+    public String getPublicUrl(String id, boolean callerTrusted, Predicate<FileMetadata> mayPublish) {
         Optional<FileMetadata> fileMetadata = fileMetadataRepository.findById(id);
-        if (fileMetadata.isEmpty())
+        // AI Evaluation API files get no permanent URL: the public CDN can fail over to the
+        // main bucket, so such a link would be a permanent public copy of an answer sheet.
+        if (fileMetadata.isEmpty() || EvalApiFileService.isReservedSource(fileMetadata.get().getSource()))
             throw new DatabaseException("File Not Found");
 
         // CDN-disabled fallback stays on the main bucket's host — the exact URL
         // this endpoint always emitted — because presign-uploaded objects are
         // only guaranteed to exist there until the acknowledge flow copies them
-        // to the public bucket. With the CDN enabled, an origin-failover group
-        // (public bucket -> main bucket) covers both locations.
-        return cdnUrlService.publicUrl(fileMetadata.get().getKey(), bucketName);
+        // to the public bucket. With the CDN enabled the object is published to
+        // the public bucket first, since the CDN does not fall back to the main one.
+        return publishedPublicUrl(fileMetadata.get(), bucketName, callerTrusted, mayPublish);
+    }
+
+    /**
+     * Permanent URL for a file that may so far exist only in the main (private) bucket.
+     *
+     * <p>The CDN serves the public bucket and never falls back to the main one, so before
+     * handing out a CDN URL the object is copied to the public bucket if it is not there
+     * yet: the same publish step acknowledge-get-details performs. Keys the CDN routes to
+     * the private bucket, and AI Evaluation API files (never public), are left where they
+     * are. If the object is in neither bucket yet (an upload still in flight) the URL is
+     * returned unpublished and the next call retries.
+     *
+     * @param fallbackBucket host for the CDN-disabled URL, or null for the public bucket
+     */
+    /**
+     * Folders of the CDN's private side whose files get a signed, expiring link where a permanent one
+     * is asked for (class recordings: played by signed-in learners, long enough for a whole class).
+     */
+    @Value("${media.public-url.signed-prefixes:BBB_RECORDING/}")
+    private List<String> signedLinkPrefixes = List.of();
+
+    @Value("${media.public-url.signed-hours:12}")
+    private int signedLinkHours = 12;
+
+    /** Sources never copied to the public bucket and never given a public link (files people upload in forms). */
+    @Value("${media.public-url.private-sources:CUSTOM_FIELD}")
+    private List<String> signedOnlySources = List.of();
+
+    /**
+     * Fresh signed links for permanent CDN links of ours whose key sits in a signed-link folder.
+     * Every other link comes back unchanged, so callers may pass whatever they stored.
+     */
+    @Override
+    public Map<String, String> signStoredCdnLinks(List<String> urls, int hours) {
+        Date expiresAt = new Date(System.currentTimeMillis() + Math.max(1, Math.min(hours, 24)) * 3_600_000L);
+        Map<String, String> out = new LinkedHashMap<>();
+        if (urls == null) {
+            return out;
+        }
+        for (String url : urls) {
+            if (url == null || out.containsKey(url)) {
+                continue;
+            }
+            out.put(url, signStoredCdnLink(url, expiresAt));
+        }
+        return out;
+    }
+
+    private String signStoredCdnLink(String url, Date expiresAt) {
+        String key = cdnUrlService.keyOfCdnUrl(url);
+        if (!StringUtils.hasText(key)
+                || signedLinkPrefixes.stream().noneMatch(p -> StringUtils.hasText(p) && key.startsWith(p.trim()))) {
+            return url;
+        }
+        String signed = trySignedPrivateCdnUrl(key, expiresAt);
+        return signed != null ? signed : url;
+    }
+
+    private boolean isSignedOnly(FileMetadata file) {
+        return StringUtils.hasText(file.getKey()) && file.getSource() != null
+                && signedOnlySources.stream().anyMatch(s -> s.trim().equalsIgnoreCase(file.getSource().trim()));
+    }
+
+    private String publishedPublicUrl(FileMetadata file, String fallbackBucket) {
+        return publishedPublicUrl(file, fallbackBucket, true, f -> true);
+    }
+
+    private String publishedPublicUrl(FileMetadata file, String fallbackBucket, boolean callerTrusted,
+            Predicate<FileMetadata> mayPublish) {
+        String key = file.getKey();
+        if (isSignedOnly(file)) {
+            // Stays private. The apps turn this link into a signed one for a signed-in viewer.
+            return "https://" + bucketName + ".s3.amazonaws.com/" + cdnUrlService.encodeS3Key(key.trim());
+        }
+        if (callerTrusted && StringUtils.hasText(key)
+                && signedLinkPrefixes.stream().anyMatch(p -> StringUtils.hasText(p) && key.trim().startsWith(p.trim()))) {
+            String signed = trySignedPrivateCdnUrl(key.trim(),
+                    new Date(System.currentTimeMillis() + signedLinkHours * 3_600_000L));
+            if (signed != null) {
+                return signed;
+            }
+        }
+        if (cdnUrlService.isCdnEnabled() && StringUtils.hasText(key)
+                && !cdnUrlService.isRoutedToPrivateOrigin(key)
+                && !EvalApiFileService.isReservedSource(file.getSource())) {
+            publishIfOnlyPrivate(key.trim(), file, callerTrusted, mayPublish);
+        }
+        return fallbackBucket == null ? cdnUrlService.publicUrl(key) : cdnUrlService.publicUrl(key, fallbackBucket);
+    }
+
+    /**
+     * Warms {@link #publishedKeys} for a batch in parallel, so the per-id loop that follows
+     * finds its keys already checked. Anything not done in time is checked inline by that loop.
+     */
+    private void publishInParallel(List<String> fileIds) {
+        if (!cdnUrlService.isCdnEnabled() || fileIds.size() < 2) {
+            return;
+        }
+        try {
+            CompletableFuture<?>[] checks = fileMetadataRepository.findAllById(fileIds).stream()
+                    .filter(f -> StringUtils.hasText(f.getKey())
+                            && !cdnUrlService.isRoutedToPrivateOrigin(f.getKey())
+                            && !isSignedOnly(f)
+                            && !EvalApiFileService.isReservedSource(f.getSource()))
+                    .map(f -> f.getKey().trim())
+                    .filter(key -> publishedKeys.getIfPresent(key) == null)
+                    .distinct()
+                    .map(key -> CompletableFuture.runAsync(() -> publishIfOnlyPrivate(key), publishPool))
+                    .toArray(CompletableFuture[]::new);
+            if (checks.length > 0) {
+                CompletableFuture.allOf(checks).get(BATCH_PUBLISH_WAIT_MILLIS, TimeUnit.MILLISECONDS);
+            }
+        } catch (Exception e) {
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            log.warn("Parallel publish check for {} files did not finish: {}", fileIds.size(), e.getMessage());
+        }
+    }
+
+    private void publishIfOnlyPrivate(String key) {
+        publishIfOnlyPrivate(key, null, true, f -> true);
+    }
+
+    private void publishIfOnlyPrivate(String key, FileMetadata file, boolean callerTrusted,
+            Predicate<FileMetadata> mayPublish) {
+        if (file != null && isSignedOnly(file)) {
+            return;
+        }
+        if (publishedKeys.getIfPresent(key) != null) {
+            return;
+        }
+        try {
+            if (!s3Client.doesObjectExist(publicBucket, key)) {
+                if (!s3Client.doesObjectExist(bucketName, key)) {
+                    return; // not uploaded yet; don't remember it
+                }
+                if (file != null && publicCopyGuard != null && !publicCopyGuard.allowCopy(file, callerTrusted)) {
+                    return; // left private; not remembered, so a trusted caller can still publish it
+                }
+                if (file != null && !mayPublish.test(file)) {
+                    return;
+                }
+                copyFileToPublicBucket(key);
+                log.info("Published {} to the public bucket for a permanent CDN URL", key);
+            }
+            publishedKeys.put(key, Boolean.TRUE);
+        } catch (Exception e) {
+            // Never fail the URL request over this: the caller gets the same URL either way,
+            // and the next request tries the publish again.
+            log.warn("Could not publish {} to the public bucket: {}", key, e.getMessage());
+        }
+    }
+
+    /** Caps a presign expiry at the SigV4 maximum, so a long-lived request gets a 7-day URL rather than an error. */
+    private static Date presignExpiry(Date requested) {
+        long max = System.currentTimeMillis() + MAX_PRESIGN_MILLIS - 60_000;
+        return requested == null || requested.getTime() > max ? new Date(max) : requested;
     }
 
     public void copyFileToPublicBucket(String objectKey) {
@@ -511,11 +824,18 @@ public class FileServiceImpl implements FileService {
 
     public PreSignedUrlResponse getPublicPreSignedUrl(String fileName, String fileType, String source,
             String sourceId) {
+        return getPublicPreSignedUrl(fileName, fileType, source, sourceId, null);
+    }
+
+    @Override
+    public PreSignedUrlResponse getPublicPreSignedUrl(String fileName, String fileType, String source,
+            String sourceId, String formId) {
         // Set the expiration time for the pre-signed URL (1 hour from now)
         Date expiration = new Date(System.currentTimeMillis() + 3600000);
 
-        // Generate the S3 key for the file
-        String key = generateFileKey(fileName, source, sourceId);
+        // Generate the S3 key for the file (a form upload sits in that form's folder)
+        String key = generateFileKey(fileName, source,
+                vacademy.io.media_service.security.OpenUploadForm.folder(sourceId, formId));
 
         // Create a request to generate the pre-signed URL
         GeneratePresignedUrlRequest generatePresignedUrlRequest = new GeneratePresignedUrlRequest(bucketName, key)
@@ -539,11 +859,28 @@ public class FileServiceImpl implements FileService {
         if (fileMetadata.isEmpty()) {
             throw new FileDownloadException("File Not Found");
         }
+        String key = fileMetadata.get().getKey();
 
-        // The object is in the public bucket, so presigning added nothing but an
-        // expiry; return the permanent public/CDN URL instead. expiryDays is kept
-        // in the signature for API compatibility and ignored.
-        return cdnUrlService.publicUrl(fileMetadata.get().getKey());
+        // With CloudFront in front of the public bucket the permanent URL is the right
+        // answer: the distribution reads the object through OAC, so no per-request
+        // signature is needed and the edge cache actually gets used. expiryDays is
+        // ignored on this path.
+        if (cdnUrlService.isCdnEnabled()) {
+            return publishedPublicUrl(fileMetadata.get(), null);
+        }
+
+        // No CDN (the vet deployment): the caller gets a raw S3 URL, and the "public"
+        // bucket is only public by name — Block Public Access is on, so an unsigned GET
+        // returns 403 AccessDenied. That is what broke invoice PDF links in the
+        // manage-students payment-history side view. Fall back to the presigned GET this
+        // endpoint emitted before the CDN layer landed; it is also what puts the bucket's
+        // own region in the host (SigV4 signs against the regional endpoint), instead of
+        // the region-less host the permanent-URL form builds.
+        Date expiration = addTime(expiryDays == null || expiryDays <= 0 ? 1 : expiryDays);
+        GeneratePresignedUrlRequest presignRequest = new GeneratePresignedUrlRequest(publicBucket, key)
+                .withMethod(HttpMethod.GET)
+                .withExpiration(expiration);
+        return s3Client.generatePresignedUrl(presignRequest).toString();
     }
 
     /**

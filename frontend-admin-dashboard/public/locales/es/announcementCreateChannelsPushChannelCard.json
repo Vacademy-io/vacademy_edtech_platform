@@ -1,0 +1,8 @@
+{
+    "mirrorTitleAndContent": "Replicar el título y el contenido del anuncio",
+    "pushTitle": "Título de la notificación push",
+    "titlePlaceholder": "Titular breve y específico",
+    "pushBody": "Cuerpo de la notificación push",
+    "bodyPlaceholder": "Una línea de detalle",
+    "syncedHint": "Desactive el interruptor para escribir un texto push distinto del anuncio."
+}

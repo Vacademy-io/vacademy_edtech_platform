@@ -1,12 +1,15 @@
 import { useRouter } from "@tanstack/react-router";
-import { CaretLeft } from "@phosphor-icons/react";
 import { shouldHidePaidPurchaseUI } from "@/utils/ios-iap-compliance";
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useContentRefusalStore } from "@/stores/content-access/use-content-refusal-store";
+import { getTerminology } from "@/components/common/layout-container/sidebar/utils";
+import { ContentTerms, SystemTerms } from "@/types/naming-settings";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import {
   CourseDetailsFormValues,
-  courseDetailsSchema,
+  makeCourseDetailsSchema,
 } from "./course-details-schema";
 import { useSuspenseQuery, useQuery } from "@tanstack/react-query";
 import { handleGetSlideCountDetails } from "../-services/get-slides-count";
@@ -16,20 +19,23 @@ import {
   handleGetCourseInit,
   handleGetCourseDetails,
 } from "../-services/get-course-details";
-import { useNavHeadingStore } from "@/stores/layout-container/useNavHeadingStore";
-import { CourseStructureDetails } from "./course-structure-details";
+import {
+  CourseStructureDetails,
+  type CourseContentAccess,
+} from "./course-structure-details";
 import { DonationDialog } from "@/components/common/donation/DonationDialog";
 import { EnrollmentPaymentDialog } from "./payment-dialogs/EnrollmentPaymentDialog";
 import { EnrollmentPendingApprovalDialog } from "./payment-dialogs/EnrollmentPendingApprovalDialog";
 import { useEnrollmentStatus } from "@/hooks/use-enrollment-status";
 import { getSubjectDetails } from "@/routes/courses/course-details/-utils/helper";
-import { getTerminology } from "@/components/common/layout-container/sidebar/utils";
-import { ContentTerms, SystemTerms } from "@/types/naming-settings";
-import { DashboardLoader } from "@/components/core/dashboard-loader";
-import { ContentOnlyCourseDetailsSkeleton } from "./course-details-skeleton";
+import {
+  ContentOnlyCourseDetailsSkeleton,
+  CourseDetailsSkeleton,
+} from "./course-details-skeleton";
 import { CourseHeader } from "./course-header";
 import { CourseSubscriptionCancel } from "./CourseSubscriptionCancel";
 import { CertificateCompletionBanner } from "./certificate-completion-banner.tsx";
+import { CertificateRequirementsCard } from "./certificate-requirements-card";
 import { CourseEnrollment } from "./course-enrollment";
 import { CourseSidebar } from "./course-sidebar";
 import { CourseDetailsCollapsible } from "./course-details-collapsible";
@@ -38,6 +44,7 @@ import { processSlideCounts } from "../-utils/slide-counts";
 import {
   derivePrimaryInstructorName,
   extractReadTimeMinutes,
+  fillEnrolledSessionsFromInit,
   getCourseDepthFromInit,
   getFirstLevelSubjectsFromInit,
 } from "../-utils/course-init-extract";
@@ -46,6 +53,7 @@ import type {
   SlideCountType,
 } from "../-utils/course-details-types";
 import { useCourseDetailsLoadingStates } from "../-hooks/use-loading-states";
+import { useCourseDetailsNavHeading } from "../-hooks/use-course-details-nav-heading";
 import { useUserContext } from "../-hooks/use-user-context";
 import { useInstituteAndBatches } from "../-hooks/use-institute-and-batches";
 import { usePaymentType } from "../-hooks/use-payment-type";
@@ -53,7 +61,27 @@ import { useCourseSelection } from "../-hooks/use-course-selection";
 import { useCertificateGeneration } from "../-hooks/use-certificate-generation";
 import { usePaymentStatusSync } from "../-hooks/use-payment-status-sync";
 import { useCourseDisplaySettings } from "../-hooks/use-course-display-settings";
+import { CatalogueCourseTemplate } from "./catalogue-course-template";
 import { useEnrollmentActions } from "../-hooks/use-enrollment-actions";
+import { TutorEntryCard } from "@/components/tutor/TutorEntryCard";
+import { ChapterMasteryPanel } from "@/components/review-queue/ChapterMasteryPanel";
+import { CourseCompanions } from "@/routes/companion/-components/CourseCompanions";
+import { ClassBoardsEntryCard } from "@/components/class-board/class-boards-entry-card";
+import { useFunTheme } from "@/hooks/use-fun-theme";
+import { usePlayTheme } from "@/hooks/use-play-theme";
+import { usePlayContentBand } from "@/components/design-system/play/use-play-content-band";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { courseColourClass } from "@/components/design-system/fun/course-palette";
+import { FunCourseBand, FunCourseBandSkeleton } from "./fun/FunCourseBand";
+import { FunPickUpCard, type FunCurrentSlide } from "./fun/FunPickUpCard";
+import {
+  courseHeaderPercent,
+  courseSizeCounts,
+  levelSessionLine,
+  listSnapshotPercent,
+  plainText,
+  totalSlides,
+} from "./fun/course-outline";
 
 export type {
   ChapterType,
@@ -61,24 +89,27 @@ export type {
   SubjectType,
 } from "../-utils/course-details-types";
 
-const heading = (
-  <div className="flex items-center">
-    <CaretLeft
-      onClick={() => window.history.back()}
-      className="cursor-pointer"
-    />
-    <h1 className="text-lg ms-2">
-      {getTerminology(ContentTerms.Course, SystemTerms.Course)} Details
-    </h1>
-  </div>
-);
-
 export const CourseDetailsPage = () => {
-  const { setNavHeading } = useNavHeadingStore();
+  const { i18n: i18nInstance } = useTranslation("courseDetailsA");
+  const { t: tSlideCounts } = useTranslation("courseDetailsC");
+  const { t: tLayout } = useTranslation("layoutCommonB");
+  const courseTerm = getTerminology(ContentTerms.Course, SystemTerms.Course);
+  const courseDetailsSchema = useMemo(
+    () => makeCourseDetailsSchema(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [i18nInstance.language],
+  );
 
-  useEffect(() => {
-    setNavHeading(heading);
-  }, [setNavHeading]);
+  useCourseDetailsNavHeading();
+  const isFun = useFunTheme();
+  // Play puts the details column beside the outline only when the page has the
+  // room for both, measured on the page itself, not the window (see the hook).
+  const playBandRef = usePlayContentBand<HTMLDivElement>(usePlayTheme());
+  // Fun on a laptop: the course's own video or image goes in the right column,
+  // above the pick-up card, so the outline starts on the first screen.
+  const funWide = useMediaQuery("(min-width: 1024px)");
+  // Fun: the slide the outline marks as current, for the laptop side card.
+  const [funCurrentSlide, setFunCurrentSlide] = useState<FunCurrentSlide | null>(null);
 
   const router = useRouter();
   const searchParams = router.state.location.search;
@@ -105,7 +136,7 @@ export const CourseDetailsPage = () => {
   // Enrollment state. Its service reads are memoized (30s TTL), so the two
   // instances on this route (page + course structure) share network calls.
   const {
-    enrolledSessions,
+    enrolledSessions: rawEnrolledSessions,
     addEnrolledSession,
     isLoading: isEnrollmentLoading,
   } = useEnrollmentStatus(instituteId);
@@ -187,6 +218,13 @@ export const CourseDetailsPage = () => {
     [courseDetailsData],
   );
 
+  // One enrolled-session list for everything on this page, with skeletal
+  // entries (no package id) filled from course-init's package_sessions.
+  const enrolledSessions = useMemo(
+    () => fillEnrolledSessionsFromInit(rawEnrolledSessions, courseDetailsData),
+    [rawEnrolledSessions, courseDetailsData],
+  );
+
   // Find enrolled package_sessions for THIS course by matching student package_session_ids
   // against courseDetailsData.package_sessions (source of truth for level mapping)
   const enrolledPackageSessionsForCourse = useMemo(() => {
@@ -208,7 +246,7 @@ export const CourseDetailsPage = () => {
 
   // Enrolled in THIS course (any batch). Drives the enrolled-first layout:
   // resume strip up top, shopper/marketing blocks demoted below content.
-  const isEnrolledInCourse = useMemo(
+  const isEnrolledInCourseListed = useMemo(
     () =>
       (enrolledSessions || []).some(
         (enrolledSession) =>
@@ -241,6 +279,35 @@ export const CourseDetailsPage = () => {
     watchedSessions,
   });
 
+  // Which content endpoints the outline may use for the selected batch. The
+  // signed-in content routes serve only learners with a membership in that
+  // exact package session, so the check is by package-session id, not by
+  // course (a learner in one batch of a course is not in the others). Anyone
+  // else gets the open outline the public course page uses. "pending" holds
+  // the outline back until the enrolment list has loaded, so it never asks
+  // the signed-in routes on a guess.
+  // A batch the server refused lesson content for (the local enrolment list
+  // can count a place that is not live, e.g. a purchase still unpaid) reads
+  // the outline too, with a "join this course" notice.
+  const refusedPackageSessionIds = useContentRefusalStore(
+    (s) => s.refusedPackageSessionIds,
+  );
+  const contentRefused =
+    !!packageSessionIdForCurrentLevel &&
+    refusedPackageSessionIds.includes(packageSessionIdForCurrentLevel);
+  // Refused by the server: not enrolled here, whatever the local list says.
+  const isEnrolledInCourse = isEnrolledInCourseListed && !contentRefused;
+  const contentAccess: CourseContentAccess = useMemo(() => {
+    if (isEnrollmentLoading) return "pending";
+    if (!packageSessionIdForCurrentLevel) return "outline";
+    if (contentRefused) return "outline";
+    return (enrolledSessions || []).some(
+      (enrolled) => enrolled.id === packageSessionIdForCurrentLevel,
+    )
+      ? "enrolled"
+      : "outline";
+  }, [isEnrollmentLoading, packageSessionIdForCurrentLevel, enrolledSessions, contentRefused]);
+
   // Update course details loading state
   useEffect(() => {
     updateLoadingState("courseDetails", isCourseDetailsLoading);
@@ -252,6 +319,9 @@ export const CourseDetailsPage = () => {
     completionPercentage,
     certificateThreshold,
     certificatesEnabled,
+    certificateCriteriaMode,
+    certificateEligibility,
+    certificateIssued,
   } = useCertificateGeneration({
     packageSessionIdForCurrentLevel,
     courseDetailsData,
@@ -323,6 +393,14 @@ export const CourseDetailsPage = () => {
     });
   }, [selectedSession, selectedLevel, form]);
 
+  // Fun skin: the header band counts modules and chapters at every depth, from
+  // the outline the structure block loads (the stats above come from the form,
+  // whose subjects carry no modules below depth 5).
+  const [funStructureCounts, setFunStructureCounts] = useState<{
+    modules: number;
+    chapters: number;
+  } | null>(null);
+
   // Function to update module statistics for depth 5 courses
   const updateModuleStats = (
     modulesData: Record<string, Array<{ chapters?: Array<unknown> }>>,
@@ -346,6 +424,21 @@ export const CourseDetailsPage = () => {
         totalChapters,
       }));
     }
+  };
+
+  const funUpdateModuleStats = (
+    modulesData: Record<string, Array<{ chapters?: Array<unknown> }>>,
+  ) => {
+    updateModuleStats(modulesData);
+    let modules = 0;
+    let chapters = 0;
+    Object.values(modulesData).forEach((list) => {
+      modules += list.length;
+      list.forEach((mod) => {
+        chapters += mod.chapters?.length ?? 0;
+      });
+    });
+    setFunStructureCounts({ modules, chapters });
   };
 
   const slideCountQuery = useQuery({
@@ -374,8 +467,12 @@ export const CourseDetailsPage = () => {
 
   // Custom slide count calculation to handle special document types
   const processedSlideCounts = useMemo(
-    () => processSlideCounts(slideCountQuery.data as SlideCountType[] | null),
-    [slideCountQuery.data],
+    () =>
+      processSlideCounts(
+        slideCountQuery.data as SlideCountType[] | null,
+        tSlideCounts,
+      ),
+    [slideCountQuery.data, tSlideCounts],
   );
 
   usePaymentStatusSync({
@@ -393,11 +490,15 @@ export const CourseDetailsPage = () => {
 
   const {
     showCourseConfiguration,
+    hideTags,
     overviewVisible,
     hideAuthorName,
+    hideOverviewCard,
+    hideProgressCard,
     showInstructors,
     enrolledLayout,
     chapterOpensFirstSlide: chapterOpensFirstSlideSetting,
+    catalogueTemplateTag,
     contentCardImageFit,
   } = useCourseDisplaySettings();
 
@@ -462,12 +563,34 @@ export const CourseDetailsPage = () => {
     // Match the skeleton to the layout it resolves into — a full-page branded
     // spinner ahead of a title-plus-one-card page reads as a much heavier load
     // than it is, and makes the content visibly jump when it lands.
+    if (isFun) return <FunCourseBandSkeleton />;
     return contentOnly ? (
       <ContentOnlyCourseDetailsSkeleton />
     ) : (
-      <DashboardLoader />
+      <CourseDetailsSkeleton />
     );
   }
+
+  // Fun skin header band: the batch's percent from any entry path, and the
+  // level counts the sidebar would show (placeholder levels dropped).
+  const funDepth =
+    courseStructureFromApi ?? stableCourseData?.courseData?.courseStructure ?? 5;
+  const funCourseData = isFun ? form.getValues("courseData") : null;
+  const funPreviewImage = funCourseData?.coursePreviewImageMediaId ?? "";
+  const funCourseId = String(searchParams.courseId ?? "");
+  // The list's percent in the link counts only where it can be trusted: a 0
+  // from the All tab may be a course the learner never joined.
+  const funSearchPercent = listSnapshotPercent(
+    typeof selectedTab === "string" ? selectedTab : null,
+    searchParams.percentageCompleted,
+  );
+  // The session as the institute typed it (the select's label re-cases it),
+  // so the band reads the same as the Learn row.
+  const funSessionName =
+    funCourseData?.sessions?.find(
+      (s) => s.sessionDetails?.id === selectedSession,
+    )?.sessionDetails?.session_name ??
+    sessionOptions?.find((o) => o.value === selectedSession)?.label;
 
   return (
     <>
@@ -505,24 +628,76 @@ export const CourseDetailsPage = () => {
         courseTitle={form.getValues("courseData").title}
       />
 
-      <div className="min-h-screen bg-background relative w-full max-w-full">
+      <div
+        className={
+          isFun
+            ? "min-h-screen bg-background relative w-full max-w-full fun-course-page"
+            : "min-h-screen bg-background relative w-full max-w-full corp:bg-transparent dflt:bg-transparent"
+        }
+      >
         {/* Course Header */}
-        <CourseHeader
-          courseData={form.getValues("courseData")}
-          showConfetti={showConfetti}
-          minimal={contentOnly}
-        />
+        {isFun && funCourseData ? (
+          <>
+            <FunCourseBand
+              courseId={funCourseId}
+              title={funCourseData.title}
+              eyebrow={levelSessionLine(
+                levelOptions?.find((o) => o.value === selectedLevel)?.label,
+                funSessionName,
+              )}
+              summary={contentOnly ? "" : plainText(funCourseData.description)}
+              imageUrl={/^https?:\/\//i.test(funPreviewImage) ? funPreviewImage : null}
+              counts={courseSizeCounts({
+                depth: funDepth,
+                subjects: getSubjectDetails(
+                  form.getValues(),
+                  selectedSession,
+                  selectedLevel,
+                ).length,
+                modules: funStructureCounts?.modules ?? moduleStats.totalModules,
+                chapters: funStructureCounts?.chapters ?? moduleStats.totalChapters,
+                slides: totalSlides(processedSlideCounts),
+              })}
+              percent={courseHeaderPercent(
+                courseDetailsData,
+                packageSessionIdForCurrentLevel,
+                funSearchPercent,
+                isEnrolledInCourse,
+              )}
+              hidePercent={hideProgressCard}
+            />
+            {!contentOnly && !(funWide && hasRightSidebar) && (
+              <CourseHeader
+                courseData={funCourseData}
+                minimal={false}
+                hideTags
+                mediaOnly
+              />
+            )}
+          </>
+        ) : (
+          <CourseHeader
+            courseData={form.getValues("courseData")}
+            showConfetti={showConfetti}
+            minimal={contentOnly}
+            hideTags={hideTags}
+          />
+        )}
 
         {/* Main Content Container */}
-        <div className="relative z-10 w-full px-2 sm:px-0 py-2 lg:py-3">
+        <div ref={playBandRef} className="relative z-10 w-full px-2 sm:px-0 py-2 lg:py-3 corp:px-0 dflt:px-0">
+          {/* The pw-* classes are Play's: with the side menu open a 1024px
+              window leaves this grid about 690px, and a third of that folded
+              every heading in the details column onto two lines. Below 840px
+              of room the column goes under the outline instead. */}
           <div
             className={`grid grid-cols-1 ${
-              hasRightSidebar ? "lg:grid-cols-3" : ""
+              hasRightSidebar ? "lg:grid-cols-3 pw-compact:grid-cols-1 pw-md-only:grid-cols-1 pw-lg:grid-cols-3" : ""
             } gap-3`}
           >
             {/* Left Column - Course Content (3/4) */}
             <div
-              className={`${hasRightSidebar ? "lg:col-span-2" : ""} space-y-3`}
+              className={`${hasRightSidebar ? "lg:col-span-2 pw-compact:col-span-1 pw-md-only:col-span-1 pw-lg:col-span-2" : ""} space-y-3`}
             >
               {/* Certificate Completion Banner - Show above course structure if threshold is met */}
               <CertificateCompletionBanner
@@ -536,8 +711,32 @@ export const CourseDetailsPage = () => {
                   levelOptions?.find((o) => o.value === selectedLevel)?.label
                 }
                 percentageCompleted={completionPercentage}
-                threshold={certificateThreshold}
+                threshold={
+                  // A marks-only course issues regardless of progress, and a
+                  // certificate the learner already holds is always shown, so
+                  // the banner must not hide either behind the progress bar.
+                  certificateCriteriaMode === "SCORE" || certificateIssued
+                    ? 0
+                    : certificateThreshold
+                }
               />
+
+              {/* Courses earned by test marks: what is still left to do. */}
+              <CertificateRequirementsCard
+                eligibility={certificateEligibility}
+                hasCertificate={!!certificateUrl}
+              />
+
+              {/* The website's course page for this course (institute opt-in
+                  via courseDetails.catalogueTemplateTag), so the app reads like
+                  the site. Renders nothing for a course without a template. */}
+              {catalogueTemplateTag && (
+                <CatalogueCourseTemplate
+                  instituteId={instituteId || ""}
+                  courseId={searchParams.courseId || ""}
+                  tagName={catalogueTemplateTag}
+                />
+              )}
 
               {/* Enrolled learners see content first (header → resume strip →
                   tabs); shopper/marketing blocks (highlights, configuration)
@@ -587,6 +786,33 @@ export const CourseDetailsPage = () => {
                     className="animate-fade-in-up"
                     style={{ animationDelay: "0.2s" }}
                   >
+                    {/* Live AI Tutor entry (renders nothing unless the course is prepared) */}
+                    <TutorEntryCard
+                      courseId={searchParams.courseId || ""}
+                      packageSessionId={packageSessionIdForCurrentLevel || ""}
+                      selectedTab={searchParams.selectedTab}
+                    />
+                    {/* Class boards the teacher shared with this batch (renders nothing when there are none) */}
+                    <ClassBoardsEntryCard
+                      packageSessionId={packageSessionIdForCurrentLevel || ""}
+                      courseId={funCourseId}
+                      selectedTab={typeof selectedTab === "string" ? selectedTab : undefined}
+                    />
+                    {/* Study companions for this course (renders nothing when the learner has none here) */}
+                    {isEnrolledInCourse && <CourseCompanions courseId={funCourseId} />}
+                    {/* How well the learner knows each chapter + review what is due (renders nothing before any answers) */}
+                    {isEnrolledInCourse && <ChapterMasteryPanel courseId={funCourseId} />}
+                    {contentRefused && (
+                      <div
+                        role="status"
+                        className="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+                      >
+                        <p className="font-semibold">
+                          {tLayout("contentAccess.notEnrolled.heading", { course: courseTerm })}
+                        </p>
+                        <p>{tLayout("contentAccess.notEnrolled.body", { course: courseTerm })}</p>
+                      </div>
+                    )}
                     <CourseStructureDetails
                       selectedSession={selectedSession}
                       selectedLevel={selectedLevel}
@@ -598,14 +824,16 @@ export const CourseDetailsPage = () => {
                       courseData={stableCourseData}
                       packageSessionId={packageSessionIdForCurrentLevel || ""}
                       selectedTab={selectedTab}
-                      updateModuleStats={updateModuleStats}
+                      updateModuleStats={isFun ? funUpdateModuleStats : updateModuleStats}
                       isEnrolledInCourse={isEnrolledInCourse}
+                      contentAccess={contentAccess}
                       contentOnly={contentOnly}
                       chapterOpensFirstSlide={chapterOpensFirstSlide}
                       contentCardImageFit={contentCardImageFit}
                       onLoadingChange={handleModulesLoadingChange}
                       courseInitSubjects={courseInitSubjectsFromCourseInit}
                       {...(paymentType && { paymentType })}
+                      {...(isFun && { onFunCurrentSlide: setFunCurrentSlide, funHideProgress: hideProgressCard })}
                     />
                   </div>
                 );
@@ -664,7 +892,24 @@ export const CourseDetailsPage = () => {
                 the right-side details" refers to. */}
             {hasRightSidebar && (
               <div className="lg:col-span-1">
-                <div className="sticky top-24 self-start">
+                <div
+                  className={
+                    isFun
+                      ? `sticky top-24 self-start ${courseColourClass(funCourseId)}`
+                      : "sticky top-24 self-start"
+                  }
+                >
+                  {isFun && funWide && funCourseData && (
+                    <div className="fun-course-rail-media">
+                      <CourseHeader
+                        courseData={funCourseData}
+                        minimal={false}
+                        hideTags
+                        mediaOnly
+                      />
+                    </div>
+                  )}
+                  {isFun && <FunPickUpCard current={funCurrentSlide} />}
                   <CourseSidebar
                     hasRightSidebar={hasRightSidebar}
                     levelOptions={levelOptions}
@@ -672,6 +917,8 @@ export const CourseDetailsPage = () => {
                     slideCountQuery={slideCountQuery}
                     overviewVisible={overviewVisible}
                     hideAuthorName={hideAuthorName}
+                    hideOverviewCard={hideOverviewCard}
+                    hideProgressCard={hideProgressCard}
                     processedSlideCounts={processedSlideCounts}
                     moduleStats={moduleStats}
                     currentSubjects={getSubjectDetails(
@@ -702,8 +949,10 @@ export const CourseDetailsPage = () => {
                     }
                     percentageCompleted={completionPercentage}
                     certificatesEnabled={certificatesEnabled}
+                    certificateCriteriaMode={certificateCriteriaMode}
                     onEnrollmentClick={onEnrollmentClick}
                     onRatingsLoadingChange={handleRatingsLoadingChange}
+                    {...(isFun && { hideEmptyRows: true })}
                   />
                 </div>
               </div>

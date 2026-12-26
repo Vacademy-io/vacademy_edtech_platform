@@ -1,0 +1,87 @@
+{
+    "summaryView": {
+        "overview": "Шолу",
+        "keyTakeaways": "Негізгі тұжырымдар"
+    },
+    "flashcardsView": {
+        "questionLabel": "Сұрақ",
+        "answerLabel": "Жауап",
+        "clickToFlip": "Аудару үшін басыңыз",
+        "previous": "Алдыңғы",
+        "next": "Келесі",
+        "cardCounter": "{{current}}-карточка, барлығы {{total}}"
+    },
+    "classworkView": {
+        "emptyState": "Сынып жұмысы тағайындалмаған"
+    },
+    "homeworkView": {
+        "emptyState": "Үй тапсырмасы тағайындалмаған"
+    },
+    "toasts": {
+        "instituteDetailsUnavailable": "Институт мәліметтері қолжетімсіз",
+        "quizGenerationStarted": "Викторина жасау басталды! Нәтиже күтілуде...",
+        "quizGeneratedSuccess": "Викторина сәтті жасалды!",
+        "quizSavedFailed": "Викторина жасалды, бірақ журналға сақталмады",
+        "quizTimedOut": "Викторина жасау уақыты өтіп кетті",
+        "quizGenerationFailedPoll": "Викторинаны жасау мүмкін болмады",
+        "quizGenerationFailedStart": "Викторина жасауды бастау мүмкін болмады",
+        "noNotesAvailable": "Жүктеп алуға жазбалар жоқ",
+        "notesDownloadSuccess": "Жазбалар PDF файлы сәтті жүктелді!",
+        "notesDownloadFailed": "Жазбалар PDF файлын жасау мүмкін болмады",
+        "noSummaryAvailable": "Жүктеп алуға қорытынды жоқ",
+        "summaryDownloadSuccess": "Қорытынды PDF файлы сәтті жүктелді!",
+        "summaryDownloadFailed": "Қорытынды PDF файлын жасау мүмкін болмады",
+        "noQuizAvailable": "Жүктеп алуға викторина жоқ",
+        "noClassworkAvailable": "Жүктеп алуға сынып жұмысы жоқ",
+        "classworkDownloadSuccess": "Сынып жұмысы PDF файлы сәтті жүктелді!",
+        "classworkDownloadFailed": "Сынып жұмысы PDF файлын жасау мүмкін болмады",
+        "noHomeworkAvailable": "Жүктеп алуға үй тапсырмасы жоқ",
+        "homeworkDownloadSuccess": "Үй тапсырмасы PDF файлы сәтті жүктелді!",
+        "homeworkDownloadFailed": "Үй тапсырмасы PDF файлын жасау мүмкін болмады",
+        "generatingPlaceholder": "{{label}} жасалуда... (TODO)"
+    },
+    "tabs": {
+        "transcription": {
+            "label": "Транскрипция",
+            "description": "Аудионың толық мәтіндік транскрипциясы"
+        },
+        "notes": {
+            "label": "Жазбалар",
+            "description": "Мазмұннан құрылымдалған жазбалар"
+        },
+        "summary": {
+            "label": "Қорытынды",
+            "description": "Негізгі ойлардың AI жасаған қорытындысы"
+        },
+        "flashcards": {
+            "label": "Флэш-карточкалар",
+            "description": "Оқуға арналған флэш-карточкалар"
+        },
+        "quiz": {
+            "label": "Викторина",
+            "description": "Автоматты түрде жасалған викторина сұрақтары"
+        },
+        "slides": {
+            "label": "Слайдтар",
+            "description": "Презентация слайдтарының жоспары"
+        },
+        "videos": {
+            "label": "Бейне идеялары",
+            "description": "Бейне мазмұнға арналған ұсыныстар"
+        },
+        "homework": {
+            "label": "Үй тапсырмасы",
+            "description": "Үй тапсырмасының идеялары"
+        },
+        "classwork": {
+            "label": "Сынып жұмысы",
+            "description": "Сабақтағы белсенділік идеялары"
+        }
+    },
+    "emptyState": {
+        "title": "{{label}} әлі жасалмаған",
+        "hint": "Мазмұнды осы жерде көру үшін транскрипциядан {{label}} жасаңыз.",
+        "generateButton": "{{label}} жасау"
+    },
+    "downloadButton": "PDF жүктеу"
+}

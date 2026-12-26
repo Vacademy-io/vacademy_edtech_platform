@@ -1,0 +1,70 @@
+{
+    "dialog": {
+        "title": "Рендер баптаулары",
+        "description": "Рендерлеу алдында бейне шығысын баптаңыз."
+    },
+    "resolution": {
+        "label": "Ажыратымдылық",
+        "optionLabel": "{{resolution}} ({{dimensions}})"
+    },
+    "fps": {
+        "label": "Кадр жиілігі",
+        "optionLabel": "{{fps}} fps"
+    },
+    "captions": {
+        "label": "Субтитрлер"
+    },
+    "captionPreview": {
+        "ariaLabel": "Субтитрді алдын ала қарау",
+        "sampleText": "Бұл өлшемде субтитріңіз осылай көрінеді."
+    },
+    "stylePreset": {
+        "label": "Стиль үлгісі",
+        "customBadge": "Арнаулы",
+        "customTooltip": "Баптаулар барлық атаулы үлгіден өзгеше түзетілген"
+    },
+    "position": {
+        "label": "Орны",
+        "top": "Жоғары",
+        "bottom": "Төмен"
+    },
+    "size": {
+        "label": "Өлшемі",
+        "small": "Кіші",
+        "medium": "Орташа",
+        "large": "Үлкен"
+    },
+    "textColor": {
+        "label": "Мәтін түсі"
+    },
+    "background": {
+        "label": "Фон",
+        "opacityLabel": "Фонның мөлдірсіздігі: {{value}}%"
+    },
+    "displayMode": {
+        "label": "Көрсету режимі",
+        "phrase": "Тіркес",
+        "karaoke": "Караоке"
+    },
+    "font": {
+        "label": "Қаріп",
+        "system": "Жүйелік"
+    },
+    "weight": {
+        "label": "Қалыңдығы"
+    },
+    "textOutline": {
+        "label": "Мәтін жиегі: {{width}}px",
+        "colorTitle": "Жиек түсі"
+    },
+    "highlightColor": {
+        "label": "Ерекшелеу түсі (караокедегі белсенді сөз)"
+    },
+    "watermark": {
+        "label": "Су таңбасы"
+    },
+    "actions": {
+        "cancel": "Бас тарту",
+        "startRender": "Рендерді бастау"
+    }
+}

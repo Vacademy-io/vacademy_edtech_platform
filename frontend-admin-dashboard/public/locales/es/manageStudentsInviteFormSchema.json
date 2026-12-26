@@ -1,0 +1,7 @@
+{
+    "validation": {
+        "inviteLinkRequired": "El enlace de invitación es obligatorio",
+        "maxCoursesRequired": "Este campo es obligatorio",
+        "inviteLinkAlreadyPresent": "ya existe un enlace de invitación para este lote"
+    }
+}

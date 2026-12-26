@@ -15,10 +15,13 @@ import { HOLISTIC_INSTITUTE_ID, GET_DASHBOARD_DATA } from "@/constants/urls";
 import { getTerminology } from "../layout-container/sidebar/utils";
 import { ContentTerms, SystemTerms } from "@/types/naming-settings";
 import { cn, toTitleCase } from "@/lib/utils";
+import { VIVID_CARD } from "@/components/design-system/play/tones";
 import { useStudentPermissions } from "@/hooks/use-student-permissions";
 import { useSystemFieldVisibility } from "@/hooks/use-system-field-visibility";
 import ProgressStats from "./progress-stats";
+import type { StudentProfileSettings } from "@/types/student-display-settings";
 import { BadgesRankCard } from "./badges-rank-card";
+import { ProfileCustomFieldsCard } from "./profile-custom-fields/profile-custom-fields-card";
 import { useNavHeadingStore } from "@/stores/layout-container/useNavHeadingStore";
 import { formatDate } from "@/lib/format-date";
 import authenticatedAxiosInstance from "@/lib/auth/axiosInstance";
@@ -41,6 +44,8 @@ import {
 } from "@/components/ui/select";
 import { useLanguageStore } from "@/stores/localization/useLanguageStore";
 import { useSyncLanguage } from "@/hooks/useSyncLanguage";
+import { usePlayTheme } from "@/hooks/use-play-theme";
+import { usePlayContentBand } from "@/components/design-system/play/use-play-content-band";
 import { LOCALE_LABELS } from "@/i18n/locales";
 import { getEnabledLocales } from "@/services/language-settings";
 // import { SessionExpiry } from "./sessionExpiery";
@@ -51,6 +56,16 @@ interface CourseDetails {
   startDate: string;
   status: string;
 }
+
+// Play arranges this page by the room the page actually has (the side menu
+// can take a third of a laptop screen), not by the window width. These classes
+// do nothing on other themes: only Play measures the page.
+const PLAY_PAGE_GRID = "pw-compact:grid-cols-1 pw-md-only:grid-cols-1 pw-lg:grid-cols-12";
+const PLAY_SUMMARY_COLUMN =
+  "pw-compact:col-span-1 pw-md-only:col-span-1 pw-lg:col-span-4 pw-xl:col-span-3";
+const PLAY_DETAILS_COLUMN =
+  "pw-compact:col-span-1 pw-md-only:col-span-1 pw-lg:col-span-8 pw-xl:col-span-9";
+const PLAY_FIELD_GRID = "pw-lg:grid-cols-2 pw-xl:grid-cols-3";
 
 // Treats empty strings and legacy "N/A" placeholders as missing so detail rows
 // are hidden instead of printing a bold "N/A".
@@ -110,9 +125,13 @@ export default function ProfilePage() {
     isLoading: permissionsLoading,
     settings: displaySettings,
   } = useStudentPermissions();
+  // Per-card hide switches from Student Display → Profile Page.
+  const profileCards: Partial<StudentProfileSettings> =
+    displaySettings?.profile ?? {};
   // Honor the admin's system-field toggles (Settings → Custom Fields). Fails open.
   const { isFieldVisible } = useSystemFieldVisibility();
   const { setNavHeading } = useNavHeadingStore();
+  const playBandRef = usePlayContentBand<HTMLDivElement>(usePlayTheme());
 
   // Standard navbar heading; replaces the old bespoke sticky header.
   useEffect(() => {
@@ -423,30 +442,47 @@ export default function ProfilePage() {
     (showFather || showMother || showParentsEmail || showParentsMobile);
 
   return (
-    <div className="min-h-screen bg-gray-50/50 pb-24 md:pb-8">
+    <div className="min-h-screen bg-gray-50/50 pb-24 md:pb-8 corp:bg-transparent dflt:bg-transparent">
       {/* Main Content. The page heading lives in the standard navbar
           (useNavHeadingStore), so content starts with the identity band.
           The inner wrapper mirrors the LayoutContainer content contract
           because the route opts out of it to keep this full-bleed
           background. */}
-      <div className="mx-auto w-full max-w-screen-xl px-4 py-6 sm:px-6 md:py-8 lg:px-8">
+      <div
+        ref={playBandRef}
+        className="mx-auto w-full max-w-screen-xl px-4 py-6 sm:px-6 md:py-8 lg:px-8 corp:py-4 dflt:py-4 corp:md:py-4 dflt:md:py-4 corp:lg:py-6 dflt:lg:py-6"
+      >
         <div className="w-full">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6">
+          <div
+            className={cn(
+              "grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6",
+              PLAY_PAGE_GRID
+            )}
+          >
             {/* Left Column - Profile Summary */}
-            <div className="lg:col-span-4 xl:col-span-3 space-y-4 md:space-y-6">
+            <div
+              className={cn(
+                "lg:col-span-4 xl:col-span-3 space-y-4 md:space-y-6",
+                PLAY_SUMMARY_COLUMN
+              )}
+            >
               {/* Profile Card. Play mode turns the identity band into a gold
                   celebration surface (highlight band, gold avatar ring,
                   mascot in the corner); vibrant gets the primary-50 wash +
                   top rail. Default rendering is unchanged. */}
               <div
+                data-dflt-card=""
+                data-tone="brand"
                 className={cn(
-                  "bg-card rounded-xl border shadow overflow-hidden relative",
-                  "[.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border [.ui-play_&]:border-border [.ui-play_&]:bg-play-gold-soft [.ui-play_&]:shadow-play-soft-card",
+                  "bg-card rounded-xl border shadow overflow-hidden relative corp:shadow-xs",
+                  "[.ui-play_&]:rounded-play-card [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:shadow-play-card",
+                  // Play proper: the identity card is tinted with the institute's colour
+                  VIVID_CARD,
                   "[.ui-vibrant_&]:border-t-4 [.ui-vibrant_&]:border-t-primary-300 [.ui-vibrant_&]:bg-primary-50"
                 )}
               >
                 <playIllustrations.FeelingHappy
-                  className="pointer-events-none absolute end-3 top-3 hidden h-16 w-auto text-play-accent [.ui-play_&]:!block"
+                  className="pointer-events-none absolute end-3 top-3 hidden h-16 w-auto text-play-accent pw-lg:end-2 pw-lg:top-2 pw-lg:h-14 [.ui-play_&]:!block"
                   aria-hidden="true"
                 />
                 <div className="p-6 flex flex-col items-center">
@@ -456,21 +492,25 @@ export default function ProfilePage() {
                       <img
                         src={imageUrl}
                         alt="Profile"
-                        className="h-32 w-32 rounded-full object-cover shadow-lg border-4 border-border [.ui-play_&]:ring-4 [.ui-play_&]:ring-play-gold"
+                        className="h-32 w-32 rounded-full object-cover shadow-lg border-4 border-border corp:h-20 dflt:h-20 corp:w-20 dflt:w-20 corp:border dflt:border corp:shadow-none dflt:shadow-none [.ui-play_&]:ring-4 [.ui-play_&]:ring-play-gold"
                       />
                     ) : getInitials(studentData?.full_name) ? (
                       <div
                         className={cn(
-                          "h-32 w-32 rounded-full flex items-center justify-center shadow-lg border-4 border-border text-4xl font-semibold",
+                          "h-32 w-32 rounded-full flex items-center justify-center shadow-lg border-4 border-border text-4xl font-semibold corp:h-20 dflt:h-20 corp:w-20 dflt:w-20 corp:border dflt:border corp:text-2xl corp:shadow-none dflt:shadow-none",
                           "[.ui-play_&]:ring-4 [.ui-play_&]:ring-play-gold",
-                          getAvatarToneClass(studentData?.full_name ?? "")
+                          getAvatarToneClass(studentData?.full_name ?? ""),
+                          // Play — always the institute colour (a pale tertiary
+                          // made the initials unreadable).
+                          "[.ui-play_&]:bg-play-brand-soft [.ui-play_&]:font-black [.ui-play_&]:text-play-brand-ink",
+                          "vivid:bg-white"
                         )}
                         aria-label="Profile initials"
                       >
                         {getInitials(studentData?.full_name)}
                       </div>
                     ) : (
-                      <div className="h-32 w-32 rounded-full bg-muted flex items-center justify-center shadow-lg border-4 border-gray-200 text-muted-foreground [.ui-play_&]:ring-4 [.ui-play_&]:ring-play-gold">
+                      <div className="h-32 w-32 rounded-full bg-muted flex items-center justify-center shadow-lg border-4 border-gray-200 text-muted-foreground corp:h-20 dflt:h-20 corp:w-20 dflt:w-20 corp:border dflt:border corp:shadow-none dflt:shadow-none [.ui-play_&]:ring-4 [.ui-play_&]:ring-play-gold">
                         <User size={48} />
                       </div>
                     )}
@@ -478,7 +518,7 @@ export default function ProfilePage() {
 
                   {/* User Info */}
                   <div className="text-center w-full">
-                    <h2 className="text-xl font-bold text-foreground [.ui-play_&]:text-h2 [.ui-play_&]:font-black [.ui-play_&]:text-play-ink">
+                    <h2 className="text-xl font-bold text-foreground corp:text-lg [.ui-play_&]:text-h2 [.ui-play_&]:font-black [.ui-play_&]:text-play-ink">
                       {studentData?.full_name || "Student Name"}
                     </h2>
                     <p className="text-sm text-muted-foreground mt-1 [.ui-play_&]:font-medium [.ui-play_&]:text-play-ink/70">
@@ -486,11 +526,11 @@ export default function ProfilePage() {
                     </p>
 
                     <div className="mt-4 flex flex-wrap justify-center gap-2">
-                      <div className="px-3 py-1 bg-primary-50 text-primary-700 rounded-full text-xs font-medium border border-primary-200 [.ui-play_&]:border-transparent [.ui-play_&]:bg-white [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink">
+                      <div className="px-3 py-1 bg-primary-50 text-primary-700 rounded-full text-xs font-medium border border-primary-200 corp:border-border dflt:border-border corp:bg-muted dflt:bg-muted corp:px-2.5 dflt:px-2.5 corp:py-0.5 dflt:py-0.5 corp:text-foreground dflt:text-foreground [.ui-play_&]:border-transparent [.ui-play_&]:bg-play-brand-soft [.ui-play_&]:font-bold [.ui-play_&]:text-play-brand-ink vivid:bg-white">
                         Student
                       </div>
                       {studentData?.gender && isFieldVisible("GENDER") && (
-                        <div className="px-3 py-1 bg-gray-50 text-muted-foreground rounded-full text-xs font-medium border border-gray-200 [.ui-play_&]:border-transparent [.ui-play_&]:bg-white [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink">
+                        <div className="px-3 py-1 bg-gray-50 text-muted-foreground rounded-full text-xs font-medium border border-gray-200 corp:inline-block dflt:inline-block corp:border-border dflt:border-border corp:px-2.5 dflt:px-2.5 corp:py-0.5 dflt:py-0.5 corp:lowercase corp:first-letter:uppercase [.ui-play_&]:border-transparent [.ui-play_&]:!bg-play-brand-soft [.ui-play_&]:font-bold [.ui-play_&]:text-play-brand-ink vivid:!bg-white">
                           {studentData.gender}
                         </div>
                       )}
@@ -520,106 +560,120 @@ export default function ProfilePage() {
                   as a paid subscription to App Review (Apple 3.1.1). */}
               {displaySettings?.profile?.showMembershipStatus &&
                 !shouldHidePaidPurchaseUI() && (
-                <div className="bg-card rounded-xl border shadow p-6">
+                <div data-dflt-card="" className="bg-card rounded-xl border shadow p-6 corp:shadow-xs [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card">
                   <h3 className="text-sm font-semibold text-foreground mb-4">
                     Membership Status
                   </h3>
                   {studentData && SessionExpiry({ studentData })}
                 </div>
               )}
-              {studentData && <ProgressStats userId={studentData.user_id} />}
-              <BadgesRankCard />
+              {studentData && !profileCards.hideProgressStats && (
+                <ProgressStats userId={studentData.user_id} />
+              )}
+              {!profileCards.hideBadgesRank && <BadgesRankCard />}
 
               {/* Language preference — bound to the persisted locale store.
                   Options are the institute's enabled locales (English plus
                   the current selection until an institute enables more). */}
-              <div className="bg-card rounded-xl border shadow p-6">
-                <h3 className="text-sm font-semibold text-foreground mb-1">
-                  {t("profile.language", "Language")}
-                </h3>
-                <p className="text-xs text-muted-foreground mb-4">
-                  {t(
-                    "profile.languageHint",
-                    "Choose the language for menus and buttons."
-                  )}
-                </p>
-                <Select value={locale} onValueChange={setLocale}>
-                  <SelectTrigger aria-label={t("profile.language", "Language")}>
-                    <SelectValue>{LOCALE_LABELS[locale]}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {getEnabledLocales(locale).map((option) => (
-                      <SelectItem key={option} value={option}>
-                        <span lang={option}>{LOCALE_LABELS[option]}</span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              {!profileCards.hideLanguage && (
+                <div data-dflt-card="" className="bg-card rounded-xl border shadow p-6 corp:shadow-xs [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card">
+                  <h3 className="text-sm font-semibold text-foreground mb-1">
+                    {t("profile.language", "Language")}
+                  </h3>
+                  <p className="text-xs text-muted-foreground mb-4">
+                    {t(
+                      "profile.languageHint",
+                      "Choose the language for menus and buttons."
+                    )}
+                  </p>
+                  <Select value={locale} onValueChange={setLocale}>
+                    <SelectTrigger aria-label={t("profile.language", "Language")}>
+                      <SelectValue>{LOCALE_LABELS[locale]}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {getEnabledLocales(locale).map((option) => (
+                        <SelectItem key={option} value={option}>
+                          <span lang={option}>{LOCALE_LABELS[option]}</span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
             </div>
 
             {/* Right Column - Details */}
-            <div className="lg:col-span-8 xl:col-span-9 space-y-4 md:space-y-6">
+            <div
+              className={cn(
+                "lg:col-span-8 xl:col-span-9 space-y-4 md:space-y-6",
+                PLAY_DETAILS_COLUMN
+              )}
+            >
               {/* Academic Journey Card */}
-              {showAcademicSection && (
-                <div className="bg-card rounded-xl border shadow p-6 md:p-8">
-                  <h3 className="text-lg font-semibold text-foreground mb-6 flex items-center gap-2">
-                    <span className="w-1 h-6 bg-primary-500 rounded-full"></span>
+              {showAcademicSection && !profileCards.hideAcademicJourney && (
+                <div data-dflt-card="" data-tone="sky" className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section corp:shadow-xs corp:md:p-6 dflt:md:p-6 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card vivid:border-play-tone-line vivid:shadow-play-lip-tone">
+                  <h3 className="text-lg font-semibold text-foreground flex items-center gap-2 corp:text-base">
+                    <span className="w-1 h-6 bg-primary-500 rounded-full corp:hidden [.ui-play_&]:bg-play-brand vivid:bg-play-tone"></span>
                     Academic Journey
                   </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+                  <div
+                    className={cn(
+                      "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-section",
+                      PLAY_FIELD_GRID
+                    )}
+                  >
                     {showCourse && (
-                      <div>
-                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+                      <div className="space-y-2 corp:space-y-1 dflt:space-y-1">
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider corp:text-caption corp:font-normal corp:normal-case corp:tracking-normal">
                           {getTerminology(
                             ContentTerms.Course,
                             SystemTerms.Course
                           )}
                         </p>
-                        <p className="text-base font-medium text-foreground">
+                        <p className="text-base font-medium text-foreground corp:text-sm">
                           {toTitleCase(courseDetails?.packageName ?? "")}
                         </p>
                       </div>
                     )}
                     {showSession && (
-                      <div>
-                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+                      <div className="space-y-2 corp:space-y-1 dflt:space-y-1">
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider corp:text-caption corp:font-normal corp:normal-case corp:tracking-normal">
                           {getTerminology(
                             ContentTerms.Session,
                             SystemTerms.Session
                           )}
                         </p>
-                        <p className="text-base font-medium text-foreground">
+                        <p className="text-base font-medium text-foreground corp:text-sm">
                           {toTitleCase(courseDetails?.sessionName ?? "")}
                         </p>
                       </div>
                     )}
                     {showLevel && (
-                      <div>
-                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+                      <div className="space-y-2 corp:space-y-1 dflt:space-y-1">
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider corp:text-caption corp:font-normal corp:normal-case corp:tracking-normal">
                           {getTerminology(ContentTerms.Level, SystemTerms.Level)}
                         </p>
-                        <p className="text-base font-medium text-foreground">
+                        <p className="text-base font-medium text-foreground corp:text-sm">
                           {toTitleCase(courseDetails?.levelName ?? "")}
                         </p>
                       </div>
                     )}
                     {showEnrollment && (
-                      <div>
-                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+                      <div className="space-y-2 corp:space-y-1 dflt:space-y-1">
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider corp:text-caption corp:font-normal corp:normal-case corp:tracking-normal">
                           Enrollment No.
                         </p>
-                        <p className="text-base font-medium text-foreground">
+                        <p className="text-base font-medium text-foreground corp:text-sm">
                           {studentData?.institute_enrollment_id}
                         </p>
                       </div>
                     )}
                     {showCollege && (
-                      <div className="sm:col-span-2">
-                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+                      <div className="sm:col-span-2 space-y-2">
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider corp:text-caption corp:font-normal corp:normal-case corp:tracking-normal">
                           College/School Name
                         </p>
-                        <p className="text-base font-medium text-foreground">
+                        <p className="text-base font-medium text-foreground corp:text-sm">
                           {studentData?.linked_institute_name}
                         </p>
                       </div>
@@ -628,30 +682,39 @@ export default function ProfilePage() {
                 </div>
               )}
 
+              {/* Additional Details — invite / course-purchase answers and
+                  admin-entered custom fields (School, College, Roll No…). */}
+              <ProfileCustomFieldsCard instituteId={studentData?.institute_id} />
+
               {/* Contact & Location Card */}
-              {showContactSection && (
-                <div className="bg-card rounded-xl border shadow p-6 md:p-8">
-                  <h3 className="text-lg font-semibold text-foreground mb-6 flex items-center gap-2">
-                    <span className="w-1 h-6 bg-secondary-500 rounded-full"></span>
+              {showContactSection && !profileCards.hideContactLocation && (
+                <div data-dflt-card="" data-tone="tangerine" className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section corp:shadow-xs corp:md:p-6 dflt:md:p-6 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card vivid:border-play-tone-line vivid:shadow-play-lip-tone">
+                  <h3 className="text-lg font-semibold text-foreground flex items-center gap-2 corp:text-base">
+                    <span className="w-1 h-6 bg-secondary-500 rounded-full corp:hidden dflt:bg-primary-500 [.ui-play_&]:bg-play-brand vivid:bg-play-tone"></span>
                     Contact & Location
                   </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+                  <div
+                    className={cn(
+                      "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-section",
+                      PLAY_FIELD_GRID
+                    )}
+                  >
                     {showMobile && (
-                      <div>
-                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+                      <div className="space-y-2 corp:space-y-1 dflt:space-y-1">
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider corp:text-caption corp:font-normal corp:normal-case corp:tracking-normal">
                           Mobile Number
                         </p>
-                        <p className="text-base font-medium text-foreground">
+                        <p className="text-base font-medium text-foreground corp:text-sm">
                           {studentData?.mobile_number}
                         </p>
                       </div>
                     )}
                     {showEmail && (
-                      <div className="sm:col-span-2 xl:col-span-1">
-                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+                      <div className="sm:col-span-2 space-y-2">
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider corp:text-caption corp:font-normal corp:normal-case corp:tracking-normal">
                           Email Address
                         </p>
-                        <p className="text-base font-medium text-foreground break-words">
+                        <p className="text-base font-medium text-foreground break-words corp:text-sm">
                           {studentData?.email}
                         </p>
                       </div>
@@ -664,10 +727,10 @@ export default function ProfilePage() {
                           showLocationDivider && "pt-6 border-t border-border"
                         )}
                       >
-                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider corp:text-caption corp:font-normal corp:normal-case corp:tracking-normal mb-2">
                           Country
                         </p>
-                        <p className="text-base font-medium text-foreground">
+                        <p className="text-base font-medium text-foreground corp:text-sm">
                           {studentData?.country}
                         </p>
                       </div>
@@ -675,44 +738,44 @@ export default function ProfilePage() {
                     {showAddress && (
                       <div
                         className={cn(
-                          "sm:col-span-2 xl:col-span-3",
+                          "sm:col-span-2 xl:col-span-3 pw-lg:col-span-2 pw-xl:col-span-3",
                           showLocationDivider && "pt-6 border-t border-border"
                         )}
                       >
-                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider corp:text-caption corp:font-normal corp:normal-case corp:tracking-normal mb-2">
                           Address
                         </p>
-                        <p className="text-base font-medium text-foreground">
+                        <p className="text-base font-medium text-foreground corp:text-sm">
                           {studentData?.address_line}
                         </p>
                       </div>
                     )}
                     {showCity && (
-                      <div>
-                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+                      <div className="space-y-2 corp:space-y-1 dflt:space-y-1">
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider corp:text-caption corp:font-normal corp:normal-case corp:tracking-normal">
                           City/Village
                         </p>
-                        <p className="text-base font-medium text-foreground">
+                        <p className="text-base font-medium text-foreground corp:text-sm">
                           {studentData?.city}
                         </p>
                       </div>
                     )}
                     {showRegion && (
-                      <div>
-                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+                      <div className="space-y-2 corp:space-y-1 dflt:space-y-1">
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider corp:text-caption corp:font-normal corp:normal-case corp:tracking-normal">
                           State
                         </p>
-                        <p className="text-base font-medium text-foreground">
+                        <p className="text-base font-medium text-foreground corp:text-sm">
                           {studentData?.region}
                         </p>
                       </div>
                     )}
                     {showPincode && (
-                      <div>
-                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+                      <div className="space-y-2 corp:space-y-1 dflt:space-y-1">
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider corp:text-caption corp:font-normal corp:normal-case corp:tracking-normal">
                           Pincode
                         </p>
-                        <p className="text-base font-medium text-foreground">
+                        <p className="text-base font-medium text-foreground corp:text-sm">
                           {studentData?.pin_code}
                         </p>
                       </div>
@@ -726,11 +789,11 @@ export default function ProfilePage() {
                   learner actually has one, so free learners don't get an empty card.
                   Hidden on native iOS (reader-mode): a recurring-subscription /
                   autopay surface is exactly the paid-subscription content Apple
-                  flags under Guideline 3.1.1 (App Review 2026-07-19, io.shikshanation.learner). */}
+                  flags under Guideline 3.1.1 (App Review 2026-07-19). */}
               {studentData?.institute_id && hasAutopaySubscription && !shouldHidePaidPurchaseUI() && (
-                <div className="bg-card rounded-xl border shadow p-6 md:p-8">
-                  <h3 className="text-lg font-semibold text-foreground mb-6 flex items-center gap-2">
-                    <span className="w-1 h-6 bg-primary-500 rounded-full"></span>
+                <div data-dflt-card="" data-tone="grape" className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section corp:shadow-xs corp:md:p-6 dflt:md:p-6 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card vivid:border-play-tone-line vivid:shadow-play-lip-tone">
+                  <h3 className="text-lg font-semibold text-foreground flex items-center gap-2 corp:text-base">
+                    <span className="w-1 h-6 bg-primary-500 rounded-full corp:hidden [.ui-play_&]:bg-play-brand vivid:bg-play-tone"></span>
                     Subscriptions &amp; Autopay
                   </h3>
                   <SubscriptionMandateList
@@ -740,49 +803,56 @@ export default function ProfilePage() {
               )}
 
               {/* Guardian Info Card — hidden entirely when every guardian field is toggled off or empty */}
-              {showGuardianSection && (
-                <div className="bg-card rounded-xl border shadow p-6 md:p-8">
-                  <h3 className="text-lg font-semibold text-foreground mb-6 flex items-center gap-2">
-                    <span className="w-1 h-6 bg-tertiary-500 rounded-full"></span>
+              {showGuardianSection && !profileCards.hideGuardianInfo && (
+                <div data-dflt-card="" data-tone="mint" className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section corp:shadow-xs corp:md:p-6 dflt:md:p-6 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card vivid:border-play-tone-line vivid:shadow-play-lip-tone">
+                  <h3 className="text-lg font-semibold text-foreground flex items-center gap-2 corp:text-base">
+                    <span className="w-1 h-6 bg-tertiary-500 rounded-full corp:hidden dflt:bg-primary-500 [.ui-play_&]:bg-play-brand vivid:bg-play-tone"></span>
                     Guardian Details
                   </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-section">
                     {showFather && (
-                      <div>
-                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+                      <div className="space-y-2 corp:space-y-1 dflt:space-y-1">
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider corp:text-caption corp:font-normal corp:normal-case corp:tracking-normal">
                           Father/Male Guardian
                         </p>
-                        <p className="text-base font-medium text-foreground">
+                        <p className="text-base font-medium text-foreground corp:text-sm">
                           {studentData?.father_name}
                         </p>
                       </div>
                     )}
                     {showMother && (
-                      <div>
-                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+                      <div className="space-y-2 corp:space-y-1 dflt:space-y-1">
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider corp:text-caption corp:font-normal corp:normal-case corp:tracking-normal">
                           Mother/Female Guardian
                         </p>
-                        <p className="text-base font-medium text-foreground">
+                        <p className="text-base font-medium text-foreground corp:text-sm">
                           {studentData?.mother_name}
                         </p>
                       </div>
                     )}
                     {showParentsEmail && (
-                      <div>
-                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+                      <div
+                        className={cn(
+                          "space-y-2",
+                          // Alone in its row: take the whole row instead of
+                          // breaking the address mid-word beside an empty cell.
+                          !showParentsMobile && "sm:col-span-2"
+                        )}
+                      >
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider corp:text-caption corp:font-normal corp:normal-case corp:tracking-normal">
                           Guardian's Email
                         </p>
-                        <p className="text-base font-medium text-foreground break-words">
+                        <p className="text-base font-medium text-foreground break-words corp:text-sm">
                           {studentData?.parents_email}
                         </p>
                       </div>
                     )}
                     {showParentsMobile && (
-                      <div>
-                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+                      <div className="space-y-2 corp:space-y-1 dflt:space-y-1">
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider corp:text-caption corp:font-normal corp:normal-case corp:tracking-normal">
                           Guardian's Mobile
                         </p>
-                        <p className="text-base font-medium text-foreground">
+                        <p className="text-base font-medium text-foreground corp:text-sm">
                           {studentData?.parents_mobile_number}
                         </p>
                       </div>
@@ -792,16 +862,16 @@ export default function ProfilePage() {
               )}
 
               {/* Terms & Conditions Card — only shown when TnC is enabled for the institute */}
-              {(tncAccepted || tncFileUrl) && (
-                <div className="bg-card rounded-xl border shadow p-6 md:p-8">
-                  <h3 className="text-lg font-semibold text-foreground mb-6 flex items-center gap-2">
-                    <span className="w-1 h-6 bg-teal-500 rounded-full"></span>
+              {(tncAccepted || tncFileUrl) && !profileCards.hideTermsCard && (
+                <div data-dflt-card="" data-tone="sun" className="bg-card rounded-xl border shadow p-6 md:p-8 space-y-section corp:shadow-xs corp:md:p-6 dflt:md:p-6 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:shadow-play-card vivid:border-play-tone-line vivid:shadow-play-lip-tone">
+                  <h3 className="text-lg font-semibold text-foreground flex items-center gap-2 corp:text-base">
+                    <span className="w-1 h-6 bg-teal-500 rounded-full corp:hidden dflt:bg-primary-500 [.ui-play_&]:bg-play-brand vivid:bg-play-tone"></span>
                     <FileText className="size-5 text-teal-600" />
                     Terms &amp; Conditions
                   </h3>
                   <div className="flex flex-col gap-4">
                     <div className="flex items-center gap-3">
-                      <p className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
+                      <p className="text-sm font-medium text-muted-foreground uppercase tracking-wider corp:font-normal corp:normal-case corp:tracking-normal">
                         Status
                       </p>
                       {tncAccepted ? (
@@ -816,11 +886,11 @@ export default function ProfilePage() {
                     </div>
 
                     {tncAccepted && tncAcceptedDate && (
-                      <div>
-                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
+                      <div className="space-y-1">
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider corp:text-caption corp:font-normal corp:normal-case corp:tracking-normal">
                           Signed On
                         </p>
-                        <p className="text-base font-medium text-foreground">
+                        <p className="text-base font-medium text-foreground corp:text-sm">
                           {formatDate(tncAcceptedDate)}
                         </p>
                       </div>

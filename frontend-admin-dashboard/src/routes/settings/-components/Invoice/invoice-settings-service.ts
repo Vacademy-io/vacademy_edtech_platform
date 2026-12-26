@@ -1,5 +1,6 @@
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import {
+    GET_BUILT_IN_INVOICE_TEMPLATE,
     GET_INSITITUTE_SETTINGS,
     GET_INSTITUTE_USERS,
     GET_INVOICE_NUMBERING_STATE,
@@ -88,6 +89,11 @@ export interface InvoiceNumberingConfig {
      * or below what has already been issued is ignored rather than reusing a number.
      */
     startFrom: number;
+    /**
+     * On: a number freed by a permanently deleted invoice is never issued again. Off: the next
+     * invoice takes it back, so the series has no gaps.
+     */
+    neverReuseDeletedNumbers: boolean;
 }
 
 /** Matches the backend legacy default — reproduces the old hardcoded `INV-yyyyMMdd-0001`. */
@@ -99,6 +105,7 @@ export const DEFAULT_NUMBERING: InvoiceNumberingConfig = {
     fyStartMonth: 4,
     sanitizeTokens: true,
     startFrom: 0,
+    neverReuseDeletedNumbers: true,
 };
 
 /** One entry in the click-to-insert palette, served by `GET /numbering/tokens`. */
@@ -136,6 +143,12 @@ export interface InvoiceNumberingState {
 export interface InvoiceSettingsData {
     /** Whether listed prices already include tax. */
     taxIncluded: boolean;
+    /**
+     * Add the tax components on top of the course price when a learner pays, so the listed price
+     * stays the price before tax. Only for a purchase of a single course; leave "Prices include
+     * tax" on, since the invoice then shows the tax inside the amount paid.
+     */
+    addTaxAtCheckout?: boolean;
     /** Default tax rate as a percentage (e.g. 18 for 18%). */
     taxRate: number;
     /** Label shown for the tax line, e.g. "GST", "VAT". */
@@ -176,6 +189,21 @@ export interface InvoiceSettingsData {
      */
     numbering: InvoiceNumberingConfig;
     /**
+     * Extra receipt series picked by a learner field (e.g. one per branch); a learner no
+     * series matches stays on {@link numbering}. Top-level on purpose: {@link numbering} is
+     * rebuilt from a fixed key list on load. Read by InvoiceNumberConfig on the backend.
+     */
+    numberingSeries?: InvoiceNumberingSeries[];
+    /** Whether the record-payment dialogs ask for the series field on an enrolment's first payment. */
+    numberingSeriesPolicy?: InvoiceNumberingSeriesPolicy;
+    /** Date the receipt by the payment's date instead of the day it is generated. Read by InvoiceService. */
+    receiptDateFromPayment?: boolean;
+    /**
+     * Key of an offline payment mode DATE field (e.g. a Transaction Date) that is the payment
+     * date on the receipt when the payment has it; unset = the date entered while recording.
+     */
+    receiptDateField?: string;
+    /**
      * Institute-level invoice defaults set from the admin Create-Invoice dialog (Review
      * step "Institute" group) — corrected institute name/address/contact and default
      * notes, remembered so future invoices (by any admin) prefill them. Not editable
@@ -187,12 +215,68 @@ export interface InvoiceSettingsData {
     instituteAddressOverride?: string;
     instituteContactOverride?: string;
     defaultNotes?: string;
+    /**
+     * Template ids the admin marked default in the Templates sections (INVOICE PDF layout /
+     * INVOICE_EMAIL body). Owned by {@link setDefaultInvoiceTemplate} only; when absent, or
+     * the template was deleted, the backend uses the newest template of that type.
+     */
+    defaultInvoiceTemplateId?: string;
+    defaultInvoiceEmailTemplateId?: string;
+    /**
+     * Logo file printed by invoice templates that ask for the invoice logo, for an institute
+     * that bills under a different brand than its own. Unset = the institute logo. Owned by
+     * {@link setInvoiceLogoFileId} only.
+     */
+    invoiceLogoFileId?: string;
+    /**
+     * Registered (legal) business name a tax invoice is issued under, when it differs from the
+     * institute's brand name. Printed by templates via the institute legal name placeholder.
+     */
+    legalName?: string;
+    /**
+     * Notes & terms printed on invoices. `default` (HTML) is edited on this page; the per
+     * package / session / level overrides are kept as stored.
+     */
+    termsAndConditions?: InvoiceTermsAndConditions;
+}
+
+export interface InvoiceTermsAndConditions {
+    default?: string;
+    [key: string]: unknown;
+}
+
+/** INVOICE_SETTING key holding the invoice logo file id. */
+export const INVOICE_LOGO_SETTING_KEY = 'invoiceLogoFileId';
+
+/** INVOICE_SETTING key holding the default template id for each invoice template type. */
+export const DEFAULT_TEMPLATE_SETTING_KEYS = {
+    INVOICE: 'defaultInvoiceTemplateId',
+    INVOICE_EMAIL: 'defaultInvoiceEmailTemplateId',
+} as const;
+
+export type InvoiceTemplateType = keyof typeof DEFAULT_TEMPLATE_SETTING_KEYS;
+
+/** One extra receipt series: its own format and counter, for learners with one of `values`. */
+export interface InvoiceNumberingSeries {
+    /** Names the counter; A-Z 0-9 _, at most 16. Never reuse one for something else. */
+    key: string;
+    format: string;
+    startFrom: number;
+    learnerFieldId: string;
+    values: string[];
+}
+
+export interface InvoiceNumberingSeriesPolicy {
+    askOnFirstPayment: boolean;
+    required: boolean;
+    fieldId?: string | null;
 }
 
 export const SETTING_KEY = 'INVOICE_SETTING';
 
 export const DEFAULT_INVOICE_SETTINGS: InvoiceSettingsData = {
     taxIncluded: false,
+    addTaxAtCheckout: false,
     taxRate: 0,
     taxLabel: 'Tax',
     currency: 'INR',
@@ -292,6 +376,8 @@ const normalizeNumbering = (raw: unknown): InvoiceNumberingConfig => {
         fyStartMonth: clampInt(base.fyStartMonth, 1, 12, DEFAULT_NUMBERING.fyStartMonth),
         sanitizeTokens: base.sanitizeTokens ?? DEFAULT_NUMBERING.sanitizeTokens,
         startFrom: Math.max(0, Number(base.startFrom) || 0),
+        neverReuseDeletedNumbers:
+            base.neverReuseDeletedNumbers ?? DEFAULT_NUMBERING.neverReuseDeletedNumbers,
     };
 };
 
@@ -306,7 +392,11 @@ const normalize = (raw: Partial<InvoiceSettingsData> | null | undefined): Invoic
         }
     }
     return {
+        // Keys this page does not edit (e.g. termsAndConditions, set from the backend) must
+        // survive a save: INVOICE_SETTING writes are a full overwrite, not a merge.
+        ...base,
         taxIncluded: base.taxIncluded ?? DEFAULT_INVOICE_SETTINGS.taxIncluded,
+        addTaxAtCheckout: base.addTaxAtCheckout ?? false,
         taxRate: Number(base.taxRate ?? DEFAULT_INVOICE_SETTINGS.taxRate) || 0,
         taxLabel: base.taxLabel ?? DEFAULT_INVOICE_SETTINGS.taxLabel,
         currency: base.currency ?? DEFAULT_INVOICE_SETTINGS.currency,
@@ -429,11 +519,104 @@ export const fetchInvoiceNumberingState = async (): Promise<InvoiceNumberingStat
     }
 };
 
-export const saveInvoiceSettings = async (data: InvoiceSettingsData): Promise<void> => {
+/** The stored INVOICE_SETTING exactly as saved (no defaults applied), or null if never saved. */
+const fetchRawInvoiceSettings = async (): Promise<Record<string, unknown> | null> => {
+    const instituteId = getCurrentInstituteId();
+    const response = await authenticatedAxiosInstance({
+        method: 'GET',
+        url: GET_INSITITUTE_SETTINGS,
+        params: { instituteId, settingKey: SETTING_KEY },
+    });
+    const raw = response.data?.data;
+    return raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : null;
+};
+
+const postInvoiceSettings = async (data: object): Promise<void> => {
     const instituteId = getCurrentInstituteId();
     await authenticatedAxiosInstance.post(
         SAVE_INSTITUTE_SETTING,
         { setting_name: 'Invoice Setting', setting_data: data },
         { params: { instituteId, settingKey: SETTING_KEY } }
     );
+};
+
+export const saveInvoiceSettings = async (data: InvoiceSettingsData): Promise<void> => {
+    // The default-template keys are set from the Templates sections on this same page,
+    // possibly after this form loaded. Keep the stored values so saving the form never
+    // reverts a default picked meanwhile (INVOICE_SETTING writes are a full overwrite).
+    let payload: InvoiceSettingsData = data;
+    try {
+        const current = await fetchRawInvoiceSettings();
+        payload = {
+            ...data,
+            defaultInvoiceTemplateId: current?.defaultInvoiceTemplateId as string | undefined,
+            defaultInvoiceEmailTemplateId: current?.defaultInvoiceEmailTemplateId as string | undefined,
+            // Set from the Invoice logo card, possibly after this form loaded.
+            invoiceLogoFileId: current?.[INVOICE_LOGO_SETTING_KEY] as string | undefined,
+        };
+    } catch {
+        // Fall back to the values the form loaded with.
+    }
+    await postInvoiceSettings(payload);
+};
+
+/** Default template ids per type, read fresh from the stored setting. */
+/**
+ * The built-in invoice PDF layout (HTML, placeholders unfilled). It is what an institute with no
+ * invoice PDF template of its own prints, so Settings shows it and can save an editable copy.
+ */
+export const fetchBuiltInInvoiceTemplate = async (): Promise<string> => {
+    const response = await authenticatedAxiosInstance.get<{ html?: string }>(GET_BUILT_IN_INVOICE_TEMPLATE);
+    return response.data?.html ?? '';
+};
+
+export const fetchDefaultInvoiceTemplateIds = async (): Promise<
+    Record<InvoiceTemplateType, string | null>
+> => {
+    const raw = await fetchRawInvoiceSettings();
+    const read = (key: string) => (typeof raw?.[key] === 'string' && raw[key] ? (raw[key] as string) : null);
+    return {
+        INVOICE: read(DEFAULT_TEMPLATE_SETTING_KEYS.INVOICE),
+        INVOICE_EMAIL: read(DEFAULT_TEMPLATE_SETTING_KEYS.INVOICE_EMAIL),
+    };
+};
+
+/**
+ * Mark `templateId` as the default template of `type`. Only that one key changes: the rest
+ * of the stored setting is written back as it is (an institute that never saved invoice
+ * settings gets the same defaults the settings page would save).
+ */
+/** The invoice logo file id, read fresh from the stored setting; null when none is set. */
+export const fetchInvoiceLogoFileId = async (): Promise<string | null> => {
+    const raw = await fetchRawInvoiceSettings();
+    const value = raw?.[INVOICE_LOGO_SETTING_KEY];
+    return typeof value === 'string' && value ? value : null;
+};
+
+/**
+ * Set (or with null, clear) the invoice logo. Only that one key changes: the rest of the
+ * stored setting is written back as it is.
+ */
+export const setInvoiceLogoFileId = async (fileId: string | null): Promise<void> => {
+    const raw = { ...((await fetchRawInvoiceSettings()) ?? DEFAULT_INVOICE_SETTINGS) } as Record<
+        string,
+        unknown
+    >;
+    if (fileId) {
+        raw[INVOICE_LOGO_SETTING_KEY] = fileId;
+    } else {
+        delete raw[INVOICE_LOGO_SETTING_KEY];
+    }
+    await postInvoiceSettings(raw);
+};
+
+export const setDefaultInvoiceTemplate = async (
+    type: InvoiceTemplateType,
+    templateId: string
+): Promise<void> => {
+    const raw = await fetchRawInvoiceSettings();
+    await postInvoiceSettings({
+        ...(raw ?? DEFAULT_INVOICE_SETTINGS),
+        [DEFAULT_TEMPLATE_SETTING_KEYS[type]]: templateId,
+    });
 };

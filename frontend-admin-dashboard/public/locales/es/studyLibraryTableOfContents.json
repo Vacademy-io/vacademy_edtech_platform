@@ -1,0 +1,9 @@
+{
+    "block": {
+        "title": "Tabla de contenidos",
+        "subtitle": "Enumera automáticamente los encabezados de tu documento; haz clic en uno para ir a él.",
+        "addHeading": "Añadir un encabezado:",
+        "emptyState": "Aún no hay encabezados. Añade uno abajo: aparecerá aquí y podrás hacer clic para ir a él.",
+        "jumpToHeadingTitle": "Haz clic para ir a este encabezado"
+    }
+}

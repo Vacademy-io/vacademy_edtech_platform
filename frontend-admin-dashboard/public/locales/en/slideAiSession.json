@@ -1,0 +1,166 @@
+{
+    "title": "AI session",
+    "mode": {
+        "heading": "What should the AI do?",
+        "teach": {
+            "label": "Lesson",
+            "description": "The AI teaches a topic step by step on a whiteboard and checks understanding.",
+            "placeholder": "Topic: simple interest. Teach the formula with two worked examples from daily life, then check with three short questions."
+        },
+        "quiz": {
+            "label": "Oral quiz",
+            "description": "The AI asks questions aloud and marks each answer. No teaching first.",
+            "placeholder": "Ask 8 questions on photosynthesis: 3 recall, 3 reasoning, 2 application. Accept answers in the learner's own words."
+        },
+        "interview": {
+            "label": "Mock interview",
+            "description": "The AI interviews the learner for a role you describe and gives feedback.",
+            "placeholder": "Role: junior accountant at a mid-size firm. Focus on GST basics, reconciliation and one behavioural question."
+        },
+        "roleplay": {
+            "label": "Role-play conversation",
+            "description": "The AI plays a character in a scene; the learner has to speak to keep it going.",
+            "placeholder": "Scene: ordering food at a cafe in Paris. The AI is the waiter and speaks only simple French. The learner must order a drink and a meal and ask for the bill."
+        },
+        "explain": {
+            "label": "Explain it back",
+            "description": "The learner explains the topic; the AI probes what they miss.",
+            "placeholder": "Topic: how a bill becomes a law in India. The learner should cover both houses, the committee stage and the President's assent."
+        }
+    },
+    "brief": {
+        "label": "Brief",
+        "hint": "Describe the session in your own words. At least 20 characters, unless you add material below.",
+        "level": "Who is the learner?",
+        "levelPlaceholder": "For example: A1 beginners, Class 8 students, final-year B.Com",
+        "material": "Material (optional)",
+        "materialShow": "Add notes or a question bank",
+        "materialHide": "Hide material",
+        "materialPlaceholder": "Paste notes, a question bank or a marking guide. The AI stays within it.",
+        "materialHint": "{{count}} of {{max}} characters"
+    },
+    "language": {
+        "label": "Language",
+        "en": "English",
+        "hi": "Hindi",
+        "bn": "Bengali",
+        "kn": "Kannada"
+    },
+    "experience": {
+        "heading": "How learners take it",
+        "text": {
+            "label": "Text only",
+            "description": "The learner types; the AI replies in writing."
+        },
+        "voice": {
+            "label": "Voice",
+            "description": "The learner speaks with the AI."
+        },
+        "avatar": {
+            "label": "Voice with animated teacher",
+            "description": "A lip-synced teacher speaks the session."
+        },
+        "noCharge": "No per-minute charge",
+        "rate": "{{credits}} credits per minute"
+    },
+    "limits": {
+        "heading": "Limits",
+        "minutes": "Minutes per attempt",
+        "minutesOption": "{{count}} minutes",
+        "attempts": "Attempts per learner",
+        "unlimited": "Unlimited",
+        "attemptsOption_one": "{{count}} attempt",
+        "attemptsOption_other": "{{count}} attempts",
+        "estimateLearner": "Up to {{credits}} credits per learner",
+        "estimateAttempt": "Up to {{credits}} credits per attempt",
+        "estimateNone": "No per-minute charge"
+    },
+    "scoring": {
+        "heading": "Scoring",
+        "scored": "Score counts toward completing this slide",
+        "passMark": "Pass mark (percent)",
+        "practice": "Practice only: the slide completes when the session ends."
+    },
+    "camera": {
+        "label": "Offer the attention score (uses the learner's camera, video stays on their device)"
+    },
+    "errors": {
+        "brief": "Write a brief of at least 20 characters, or add material of 200 characters or more."
+    },
+    "build": {
+        "heading": "Session build",
+        "publishFirst": "Publish the slide, then build the session.",
+        "notBuilt": "Not built yet. Learners can start once the session is built.",
+        "ready": "Ready for learners",
+        "compiling": "Building the session…",
+        "stale": "The slide changed after the last build. Rebuild to update the session.",
+        "failed": "The build failed.",
+        "build": "Build session",
+        "rebuild": "Rebuild",
+        "building": "Building…",
+        "cost": "Building uses AI credits",
+        "unsaved": "Publish your changes first; the build uses the published slide.",
+        "done": "Session built",
+        "error": "Could not build the session",
+        "statusError": "Could not load the build status.",
+        "progress": {
+            "started": "Planning the session…",
+            "working": "Working on it…",
+            "needsDetails": "The AI needs more detail. Add to the brief, publish and build again.",
+            "inProgress": "A build is already running for this slide."
+        }
+    },
+    "results": {
+        "tab": "Results",
+        "loading": "Loading results…",
+        "error": "Could not load the results.",
+        "retry": "Try again",
+        "empty": "No attempts yet",
+        "emptyHint": "Attempts appear here once learners take the session.",
+        "totals": {
+            "learners": "Learners",
+            "attempts": "Attempts",
+            "minutes": "Minutes",
+            "averageBest": "Average best score",
+            "passed": "Passed"
+        },
+        "columns": {
+            "name": "Learner",
+            "attempts": "Attempts",
+            "best": "Best score",
+            "latest": "Latest score",
+            "passed": "Passed",
+            "minutes": "Minutes",
+            "last": "Last attempt"
+        },
+        "yes": "Yes",
+        "no": "No",
+        "notScored": "Not scored",
+        "unnamed": "Learner",
+        "dialog": {
+            "heading": "{{name}}: attempts",
+            "attempts": "Attempts",
+            "attempt": "Attempt {{n}}",
+            "minutes_one": "{{count}} minute",
+            "minutes_other": "{{count}} minutes",
+            "pick": "Choose an attempt to read what was said.",
+            "noAttempts": "No attempts recorded.",
+            "loading": "Loading the transcript…",
+            "error": "Could not load the transcript.",
+            "empty": "Nothing was said in this attempt.",
+            "teacher": "AI",
+            "learner": "Learner",
+            "score": "Score {{score}}",
+            "passed": "Passed",
+            "failed": "Not passed"
+        }
+    },
+    "teacher": {
+        "name": "Teacher's name",
+        "namePlaceholder": "Leave blank to use the course's teacher",
+        "avatar": "Animated teacher",
+        "avatarAuto": "Choose for me",
+        "avatarHint": "The face learners see and talk to.",
+        "avatarNone": "No animated teacher is set up for your institute yet. Create one in Settings, under the AI tutor defaults."
+    }
+}

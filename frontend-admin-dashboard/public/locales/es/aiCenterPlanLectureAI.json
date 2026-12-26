@@ -1,0 +1,69 @@
+{
+    "header": {
+        "title": "Planificador de clases",
+        "subtitle": "Indíquenos qué deben aprender los estudiantes y redactaremos un plan que podrá ajustar."
+    },
+    "steps": {
+        "goal": {
+            "title": "¿Qué deben aprender o ser capaces de hacer los estudiantes?",
+            "hint": "Cuanto más claro sea el objetivo, mejor será el plan.",
+            "placeholder": "Al final de esta clase, los estudiantes deben comprender el proceso de la fotosíntesis y poder explicar su importancia en el ecosistema.",
+            "requiredError": "Describa qué deben aprender los estudiantes."
+        },
+        "audience": {
+            "title": "¿A quién enseña y por cuánto tiempo?",
+            "classLabel": "Grado",
+            "classPlaceholder": "p. ej., 8.º grado",
+            "classRequiredError": "Ingrese un grado",
+            "durationLabel": "Duración",
+            "hoursPlaceholder": "0",
+            "minutesPlaceholder": "40",
+            "hoursUnit": "h",
+            "minutesUnit": "min"
+        },
+        "refine": {
+            "title": "Ajustar el enfoque",
+            "hint": "Opcional: hemos elegido valores predeterminados razonables.",
+            "teachingStyleLabel": "Estilo de enseñanza",
+            "languageLabel": "Idioma",
+            "questionsToggleLabel": "Incluir preguntas en el plan",
+            "questionsToggleDescription": "Agregar preguntas de debate o de comprobación de comprensión en cada segmento.",
+            "homeworkToggleLabel": "Incluir tarea",
+            "homeworkToggleDescription": "Agregar una breve tarea que los estudiantes puedan realizar después de la clase."
+        }
+    },
+    "teachingMethodOptions": {
+        "conceptFirst": "Primero el concepto",
+        "storytelling": "Narración de historias",
+        "problemSolution": "Problema y solución",
+        "questionLed": "Guiado por preguntas",
+        "stepByStepTutorial": "Tutorial paso a paso",
+        "gamified": "Gamificado",
+        "caseBasedLearning": "Aprendizaje basado en casos"
+    },
+    "languageOptions": {
+        "english": "Inglés",
+        "hindi": "Hindi"
+    },
+    "errors": {
+        "generateFailed": "No pudimos redactar un plan. ¿Desea intentarlo de nuevo?",
+        "taskFailed": "No pudimos terminar este plan. ¿Desea intentarlo de nuevo?"
+    },
+    "actions": {
+        "draftMyPlan": "Redactar mi plan"
+    },
+    "generating": {
+        "title": "Redactando su plan",
+        "subtitle": "Organizando la clase en segmentos claros. Normalmente unos 30 segundos."
+    },
+    "draftingDone": {
+        "title": "Este es el plan de clase que redactamos",
+        "subtitle": "Ábralo para revisar la cronología, editar cualquier segmento o exportar."
+    },
+    "recentFiles": {
+        "title": "Sus planes recientes",
+        "fallbackLabel": "Plan de clase",
+        "emptyHint": "Sus planes de clase aparecerán aquí. Redacte el primero arriba."
+    },
+    "productName": "Vsmart Lecturer"
+}

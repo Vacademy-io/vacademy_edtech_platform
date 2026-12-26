@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { removeTokensAndLogout } from "@/lib/auth/sessionUtility";
+import { useTranslation } from "react-i18next";
+import { getTokenFromStorage, removeTokensAndLogout } from "@/lib/auth/sessionUtility";
+import { TokenKey } from "@/constants/auth/tokens";
 import { pushNotificationService } from "@/services/push-notifications/push-notification-service";
 import { useDomainRouting } from "@/hooks/use-domain-routing";
 import { useDripConditionStore } from "@/stores/study-library/drip-conditions-store";
@@ -16,6 +18,7 @@ export const Route = createFileRoute("/logout/")({
 });
 
 function RouteComponent() {
+  const { t } = useTranslation("miscRoutesB");
   const domainRouting = useDomainRouting();
   const { redirect } = Route.useSearch();
   const { clearAll } = useDripConditionStore();
@@ -26,7 +29,8 @@ function RouteComponent() {
     let active = true;
     void (async () => {
       clearAll(); // reset in-memory drip-conditions store
-      pushNotificationService.deactivateToken().catch(() => {});
+      const accessToken = await getTokenFromStorage(TokenKey.accessToken).catch(() => null);
+      pushNotificationService.deactivateToken(undefined, accessToken).catch(() => {});
       await removeTokensAndLogout(); // wipes cookies, storage and caches
       if (active) setCleared(true);
     })();
@@ -52,5 +56,5 @@ function RouteComponent() {
     window.location.assign(domainRouting.redirectPath || "/login");
   }, [cleared, redirect, domainRouting.isLoading, domainRouting.redirectPath]);
 
-  return <div>Loging out ....</div>;
+  return <div>{t("logout.loggingOut")}</div>;
 }

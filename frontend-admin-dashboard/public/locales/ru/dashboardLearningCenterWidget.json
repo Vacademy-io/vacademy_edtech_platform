@@ -1,0 +1,19 @@
+{
+    "header": {
+        "title": "Учебный центр",
+        "description": "Управление: {{courseTerm}}, {{sessionTerm}} и учебные материалы"
+    },
+    "features": {
+        "studyLibrary": {
+            "title": "Учебная библиотека",
+            "description": "Доступ к материалам и ресурсам курсов"
+        },
+        "liveSessions": {
+            "description": "Управление онлайн-занятиями"
+        },
+        "batchManagement": {
+            "titleTemplate": "Управление: {{term}}",
+            "description": "Распределение учеников по группам"
+        }
+    }
+}

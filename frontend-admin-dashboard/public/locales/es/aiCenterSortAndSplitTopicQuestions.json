@@ -1,0 +1,64 @@
+{
+    "header": {
+        "title": "Extraer preguntas específicas",
+        "subtitle": "Indíquenos qué desea y luego suelte un examen. Extraeremos exactamente esas preguntas."
+    },
+    "sections": {
+        "step1Title": "¿Qué desea extraer?",
+        "step2Title": "Describa lo que desea",
+        "step3Title": "Suelte su archivo"
+    },
+    "filterOptions": {
+        "topic": {
+            "label": "Temas específicos",
+            "description": "Extraer preguntas etiquetadas con los temas que indique.",
+            "placeholder": "p. ej., preguntas sobre la fotosíntesis, los factores que la afectan y su importancia en los ecosistemas"
+        },
+        "pages": {
+            "label": "Páginas específicas",
+            "description": "Extraer preguntas de un rango de páginas que especifique.",
+            "placeholder": "p. ej., preguntas de las páginas 5 a 10 sobre la fotosíntesis"
+        },
+        "questionNo": {
+            "label": "Un conjunto de números de pregunta",
+            "description": "Extraer un conjunto específico de preguntas por tema o cantidad.",
+            "placeholder": "p. ej., 10 preguntas centradas en la fotosíntesis"
+        }
+    },
+    "upload": {
+        "dropTitle": "Suelte su archivo aquí o haga clic para elegirlo",
+        "dropSubtitle": "PDF, Word o PowerPoint que contenga preguntas.",
+        "removeAriaLabel": "Quitar archivo",
+        "statusUploading": "Subiendo…",
+        "statusProcessing": "Leyendo…",
+        "statusReady": "Listo para extraer",
+        "statusGenerating": "Extrayendo…",
+        "statusDone": "Listo",
+        "workingUploading": "Leyendo su archivo…",
+        "workingProcessing": "Preparando su documento…",
+        "workingGenerating": "Extrayendo las preguntas solicitadas. Normalmente unos 30 segundos."
+    },
+    "generate": {
+        "ctaLabel": "Extraer preguntas",
+        "doneHeading": "Vsmart Organizer",
+        "generatingTitle": "Extrayendo las preguntas solicitadas",
+        "generatingSubtitle": "Leyendo y seleccionando las preguntas que coinciden. Normalmente unos 30 segundos."
+    },
+    "recentFiles": {
+        "title": "Sus extracciones recientes",
+        "fallbackLabel": "Conjunto extraído",
+        "emptyHint": "Sus conjuntos de preguntas extraídos aparecerán aquí. Indique arriba lo que desea y luego suelte un archivo."
+    },
+    "tasksList": {
+        "heading": "Vsmart Organizer"
+    },
+    "errors": {
+        "unsupportedFormat": "No podemos leer archivos .{{ext}}. Pruebe con PDF, Word o PowerPoint.",
+        "missingPrompt": "Primero indique qué extraer y luego suelte su archivo.",
+        "uploadIncomplete": "La carga no se completó. ¿Desea intentarlo de nuevo?",
+        "readFailed": "No pudimos leer este archivo. ¿Prueba con otro?",
+        "genericFailure": "Algo salió mal al leer su archivo. ¿Intenta de nuevo?",
+        "extractFailed": "No pudimos extraer estas preguntas. ¿Prueba a afinar la descripción?",
+        "pullFailed": "No pudimos terminar esta extracción. ¿Desea intentarlo de nuevo?"
+    }
+}

@@ -1,0 +1,38 @@
+{
+    "heading": "Análisis de {{plural}}",
+    "subtitle": "Planes, plazas y crecimiento en su red",
+    "manage": "Administrar",
+    "planStatus": {
+        "title": "Estado del plan",
+        "active": "Activo",
+        "pending": "Pendiente",
+        "expired": "Vencido",
+        "inactive": "Inactivo",
+        "none": "Sin plan"
+    },
+    "seatUtilization": {
+        "title": "Uso de plazas",
+        "seatsFraction": "{{used}} / {{total}} plazas",
+        "seatsAvailable_one": "{{formatted}} plaza disponible en la red",
+        "seatsAvailable_many": "{{formatted}} plazas disponibles en la red",
+        "seatsAvailable_other": "{{formatted}} plazas disponibles en la red"
+    },
+    "growth": {
+        "title": "Nuevos registros",
+        "tooltipLabel": "Nuevos {{plural}}"
+    },
+    "months": {
+        "jan": "ene",
+        "feb": "feb",
+        "mar": "mar",
+        "apr": "abr",
+        "may": "may",
+        "jun": "jun",
+        "jul": "jul",
+        "aug": "ago",
+        "sep": "sep",
+        "oct": "oct",
+        "nov": "nov",
+        "dec": "dic"
+    }
+}

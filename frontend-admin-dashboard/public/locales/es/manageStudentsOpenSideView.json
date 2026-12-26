@@ -1,0 +1,25 @@
+{
+    "header": {
+        "subtitle": "Detalles de registro",
+        "close": "Cerrar"
+    },
+    "states": {
+        "loadError": "No se pudieron cargar los detalles de registro.",
+        "noParticipantSelected": "Selecciona un participante para ver sus detalles de registro."
+    },
+    "contact": {
+        "sectionTitle": "Información de contacto",
+        "email": "Correo electrónico",
+        "mobileNumber": "Número de móvil",
+        "registeredOn": "Registrado el"
+    },
+    "formResponses": {
+        "sectionTitle": "Respuestas del formulario",
+        "fieldFallback": "Campo",
+        "empty": "No se enviaron campos adicionales del formulario."
+    },
+    "common": {
+        "notProvided": "No proporcionado",
+        "participantFallback": "Participante"
+    }
+}

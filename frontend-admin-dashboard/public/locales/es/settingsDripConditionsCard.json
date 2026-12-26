@@ -1,0 +1,53 @@
+{
+    "header": {
+        "title": "Condiciones de liberación gradual",
+        "enabled": "Activado",
+        "disabled": "Desactivado"
+    },
+    "info": {
+        "description": "Libera el contenido del curso gradualmente en lugar de todo a la vez. Define el calendario por curso desde Detalles del curso → Programar desbloqueo, o por elemento desde su menú de tres puntos."
+    },
+    "enforce": {
+        "label": "Aplicar reglas de progreso a los estudiantes",
+        "hint": "Las reglas de desbloqueo por fecha y por día siempre se aplican. Las reglas que dependen del progreso del estudiante (elemento anterior, requisitos previos, puntuación) permanecen en vista previa hasta que esto esté activado, así puedes configurarlas sin cambiar nada para los estudiantes.",
+        "warning": {
+            "prefix": "Este instituto ya tiene",
+            "ruleCount_one": "{{count}} regla de progreso guardada",
+            "ruleCount_many": "{{count}} reglas de progreso guardadas",
+            "ruleCount_other": "{{count}} reglas de progreso guardadas",
+            "suffix": ". Algunas pueden ser antiguas o estar incompletas: nunca han afectado a los estudiantes. Al activarlo se aplican todas a la vez, así que revísalas primero en cada curso."
+        }
+    },
+    "schedule": {
+        "title": "Calendario predeterminado",
+        "description": "El punto de partida del programador de cada curso. Cada curso puede modificarlo.",
+        "level": {
+            "label": "Liberar un",
+            "options": {
+                "subject": "Asignatura",
+                "module": "Módulo",
+                "chapter": "Capítulo",
+                "slide": "Diapositiva"
+            }
+        },
+        "interval": {
+            "label": "Cada … días"
+        },
+        "startDay": {
+            "label": "El primero se abre el día"
+        },
+        "anchor": {
+            "label": "Contado desde",
+            "enrollment": "La fecha de inscripción de cada estudiante",
+            "sessionStart": "La fecha de inicio del lote"
+        },
+        "time": {
+            "label": "Se abre a las"
+        },
+        "behavior": {
+            "label": "Hasta entonces",
+            "lock": "Mostrar bloqueado",
+            "hide": "Ocultar por completo"
+        }
+    }
+}

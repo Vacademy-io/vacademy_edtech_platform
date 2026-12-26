@@ -23,6 +23,54 @@ import java.util.Map;
 @Validated
 public class SSEController {
     
+    /**
+     * {@code security.sse-stream.mode}: a stream carries one user's messages, so it should open
+     * only for that user. EventSource cannot send headers, so the apps pass their access token
+     * as {@code ?token=}. {@code log} writes
+     * {@code SSE_STREAM_WOULD_REFUSE route=... reason=anonymous|invalid_token|expired_token|other_user}
+     * and opens the stream; {@code enforce} (default) answers 401/403.
+     */
+    @org.springframework.beans.factory.annotation.Value("${security.sse-stream.mode:enforce}")
+    String sseStreamMode = "enforce";
+
+    /** The user the request proves to be: the bearer principal, or the ?token= JWT. */
+    void checkStreamCaller(String route, String userId, String token) {
+        String caller = null;
+        String reason = null;
+        org.springframework.security.core.Authentication auth =
+                org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof vacademy.io.common.auth.model.CustomUserDetails details) {
+            caller = details.getUserId();
+        } else if (token != null && !token.isBlank()) {
+            try {
+                Object user = vacademy.io.common.auth.service.JwtService.parseSignInClaims(token.trim()).get("user");
+                caller = user == null ? null : user.toString();
+                if (caller == null) {
+                    reason = "invalid_token";
+                }
+            } catch (io.jsonwebtoken.ExpiredJwtException e) {
+                reason = "expired_token";
+            } catch (Exception e) {
+                reason = "invalid_token";
+            }
+        } else {
+            reason = "anonymous";
+        }
+        if (reason == null && !java.util.Objects.equals(caller, userId)) {
+            reason = "other_user";
+        }
+        if (reason == null) {
+            return;
+        }
+        log.warn("SSE_STREAM_WOULD_REFUSE route={} reason={}", route, reason);
+        if (sseStreamMode != null && "enforce".equalsIgnoreCase(sseStreamMode.trim())) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    "other_user".equals(reason) ? org.springframework.http.HttpStatus.FORBIDDEN
+                            : org.springframework.http.HttpStatus.UNAUTHORIZED,
+                    "other_user".equals(reason) ? "STREAM_NOT_YOURS" : "TOKEN_REQUIRED");
+        }
+    }
+
     private final SSEConnectionManager connectionManager;
     private final AnnouncementEventService eventService;
     
@@ -35,7 +83,9 @@ public class SSEController {
      */
     @GetMapping(value = "/stream/{userId}", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter streamEvents(@PathVariable @NotBlank String userId,
-                                 @RequestParam @NotBlank String instituteId) {
+                                 @RequestParam @NotBlank String instituteId,
+                                 @RequestParam(value = "token", required = false) String token) {
+        checkStreamCaller("stream", userId, token);
         log.info("Creating SSE stream for user: {} in institute: {}", userId, instituteId);
         
         try {
@@ -71,7 +121,9 @@ public class SSEController {
     @GetMapping(value = "/stream/{userId}/mode/{modeType}", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter streamModeEvents(@PathVariable @NotBlank String userId,
                                      @PathVariable @NotBlank String modeType,
-                                     @RequestParam @NotBlank String instituteId) {
+                                     @RequestParam @NotBlank String instituteId,
+                                     @RequestParam(value = "token", required = false) String token) {
+        checkStreamCaller("stream/mode", userId, token);
         log.info("Creating mode-specific SSE stream for user: {} in institute: {} for mode: {}", 
                 userId, instituteId, modeType);
         
@@ -162,35 +214,7 @@ public class SSEController {
             return ResponseEntity.status(503).body(health);
         }
     }
-    
-    /**
-     * Test endpoint to send a test event to a specific user (for debugging)
-     * This endpoint should be removed or secured in production
-     */
-    @PostMapping("/test/{userId}")
-    public ResponseEntity<String> sendTestEvent(@PathVariable @NotBlank String userId,
-                                              @RequestBody Map<String, Object> testData) {
-        log.info("Sending test event to user: {}", userId);
-        
-        try {
-            // Create a test event
-            // AnnouncementEvent testEvent = AnnouncementEvent.builder()
-            //         .type(EventType.SYSTEM_ALERT)
-            //         .data(testData)
-            //         .priority("LOW")
-            //         .persistent(false)
-            //         .build();
-            
-            // eventService.sendToUser(userId, testEvent);
-            
-            return ResponseEntity.ok("Test event sent to user: " + userId);
-            
-        } catch (Exception e) {
-            log.error("Error sending test event to user: {}", userId, e);
-            return ResponseEntity.internalServerError().body("Failed to send test event: " + e.getMessage());
-        }
-    }
-    
+
     /**
      * Validate if the provided mode type is valid
      */

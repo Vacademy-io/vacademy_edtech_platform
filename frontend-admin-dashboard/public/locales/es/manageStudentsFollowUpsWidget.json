@@ -1,0 +1,52 @@
+{
+    "status": {
+        "pending": "Pendiente",
+        "ongoing": "En curso",
+        "overdue": "Vencido",
+        "completed": "Completado"
+    },
+    "card": {
+        "closedReason": "Cerrado: {{reason}}",
+        "created": "Creado el {{date}}",
+        "edit": "Editar seguimiento"
+    },
+    "widget": {
+        "title": "Seguimientos",
+        "openCount_one": "{{count}} abierto",
+        "openCount_many": "{{count}} abiertos",
+        "openCount_other": "{{count}} abiertos"
+    },
+    "emptyState": {
+        "title": "No hay seguimientos abiertos",
+        "description": "Programa uno abajo usando la pestaña Seguimiento"
+    },
+    "history": {
+        "title": "Historial de seguimientos",
+        "created": "Creado",
+        "nextFollowUp": "Próximo seguimiento",
+        "response": "Respuesta",
+        "mode": "Modo",
+        "nextAction": "Próxima acción",
+        "closingNote": "Nota de cierre",
+        "noComment": "Sin comentarios",
+        "showAll": "Mostrar todos ({{count}})",
+        "showLess": "Mostrar menos"
+    },
+    "edit": {
+        "title": "Editar seguimiento",
+        "description": "Corrige el comentario o el nivel de interés. El texto anterior se conserva en el registro de actividad.",
+        "interestLevel": "Nivel de interés",
+        "interestPlaceholder": "Selecciona el nivel de interés",
+        "search": "Buscar…",
+        "comment": "Comentario",
+        "commentPlaceholder": "Qué ocurrió en este seguimiento…",
+        "commentRequired": "Tu institución exige una nota en cada seguimiento.",
+        "closingNote": "Nota de cierre",
+        "closingNoteRequired": "Un seguimiento completado necesita una nota de cierre.",
+        "cancel": "Cancelar",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "saved": "Seguimiento actualizado",
+        "failed": "No se pudo actualizar el seguimiento"
+    }
+}

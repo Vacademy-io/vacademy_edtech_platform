@@ -1,0 +1,226 @@
+{
+    "status": {
+        "unsaved": "Modifications non enregistrées. Utilisez Enregistrer le brouillon ou Publier ci-dessus.",
+        "live": "En ligne pour les apprenants.",
+        "unsync": "Les modifications enregistrées ne sont pas encore en ligne. Publiez pour les partager.",
+        "draft": "Brouillon. Les apprenants ne le voient pas avant la publication."
+    },
+    "tabs": {
+        "setup": "Réglages",
+        "results": "Résultats",
+        "scores": "Scores"
+    },
+    "flashcards": {
+        "title": "Cartes mémoire",
+        "hint": "Les apprenants retournent chaque carte, puis choisissent Acquis ou À revoir. Les cartes à revoir reviennent jusqu'à ce qu'elles soient toutes acquises.",
+        "empty": "Ajoutez au moins une carte avec un recto et un verso avant de publier."
+    },
+    "poll": {
+        "title": "Sondage",
+        "question": "Question",
+        "questionPlaceholder": "Que voulez-vous demander à la classe ?",
+        "options": "Choix",
+        "optionLabel": "Choix {{n}}",
+        "optionPlaceholder": "Choix {{n}}",
+        "removeOption": "Retirer le choix {{n}}",
+        "addOption": "Ajouter un choix",
+        "optionsHint": "De 2 à 8 choix. Pas de bonne réponse ; les apprenants voient comment la classe a voté.",
+        "results": "Les apprenants voient les résultats",
+        "resultsOption": {
+            "AFTER_VOTE": "Après avoir voté",
+            "ALWAYS": "Toujours, même avant de voter",
+            "TEACHER_ONLY": "Jamais (vous seul les voyez)"
+        },
+        "allowChange": "Les apprenants peuvent changer leur vote",
+        "errors": {
+            "question": "Écrivez la question.",
+            "options": "Remplissez au moins 2 choix.",
+            "duplicate": "Deux choix disent la même chose."
+        }
+    },
+    "game": {
+        "title": "Jeu",
+        "page": "Page du jeu (HTML)",
+        "upload": "Importer un .html",
+        "pagePlaceholder": "Collez une page HTML complète, ou importez un fichier.",
+        "protocol": "Pour enregistrer un score, la page envoie :",
+        "noScore": "Cette page ne renvoie jamais de résultat ; aucun score ne sera enregistré. Les apprenants peuvent quand même la marquer terminée.",
+        "tooBig": "Ce fichier dépasse 2 Mo. Utilisez une page plus légère.",
+        "maxScore": "Score maximal",
+        "maxScoreHint": "Les scores au-delà sont plafonnés. Laissez vide si la page indique son propre maximum.",
+        "instructions": "Consignes pour les apprenants",
+        "instructionsPlaceholder": "Par exemple : associez chaque mot à sa définition avant la fin du chrono.",
+        "preview": "Aperçu"
+    },
+    "results": {
+        "loading": "Chargement…",
+        "error": "Les résultats n'ont pas pu se charger.",
+        "publishFirst": "Publiez le sondage pour recueillir des votes.",
+        "batch": "Groupe",
+        "allBatches": "Tous les groupes",
+        "votes_one": "{{count}} vote",
+        "votes_other": "{{count}} votes",
+        "optionCount": "{{count}} · {{pct}} %",
+        "players_one": "{{count}} apprenant a joué",
+        "players_other": "{{count}} apprenants ont joué",
+        "learner": "Apprenant",
+        "scoreOf": "{{score}} / {{max}}",
+        "attempts_one": "{{count}} essai",
+        "attempts_other": "{{count}} essais"
+    },
+    "sim": {
+        "title": "Ce que les apprenants ont fait",
+        "loading": "Chargement…",
+        "error": "Le relevé n'a pas pu se charger.",
+        "retry": "Réessayer",
+        "empty": "Personne n'a encore joué cette simulation.",
+        "emptyHint": "Chaque étape d'un apprenant apparaît ici dès qu'il joue.",
+        "learners": "Apprenants : {{n}}",
+        "attempts": "Essais : {{n}}",
+        "finished": "Terminés : {{n}}",
+        "show": "Voir le relevé",
+        "hide": "Masquer",
+        "refresh": "Actualiser",
+        "tabs": {
+            "attempts": "Essais",
+            "class": "Ce que la classe a fait"
+        },
+        "learner": "Apprenant",
+        "wholeSimulation": "Simulation",
+        "steps": "Étapes : {{n}}",
+        "time": "Durée : {{time}}",
+        "flagged": "Signalées : {{n}}",
+        "status": {
+            "IN_PROGRESS": "Non terminé",
+            "FINISHED": "Terminé"
+        },
+        "showMore": "Afficher plus",
+        "newestOnly": "Les {{shown}} essais les plus récents sur {{total}} sont affichés.",
+        "classHint": "Chaque ligne est une action des apprenants, avec le nombre d'apprenants qui l'ont faite au moins une fois.",
+        "ofLearners": "{{n}} apprenants sur {{total}}",
+        "noSteps": "Aucune étape enregistrée pour l'instant.",
+        "noEvents": "Rien n'a été enregistré dans cet essai.",
+        "attemptHeading": "{{name}} · {{part}}",
+        "moment": "À ce moment : {{state}}",
+        "path": {
+            "caption": "Trajectoire vue de dessus : départ ○, arrivée ●. Elle s'étend sur environ {{across}} m. Hauteur de {{low}} à {{high}} m : un trait plus épais indique une plus grande hauteur.",
+            "captionLevel": "Trajectoire vue de dessus : départ ○, arrivée ●. Elle s'étend sur environ {{across}} m. Hauteur d'environ {{height}} m.",
+            "label": "Dessin de la trajectoire suivie par l'apprenant, vue de dessus"
+        },
+        "selfReported": "Enregistré par la page de simulation dans le navigateur de l'apprenant.",
+        "block": {
+            "look": "A regardé",
+            "say": "A dit",
+            "decide": "A décidé",
+            "point": "A pointé",
+            "amount": "Quantité",
+            "step": "Étape",
+            "control": "Commande",
+            "system": "Simulation",
+            "other": "Autre"
+        },
+        "mark": {
+            "good": "Bien",
+            "unsafe": "Dangereux",
+            "late": "En retard",
+            "missed": "Manqué",
+            "info": "Note"
+        },
+        "tag": {
+            "preview": "Aperçu",
+            "assessment": "Évaluation",
+            "notCounted": "Non compté"
+        },
+        "countedHint": "Cet essai compte dans la limite de l’apprenant.",
+        "notCountedHint": "Cet essai ne compte pas. L’apprenant l’a récupéré.",
+        "doNotCount": "Ne pas compter cet essai",
+        "countAgain": "Le compter à nouveau",
+        "countFailed": "Enregistrement impossible. Veuillez réessayer."
+    },
+    "simulation": {
+        "title": "Simulation",
+        "problems": {
+            "package": "Importez la page de la simulation avant de publier.",
+            "noSteps": "Cette page ne signale pas les étapes. Aucun essai ne peut être enregistré et les apprenants ne peuvent pas terminer la diapositive."
+        },
+        "package": {
+            "heading": "Page de la simulation",
+            "empty": "Aucune page importée pour le moment.",
+            "hint": "Un seul fichier .html qui contient tout, 20 Mo au maximum.",
+            "choose": "Choisir une page",
+            "replace": "Remplacer la page",
+            "uploading": "Importation…",
+            "uploadFailed": "La page n’a pas pu être importée. Veuillez réessayer.",
+            "leftDuringUpload": "La page a fini de s’importer après que vous avez quitté la diapositive ; elle n’a donc pas été jointe. Ouvrez la diapositive et choisissez à nouveau le fichier.",
+            "notHtml": "Choisissez un fichier .html.",
+            "tooBig": "Ce fichier dépasse 20 Mo. Utilisez une page plus légère.",
+            "slow": "Cette page dépasse 5 Mo. Elle s’ouvre lentement sur les téléphones.",
+            "version": "Version {{version}}",
+            "size": "{{n}} Mo",
+            "minutes": "Minutes : {{n}}",
+            "parts": "Parties : {{n}}",
+            "noParts": "La page n’indique aucune partie : toute la simulation compte comme une seule.",
+            "reports": "Signale les étapes",
+            "silent": "Ne signale pas les étapes",
+            "description": {
+                "none": "La page n’a pas de bloc de description : son nom vient du nom du fichier.",
+                "bad": "Le bloc de description de la page est illisible : son nom vient du nom du fichier."
+            },
+            "skipped": "Parties ignorées : {{n}}. Chacune doit avoir son propre id, et une page peut en indiquer 50 au maximum.",
+            "noCharset": "La page n’indique pas son encodage : certaines lettres peuvent mal s’afficher. Demandez à son auteur d’ajouter <meta charset=\"utf-8\"> au début."
+        },
+        "use": {
+            "heading": "Comment les apprenants l’utilisent",
+            "mode": {
+                "PRACTICE": "Entraînement",
+                "ASSESSMENT": "Évaluation"
+            },
+            "modeHint": {
+                "PRACTICE": "Les apprenants peuvent jouer autant de fois qu’ils le souhaitent.",
+                "ASSESSMENT": "Chaque démarrage est enregistré comme un essai. Vous pouvez limiter les essais."
+            },
+            "attemptsPerPart": "Essais par apprenant, par partie",
+            "attemptsWhole": "Essais par apprenant, pour toute la simulation",
+            "noLimit": "Sans limite",
+            "browserNote": "Une simulation s’exécute dans le navigateur de l’apprenant. La limite compte les essais enregistrés via Vacademy ; ce n’est pas un examen sécurisé.",
+            "startNote": "Commencer compte comme un essai même si l’apprenant part avant la fin. Vous pouvez en rendre un dans Résultats."
+        },
+        "review": {
+            "heading": "Validation par un expert",
+            "hint": "Indiquez l’expert qui a vérifié cette simulation. Sans validation, les apprenants voient qu’aucun expert ne l’a encore relue.",
+            "name": "Nom de l’expert",
+            "role": "Fonction",
+            "rolePlaceholder": "Par exemple : médecin spécialiste en réanimation",
+            "date": "Date de la relecture",
+            "show": "Montrer le nom aux apprenants",
+            "record": "Enregistrer la validation de la version {{version}}",
+            "recordHint": "Cela enregistre aussi vos autres modifications comme brouillon. Les apprenants voient la validation après la publication.",
+            "saving": "Enregistrement…",
+            "saved": "Validation enregistrée.",
+            "failed": "La validation n’a pas pu être enregistrée. Veuillez réessayer.",
+            "recorded": "Validation enregistrée pour la version {{version}}. Enregistrée par {{by}}, {{when}}.",
+            "staff": "un membre du personnel",
+            "stale": "La page a changé après la validation de la version {{version}}. Une nouvelle validation est nécessaire.",
+            "none": "Aucune validation enregistrée."
+        },
+        "preview": {
+            "open": "Aperçu",
+            "title": "Aperçu de la simulation",
+            "note": "Aperçu. Rien de ce que vous faites ici n’est enregistré.",
+            "steps": "Étapes signalées : {{n}}",
+            "close": "Fermer",
+            "loading": "Ouverture de la simulation…",
+            "failed": "Cette simulation n’a pas pu être ouverte."
+        },
+        "guide": {
+            "heading": "Comment une page signale les étapes",
+            "hint": "Donnez ce texte à un développeur ou à un outil d’IA pour créer une page.",
+            "copy": "Copier",
+            "copied": "Copié.",
+            "copyFailed": "Copie impossible. Sélectionnez le texte et copiez-le."
+        }
+    },
+    "engagement": {
+        "hintSimulation": "Terminer chaque partie une fois la complète. Un aperçu ne compte pas."
+    }
+}

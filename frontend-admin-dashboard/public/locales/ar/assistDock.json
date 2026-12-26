@@ -1,0 +1,27 @@
+{
+    "expandGuidesAndSupport": "توسيع الأدلة والدعم",
+    "minimize": "تصغير",
+    "guides": "الأدلة",
+    "training": "التدريب",
+    "webinars": "الندوات",
+    "webinarLive": "مباشر",
+    "webinarLiveAria": "ندوة مباشرة الآن. افتح للانضمام",
+    "webinarUpcomingAria": "ندوة قادمة بعد {{time}}. افتح لعرض التفاصيل",
+    "countdownDays": "{{d}}ي {{h}}س",
+    "countdownHours": "{{h}}س {{m}}د",
+    "countdownMinutes": "{{m}}د",
+    "assist": "المساعدة",
+    "issues": "المشكلات",
+    "whatsNew": "ما الجديد",
+    "explore": "استكشاف",
+    "adminApp": "تطبيق الإدارة",
+    "tutorials": "الدروس التعليمية",
+    "closeTutorials": "إغلاق الدروس التعليمية",
+    "noTutorialsForThisPage": "لا توجد دروس تعليمية لهذه الصفحة بعد.",
+    "assistantFab": {
+        "label": "فتح {{chatbotName}}",
+        "tooltip": "اسأل {{chatbotName}}",
+        "hint": "اسأل المساعد",
+        "dismissHint": "إخفاء التلميح"
+    }
+}

@@ -1,0 +1,21 @@
+{
+    "dropdown": {
+        "sendReminder": "Отправить напоминание",
+        "removeParticipants": "Удалить участников"
+    },
+    "dialogs": {
+        "attentionLabel": "Внимание",
+        "sendReminder": {
+            "title": "Отправить напоминание",
+            "confirmMessagePrefix": "Напоминание будет отправлено:",
+            "confirmMessageSuffix": "— тем, кто ещё не приступил к заданию",
+            "sendButton": "Отправить"
+        },
+        "removeParticipant": {
+            "title": "Удалить участника",
+            "confirmMessagePrefix": "Вы уверены, что хотите удалить",
+            "confirmMessageSuffix": "из этого задания?",
+            "removeButton": "Удалить"
+        }
+    }
+}

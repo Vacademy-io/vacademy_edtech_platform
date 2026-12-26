@@ -1,0 +1,63 @@
+{
+    "header": {
+        "mcqSingleCorrect": "Тест (один верный ответ):",
+        "mcqMultipleCorrect": "Тест (несколько верных ответов):",
+        "total": "Всего:"
+    },
+    "uploadSection": {
+        "title": "Загрузить вопросник",
+        "uploadFromDevice": "Загрузить с устройства",
+        "uploadFromDeviceDialogTitle": "Загрузка вопросника с устройства",
+        "createManually": "Создать вручную",
+        "createManuallyDialogTitle": "Создание вопросника вручную",
+        "chooseSavedPaper": "Выбрать сохранённый вопросник",
+        "chooseSavedDialogTitle": "Выберите сохранённый вопросник из списка"
+    },
+    "sectionDescription": {
+        "title": "Описание раздела",
+        "placeholder": "Опишите этот раздел"
+    },
+    "duration": {
+        "questionDuration": "Длительность вопроса",
+        "sectionDuration": "Длительность раздела",
+        "hrs": "ч",
+        "minutes": "мин"
+    },
+    "markingScheme": {
+        "marksPerQuestion": {
+            "title": "Баллы за вопрос",
+            "default": "(По умолчанию)"
+        },
+        "negativeMarking": "Отрицательные баллы",
+        "partialMarking": "Частичные баллы"
+    },
+    "randomization": {
+        "problemRandomization": "Случайный порядок задач"
+    },
+    "table": {
+        "adaptiveMarkingRulesTitle": "Правила адаптивного оценивания",
+        "headers": {
+            "qno": "№",
+            "question": "Вопрос",
+            "questionType": "Тип вопроса",
+            "marks": "Баллы",
+            "penalty": "Штраф",
+            "time": "Время"
+        },
+        "questionTypeLabels": {
+            "MCQS": "Тест (один верный ответ)",
+            "MCQM": "Тест (несколько верных ответов)",
+            "NUMERIC": "Числовой",
+            "CMCQS": "Тест на понимание текста (один верный ответ)",
+            "CMCQM": "Тест на понимание текста (несколько верных ответов)",
+            "CNUMERIC": "Числовой на понимание текста",
+            "ONE_WORD": "Одно слово",
+            "LONG_ANSWER": "Развёрнутый ответ",
+            "TRUE_FALSE": "Верно/Неверно",
+            "CODING": "Программирование"
+        }
+    },
+    "totalMarks": {
+        "label": "Всего баллов"
+    }
+}

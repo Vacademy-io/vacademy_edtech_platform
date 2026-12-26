@@ -1,0 +1,58 @@
+{
+    "description": "Depósitos de TDS realizados por retenciones sobre salarios. El Formulario 24Q concilia cada trimestre con estos, por lo que un depósito que falte aquí aparece allí como una discrepancia.",
+    "recordChallan": "Registrar challan",
+    "toast": {
+        "recorded": "Challan registrado",
+        "removed": "Challan eliminado"
+    },
+    "errors": {
+        "record": "No se pudo registrar el challan.",
+        "remove": "No se pudo eliminar el challan.",
+        "load": "No se pudo cargar el registro de challans."
+    },
+    "empty": {
+        "title": "No hay challans registrados",
+        "description": "Aún no se ha depositado nada para {{financialYear}} {{quarter}}."
+    },
+    "table": {
+        "depositDate": "Fecha de depósito",
+        "bsrCode": "Código BSR",
+        "serial": "Serie",
+        "amount": "Monto",
+        "interest": "Interés",
+        "fee": "Cargo"
+    },
+    "removeChallanAria": "Eliminar challan",
+    "totalDeposited": "Total depositado · {{financialYear}} {{quarter}}",
+    "dialog": {
+        "heading": "Registrar un challan de TDS",
+        "cancel": "Cancelar",
+        "save": "Guardar challan",
+        "saving": "Guardando…"
+    },
+    "fields": {
+        "financialYear": "Año fiscal",
+        "financialYearPlaceholder": "2025-26",
+        "quarter": "Trimestre",
+        "depositDate": "Fecha de depósito",
+        "amountDeposited": "Monto depositado",
+        "bsrCode": "Código BSR",
+        "bsrCodePlaceholder": "Código de sucursal bancaria",
+        "challanSerial": "Serie del challan",
+        "interest": "Interés",
+        "fee": "Cargo",
+        "notes": "Notas"
+    },
+    "deleteDialog": {
+        "title": "¿Eliminar este challan?",
+        "description": "{{amount}} depositados el {{date}} dejarán de contar para la conciliación del Formulario 24Q.",
+        "unknownDate": "una fecha desconocida",
+        "keepIt": "Conservar",
+        "remove": "Eliminar"
+    },
+    "validation": {
+        "financialYearFormat": "Use el formato 2025-26",
+        "depositDateRequired": "La fecha de depósito es obligatoria",
+        "amountPositive": "El monto debe ser mayor que cero"
+    }
+}

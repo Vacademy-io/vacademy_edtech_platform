@@ -1,7 +1,10 @@
 package vacademy.io.notification_service.features.announcements.client;
 
+import java.nio.charset.StandardCharsets;
+import java.net.URLEncoder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.*;
@@ -15,6 +18,7 @@ import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import vacademy.io.common.core.internal_api_wrapper.HmacUtils;
 import vacademy.io.common.auth.dto.PagedUserWithRolesResponse;
 import vacademy.io.common.auth.dto.UserCredentials;
 import vacademy.io.common.auth.entity.User;
@@ -40,6 +44,22 @@ public class AuthServiceClient {
     @Value("${spring.application.name:notification_service}")
     private String clientName;
 
+    @Autowired
+    private HmacUtils hmacUtils;
+
+    /** Names this service to auth-service. Without a stored secret the call goes out unsigned, as before. */
+    private void sign(HttpHeaders headers) {
+        try {
+            String secret = hmacUtils.retrieveSecretKeyFromDatabase(clientName);
+            if (secret != null) {
+                headers.set("clientName", clientName);
+                headers.set("Signature", secret);
+            }
+        } catch (RuntimeException e) {
+            log.warn("Could not read this service's client secret: {}", e.getMessage());
+        }
+    }
+
     /**
      * Get users by role for a specific institute - with caching and retry
      */
@@ -56,6 +76,7 @@ public class AuthServiceClient {
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
+            sign(headers);
             HttpEntity<String> entity = new HttpEntity<>(headers);
 
             ResponseEntity<List<User>> response = restTemplate.exchange(
@@ -102,6 +123,8 @@ public class AuthServiceClient {
             if (StringUtils.hasText(clientId)) {
                 headers.set("clientId", clientId);
             }
+            // The listing is for staff; chat asks for learners too, after applying the chat rules.
+            sign(headers);
 
             Map<String, Object> body = new HashMap<>();
             if (roleNames != null && !roleNames.isEmpty()) {
@@ -139,6 +162,7 @@ public class AuthServiceClient {
             
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
+            sign(headers);
             
             // Use proper DTO for type safety and reliable serialization
             UsersByIdsRequest requestBody = new UsersByIdsRequest(userIds);
@@ -234,6 +258,33 @@ public class AuthServiceClient {
     }
 
     /**
+     * The logins of {@code userIds} that {@code viewerUserId} may see, for a mail that goes out in
+     * that person's name. Someone who is missing from the answer is not to be sent a login. Unlike
+     * {@link #getUsersCredentials}, a call that failed is thrown, so it is never taken for an answer.
+     */
+    @Retryable(value = {RestClientException.class}, maxAttempts = 3, backoff = @Backoff(delay = 1000))
+    public List<UserCredentials> getUsersCredentialsForViewer(List<String> userIds, String viewerUserId) {
+        if (userIds == null || userIds.isEmpty() || !StringUtils.hasText(viewerUserId)) {
+            return List.of();
+        }
+        try {
+            ResponseEntity<String> response = internalClientUtils.makeHmacRequestWithEncodedRoute(
+                    clientName,
+                    HttpMethod.POST.name(),
+                    authServiceBaseUrl,
+                    "/auth-service/v1/user/internal/users-credential/for-viewer?viewerUserId="
+                            + URLEncoder.encode(viewerUserId, StandardCharsets.UTF_8),
+                    objectMapper.writeValueAsString(userIds));
+            if (response.getBody() == null) {
+                throw new IllegalStateException("auth-service gave no answer for the logins");
+            }
+            return objectMapper.readValue(response.getBody(), new TypeReference<List<UserCredentials>>() {});
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalStateException("The answer of auth-service for the logins could not be read", e);
+        }
+    }
+
+    /**
      * Get user by email address - for resolving email exclusions to user IDs
      */
     @Retryable(value = {RestClientException.class}, maxAttempts = 3, backoff = @Backoff(delay = 1000))
@@ -245,25 +296,18 @@ public class AuthServiceClient {
         }
         
         try {
-            String url = UriComponentsBuilder.fromHttpUrl(authServiceBaseUrl + "/auth-service/open/user-details/by-email")
-                    .queryParam("emailId", email.trim())
-                    .toUriString();
+            // The signed internal lookup: the open by-email route may answer every address the
+            // same way (auth-service security.auth.uniform-responses).
+            String route = "/auth-service/internal/user/by-email?email="
+                    + URLEncoder.encode(email.trim(), StandardCharsets.UTF_8);
+            ResponseEntity<String> response = internalClientUtils.makeHmacRequestWithEncodedRoute(
+                    clientName, HttpMethod.GET.name(), authServiceBaseUrl, route, null);
 
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            HttpEntity<String> entity = new HttpEntity<>(headers);
-
-            ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
-                    url,
-                    HttpMethod.POST,
-                    entity,
-                    new ParameterizedTypeReference<Map<String, Object>>() {}
-            );
-
-            Map<String, Object> userData = response.getBody();
-            if (userData == null) {
+            if (response.getBody() == null) {
                 return null;
             }
+            Map<String, Object> userData = objectMapper.readValue(
+                    response.getBody(), new TypeReference<Map<String, Object>>() {});
             
             // Convert Map to User object
             User user = new User();
@@ -310,6 +354,7 @@ public class AuthServiceClient {
 
                 HttpHeaders headers = new HttpHeaders();
                 headers.setContentType(MediaType.APPLICATION_JSON);
+                sign(headers);
                 HttpEntity<String> entity = new HttpEntity<>(headers);
 
                 ResponseEntity<Map<String, Object>> response = restTemplate.exchange(

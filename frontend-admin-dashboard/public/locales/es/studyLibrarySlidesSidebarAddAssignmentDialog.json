@@ -1,0 +1,21 @@
+{
+    "toast": {
+        "reorderFailed": "La diapositiva se creó, pero falló la reordenación",
+        "addSuccess": "¡Tarea añadida correctamente!",
+        "addFailed": "No se pudo añadir la tarea"
+    },
+    "header": {
+        "title": "Crear nueva tarea",
+        "subtitle": "Añade una nueva diapositiva de tarea para tus estudiantes"
+    },
+    "form": {
+        "titleLabel": "Título de la tarea",
+        "titlePlaceholder": "Introduce el título de la tarea (p. ej., Conjunto de problemas de matemáticas 1)"
+    },
+    "preview": {
+        "assignmentDraft": "Tarea • Borrador"
+    },
+    "helperText": "La tarea se creará como borrador y podrá editarse más tarde",
+    "creating": "Creando tarea...",
+    "createAssignment": "Crear tarea"
+}

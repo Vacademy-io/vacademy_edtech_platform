@@ -1,0 +1,42 @@
+{
+    "validation": {
+        "notApplicable": "Қолданылмайды",
+        "fieldRequired": {
+            "message": "{{field}} міндетті",
+            "resolution": "{{field}} үшін мән енгізіңіз"
+        },
+        "invalidValue": {
+            "message": "{{field}} үшін мән жарамсыз",
+            "resolution": "Мән мыналардың бірі болуы керек: {{options}}"
+        },
+        "invalidDate": {
+            "message": "{{field}} үшін күн пішімі жарамсыз",
+            "resolution": "Күн пішімі мынадай болуы керек: {{format}}"
+        },
+        "invalidFormat": {
+            "message": "{{field}} үшін пішім жарамсыз",
+            "resolution": "Пішімді тексеріңіз"
+        }
+    },
+    "errors": {
+        "unknownError": "Белгісіз қате"
+    },
+    "emptyState": {
+        "noData": "Жүктелген деректер табылмады!"
+    },
+    "editingMode": {
+        "label": "Өңдеу режимін қосу",
+        "hint": "Өңдеу үшін ұяшықты басыңыз"
+    },
+    "summary": {
+        "foundIssuesInRows": "{{rows}} ішінде {{issues}} табылды",
+        "issuesCount_one": "{{count}} тексеру мәселесі",
+        "issuesCount_other": "{{count}} тексеру мәселесі",
+        "rowsCount_one": "{{count}} жол",
+        "rowsCount_other": "{{count}} жол"
+    },
+    "buttons": {
+        "downloadErrorCases": "Қателері бар жолдарды жүктеу",
+        "downloadValidData": "Жарамды деректерді жүктеу"
+    }
+}

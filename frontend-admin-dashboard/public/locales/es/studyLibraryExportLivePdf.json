@@ -1,0 +1,62 @@
+{
+    "cornerLabel": "INFORME DE CLASE EN VIVO",
+    "subtitle": "Informe de asistencia y participación",
+    "fields": {
+        "course": "Curso",
+        "batch": "Lote",
+        "period": "Período",
+        "learner": "Estudiante",
+        "attendance": "Asistencia",
+        "engagement": "Participación"
+    },
+    "batch": {
+        "title": "Informe de clases en vivo del lote",
+        "classWiseAttendance": "Asistencia por clase",
+        "cards": {
+            "avgAttendance": "Asistencia media",
+            "learnersCount_one": "{{count}} estudiante",
+            "learnersCount_many": "{{count}} estudiantes",
+            "learnersCount_other": "{{count}} estudiantes",
+            "classesHeld": "Clases impartidas",
+            "avgDuration": "Duración media",
+            "perPresentLearner": "por estudiante presente",
+            "avgEngagement": "Participación media",
+            "participationPoints": "puntos de participación"
+        }
+    },
+    "leaderboard": {
+        "title": "Clasificación"
+    },
+    "learner": {
+        "title": "Informe de clases en vivo del estudiante",
+        "classHistory": "Historial de clases",
+        "cards": {
+            "batchPct": "Lote {{pct}} %",
+            "classesAttended": "Clases a las que asistió",
+            "batchDuration": "Lote {{duration}}",
+            "batchAvgPts": "Media del lote {{points}} pts"
+        }
+    },
+    "tableHeaders": {
+        "date": "Fecha",
+        "class": "Clase",
+        "present": "Presente",
+        "absent": "Ausente",
+        "attendance": "Asistencia",
+        "avgDuration": "Duración media",
+        "engagement": "Participación",
+        "rank": "Posición",
+        "name": "Nombre",
+        "classes": "Clases",
+        "status": "Estado",
+        "duration": "Duración",
+        "talkTime": "Tiempo de intervención",
+        "chats": "Chats",
+        "polls": "Encuestas",
+        "raiseHand": "Levantar la mano"
+    },
+    "status": {
+        "present": "Presente",
+        "absent": "Ausente"
+    }
+}

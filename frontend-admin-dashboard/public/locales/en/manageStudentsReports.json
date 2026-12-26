@@ -1,0 +1,126 @@
+{
+    "actionBar": {
+        "title": "{{label}} Reports",
+        "checkStatus": "Check Status",
+        "checking": "Checking..."
+    },
+    "status": {
+        "processing": "Processing",
+        "completed": "Completed",
+        "failed": "Failed"
+    },
+    "error": {
+        "title": "Couldn't load reports",
+        "hint": "Something went wrong while fetching reports. Please try again."
+    },
+    "empty": {
+        "title": "No reports yet",
+        "hint": "Generate a new report to analyze learner performance."
+    },
+    "card": {
+        "createdOn": "Created {{date}}",
+        "view": "View",
+        "loading": "Loading…",
+        "defaultTitle": "Analysis Report"
+    },
+    "pagination": {
+        "pageOf": "{{page}} / {{total}}"
+    },
+    "toast": {
+        "reportDataNotAvailable": "Report data is not available yet",
+        "loadDetailsFailed": "Failed to load report details",
+        "reportsCompleted_one": "{{count}} report completed successfully",
+        "reportsCompleted_other": "{{count}} reports completed successfully",
+        "reportsFailed_one": "{{count}} report failed",
+        "reportsFailed_other": "{{count}} reports failed",
+        "reportsPending_one": "{{count}} report is still processing",
+        "reportsPending_other": "{{count}} reports are still processing",
+        "checkStatusFailed": "Failed to check report statuses"
+    },
+    "learned": {
+        "heading": "Learned from AI chats",
+        "subtitle": "What the AI tutor noticed while this learner chatted with it. Remove anything that looks wrong.",
+        "seenTimes_one": "Seen {{count}} time",
+        "seenTimes_other": "Seen {{count}} times",
+        "stated": "Said by the learner",
+        "dismiss": "Remove this note",
+        "dismissed": "Note removed",
+        "dismissFailed": "Could not remove the note",
+        "kind": {
+            "GOAL": "Goal",
+            "PREFERENCE": "Prefers",
+            "STRENGTH": "Strength",
+            "WEAKNESS": "Weakness",
+            "MISCONCEPTION": "Misconception",
+            "INTEREST": "Interest"
+        },
+        "showAll": "Show all {{count}}",
+        "showLess": "Show less"
+    },
+    "habits": {
+        "heading": "Learning habits (pilot)",
+        "subtitle": "Habits and learning emotions the AI tutor saw in this learner's chats. A habit gets a level only after {{moments}} moments from {{chats}} different chats.",
+        "group": {
+            "THINKING": "How they learn",
+            "EMOTION": "Learning emotions"
+        },
+        "level": {
+            "STRONG": "Strong",
+            "DEVELOPING": "Developing",
+            "EMERGING": "Emerging",
+            "NOT_ENOUGH": "Not enough yet"
+        },
+        "basedOn_one": "{{count}} moment in {{chats}} chat",
+        "basedOn_other": "{{count}} moments in {{chats}} chats",
+        "noMoments": "Not seen yet",
+        "for": "Shows this habit",
+        "against": "Shows the opposite",
+        "latestOnly": "Latest {{shown}} of {{count}} moments",
+        "dismiss": "Remove this moment",
+        "dismissed": "Moment removed",
+        "dismissFailed": "Could not remove the moment",
+        "footnote": "Read from what the learner did in chats, never from what they said about themselves. Use as a conversation starter, not a grade.",
+        "dimension": {
+            "CURIOSITY": {
+                "name": "Curiosity",
+                "about": "Asks why and what-if, goes beyond what was asked."
+            },
+            "CREATIVITY": {
+                "name": "Creativity",
+                "about": "Brings own examples, finds a different way to solve, links ideas."
+            },
+            "CRITICAL_THINKING": {
+                "name": "Critical thinking",
+                "about": "Questions answers, asks for reasons, spots mistakes."
+            },
+            "PERSISTENCE": {
+                "name": "Persistence",
+                "about": "Tries again after a wrong answer instead of giving up."
+            },
+            "INDEPENDENCE": {
+                "name": "Independence",
+                "about": "Tries first and asks for hints rather than answers."
+            },
+            "SELF_AWARENESS": {
+                "name": "Self-awareness",
+                "about": "Can say exactly which part they don't understand."
+            },
+            "COMMUNICATION": {
+                "name": "Communication",
+                "about": "Explains their thinking clearly in their own words."
+            },
+            "CONFIDENCE": {
+                "name": "Confidence calibration",
+                "about": "How sure they sound matches how they actually do."
+            },
+            "RESILIENCE": {
+                "name": "Resilience",
+                "about": "Stays calm and carries on after getting something wrong."
+            },
+            "HELP_SEEKING": {
+                "name": "Help-seeking",
+                "about": "Asks for help when stuck instead of staying stuck."
+            }
+        }
+    }
+}

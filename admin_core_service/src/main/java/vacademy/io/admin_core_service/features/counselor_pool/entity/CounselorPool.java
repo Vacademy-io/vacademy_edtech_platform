@@ -55,6 +55,36 @@ public class CounselorPool {
     @Column(name = "shift_aware", nullable = false)
     private Boolean shiftAware = false;
 
+    /**
+     * Opt-in: rotate in one pool-wide order (the order most lists share) instead of each
+     * list's own display_order, so lists that drifted into different orders can't skip a
+     * counsellor. When false (default), routing reads the list's order and per-campaign
+     * orders apply.
+     */
+    @Builder.Default
+    @Column(name = "unified_rotation_order", nullable = false)
+    private Boolean unifiedRotationOrder = false;
+
+    /** Also email the counsellor when a lead of this pool is assigned to them. */
+    @Builder.Default
+    @Column(name = "notify_email", nullable = false)
+    private Boolean notifyEmail = false;
+
+    /** Also WhatsApp the counsellor, with the template below. */
+    @Builder.Default
+    @Column(name = "notify_whatsapp", nullable = false)
+    private Boolean notifyWhatsapp = false;
+
+    @Column(name = "whatsapp_template_name")
+    private String whatsappTemplateName;
+
+    @Column(name = "whatsapp_template_language", length = 20)
+    private String whatsappTemplateLanguage;
+
+    /** JSON object: template placeholder to PoolMessageField key. */
+    @Column(name = "whatsapp_template_variables", columnDefinition = "TEXT")
+    private String whatsappTemplateVariables;
+
     @Column(name = "created_by")
     private String createdBy;
 

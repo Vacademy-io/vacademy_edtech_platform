@@ -16,6 +16,7 @@ export const useFileUpload = () => {
       userId,
       source,
       sourceId,
+      onUploadProgress,
       // publicUrl,
     }: {
       file: File;
@@ -24,6 +25,8 @@ export const useFileUpload = () => {
       source?: string;
       sourceId?: string;
       publicUrl?: boolean;
+      /** 0–99 while the file is sent, 100 once it is saved. */
+      onUploadProgress?: (percent: number) => void;
     }) => {
       try {
         return await UploadFileInS3(
@@ -31,7 +34,8 @@ export const useFileUpload = () => {
           setIsUploading,
           userId,
           source,
-          sourceId
+          sourceId,
+          onUploadProgress
           // publicUrl,
         );
       } catch (error) {
@@ -64,9 +68,19 @@ export const useFileUpload = () => {
   });
 
   const publicUploadMutation = useMutation({
-    mutationFn: async ({ file, source, sourceId }: { file: File; source?: string; sourceId?: string }) => {
+    mutationFn: async ({
+      file,
+      source,
+      sourceId,
+      formId,
+    }: {
+      file: File;
+      source?: string;
+      sourceId?: string;
+      formId?: string;
+    }) => {
       try {
-        return await UploadFilePublic(file, source, sourceId);
+        return await UploadFilePublic(file, source, sourceId, formId);
       } catch (error) {
         console.error("Public upload error:", error);
         throw error;

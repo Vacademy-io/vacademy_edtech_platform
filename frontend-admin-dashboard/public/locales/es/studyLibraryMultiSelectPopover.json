@@ -1,0 +1,12 @@
+{
+    "noOptions": "Sin opciones",
+    "allLabel": "Todos: {{label}}",
+    "selectedCount_one": "{{count}} seleccionado",
+    "selectedCount_other": "{{count}} seleccionados",
+    "selectedCount_many": "{{count}} seleccionados",
+    "searchPlaceholder": "Buscar {{label}}…",
+    "allSelected": "Todo seleccionado",
+    "clear": "Borrar",
+    "selectAll": "Seleccionar todo",
+    "selectAllMatching": "Seleccionar todos los coincidentes"
+}

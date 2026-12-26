@@ -1,0 +1,35 @@
+{
+    "status": {
+        "QUEUED": "कतार में",
+        "SENDING": "भेजा जा रहा है",
+        "PAUSED": "रुका हुआ",
+        "COMPLETED": "भेज दिया गया",
+        "PARTIAL": "भेजा गया, कुछ विफल",
+        "STOPPED": "रोक दिया गया",
+        "FAILED": "विफल"
+    },
+    "recipients_one": "{{formatted}} प्राप्तकर्ता",
+    "recipients_other": "{{formatted}} प्राप्तकर्ता",
+    "counts": "{{total}} में से {{sent}} भेजे गए",
+    "failed_one": "{{formatted}} विफल",
+    "failed_other": "{{formatted}} विफल",
+    "queuing": "आपका ईमेल भेजने के लिए तैयार किया जा रहा है…",
+    "startsNow": "अभी शुरू हो रहा है",
+    "startsIn": "आपका पिछला ईमेल पहले जा रहा है। लगभग {{time}} में शुरू होगा",
+    "timeLeft": "लगभग {{time}} बाकी",
+    "paused": "आज की भेजने की सीमा पूरी हो गई है। लगभग {{time}} में अपने आप फिर शुरू होगा",
+    "stopped": "भेजना रोक दिया गया।",
+    "speed": "लगभग {{rate}} ईमेल प्रति मिनट भेजे जा रहे हैं",
+    "speedShared_one": "लगभग {{rate}} ईमेल प्रति मिनट भेजे जा रहे हैं — {{count}} और संस्थान भी भेज रहा है",
+    "speedShared_other": "लगभग {{rate}} ईमेल प्रति मिनट भेजे जा रहे हैं — {{count}} और संस्थान भी भेज रहे हैं",
+    "closeSafely": "आप यह पेज बंद कर सकते हैं; भेजना जारी रहेगा।",
+    "dismiss": "हटाएँ",
+    "time": {
+        "underAMinute": "एक मिनट से कम",
+        "minutes_one": "{{count}} मिनट",
+        "minutes_other": "{{count}} मिनट",
+        "hours_one": "{{count}} घंटा",
+        "hours_other": "{{count}} घंटे",
+        "hoursMinutes": "{{hours}} घंटे {{minutes}} मिनट"
+    }
+}

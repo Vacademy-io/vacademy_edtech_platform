@@ -1,0 +1,20 @@
+{
+    "common": {
+        "close": "Жабу"
+    },
+    "pagination": {
+        "ariaLabel": "беттеу",
+        "previous": {
+            "ariaLabel": "Алдыңғы бетке өту",
+            "label": "Алдыңғы"
+        },
+        "next": {
+            "ariaLabel": "Келесі бетке өту",
+            "label": "Келесі"
+        },
+        "morePages": "Қосымша беттер"
+    },
+    "sidebar": {
+        "toggleSidebar": "Бүйір тақтаны ауыстыру"
+    }
+}

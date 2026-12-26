@@ -1,0 +1,18 @@
+{
+    "errors": {
+        "columnLabel": "Столбец {{position}}",
+        "invalidHeader": "Столбец {{position}} должен называться '{{expected}}', найдено '{{found}}'",
+        "missingValue": "отсутствует",
+        "duplicateHeader": "Найден повторяющийся заголовок '{{header}}'. Все заголовки после 3-го столбца должны быть уникальными.",
+        "missingStudent": "Выбранный студент '{{name}}' (ID: {{id}}) отсутствует в CSV",
+        "extraStudent": "Студент '{{name}}' (ID: {{id}}) не был выбран для создания сертификата"
+    },
+    "warnings": {
+        "dataTypeMismatch": "Значение '{{value}}' в столбце '{{column}}' похоже на тип {{actualType}}, но в столбце преобладает тип {{expectedType}}",
+        "emptyCell": "Обязательное поле '{{field}}' пусто"
+    },
+    "format": {
+        "row": " (строка {{row}})",
+        "inColumn": " в {{column}}"
+    }
+}

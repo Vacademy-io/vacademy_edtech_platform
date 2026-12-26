@@ -12,6 +12,10 @@ interface ChapterSearchParams {
     currentPage?: number;
     quickAdd?: boolean;
     openDoubt?: boolean;
+    /** Batch (package session) to start Teach for as soon as the slide opens. */
+    teach?: string;
+    /** Set by the dashboard's "Continue teaching" card: go back there when the class ends. */
+    teachFrom?: string;
 }
 
 // Route definition only - component is lazy loaded from index.lazy.tsx
@@ -31,6 +35,9 @@ export const Route = createFileRoute(
             ...(typeof search.currentPage === 'number' && { currentPage: search.currentPage }),
             ...(typeof search.quickAdd === 'boolean' && { quickAdd: search.quickAdd }),
             ...(typeof search.openDoubt === 'boolean' && { openDoubt: search.openDoubt }),
+            ...(typeof search.teach === 'string' && search.teach && { teach: search.teach }),
+            ...(typeof search.teachFrom === 'string' &&
+                search.teachFrom && { teachFrom: search.teachFrom }),
         };
     },
 });

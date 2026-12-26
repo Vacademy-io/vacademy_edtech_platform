@@ -16,6 +16,7 @@ import vacademy.io.admin_core_service.features.notification.service.Notification
 import vacademy.io.admin_core_service.features.parent_link.dto.CredentialTemplateConfigDTO;
 import vacademy.io.common.auth.dto.UserCredentials;
 import vacademy.io.common.auth.dto.UserDTO;
+import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.util.ArrayList;
@@ -49,6 +50,7 @@ public class LearnerPasswordResetService {
     private final LearnerPortalAccessService learnerPortalAccessService;
     private final DynamicNotificationService dynamicNotificationService;
     private final NotificationTemplateBindingService templateBindingService;
+    private final CredentialSendGuard credentialSendGuard;
 
     /** Placeholder left in {@link PasswordResetLinkDTO#getResetLinkTemplate()} for integrators. */
     private static final String USERNAME_PLACEHOLDER = "{username}";
@@ -58,12 +60,17 @@ public class LearnerPasswordResetService {
      *
      * <p>Resolved per learner rather than per institute because the portal host is too: a learner
      * in a sub-org with its own branded portal must be sent to that host, not the parent's.
+     *
+     * <p>Given for a person of the institute whose login {@code caller} may see
+     * ({@link CredentialSendGuard}): the answer and the link name the username.
      */
-    public PasswordResetLinkDTO getResetLink(String instituteId, String userId) {
+    public PasswordResetLinkDTO getResetLink(CustomUserDetails caller, String instituteId, String userId) {
         if (!StringUtils.hasText(instituteId) || !StringUtils.hasText(userId)) {
             throw new VacademyException("instituteId and userId are required");
         }
-        String username = resolveUsername(userId);
+        credentialSendGuard.requirePersonOfInstitute(CredentialSendGuard.PASSWORD_RESET_LINK, caller,
+                instituteId, userId);
+        String username = resolveUsername(CredentialSendGuard.PASSWORD_RESET_LINK, caller, instituteId, userId);
         return PasswordResetLinkDTO.builder()
                 .username(username)
                 .resetLink(learnerPortalAccessService.buildPasswordResetLink(instituteId, userId, username))
@@ -73,8 +80,11 @@ public class LearnerPasswordResetService {
     }
 
     /**
-     * Sends the reset mail on each requested channel.
+     * Sends the reset mail on each requested channel, for a person of the institute whose login
+     * {@code caller} may see, with a template of the institute's own or a platform template
+     * ({@link CredentialSendGuard}).
      *
+     * @param caller     the staff member who asks
      * @param packageId  only consulted in DEFAULT mode, where an institute may have a workflow
      *                   bound to the send; ignored by the template path
      * @param mode       DEFAULT keeps the platform's built-in mail, TEMPLATE renders the institute's
@@ -82,15 +92,19 @@ public class LearnerPasswordResetService {
      *                   institute's standing binding
      * @param channels   EMAIL and/or WHATSAPP; DEFAULT mode is email-only and says so
      */
-    public LearnerCredentialSendResult send(String instituteId, String userId, String packageId,
-                                            CredentialDeliveryMode mode, String templateId,
+    public LearnerCredentialSendResult send(CustomUserDetails caller, String instituteId, String userId,
+                                            String packageId, CredentialDeliveryMode mode, String templateId,
                                             List<NotificationTemplateType> channels) {
         if (!StringUtils.hasText(instituteId) || !StringUtils.hasText(userId)) {
             throw new VacademyException("instituteId and userId are required");
         }
+        credentialSendGuard.requirePersonOfInstitute(CredentialSendGuard.PASSWORD_RESET_SEND, caller,
+                instituteId, userId);
         CredentialDeliveryMode resolvedMode = mode != null ? mode : CredentialDeliveryMode.DEFAULT;
 
         if (resolvedMode == CredentialDeliveryMode.DEFAULT) {
+            credentialSendGuard.requireVisibleLogin(CredentialSendGuard.PASSWORD_RESET_SEND, caller,
+                    instituteId, userId);
             // Unchanged legacy path, workflow trigger included: an institute that has wired
             // SEND_LEARNER_CREDENTIALS to its own LMS must keep getting that, not a template.
             boolean sent = Boolean.TRUE.equals(
@@ -106,12 +120,18 @@ public class LearnerPasswordResetService {
 
         List<NotificationTemplateType> resolvedChannels =
                 (channels == null || channels.isEmpty()) ? List.of(NotificationTemplateType.EMAIL) : channels;
+        credentialSendGuard.requireOwnTemplates(CredentialSendGuard.PASSWORD_RESET_SEND, caller,
+                instituteId, userId,
+                () -> resolvedChannels.stream()
+                        .map(channel -> dynamicNotificationService.templateIdForSend(
+                                NotificationEventType.LEARNER_PASSWORD_RESET, instituteId, channel, templateId))
+                        .toList());
 
         UserDTO learner = authService.getUsersFromAuthServiceByUserIds(List.of(userId))
                 .stream().findFirst()
                 .orElseThrow(() -> new VacademyException("User not found: " + userId));
 
-        String username = resolveUsername(userId);
+        String username = resolveUsername(CredentialSendGuard.PASSWORD_RESET_SEND, caller, instituteId, userId);
         String resetLink = learnerPortalAccessService.buildPasswordResetLink(instituteId, userId, username);
         String resetLinkTemplate = learnerPortalAccessService.buildPasswordResetLinkTemplate(instituteId, userId);
 
@@ -148,10 +168,11 @@ public class LearnerPasswordResetService {
      * it is the authoritative copy, and a link built from a stale username silently fails to
      * pre-fill for the one person who needs it to.
      */
-    private String resolveUsername(String userId) {
-        UserCredentials credentials = authService.getUsersCredentials(List.of(userId))
-                .stream().findFirst()
-                .orElseThrow(() -> new VacademyException("Credentials not found for user: " + userId));
+    private String resolveUsername(String route, CustomUserDetails caller, String instituteId, String userId) {
+        UserCredentials credentials = credentialSendGuard.loginToSend(route, caller, instituteId, userId);
+        if (credentials == null) {
+            throw new VacademyException("Credentials not found for user: " + userId);
+        }
         return credentials.getUsername();
     }
 

@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.migration.service;
 
+import vacademy.io.admin_core_service.features.commerce.common.CommerceLegacyGuard;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -41,6 +42,7 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.institute.entity.Institute;
 import vacademy.io.common.institute.entity.session.PackageSession;
 
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -71,6 +73,7 @@ public class MigrationV2Service {
     private final InstitutePaymentGatewayMappingRepository instituteGatewayMappingRepository;
     private final TagRepository tagRepository;
     private final UserTagRepository userTagRepository;
+    private final CommerceLegacyGuard commerceLegacyGuard;
 
     // ========================================
     // API 1: Import Users
@@ -376,7 +379,7 @@ public class MigrationV2Service {
 
     private String generateRandomPassword() {
         String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-        Random random = new Random();
+        SecureRandom random = new SecureRandom();
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < 10; i++) {
             sb.append(chars.charAt(random.nextInt(chars.length())));
@@ -966,6 +969,13 @@ public class MigrationV2Service {
      */
     private void updateInventoryOnEnrollment(PackageSession packageSession) {
         if (packageSession == null) {
+            return;
+        }
+
+        if (packageSession.getPackageEntity() != null && commerceLegacyGuard.isVariantSession(
+                packageSession.getId(), packageSession.getPackageEntity().getPackageType())) {
+            // A product's stock moves only through Commerce.
+            log.warn("Skipping inventory update for package session {} - shop product", packageSession.getId());
             return;
         }
 

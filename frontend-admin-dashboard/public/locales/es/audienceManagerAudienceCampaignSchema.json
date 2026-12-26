@@ -1,0 +1,11 @@
+{
+    "validation": {
+        "campaignNameRequired": "El nombre de la campaña es obligatorio",
+        "campaignNameMinLength": "El nombre debe tener al menos 3 caracteres",
+        "campaignTypeRequired": "{{term}} es obligatorio",
+        "startDateRequired": "La fecha de inicio es obligatoria",
+        "endDateRequired": "La fecha de finalización es obligatoria",
+        "initialScoreMin": "El puntaje inicial del lead debe ser al menos 0",
+        "initialScoreMax": "El puntaje inicial del lead debe ser como máximo 50"
+    }
+}

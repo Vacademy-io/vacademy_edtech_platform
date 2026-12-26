@@ -1,0 +1,12 @@
+{
+    "schema": {
+        "campaignIdRequired": "El ID de la campaña es obligatorio"
+    },
+    "navHeading": "Usuarios de {{audienceTerm}}",
+    "helmet": {
+        "title": "Usuarios de {{audienceTerm}}",
+        "description": "Vea los usuarios inscritos en {{audienceTerm}}."
+    },
+    "backButton": "Volver a {{audienceTermPlural}}",
+    "missingCampaignId": "El ID de la campaña es obligatorio"
+}

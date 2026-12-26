@@ -13,6 +13,7 @@ import vacademy.io.admin_core_service.features.workflow.entity.WorkflowExecution
 import vacademy.io.admin_core_service.features.workflow.enums.ExecutionLogStatus;
 import vacademy.io.admin_core_service.features.workflow.repository.WorkflowExecutionLogRepository;
 import vacademy.io.admin_core_service.features.workflow.repository.WorkflowExecutionRepository;
+import vacademy.io.admin_core_service.features.workflow.util.LoggedValues;
 import vacademy.io.common.logging.SentryLogger;
 
 import java.time.Instant;
@@ -23,6 +24,7 @@ import java.util.*;
  * Provides methods to start, update, and complete node execution logs.
  * Uses separate transactions to ensure logs are persisted even if workflow
  * fails.
+ * Passwords are masked in every entry, at every level of it: see {@link LoggedValues}.
  */
 @Slf4j
 @Service
@@ -62,7 +64,7 @@ public class WorkflowExecutionLogger {
             // Store minimal input context to avoid huge JSON
             if (inputContext != null && !inputContext.isEmpty()) {
                 try {
-                    String inputJson = objectMapper.writeValueAsString(
+                    String inputJson = LoggedValues.json(objectMapper,
                             Map.of("inputContext", sanitizeContext(inputContext)));
                     logEntity.setDetailsJson(inputJson);
                 } catch (JsonProcessingException e) {
@@ -229,7 +231,7 @@ public class WorkflowExecutionLogger {
                 details.put("progress", progressInfo);
                 details.put("lastProgressUpdate", Instant.now().toString());
 
-                logEntity.setDetailsJson(objectMapper.writeValueAsString(details));
+                logEntity.setDetailsJson(LoggedValues.json(objectMapper, details));
                 executionLogRepository.save(logEntity);
 
                 log.debug("Updated node execution progress: {}", logId);
@@ -270,14 +272,14 @@ public class WorkflowExecutionLogger {
             logEntity.markCompleted(status);
 
             if (errorMessage != null) {
-                logEntity.setError(errorMessage, errorType);
+                logEntity.setError(LoggedValues.text(errorMessage), errorType);
             }
 
             // Always store details if provided (e.g. counts for success, full details for
             // failure)
             if (detailsObject != null) {
                 try {
-                    String detailsJson = objectMapper.writeValueAsString(detailsObject);
+                    String detailsJson = LoggedValues.json(objectMapper, detailsObject);
                     logEntity.setDetailsJson(detailsJson);
                 } catch (JsonProcessingException e) {
                     log.error("Failed to serialize details object for log: {}", logId, e);
@@ -338,7 +340,7 @@ public class WorkflowExecutionLogger {
         com.fasterxml.jackson.databind.JsonNode detailsNode = null;
         if (logEntity.getDetailsJson() != null) {
             try {
-                detailsNode = objectMapper.readTree(logEntity.getDetailsJson());
+                detailsNode = LoggedValues.read(objectMapper, logEntity.getDetailsJson());
             } catch (JsonProcessingException e) {
                 log.error("Failed to parse details JSON for log: {}", logEntity.getId(), e);
                 SentryLogger.logError(e, "Failed to parse workflow execution details JSON", Map.of(
@@ -382,7 +384,7 @@ public class WorkflowExecutionLogger {
         final Set<String> SENSITIVE_PATTERNS = Set.of(
                 "password", "passwd", "pwd", "secret", "token", "key", "apikey", "api_key",
                 "authorization", "auth", "credential", "private", "ssn", "social_security",
-                "credit_card", "card_number", "cvv", "pin", "otp");
+                "credit_card", "card_number", "cvv", "pin", "otp", "orderlink");
 
         Map<String, Object> sanitized = new HashMap<>();
         int estimatedSize = 0;
@@ -393,7 +395,7 @@ public class WorkflowExecutionLogger {
 
             // Check if field is sensitive
             if (isSensitiveField(key, SENSITIVE_PATTERNS)) {
-                sanitized.put(key, "[REDACTED]");
+                sanitized.put(key, LoggedValues.MASK);
                 estimatedSize += key.length() + 12; // "[REDACTED]".length()
                 continue;
             }
@@ -402,7 +404,13 @@ public class WorkflowExecutionLogger {
             Object sanitizedValue = sanitizeValue(value, MAX_COLLECTION_SIZE, MAX_STRING_LENGTH);
 
             // Estimate size
-            String valueStr = String.valueOf(sanitizedValue);
+            String valueStr;
+            try {
+                valueStr = String.valueOf(sanitizedValue);
+            } catch (StackOverflowError e) {
+                valueStr = "[Circular: " + value.getClass().getSimpleName() + "]";
+                sanitizedValue = valueStr;
+            }
             int entrySize = key.length() + valueStr.length();
 
             // Check if adding this entry would exceed max size

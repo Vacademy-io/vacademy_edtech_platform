@@ -1,0 +1,66 @@
+{
+    "toast": {
+        "copiedToClipboard": "{{field}} алмасу буферіне көшірілді!",
+        "copyFailed": "{{field}} көшіру сәтсіз аяқталды"
+    },
+    "password": {
+        "notFound": "құпиясөз табылмады"
+    },
+    "empty": {
+        "noOverviewData": "Шолу деректері жоқ"
+    },
+    "errors": {
+        "fetchStudentDetails": "Білім алушы мәліметтерін алу қатесі"
+    },
+    "fallback": {
+        "notAvailable": "Жоқ"
+    },
+    "sections": {
+        "customFields": "Қосымша өрістер",
+        "termsAndConditions": "Шарттар мен ережелер",
+        "accountCredentials": "Тіркелгінің кіру деректері",
+        "generalDetails": "Жалпы мәліметтер",
+        "referralDetails": "Жолдама мәліметтері",
+        "contactInformation": "Байланыс ақпараты",
+        "locationDetails": "Орналасу мәліметтері",
+        "guardianDetails": "Ата-ана/қамқоршы мәліметтері"
+    },
+    "fields": {
+        "status": "Күй",
+        "signedOn": "Қол қойылған күні",
+        "signedPdf": "Қол қойылған PDF",
+        "enrollmentNo": "Тіркеу нөмірі",
+        "gender": "Жынысы",
+        "school": "Мектеп",
+        "country": "Ел",
+        "state": "Облыс",
+        "city": "Қала",
+        "pincode": "Пошта индексі",
+        "address": "Мекенжай",
+        "mobileNo": "Ұялы телефон",
+        "emailId": "Email",
+        "fatherName": "Әкесінің/ер қамқоршының аты",
+        "fatherMobileNo": "Әкесінің/ер қамқоршының ұялы телефоны",
+        "fatherEmailId": "Әкесінің/ер қамқоршының email мекенжайы",
+        "motherName": "Анасының/әйел қамқоршының аты",
+        "motherMobileNo": "Анасының/әйел қамқоршының ұялы телефоны",
+        "motherEmailId": "Анасының/әйел қамқоршының email мекенжайы",
+        "username": "Пайдаланушы аты",
+        "password": "Құпиясөз",
+        "attendance": "Қатысу",
+        "count": "Саны"
+    },
+    "status": {
+        "signed": "Қол қойылған",
+        "notSigned": "Қол қойылмаған"
+    },
+    "actions": {
+        "download": "Жүктеп алу"
+    },
+    "otherContacts": {
+        "heading": "Басқа байланыс мәліметтері",
+        "hint": "Бұл адам басқа сұраныстарда берген нөмірлер мен email мекенжайлары.",
+        "phone": "Телефон",
+        "email": "Email"
+    }
+}

@@ -1,0 +1,79 @@
+{
+    "dialog": {
+        "title": {
+            "add": "Біртіндеп ашу шартын қосу",
+            "edit": "Біртіндеп ашу шартын өңдеу"
+        },
+        "description": "Нақты пакеттер, тараулар немесе слайдтар үшін мазмұнды ашу ережелерін баптаңыз."
+    },
+    "footer": {
+        "cancel": "Бас тарту",
+        "addCondition": "Шарт қосу",
+        "saveChanges": "Өзгерістерді сақтау"
+    },
+    "basicSettings": {
+        "level": {
+            "label": "Мазмұн деңгейі",
+            "placeholder": "Деңгейді таңдаңыз",
+            "package": "Пакет (үлгі)"
+        },
+        "levelId": {
+            "packageLabel": "Пакет",
+            "idLabel": "{{term}} ID",
+            "packagePlaceholder": "Пакетті таңдаңыз",
+            "idPlaceholder": "ID енгізіңіз"
+        },
+        "target": {
+            "label": "Қолдану нысаны",
+            "placeholder": "Нысанды таңдаңыз",
+            "allItems": "Барлық {{term}}",
+            "hint": "Бұл біртіндеп ашу шарты пакет ішіндегі осы түрдегі барлық элементтерге үлгі ретінде қолданылады."
+        },
+        "behavior": {
+            "label": "Әрекет тәртібі",
+            "placeholder": "Тәртіпті таңдаңыз",
+            "lock": "Құлыптау - көрінеді, бірақ қолжетімсіз",
+            "hide": "Жасыру - толығымен жасырылған",
+            "both": "Екеуі де - біртіндеп ашу"
+        },
+        "enabled": {
+            "label": "Шартты қосу",
+            "hint": "Бұл біртіндеп ашу шартын іске қосу"
+        }
+    },
+    "rules": {
+        "title": "Ережелер",
+        "hint": "Мазмұн ашылуы үшін барлық ереже орындалуы керек",
+        "addPlaceholder": "Ереже қосу",
+        "types": {
+            "dateBased": "Күнге негізделген",
+            "completionBased": "Аяқтауға негізделген",
+            "prerequisite": "Алғышарт",
+            "sequential": "Тізбекті"
+        },
+        "empty": "Әзірге ережелер қосылмаған. Жалғастыру үшін кемінде бір ереже қосыңыз."
+    },
+    "ruleEditor": {
+        "dateBased": {
+            "label": "Ашылу күні мен уақыты"
+        },
+        "completionBased": {
+            "metricLabel": "Көрсеткіш түрі",
+            "averageOfAll": "Барлық элементтің орташасы",
+            "averageOfLastN": "Соңғы N элементтің орташасы",
+            "countLabel": "Элементтер саны (N)",
+            "thresholdLabel": "Шектік мән (%)"
+        },
+        "prerequisite": {
+            "typeLabel": "Алғышарт түрі",
+            "requiredItems": "Міндетті {{term}}",
+            "itemIdsLabel": "Элемент ID-лері (үтірмен бөлінген)",
+            "itemIdsPlaceholder": "chapter-1, chapter-2, chapter-3",
+            "thresholdLabel": "Аяқтау шегі (%)"
+        },
+        "sequential": {
+            "thresholdLabel": "Аяқтау шегі (%)",
+            "hint": "Алдыңғы элемент осы шекке дейін аяқталуы керек"
+        }
+    }
+}

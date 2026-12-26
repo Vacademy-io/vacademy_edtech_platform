@@ -1,0 +1,30 @@
+{
+    "audio": {
+        "noAudio": "No se ha subido ningún audio"
+    },
+    "pdf": {
+        "noPdf": "No se ha subido ningún PDF",
+        "openInNewTab": "Abrir PDF en una pestaña nueva"
+    },
+    "fillBlanks": {
+        "title": "Completa los espacios en blanco"
+    },
+    "jupyter": {
+        "notConfigured": "No hay ningún cuaderno configurado",
+        "notConfiguredDetail": "Se necesitan el nombre del proyecto y la URL del contenido para mostrar el cuaderno de Jupyter",
+        "heading": "Cuaderno de Jupyter: {{name}}",
+        "previewTitle": "Vista previa del cuaderno de Jupyter",
+        "repository": "Repositorio:",
+        "branch": "Rama:",
+        "location": "Ubicación:"
+    },
+    "scratch": {
+        "notConfigured": "No hay ningún proyecto de Scratch configurado",
+        "notConfiguredDetail": "Se necesita el ID del proyecto para mostrar el proyecto de Scratch",
+        "heading": "Proyecto de Scratch"
+    },
+    "toc": {
+        "title": "Tabla de contenidos",
+        "subtitle": "El esquema se genera automáticamente a partir de los encabezados del documento."
+    }
+}

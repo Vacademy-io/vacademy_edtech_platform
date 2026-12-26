@@ -1,0 +1,24 @@
+{
+    "tiles": {
+        "overdue": {
+            "label": "Күтуде",
+            "caption": "Мерзімі өткен"
+        },
+        "today": {
+            "label": "Бүгін",
+            "caption": "Бүгін орындалуы тиіс"
+        },
+        "upcoming": {
+            "label": "Алдағы",
+            "caption": "Келесі 7 күн"
+        },
+        "all": {
+            "label": "Барлығы",
+            "caption": "Барлық күтудегі"
+        },
+        "completed": {
+            "label": "Аяқталған",
+            "caption": "Орындалған"
+        }
+    }
+}

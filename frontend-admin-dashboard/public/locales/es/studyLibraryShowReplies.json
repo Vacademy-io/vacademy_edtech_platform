@@ -1,0 +1,8 @@
+{
+    "showReplies_one": "Mostrar respuesta ({{count}})",
+    "showReplies_many": "Mostrar respuestas ({{count}})",
+    "showReplies_other": "Mostrar respuestas ({{count}})",
+    "hideReplies_one": "Ocultar respuesta ({{count}})",
+    "hideReplies_many": "Ocultar respuestas ({{count}})",
+    "hideReplies_other": "Ocultar respuestas ({{count}})"
+}

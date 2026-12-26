@@ -1,0 +1,32 @@
+{
+    "toasts": {
+        "selectLevelFirst": "Сначала выберите уровень курса",
+        "loadFailed": "Не удалось загрузить учащихся из курса",
+        "alreadyInList": "Все выбранные учащиеся уже есть в вашем списке",
+        "added_one": "Добавлен {{count}} учащийся",
+        "added_few": "Добавлено {{count}} учащихся",
+        "added_many": "Добавлено {{count}} учащихся",
+        "added_other": "Добавлено {{count}} учащегося"
+    },
+    "labels": {
+        "sourceCourse": "{{courseTerm}}-источник",
+        "statusFilter": "Фильтр по статусу"
+    },
+    "placeholders": {
+        "select": "Выберите: {{term}}"
+    },
+    "status": {
+        "active": "Активные",
+        "inactive": "Неактивные",
+        "invited": "Приглашённые"
+    },
+    "actions": {
+        "loading": "Загрузка…",
+        "load": "Загрузить: {{learnersTerm}}",
+        "add": "Добавить: {{count}} {{term}}"
+    },
+    "list": {
+        "selectedCount": "Выбрано {{checked}}/{{total}}",
+        "empty": "{{learnersTerm}}: ничего не найдено. Нажмите «{{loadLabel}}» для поиска."
+    }
+}

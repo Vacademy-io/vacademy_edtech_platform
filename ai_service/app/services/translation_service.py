@@ -86,7 +86,30 @@ LOCALE_NAMES = {
     "te": "Telugu", "bn": "Bengali", "mr": "Marathi", "gu": "Gujarati",
     "kn": "Kannada", "ml": "Malayalam", "pa": "Punjabi", "or": "Odia",
     "as": "Assamese", "es": "Spanish", "fr": "French",
+    # The other languages the platform supports (report languages, admin-core
+    # InstituteReportLanguageService.LANGUAGES). They are not UI languages: a course
+    # quiz shows them next to the original question (side-by-side quiz translation).
+    # admin-core ContentTranslationLocales accepts exactly the UI + report languages,
+    # so a language added there needs its English name here too.
+    "sa": "Sanskrit", "ne": "Nepali", "de": "German", "pt": "Portuguese",
+    "it": "Italian", "id": "Indonesian", "tr": "Turkish", "ru": "Russian",
+    "kk": "Kazakh",
 }
+
+# What a course job translates. FULL = slide titles/descriptions, HTML document
+# slides and every question/quiz/assignment text (v1). QUIZ = only the texts a
+# learner reads in a course quiz (description, questions, passages, options and
+# explanations), for the side-by-side quiz translation: a course full of HTML
+# pages is not translated (and billed) when only its quizzes need a translation.
+COURSE_SCOPES = ("FULL", "QUIZ")
+
+
+def normalize_course_scope(scope: Optional[str]) -> str:
+    """FULL (the default) or QUIZ; ValueError for anything else."""
+    value = (scope or "FULL").strip().upper()
+    if value not in COURSE_SCOPES:
+        raise ValueError(f"scope must be one of {', '.join(COURSE_SCOPES)}")
+    return value
 
 
 def sha256_text(value: str) -> str:
@@ -311,6 +334,58 @@ def tm_write(
 # Billing
 # ---------------------------------------------------------------------------
 
+def _rich_text_item_rate(db: Session) -> Tuple[Decimal, Decimal, Decimal]:
+    """(flat_base, per_unit, chars_per_unit) of the per-item translation rate
+    (ai_tool_pricing 'translate_rich_text', global card). The charge and the
+    estimate both read it here, so the estimate a teacher confirms uses the
+    same rate as the charge."""
+    from .tool_cost_estimator import ToolCostEstimator, _d
+
+    pricing = ToolCostEstimator(db).get_tool_pricing("translate_rich_text").get(
+        "translate_rich_text"
+    ) or {}
+    per_unit = _d(pricing.get("per_unit_credits"), "0.02")
+    flat_base = _d(pricing.get("flat_base_credits"), "0")
+    chars_per_unit = _d((pricing.get("params") or {}).get("chars_per_unit"), "100")
+    if chars_per_unit <= 0:
+        chars_per_unit = Decimal("100")
+    return flat_base, per_unit, chars_per_unit
+
+
+def parametric_item_credits(rate: Tuple[Decimal, Decimal, Decimal], chars: int) -> Decimal:
+    """The parametric credits of one translated item: flat + ceil(chars / unit) x per-unit."""
+    flat_base, per_unit, chars_per_unit = rate
+    units = Decimal(math.ceil(Decimal(max(chars, 0)) / chars_per_unit))
+    return flat_base + units * per_unit
+
+
+def _tm_hit_hashes(
+    db: Session,
+    institute_id: Optional[str],
+    source_locale: str,
+    target_locale: str,
+    hashes: List[str],
+) -> Set[str]:
+    """Source hashes that translation memory already holds for this language pair:
+    the job takes those free (same rule as tm_lookup)."""
+    if not hashes:
+        return set()
+    rows = db.execute(
+        text(
+            """
+            SELECT DISTINCT source_hash
+            FROM translation_memory
+            WHERE source_hash = ANY(:hashes)
+              AND source_locale = :s
+              AND target_locale = :t
+              AND (institute_id = :inst OR institute_id IS NULL)
+            """
+        ),
+        {"hashes": list(hashes), "s": source_locale, "t": target_locale, "inst": institute_id},
+    ).fetchall()
+    return {row[0] for row in rows}
+
+
 def _charge_llm_item(
     *,
     job_id: str,
@@ -336,22 +411,12 @@ def _charge_llm_item(
     try:
         from .credit_service import CreditService
         from .token_usage_service import TokenUsageService
-        from .tool_cost_estimator import ToolCostEstimator, _d
 
         prompt_tokens = int(usage.get("prompt_tokens") or 0)
         completion_tokens = int(usage.get("completion_tokens") or 0)
 
         with db_session() as db:
-            pricing = ToolCostEstimator(db).get_tool_pricing("translate_rich_text").get(
-                "translate_rich_text"
-            ) or {}
-            per_unit = _d(pricing.get("per_unit_credits"), "0.02")
-            flat_base = _d(pricing.get("flat_base_credits"), "0")
-            chars_per_unit = _d((pricing.get("params") or {}).get("chars_per_unit"), "100")
-            if chars_per_unit <= 0:
-                chars_per_unit = Decimal("100")
-            units = Decimal(math.ceil(Decimal(max(chars, 0)) / chars_per_unit))
-            parametric = flat_base + units * per_unit
+            parametric = parametric_item_credits(_rich_text_item_rate(db), chars)
 
             actual = Decimal("0")
             if prompt_tokens or completion_tokens:
@@ -363,7 +428,9 @@ def _charge_llm_item(
                 )
             charge = max(parametric, actual)
 
-            TokenUsageService(db).record_usage_and_deduct_credits(
+            from .ai_billing import metering_kwargs, metering_user, supported_kwargs
+            tus = TokenUsageService(db)
+            tus.record_usage_and_deduct_credits(
                 api_provider=provider_for_model(model),
                 prompt_tokens=prompt_tokens,
                 completion_tokens=completion_tokens,
@@ -379,6 +446,11 @@ def _charge_llm_item(
                 # Post-paid: the item was already translated — never silently
                 # drop the charge if a concurrent spend dipped the balance.
                 allow_negative=True,
+                # Usage-event attribution only (the ledger role above is unchanged).
+                **supported_kwargs(tus.record_usage_and_deduct_credits, metering_kwargs(
+                    "translation", metering_user(user_id, surface="ADMIN_APP"),
+                    {"job_id": job_id, "item_id": item_id, "target_locale": target_locale},
+                )),
             )
     except Exception as exc:  # noqa: BLE001
         logger.warning(
@@ -486,10 +558,16 @@ def _usable(value: Optional[str]) -> bool:
     return bool(value) and bool(value.strip()) and len(value) <= MAX_ITEM_CHARS
 
 
-def extract_items(db: Session, package_session_id: str) -> List[Dict[str, Any]]:
+# The quiz-slide queries of _RICH_TEXT_SQLS: what scope QUIZ extracts.
+_QUIZ_RICH_TEXT_SQLS = [sql for sql in _RICH_TEXT_SQLS if "JOIN quiz_slide qs ON" in sql]
+
+
+def extract_items(db: Session, package_session_id: str, scope: str = "FULL") -> List[Dict[str, Any]]:
     """Build the v1 item manifest for one package session. Read-only, bounded
     (MAX_ITEMS_PER_JOB / MAX_ITEM_CHARS). Each item carries the source text +
-    its sha256 so TRANSLATE and WRITE_BACK never re-read the source rows."""
+    its sha256 so TRANSLATE and WRITE_BACK never re-read the source rows.
+    scope QUIZ keeps only the course quizzes' texts (see COURSE_SCOPES)."""
+    quiz_only = normalize_course_scope(scope) == "QUIZ"
     items: List[Dict[str, Any]] = []
     seen: Set[str] = set()
 
@@ -503,7 +581,8 @@ def extract_items(db: Session, package_session_id: str) -> List[Dict[str, Any]]:
         items.append(item)
 
     params = {"psid": package_session_id, "lim": MAX_ITEMS_PER_JOB}
-    for row in db.execute(text(_SLIDES_SQL), params).fetchall():
+    slide_rows = [] if quiz_only else db.execute(text(_SLIDES_SQL), params).fetchall()
+    for row in slide_rows:
         if _usable(row.title):
             _add(f"EF:SLIDE:{row.slide_id}:title", {
                 "target_type": "ENTITY_FIELD", "entity_type": "SLIDE",
@@ -521,7 +600,7 @@ def extract_items(db: Session, package_session_id: str) -> List[Dict[str, Any]]:
                 "text": row.published_data,
             })
 
-    for sql in _RICH_TEXT_SQLS:
+    for sql in (_QUIZ_RICH_TEXT_SQLS if quiz_only else _RICH_TEXT_SQLS):
         for row in db.execute(text(sql), {"psid": package_session_id}).fetchall():
             if _usable(row.content):
                 _add(f"RT:{row.rich_text_id}", {
@@ -628,7 +707,7 @@ async def _run_stages(job_id: str, start_stage: str) -> None:
     if start_idx <= STAGE_ORDER.index("EXTRACT"):
         def _extract() -> List[Dict[str, Any]]:
             with db_session() as db:
-                return extract_items(db, job["package_session_id"])
+                return extract_items(db, job["package_session_id"], job.get("scope") or "FULL")
 
         items = await asyncio.to_thread(_extract)
         artifacts["manifest"] = items
@@ -1057,10 +1136,19 @@ def estimate_translation(
     package_session_id: Optional[str],
     item_counts: Optional[Dict[str, Any]],
     institute_id: Optional[str],
+    target_locale: Optional[str] = None,
+    source_locale: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Parametric estimate + balance. item_counts (chars / questions /
     strings_chars) short-circuits the DB walk; otherwise a package_session_id
-    triggers the same bounded read-only extraction EXTRACT uses."""
+    triggers the same bounded read-only extraction EXTRACT uses.
+
+    A course job (FULL / QUIZ) read from the DB is estimated the way the job
+    charges it, so the number the teacher confirms is the number deducted:
+    per item at the 'translate_rich_text' rate, and nothing for an item that
+    translation memory already holds for this language pair (the job takes it
+    free). The 'translate_course' base is not charged by the job; it stays the
+    balance needed to start (minimum_balance), as the 402 pre-flight asks."""
     from .tool_cost_estimator import ToolCostEstimator
 
     estimator = ToolCostEstimator(db)
@@ -1068,15 +1156,16 @@ def estimate_translation(
     chars = counts.get("chars") or counts.get("rich_text_chars")
     questions = counts.get("questions")
     items_found: Optional[int] = None
+    items: Optional[List[Dict[str, Any]]] = None
 
+    scope_upper = (scope or "FULL").upper()
     if chars is None and package_session_id:
-        items = extract_items(db, package_session_id)
+        items = extract_items(db, package_session_id, "QUIZ" if scope_upper == "QUIZ" else "FULL")
         chars = sum(item["chars"] for item in items)
         items_found = len(items)
 
     breakdown: List[Dict[str, Any]] = []
     total = Decimal("0")
-    scope_upper = (scope or "FULL").upper()
 
     if scope_upper == "STRINGS":
         est = estimator.estimate(
@@ -1093,7 +1182,25 @@ def estimate_translation(
             "detail": f"{q} question(s) × {per_q}",
             "credits": float(per_q * q),
         })
-    else:  # FULL course
+    elif items is not None:  # FULL / QUIZ course job read from the DB: what the job charges
+        hits = (
+            _tm_hit_hashes(db, institute_id, source_locale or "en", target_locale,
+                           [item["source_hash"] for item in items])
+            if target_locale else set()
+        )
+        to_translate = [item for item in items if item["source_hash"] not in hits]
+        rate = _rich_text_item_rate(db)
+        total = sum((parametric_item_credits(rate, item["chars"]) for item in to_translate), Decimal("0"))
+        breakdown.append({
+            "component": "texts",
+            "detail": f"{len(to_translate)} text(s) to translate; "
+                      f"{len(items) - len(to_translate)} already translated (free)",
+            "credits": float(total),
+        })
+        counts["items_to_translate"] = len(to_translate)
+        counts["items_free"] = len(items) - len(to_translate)
+        counts["minimum_balance"] = Decimal(str(estimator.estimate("translate_course", {})["estimated_credits"]))
+    else:  # FULL course from given counts (no DB walk)
         base = estimator.estimate("translate_course", {})
         total += Decimal(str(base["estimated_credits"]))
         breakdown.extend(base["breakdown"])
@@ -1102,12 +1209,16 @@ def estimate_translation(
             total += Decimal(str(per_chars["estimated_credits"]))
             breakdown.extend(per_chars["breakdown"])
 
+    minimum_balance = counts.get("minimum_balance")
     result: Dict[str, Any] = {
         "scope": scope_upper,
         "estimated_credits": float(total),
         "breakdown": breakdown,
         "chars_considered": int(chars) if chars else 0,
         "items_found": items_found,
+        "items_to_translate": counts.get("items_to_translate"),
+        "items_free": counts.get("items_free"),
+        "minimum_balance": float(minimum_balance) if minimum_balance is not None else None,
         "current_balance": None,
         "balance_after": None,
         "sufficient": None,
@@ -1120,5 +1231,408 @@ def estimate_translation(
             current = balance.current_balance
             result["current_balance"] = float(current)
             result["balance_after"] = float(current - total)
-            result["sufficient"] = current >= total
+            # A course job also needs its start balance (the 402 pre-flight).
+            needed = max(total, minimum_balance) if minimum_balance is not None else total
+            result["sufficient"] = current >= needed
     return result
+
+
+# ---------------------------------------------------------------------------
+# Website builder: site texts (POST /page-builder/v1/translate)
+# ---------------------------------------------------------------------------
+#
+# A catalogue site keeps its other languages as dictionaries keyed by the
+# EXACT base-language text (globalSettings.i18n.strings[locale]), so every
+# result here is keyed by the exact source string the caller sent.
+#
+# Website copy differs from UI strings and course content: short headings and
+# buttons sit next to whole HTML blocks with links, prices and dates. Besides
+# mask_protected's spans (placeholders, data-code, LaTeX — its patterns are
+# reused read-only, its code is untouched) every single-brace text-pattern
+# placeholder ({stream}, {title}), HTML tag (attributes byte-exact), raw-text
+# element (style/script/pre/code, whole), URL, email, entity and digit run is
+# masked as a __PH_n__ token. A translation is accepted only when every token
+# comes back exactly once, the markup is intact (inline spans may move — Hindi
+# word order — block structure may not), the numbers are unchanged (no
+# Devanagari digits) and the {placeholders} are the same. Anything else is
+# reported as failed, never "fixed".
+
+WEBSITE_TM_DOMAIN = "WEBSITE"
+WEBSITE_MAX_STRINGS = 200            # texts per request
+WEBSITE_MAX_STRING_CHARS = 30_000    # one text (an htmlBlock's html is capped at 30k)
+WEBSITE_MAX_TOTAL_CHARS = 120_000    # all texts of one request
+WEBSITE_LONG_CHARS = 1_500           # a longer (masked) text gets an LLM call of its own
+WEBSITE_BATCH_CHARS = 4_000          # masked characters per batched call
+WEBSITE_BATCH_ITEMS = 25             # texts per batched call
+WEBSITE_LLM_CONCURRENCY = 3          # LLM calls in flight per request
+
+_WEBSITE_TOKEN_RE = re.compile(r"__PH_\d+__")
+# A text pattern's placeholder ("Explore {stream}", "Categories in {stream}"):
+# the site fills it per item at render time, by its ASCII name, so the name
+# must come back exactly as typed — '{धारा}' would show literally.
+_WEBSITE_TEXT_PLACEHOLDER_RE = re.compile(r"\{[A-Za-z_][A-Za-z0-9_]*\}")
+
+
+def _scoped(pattern: "re.Pattern[str]") -> str:
+    """`pattern` as a group carrying its own flags, to join it into one regex."""
+    letters = "".join(
+        letter
+        for flag, letter in ((re.IGNORECASE, "i"), (re.MULTILINE, "m"), (re.DOTALL, "s"), (re.VERBOSE, "x"))
+        if pattern.flags & flag
+    )
+    return f"(?{letters}:{pattern.pattern})" if letters else f"(?:{pattern.pattern})"
+
+
+# ONE left-to-right pass where the leftmost span wins, so no masked span ever
+# holds a token: a placeholder inside a tag or link (`<img src="{{course.image}}">`,
+# `https://x.org/{{id}}`) stays inside that tag's/link's token byte-exact, and
+# digits inside a placeholder or LaTeX (`{{step2}}`, `{step2}`, `$$x^2$$`) stay
+# inside theirs. (Masking one kind after another nests tokens, and the reply can
+# then never carry every token exactly once.) Where two spans start at the same
+# place, the order below decides: a literal token already in the source,
+# mask_protected's spans (so `{{name}}` stays one placeholder), text-pattern
+# placeholders (`{stream}`), comments, raw-text elements whose content is never
+# prose (style, script, pre, code — masked whole, so CSS/JS is neither sent
+# nor translated), tags, links, emails, entities, digit runs.
+_WEBSITE_MASK_RE = re.compile(
+    "|".join(
+        [r"__PH_\d+__"]
+        + [_scoped(p) for p in _PROTECTED_PATTERNS]
+        + [_scoped(_WEBSITE_TEXT_PLACEHOLDER_RE)]
+        + [r"(?s:<!--.*?-->)"]
+        + [rf"(?is:<{tag}\b[^>]*>.*?</{tag}\s*>)" for tag in ("style", "script", "pre", "code")]
+        + [
+            r"<[^<>]+>",
+            r"https?://[^\s<>\"']+",
+            r"www\.[^\s<>\"']+",
+            r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+",
+            r"&(?:[A-Za-z]+|#[0-9]+|#x[0-9A-Fa-f]+);",
+            r"[0-9]+(?:[.,:/-][0-9]+)*",
+        ]
+    )
+)
+_ANY_DIGITS_RE = re.compile(r"\d+")  # Unicode-aware: catches १२३ as well as 123
+_VOID_TAGS = {
+    "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta",
+    "param", "source", "track", "wbr",
+}
+# Inline elements a translation may move within the sentence (word order).
+_INLINE_TAGS = {
+    "a", "abbr", "b", "bdi", "bdo", "cite", "code", "data", "dfn", "em", "font", "i",
+    "kbd", "mark", "q", "s", "samp", "small", "span", "strong", "sub", "sup", "time",
+    "u", "var",
+}
+
+
+def mask_website_text(value: str) -> Tuple[str, Dict[str, str]]:
+    """mask_protected's spans plus the website spans ({word} text-pattern
+    placeholders, comments, style/script/pre/code elements, tags, URLs, emails,
+    entities, digit runs), each as a __PH_n__ token, in one pass — every token
+    stands for source text, none for another token. Returns (masked, token →
+    original); undo with restore_website_tokens."""
+    mapping: Dict[str, str] = {}
+
+    def _sub(match: "re.Match[str]") -> str:
+        token = f"__PH_{len(mapping)}__"
+        mapping[token] = match.group(0)
+        return token
+
+    return _WEBSITE_MASK_RE.sub(_sub, value), mapping
+
+
+def restore_website_tokens(masked: str, mapping: Dict[str, str]) -> str:
+    """Puts every token back in one pass, so restored text is never scanned
+    again (a source that itself contains '__PH_3__' comes back as written)."""
+    return _WEBSITE_TOKEN_RE.sub(lambda m: mapping.get(m.group(0), m.group(0)), masked)
+
+
+def _tags_balanced(sequence: List[str]) -> bool:
+    stack: List[str] = []
+    for tag in sequence:
+        if tag.startswith("/"):
+            if not stack or stack[-1] != tag[1:]:
+                return False
+            stack.pop()
+        elif tag not in _VOID_TAGS:
+            stack.append(tag)
+    return not stack
+
+
+def _same_markup(source: str, translated: str) -> bool:
+    src = tag_sequence(source)
+    out = tag_sequence(translated)
+    if src == out:
+        return True
+    if sorted(src) != sorted(out) or not _tags_balanced(src) or not _tags_balanced(out):
+        return False
+    block = lambda seq: [t for t in seq if t.lstrip("/") not in _INLINE_TAGS]  # noqa: E731
+    return block(src) == block(out)
+
+
+def website_translation_problem(source: str, translated: str) -> Optional[str]:
+    """None when `translated` is safe to show in place of `source`; otherwise why not.
+    Checks the restored text: markup, numbers and {word} placeholders. (Token checks
+    happen before restore; these also screen remembered translations.)"""
+    if not isinstance(translated, str) or not translated.strip():
+        return "the translation is empty"
+    if not _same_markup(source, translated):
+        return "the HTML markup changed"
+    if sorted(_ANY_DIGITS_RE.findall(source)) != sorted(_ANY_DIGITS_RE.findall(translated)):
+        return "the numbers changed"
+    if sorted(_WEBSITE_TEXT_PLACEHOLDER_RE.findall(source)) != sorted(
+        _WEBSITE_TEXT_PLACEHOLDER_RE.findall(translated)
+    ):
+        return "the {placeholders} changed"
+    return None
+
+
+def _restore_website_translation(source: str, masked_out: Any, mapping: Dict[str, str]) -> Tuple[Optional[str], Optional[str]]:
+    """(restored text, None) or (None, reason)."""
+    if not isinstance(masked_out, str) or not masked_out.strip():
+        return None, "the AI returned no translation"
+    for token in mapping:
+        if masked_out.count(token) != 1:
+            return None, "a protected part (markup, link, number or placeholder) was dropped or repeated"
+    stray = _WEBSITE_TOKEN_RE.findall(masked_out)
+    if any(token not in mapping for token in stray):
+        return None, "the AI invented a placeholder"
+    restored = restore_website_tokens(masked_out, mapping)
+    problem = website_translation_problem(source, restored)
+    if problem:
+        return None, problem
+    # Keep the source's own surrounding whitespace (the dictionary key is exact).
+    lead = source[: len(source) - len(source.lstrip())]
+    trail = source[len(source.rstrip()):]
+    return f"{lead}{restored.strip()}{trail}", None
+
+
+def _build_website_batch_prompt(
+    payload: Dict[str, str],
+    source_locale: str,
+    target_locale: str,
+    glossary_lines: List[str],
+) -> str:
+    src = LOCALE_NAMES.get(source_locale, source_locale)
+    tgt = LOCALE_NAMES.get(target_locale, target_locale)
+    glossary_block = (
+        "GLOSSARY (hard constraints):\n" + "\n".join(glossary_lines) + "\n"
+        if glossary_lines
+        else ""
+    )
+    return f"""You translate the text of an education institute's WEBSITE from {src} to {tgt}.
+Translate every value in the JSON object below.
+
+RULES:
+1. Return the SAME keys; translate the values only. Every value stays one string.
+2. Tokens like __PH_0__ stand for markup, links, numbers or placeholders. Copy every token
+   EXACTLY once, unchanged, where it belongs in the {tgt} sentence. Never translate, drop,
+   merge or invent tokens.
+3. Write natural, fluent {tgt} website copy: headings stay short, buttons stay short, keep
+   the tone of the original.
+4. Keep brand names, people's names and exam or course codes (NEET, JEE, UPSC) as they are.
+5. Do not add quotes, notes or explanations.
+{glossary_block}
+Return ONLY a JSON object with the same keys.
+
+TEXTS:
+{json.dumps(payload, ensure_ascii=False, indent=2)}"""
+
+
+def _website_batches(
+    items: List[Tuple[str, str, Dict[str, str]]],
+) -> Tuple[List[Tuple[str, str, Dict[str, str]]], List[List[Tuple[str, str, Dict[str, str]]]]]:
+    """(texts that get a call of their own, batches of the rest)."""
+    singles = [it for it in items if len(it[1]) > WEBSITE_LONG_CHARS]
+    batches: List[List[Tuple[str, str, Dict[str, str]]]] = []
+    current: List[Tuple[str, str, Dict[str, str]]] = []
+    chars = 0
+    for it in items:
+        if len(it[1]) > WEBSITE_LONG_CHARS:
+            continue
+        if current and (len(current) >= WEBSITE_BATCH_ITEMS or chars + len(it[1]) > WEBSITE_BATCH_CHARS):
+            batches.append(current)
+            current, chars = [], 0
+        current.append(it)
+        chars += len(it[1])
+    if current:
+        batches.append(current)
+    return singles, batches
+
+
+async def lookup_website_memory(
+    *,
+    strings: List[str],
+    source_locale: str,
+    target_locale: str,
+    institute_id: Optional[str],
+) -> Dict[str, str]:
+    """Remembered translations (translation memory) of `strings` that still
+    pass the website checks, keyed by the exact source. Free to serve — the
+    route pre-flights credits on the texts NOT found here."""
+    def _lookup_all() -> Dict[str, str]:
+        hits: Dict[str, str] = {}
+        with db_session() as db:
+            for s in strings:
+                cached = tm_lookup(db, institute_id, source_locale, target_locale, sha256_text(s))
+                if cached is not None:
+                    hits[s] = cached
+        return hits
+
+    try:
+        memory = await asyncio.to_thread(_lookup_all)
+    except Exception as exc:  # noqa: BLE001 — memory is an optimisation, never a failure
+        logger.warning("Website TM lookup failed: %s", exc)
+        return {}
+    # A remembered translation still has to pass the website checks.
+    return {s: t for s, t in memory.items() if website_translation_problem(s, t) is None}
+
+
+async def translate_website_strings(
+    *,
+    strings: List[str],
+    source_locale: str,
+    target_locale: str,
+    institute_id: Optional[str],
+    use_memory: bool = True,
+    memory: Optional[Dict[str, str]] = None,
+    preferred_model: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Translate website texts, translation memory first (domain WEBSITE; skip
+    with use_memory=False, or pass the result of lookup_website_memory as
+    `memory`), the rest through the LLM in parallel chunks.
+
+    Does NOT bill: the caller charges once per request from `usage` and
+    `llm_chars`. Returns {translations: {source: text}, failed: [{source,
+    reason}], tm_hits, model_used, usage: {prompt_tokens, completion_tokens},
+    llm_chars, llm_calls, completed_calls}.
+    """
+    results: Dict[str, str] = {}
+    failed: List[Dict[str, str]] = []
+    pending: List[str] = []
+    tm_hits = 0
+
+    if memory is None:
+        memory = (
+            await lookup_website_memory(
+                strings=strings,
+                source_locale=source_locale,
+                target_locale=target_locale,
+                institute_id=institute_id,
+            )
+            if use_memory
+            else {}
+        )
+
+    for s in strings:
+        cached = memory.get(s)
+        # A remembered translation still has to pass the website checks.
+        if cached is not None and website_translation_problem(s, cached) is None:
+            results[s] = cached
+            tm_hits += 1
+        else:
+            pending.append(s)
+
+    usage_total = {"prompt_tokens": 0, "completion_tokens": 0}
+    model_used: Optional[str] = None
+    llm_chars = 0
+    llm_calls = 0
+    completed_calls = 0
+    fresh: List[Tuple[str, str]] = []
+
+    if pending:
+        def _prep() -> Tuple[List[str], List[str]]:
+            with db_session() as db:
+                primary, fallbacks = resolve_models(db, "translation", preferred_model)
+                glossary = build_glossary_lines(db, institute_id, target_locale)
+            return [primary, *fallbacks], glossary
+
+        models, glossary_lines = await asyncio.to_thread(_prep)
+        prepared = [(s, *mask_website_text(s)) for s in pending]
+        singles, batches = _website_batches(prepared)
+        semaphore = asyncio.Semaphore(WEBSITE_LLM_CONCURRENCY)
+
+        def _account(model: str, usage: Optional[Dict[str, int]], chars: int) -> None:
+            nonlocal model_used, llm_chars, completed_calls
+            completed_calls += 1
+            model_used = model_used or model
+            llm_chars += chars
+            for k in usage_total:
+                usage_total[k] += int((usage or {}).get(k) or 0)
+
+        def _accept(source: str, masked_out: Any, mapping: Dict[str, str]) -> None:
+            restored, reason = _restore_website_translation(source, masked_out, mapping)
+            if restored is None:
+                failed.append({"source": source, "reason": reason or "rejected"})
+            else:
+                results[source] = restored
+                fresh.append((source, restored))
+
+        async def _call(prompt: str, label: str) -> Tuple[Any, str, Dict[str, int]]:
+            async with semaphore:
+                raw_json, model, usage = await generate_json(prompt, models, label=label)
+            return json.loads(raw_json), model, usage
+
+        async def _one(item: Tuple[str, str, Dict[str, str]]) -> None:
+            source, masked, mapping = item
+            try:
+                data, model, usage = await _call(
+                    _build_item_prompt(masked, source_locale, target_locale, glossary_lines),
+                    "page-translate:item",
+                )
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Website translation call failed (single): %s", exc)
+                failed.append({"source": source, "reason": "the AI call failed"})
+                return
+            _account(model, usage, len(source))
+            _accept(source, data.get("translation") if isinstance(data, dict) else None, mapping)
+
+        async def _batch(batch: List[Tuple[str, str, Dict[str, str]]]) -> None:
+            payload = {f"s{i}": masked for i, (_, masked, _) in enumerate(batch)}
+            try:
+                data, model, usage = await _call(
+                    _build_website_batch_prompt(payload, source_locale, target_locale, glossary_lines),
+                    "page-translate:batch",
+                )
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Website translation call failed (batch of %d): %s", len(batch), exc)
+                failed.extend({"source": s, "reason": "the AI call failed"} for s, _, _ in batch)
+                return
+            _account(model, usage, sum(len(s) for s, _, _ in batch))
+            for i, (source, _, mapping) in enumerate(batch):
+                _accept(source, data.get(f"s{i}") if isinstance(data, dict) else None, mapping)
+
+        llm_calls = len(singles) + len(batches)
+        await asyncio.gather(*(_one(it) for it in singles), *(_batch(b) for b in batches))
+
+    if fresh:
+        def _persist() -> None:
+            with db_session() as db:
+                for source, translated in fresh:
+                    tm_write(
+                        db,
+                        institute_id=institute_id,
+                        source_locale=source_locale,
+                        target_locale=target_locale,
+                        source_hash=sha256_text(source),
+                        source_text_value=source,
+                        target_text_value=translated,
+                        domain=WEBSITE_TM_DOMAIN,
+                    )
+
+        try:
+            await asyncio.to_thread(_persist)
+        except Exception:  # noqa: BLE001
+            logger.warning("Website TM write failed", exc_info=True)
+
+    order = {s: i for i, s in enumerate(strings)}
+    failed.sort(key=lambda f: order.get(f["source"], len(order)))
+    return {
+        "translations": {s: results[s] for s in strings if s in results},
+        "failed": failed,
+        "tm_hits": tm_hits,
+        "model_used": model_used,
+        "usage": usage_total,
+        "llm_chars": llm_chars,
+        "llm_calls": llm_calls,
+        "completed_calls": completed_calls,
+    }

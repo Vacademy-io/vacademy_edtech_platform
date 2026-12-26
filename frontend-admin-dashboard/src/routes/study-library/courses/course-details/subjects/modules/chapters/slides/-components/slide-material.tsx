@@ -15,14 +15,20 @@ const PDFViewer = React.lazy(() =>
 );
 import { ActivityStatsSidebar } from './stats-dialog/activity-sidebar';
 import { useContentStore } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-stores/chapter-sidebar-store';
+import { commitCbeEditors } from '@/components/cbe/commit-registry';
 import { EmptySlideMaterial } from '@/assets/svgs';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { html } from '@yoopta/exports';
 import { SlidesMenuOption } from './slides-menu-options/slides-menu-option';
+import { ReplaceSlideFileButton } from './replace-slide-file/replace-slide-file-dialog';
+import { SlideBoardsButton } from './slide-boards-button';
 import { plugins, TOOLS, MARKS } from '@/constants/study-library/yoopta-editor-plugins-tools';
 import { useRouter, useBlocker } from '@tanstack/react-router';
 import { getPublicUrl } from '@/services/upload_file';
-import DeckPlayer from './deck-player';
+import { useLectureReadOnly } from '@/components/study-library/lecture-scope/lecture-scope';
+import { DeckTeachEntry, TeachLauncher } from './teach/deck-teach-entry';
+import { PlanComposerDialog } from '@/routes/engagement/-components/PlanComposerDialog';
 import { PublishDialog } from './publish-slide-dialog';
 import { UnpublishDialog } from './unpublish-slide-dialog';
 import {
@@ -40,6 +46,8 @@ import {
 import { StudyLibraryQuestionsPreview } from './questions-preview';
 import StudyLibraryAssignmentPreview from './assignment-preview';
 import VideoSlidePreview from './video-slide-preview';
+import type { YTPlayer } from './youtube-player';
+import { TeachingDescriptionCard } from './teaching-description-card';
 import { MyDialog } from '@/components/design-system/dialog';
 import { AddVimeoDialog } from './slides-sidebar/add-vimeo-dialog';
 import { AddVideoDialog } from './slides-sidebar/add-video-dialog';
@@ -57,6 +65,8 @@ import {
     normalizeHtmlForDirtyCompare,
 } from './slide-operations/doc-slide-integrity/reload';
 import { handleConvertAndUpload } from './slide-operations/handleConvertUpload';
+import { autosavePresentationSlide } from './slide-operations/autosave-presentation';
+import { createAutosaveFailureNotice } from './slide-operations/autosave-failure-notice';
 import { HtmlDocAiAuthor } from './html-doc/html-doc-ai-author';
 import { HTML_DOC_TYPE, isHtmlDocEmpty } from './html-doc/html-doc-utils';
 const SlideEditor = React.lazy(() =>
@@ -71,6 +81,29 @@ import { ChatCircleDots } from '@phosphor-icons/react';
 import { useSidebar } from '@/components/ui/sidebar';
 import { JupyterNotebookSlide } from './jupyter-notebook-slide';
 import { ScratchProjectSlide } from './scratch-project-slide';
+import { DiscussionSlideEditor } from './discussion/discussion-slide-editor';
+import { DISCUSSION_DOC_TYPE } from './discussion/discussion-types';
+import { SpreadsheetSlideEditor } from './spreadsheet/spreadsheet-slide-editor';
+import { SPREADSHEET_DOC_TYPE } from './spreadsheet/spreadsheet-slide-data';
+import {
+    FLASHCARDS_DOC_TYPE,
+    POLL_DOC_TYPE,
+    SIMULATION_DOC_TYPE,
+    activityTypeName,
+    isActivityDocType,
+    isEngagementEligibleSlide,
+    refusalMessage,
+} from './activity/activity-types';
+import { EngagementToggle } from './activity/engagement-toggle';
+import { FlashcardsSlideEditor } from './activity/flashcards-slide-editor';
+import { PollSlideEditor } from './activity/poll-slide-editor';
+import { GameSlideEditor } from './activity/game-slide-editor';
+import { SimulationSlideEditor } from './activity/simulation-slide-editor';
+import { AiSessionSlideEditor } from './ai-session/ai-session-slide-editor';
+import {
+    AI_SESSION_TYPE_NAME,
+    isAiSessionDocType,
+} from './ai-session/ai-session-types';
 import { CodeEditorSlide } from './code-editor-slide';
 import { SplitScreenSlide } from './split-screen-slide';
 import { getTokenFromCookie, getTokenDecodedData, getUserRoles } from '@/lib/auth/sessionUtility';
@@ -95,6 +128,8 @@ import type { DropdownItem } from '@/components/design-system/utils/types/dropdo
 import { useModulesWithChaptersStore } from '@/stores/study-library/use-modules-with-chapters-store';
 import { useStudyLibraryStore } from '@/stores/study-library/use-study-library-store';
 import QuizPreview from './QuizPreview';
+import { DocumentQuizPreview } from './document-quiz/document-quiz-preview';
+import { parseDocumentQuizRef } from './document-quiz/document-quiz-ref';
 import { createQuizSlidePayload } from './quiz/utils/api-helpers';
 import { getDisplaySettings, getDisplaySettingsFromCache } from '@/services/display-settings';
 import {
@@ -175,7 +210,7 @@ function checkIsHtmlEmpty(data: string | null): boolean {
 function estimatePageCount(htmlString: string): number {
     try {
         const tmp = document.createElement('div');
-        tmp.innerHTML = htmlString;
+        tmp.innerHTML = sanitizeContentHtml(htmlString);
         tmp.style.cssText =
             'position:absolute;top:-9999px;left:-9999px;width:210mm;padding:10mm;visibility:hidden;';
         document.body.appendChild(tmp);
@@ -249,20 +284,38 @@ import AssessmentSlidePreview from './assessment-slide-preview';
 import AssessmentCreateForm from './assessment-create-form';
 import { SlideHistoryDialog } from './slide-history-dialog';
 import { SlideContentErrorBoundary } from './slide-content-error-boundary';
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
+
+/** Slide kinds whose whole body is an editor form (nothing to play or scroll inside). */
+const isFormOnlySlide = (slide: Slide | null | undefined): boolean => {
+    const type = slide?.source_type?.toUpperCase();
+    return type === 'QUIZ' || type === 'QUESTION' || type === 'ASSIGNMENT';
+};
 
 export const SlideMaterial = ({
     setGetCurrentEditorHTMLContent,
     setSaveDraft,
     isLearnerView = false,
     hidePublishButtons = false,
+    courseReadOnly = false,
     customSaveFunction,
 }: {
     setGetCurrentEditorHTMLContent: (fn: () => string) => void;
     setSaveDraft: (fn: (activeItem: Slide) => Promise<void>) => void;
     isLearnerView?: boolean;
     hidePublishButtons?: boolean;
+    /** Non-admin view: the course is locked for this user (published course, no direct edit). */
+    courseReadOnly?: boolean;
     customSaveFunction?: (slide: Slide) => Promise<void>;
 }) => {
+    const { t } = useTranslation('slideEditor');
+    // Branch lectures: true only for a shared lecture opened by a user who may
+    // edit just their own. `viewOnly` then switches off every control that
+    // changes a slide, while the slide still shows what staff normally see
+    // (drafts included) and Teach stays available.
+    const lectureReadOnly = useLectureReadOnly();
+    const viewOnly = isLearnerView || lectureReadOnly;
+    const { t: tPublish } = useTranslation('studyLibraryHandlePublishSlide');
     // Role display settings for toggles like Manage Doubts visibility
     const [roleDisplay, setRoleDisplay] = useState<DisplaySettingsData | null>(null);
     useEffect(() => {
@@ -403,6 +456,8 @@ export const SlideMaterial = ({
     const router = useRouter();
     const [content, setContent] = useState<JSX.Element | null>(null);
     const isAutoSavingRef = useRef(false);
+    // A failed autosave is shown once per slide, not again with every further attempt.
+    const [autosaveFailureNotice] = useState(createAutosaveFailureNotice);
     const getCurrentExcalidrawStateRef = useRef<
         (() => { elements: any[]; appState: any; files: any }) | null
     >(null);
@@ -488,20 +543,18 @@ export const SlideMaterial = ({
         integrity: { lost: string[]; imagesInsideTables: number },
         action: 'saved' | 'published'
     ): string => {
+        const actionLabel =
+            action === 'saved' ? t('integrity.actionSaved') : t('integrity.actionPublished');
         if (integrity.imagesInsideTables > 0) {
-            const n = integrity.imagesInsideTables;
-            return (
-                `This slide has ${n} image${n > 1 ? 's' : ''} inside a table, which the editor ` +
-                `cannot open or keep. It was NOT ${action}, so nothing is lost — your slide is ` +
-                `safe as-is. To edit it, the image${n > 1 ? 's' : ''} must be moved out of the ` +
-                'table first; please contact support.'
-            );
+            return t('integrity.imagesInTable', {
+                count: integrity.imagesInsideTables,
+                action: actionLabel,
+            });
         }
-        return (
-            'This slide did not load completely (' +
-            integrity.lost.join(', ') +
-            ` missing). To protect your content it was NOT ${action}. Please reload the page and try again.`
-        );
+        return t('integrity.incomplete', {
+            missing: integrity.lost.join(', '),
+            action: actionLabel,
+        });
     };
 
     // Dedup guard to prevent double-save on add + switch happening together
@@ -534,10 +587,48 @@ export const SlideMaterial = ({
         searchParams;
 
     const [isPublishDialogOpen, setIsPublishDialogOpen] = useState(false);
+    // "Assign as task": opens the engagement composer preloaded with this slide.
+    const [isAssignTaskOpen, setIsAssignTaskOpen] = useState(false);
+    // Memoised on the slide and its route ids: an inline object was a new value on
+    // every render, and each one re-seeded the composer over the teacher's edits.
+    const assignTaskSlideId = activeItem?.id;
+    const assignTaskSlideTitle = activeItem?.title;
+    const assignTaskSlideType = activeItem?.source_type;
+    const presetSlide = useMemo(
+        () =>
+            assignTaskSlideId
+                ? {
+                      slideId: assignTaskSlideId,
+                      slideTitle: assignTaskSlideTitle ?? 'Lesson',
+                      slideType: assignTaskSlideType ?? undefined,
+                      courseId: courseId ?? undefined,
+                      sessionId: sessionId ?? undefined,
+                      levelId: levelId ?? undefined,
+                      subjectId: subjectId ?? '',
+                      moduleId: moduleId ?? '',
+                      chapterId: chapterId ?? '',
+                  }
+                : null,
+        [
+            assignTaskSlideId,
+            assignTaskSlideTitle,
+            assignTaskSlideType,
+            courseId,
+            sessionId,
+            levelId,
+            subjectId,
+            moduleId,
+            chapterId,
+        ]
+    );
     // Bumped after a version-history restore to force loadContent to re-run (and
     // re-deserialize) even when the slide's id/status didn't change — the effect's
     // deps intentionally exclude document_slide.data for DOC slides.
     const [historyRestoreNonce, setHistoryRestoreNonce] = useState(0);
+    // Same count, read by loadContent for editor keys. setActiveItem (a zustand store)
+    // re-renders before the nonce state lands, and that render's loadContent already
+    // builds the editor, so the key must change synchronously in the restore handler.
+    const historyRestoreKeyRef = useRef(0);
 
     // ---- Explicit-save lifecycle: local (unsaved) draft persistence ----
     // Autosave to the DB is gone. Unsaved editor edits are stashed in localStorage
@@ -574,6 +665,12 @@ export const SlideMaterial = ({
     // deep-link the slide — even when it's opened from a different chapter.
     const { modulesWithChaptersData } = useModulesWithChaptersStore();
     const { studyLibraryData } = useStudyLibraryStore();
+    // A teacher's editable copy of a published course shares its files with the live course
+    // until approval: a replaced PDF / video / audio would reach learners before review, and a
+    // replaced SCORM package would be dropped by the merge. So "Replace file" is not offered there.
+    const isEditableCopyOfLiveCourse = Boolean(
+        studyLibraryData?.find((c) => c.course.id === courseId)?.course?.originalCourseId
+    );
     const buildDraftContext = useCallback(
         (slideId: string): SlideDraftContext => {
             const contentState = useContentStore.getState();
@@ -831,6 +928,7 @@ export const SlideMaterial = ({
         addUpdateAudioSlide,
         addUpdateScormSlide,
         addUpdateAssessmentSlide,
+        addUpdateHtmlVideoSlide,
     } = useSlidesMutations(
             chapterId || '',
             moduleId || '',
@@ -972,7 +1070,7 @@ export const SlideMaterial = ({
                         value={editor.children}
                         selectionBoxRoot={selectionRef}
                         autoFocus={true}
-                        readOnly={isLearnerView}
+                        readOnly={viewOnly}
                         onMount={handleEditorMount}
                         onChange={() => {
                             // Check emptiness from JSON structure (instant, no serialization)
@@ -1361,7 +1459,7 @@ export const SlideMaterial = ({
                 // Recursively unwrap divs until we get to actual content
                 // Yoopta needs semantic content like p, h1, a etc., not nested divs
                 const wrapper = document.createElement('div');
-                wrapper.innerHTML = contentForDeserialization;
+                wrapper.innerHTML = sanitizeContentHtml(contentForDeserialization);
 
                 // Keep unwrapping single-child divs (but stop if div has
                 // mermaid class or data-yoopta-type — those are content blocks)
@@ -2007,83 +2105,27 @@ export const SlideMaterial = ({
 
                 isAutoSavingRef.current = true;
 
-                // Determine the correct status based on current state
-                let newStatus = activeItem.status || 'DRAFT';
-
-                // For non-admin users with hidePublishButtons=true, auto-publish presentations
-                if (hidePublishButtons) {
-                    newStatus = 'PUBLISHED';
-                    console.log('🎨 Auto-publishing presentation for non-admin user');
-                    // Show toast notification for auto-publish and trigger approval button
-                    if (activeItem.status !== 'PUBLISHED') {
-                        import('sonner').then(({ toast }) => {
-                            toast.success('Presentation auto-published for review');
-                        });
-                        // Trigger approval button for non-admin users
-                        localStorage.setItem('triggerApprovalButton', Date.now().toString());
-                    }
-                } else if (activeItem.status === 'PUBLISHED') {
-                    // If the slide is PUBLISHED and being edited, change status to UNSYNC
-                    newStatus = 'UNSYNC';
-                }
                 try {
-                    await addUpdateDocumentSlide({
-                        id: activeItem.id,
-                        title: activeItem.title || '',
-                        image_file_id: '',
-                        description: activeItem.description || '',
-                        slide_order: null,
-                        document_slide: {
-                            id: activeItem.document_slide?.id || '',
-                            type: 'PRESENTATION',
-                            data: fileId, // Store S3 file ID in data field
-                            title: activeItem.document_slide?.title || '',
-                            cover_file_id: '',
-                            total_pages: 1,
-                            published_data:
-                                newStatus === 'PUBLISHED'
-                                    ? fileId
-                                    : activeItem.document_slide?.published_data || null, // Set published_data for non-admin auto-publish
-                            published_document_total_pages: 1,
-                        },
-                        status: newStatus, // Use the determined status
-                        new_slide: false,
-                        notify: false,
+                    // Non-admin users with hidePublishButtons=true auto-publish presentations.
+                    // The toast (published for review, or why the save failed) is shown
+                    // there, after the server has answered.
+                    const savedItem = await autosavePresentationSlide({
+                        slide: activeItem,
+                        fileId,
+                        autoPublish: hidePublishButtons,
+                        save: addUpdateDocumentSlide,
+                        notice: autosaveFailureNotice,
+                        t,
                     });
 
                     // Update local activeItem state with the new fileId and status
                     // Only update if Excalidraw is not performing intensive operations
-                    if (!isExcalidrawBusyRef.current) {
-                        const updatedActiveItem = {
-                            ...activeItem,
-                            status: newStatus,
-                            document_slide: activeItem.document_slide
-                                ? {
-                                      ...activeItem.document_slide,
-                                      data: fileId, // Update local state with new fileId
-                                      published_data:
-                                          newStatus === 'PUBLISHED'
-                                              ? fileId
-                                              : activeItem.document_slide.published_data, // Update published_data for auto-publish
-                                  }
-                                : undefined,
-                        };
-                        setActiveItem(updatedActiveItem);
-                    } else {
-                        pendingStateUpdateRef.current = {
-                            ...activeItem,
-                            status: newStatus,
-                            document_slide: activeItem.document_slide
-                                ? {
-                                      ...activeItem.document_slide,
-                                      data: fileId,
-                                      published_data:
-                                          newStatus === 'PUBLISHED'
-                                              ? fileId
-                                              : activeItem.document_slide.published_data, // Update published_data for auto-publish
-                                  }
-                                : undefined,
-                        };
+                    if (savedItem) {
+                        if (!isExcalidrawBusyRef.current) {
+                            setActiveItem(savedItem);
+                        } else {
+                            pendingStateUpdateRef.current = savedItem;
+                        }
                     }
                 } catch (error) {
                     console.error('Error auto-saving Excalidraw:', error);
@@ -2138,9 +2180,7 @@ export const SlideMaterial = ({
                     '⚠️ Skipping DOC auto-save — editor serialization was degraded (a block failed to serialize). ' +
                         'Refusing to overwrite stored content to avoid silently dropping that block.'
                 );
-                toast.warning(
-                    'Some content on the previous slide could not be saved automatically. Open it and click Save to retry.'
-                );
+                toast.warning(t('slideEditor:doc.degradedSkip'));
                 return;
             }
 
@@ -2167,10 +2207,7 @@ export const SlideMaterial = ({
                         `stored (${storedDocHtml.length}B); refusing to overwrite (likely a truncation). ` +
                         'Reopen the slide and Save explicitly if this shrink was intentional.'
                 );
-                toast.warning(
-                    'The previous slide became much shorter than what was saved, so it was NOT overwritten. ' +
-                        'Please reopen it to check your content is intact.'
-                );
+                toast.warning(t('slideEditor:doc.shrunkSkip'));
                 return;
             }
 
@@ -2186,7 +2223,7 @@ export const SlideMaterial = ({
                 processedHtmlString = processedHtml;
 
                 if (failedUploads > 0) {
-                    toast.error(`Warning: ${failedUploads} images failed to upload`);
+                    toast.error(t('slideEditor:images.someFailedToUpload', { count: failedUploads }));
                 }
                 if (uploadedImages > 0) {
                     console.log(`Successfully processed ${uploadedImages} images`);
@@ -2200,17 +2237,9 @@ export const SlideMaterial = ({
             stashDocDraftLocally(slide.id, processedHtmlString);
         } catch (error) {
             console.error('Error auto-publishing DOC slide:', error);
-            toast.error('Failed to auto-save changes');
+            toast.error(t('slideEditor:doc.autoSaveFailed'));
         }
     }
-    interface YTPlayer {
-        destroy(): void;
-        getCurrentTime(): number;
-        getDuration(): number;
-        seekTo(seconds: number, allowSeekAhead: boolean): void;
-        getPlayerState(): number;
-    }
-
     const playerRef = useRef<YTPlayer | null>(null);
 
     const loadContent = async () => {
@@ -2250,10 +2279,10 @@ export const SlideMaterial = ({
                             <Trash size={24} className="text-red-500" />
                         </div>
                         <h3 className="mb-2 text-lg font-semibold text-slate-600">
-                            This slide has been deleted
+                            {t('ui.slideDeletedTitle')}
                         </h3>
                         <p className="text-sm text-slate-400">
-                            The slide content is no longer available
+                            {t('ui.slideDeletedBody')}
                         </p>
                     </div>
                 </div>
@@ -2338,10 +2367,10 @@ export const SlideMaterial = ({
                                 };
 
                                 await addUpdateVideoSlide(videoSlidePayload);
-                                toast.success('Split screen project saved successfully!');
+                                toast.success(t('slideEditor:splitScreen.savedSuccess'));
                             } catch (error) {
                                 console.error('Error auto-saving split screen data:', error);
-                                toast.error('Failed to save split screen data automatically');
+                                toast.error(t('slideEditor:splitScreen.autoSaveFailed'));
                             }
                         }}
                     />
@@ -2350,10 +2379,19 @@ export const SlideMaterial = ({
                 // Key on the URL too so editing the external link remounts the
                 // player (YouTube/Vimeo) and the new link renders immediately.
                 setContent(
-                    <VideoSlidePreview
-                        key={`${activeItem.id}-${activeItem.video_slide?.url ?? ''}`}
-                        activeItem={activeItem}
-                    />
+                    // No fixed height: the player, its controls and the question
+                    // list are taller than the pane, and h-full made the card
+                    // below them draw on top of the seek bar.
+                    <div className="flex flex-col">
+                        <div>
+                            <VideoSlidePreview
+                                key={`${activeItem.id}-${activeItem.video_slide?.url ?? ''}`}
+                                activeItem={activeItem}
+                            />
+                        </div>
+                        {/* Live AI Tutor: the only way a video slide can be taught. */}
+                        {!viewOnly && <TeachingDescriptionCard slideId={activeItem.id} kind="video" />}
+                    </div>
                 );
             }
 
@@ -2386,10 +2424,10 @@ export const SlideMaterial = ({
                     <div className="flex h-[500px] flex-col items-center justify-center rounded-lg py-10">
                         <div className="text-center">
                             <h3 className="mb-2 text-lg font-semibold text-red-600">
-                                Assignment Error
+                                {t('ui.assignmentError')}
                             </h3>
                             <p className="text-gray-600">
-                                Failed to load assignment: {errorMessage}
+                                {t('ui.assignmentLoadFailed', { message: errorMessage })}
                             </p>
                         </div>
                     </div>
@@ -2421,16 +2459,31 @@ export const SlideMaterial = ({
                 if (!stableKeyRef.current || !stableKeyRef.current.includes(activeItem.id)) {
                     stableKeyRef.current = `slide-editor-${activeItem.id}-${Date.now()}`;
                 }
+                // The canvas below is view-only here; say how to edit it.
+                const showPublishedLockHint =
+                    !viewOnly &&
+                    !courseReadOnly &&
+                    !hidePublishButtons &&
+                    activeItem.status === 'PUBLISHED';
 
                 setContent(
                     <div className="relative z-30 size-full">
+                        {showPublishedLockHint && (
+                            <p className="mb-2 rounded-md border border-info-200 bg-info-50 px-3 py-2 text-caption text-info-700">
+                                {/* Teacher Save Draft keeps the slide PUBLISHED, so it
+                                    can't unlock the deck; only Unpublish does. */}
+                                {customSaveFunction
+                                    ? t('presentation.publishedLockedUnpublish')
+                                    : t('presentation.publishedLocked')}
+                            </p>
+                        )}
                         <Suspense
                             fallback={
                                 <div className="flex aspect-[4/3] w-full items-center justify-center border bg-slate-50">
                                     <div className="flex flex-col items-center">
                                         <div className="mx-auto mb-2 h-8 w-8 animate-spin rounded-full border-b-2 border-primary-600"></div>
                                         <span className="text-sm text-slate-500">
-                                            Loading editor...
+                                            {t('ui.loadingEditor')}
                                         </span>
                                     </div>
                                 </div>
@@ -2446,7 +2499,15 @@ export const SlideMaterial = ({
                                 }}
                                 fileId={fileId || undefined}
                                 onChange={handleExcalidrawChange}
-                                editable={!isLearnerView && activeItem.status !== 'PUBLISHED'}
+                                // A published deck is locked (Save Draft unlocks it as
+                                // UNSYNC), except in the teacher auto-publish flow:
+                                // there every autosave publishes, so locking on
+                                // PUBLISHED would stop saving after the first one.
+                                editable={
+                                    !viewOnly &&
+                                    !courseReadOnly &&
+                                    (hidePublishButtons || activeItem.status !== 'PUBLISHED')
+                                }
                                 isSaving={isSaving}
                                 onEditorReady={(state) => {
                                     getCurrentExcalidrawStateRef.current = state;
@@ -2485,7 +2546,17 @@ export const SlideMaterial = ({
                         '';
                 setContent(
                     <div className="size-full">
-                        <DeckPlayer baseUrl={deckBase} />
+                        {/* Deck player + the staff "Teach" button (class notes). */}
+                        <DeckTeachEntry
+                            baseUrl={deckBase}
+                            slideId={activeItem.id}
+                            slideTitle={activeItem.title || ''}
+                            chapterId={chapterId || ''}
+                            courseId={courseId || ''}
+                            levelId={levelId || ''}
+                            sessionId={sessionId || ''}
+                            canTeach={!isLearnerView}
+                        />
                     </div>
                 );
                 return;
@@ -2510,11 +2581,32 @@ export const SlideMaterial = ({
 
                 const url = await getPublicUrl(data || '');
                 setContent(
-                    <Suspense
-                        fallback={<div className="h-full w-full animate-pulse bg-gray-100" />}
-                    >
-                        <PDFViewer pdfUrl={url} />
-                    </Suspense>
+                    <div className="relative flex h-full flex-col">
+                        <Suspense
+                            fallback={<div className="h-full w-full animate-pulse bg-gray-100" />}
+                        >
+                            <PDFViewer pdfUrl={url} />
+                        </Suspense>
+                        {/* The staff "Teach" button (class notes), as on decks; it sits
+                            just below the viewer's own toolbar. Stays on shared
+                            (read-only) lectures; off in learner preview. */}
+                        <TeachLauncher
+                            kind="pdf"
+                            source={url}
+                            slideId={activeItem.id}
+                            slideTitle={activeItem.title || ''}
+                            chapterId={chapterId || ''}
+                            courseId={courseId || ''}
+                            levelId={levelId || ''}
+                            sessionId={sessionId || ''}
+                            canTeach={!isLearnerView}
+                            buttonClassName="end-6 top-14"
+                            // What a class board stores for this PDF ("Open on board").
+                            boardSource={data || ''}
+                        />
+                        {/* Live AI Tutor: the only way a PDF slide can be taught. */}
+                        {!viewOnly && <TeachingDescriptionCard slideId={activeItem.id} kind="pdf" />}
+                    </div>
                 );
                 return;
             }
@@ -2541,10 +2633,10 @@ export const SlideMaterial = ({
                         <JupyterNotebookSlide
                             notebookData={notebookData}
                             // Allow editing even in PUBLISHED for non-learner
-                            isEditable={!isLearnerView}
+                            isEditable={!viewOnly}
                             onDataChange={async (updatedNotebookData) => {
                                 // Only allow data changes if not in learner view
-                                if (isLearnerView) return;
+                                if (viewOnly) return;
 
                                 // Save the notebook data to backend
                                 try {
@@ -2600,7 +2692,7 @@ export const SlideMaterial = ({
                                             'triggerApprovalButton',
                                             Date.now().toString()
                                         );
-                                        toast.success('Slide auto-published for review');
+                                        toast.success(t('slideEditor:slide.autoPublished'));
                                     }
 
                                     // Re-render by reloading content with fresh store data
@@ -2608,7 +2700,7 @@ export const SlideMaterial = ({
                                     loadContent();
                                 } catch (error) {
                                     console.error('Error saving Jupyter notebook data:', error);
-                                    toast.error('Failed to save notebook changes');
+                                    toast.error(t('slideEditor:notebook.saveFailed'));
                                 }
                             }}
                         />
@@ -2617,6 +2709,78 @@ export const SlideMaterial = ({
                     console.error('Error loading Jupyter notebook:', error);
                     setContent(<div>Error loading Jupyter notebook</div>);
                 }
+                return;
+            }
+
+            if (documentType === DISCUSSION_DOC_TYPE) {
+                // Question + settings live in document_slide.data (JSON). The editor keeps
+                // activeItem's data current, so the header Save Draft / Publish persist it.
+                setContent(
+                    <DiscussionSlideEditor
+                        key={`discussion-${activeItem.id}-${historyRestoreKeyRef.current}`}
+                        slide={activeItem}
+                        isEditable={!viewOnly}
+                    />
+                );
+                return;
+            }
+
+            if (documentType === SPREADSHEET_DOC_TYPE) {
+                // Read-only grid + original file id live in document_slide.data (JSON).
+                // Replace / download toggle update activeItem; header Save / Publish persist.
+                setContent(
+                    <SpreadsheetSlideEditor
+                        key={`spreadsheet-${activeItem.id}-${historyRestoreKeyRef.current}`}
+                        slide={activeItem}
+                        isEditable={!viewOnly}
+                    />
+                );
+                return;
+            }
+
+            if (isAiSessionDocType(documentType)) {
+                // AI session: the session config is JSON in document_slide.data, edited in
+                // place; the header Save Draft / Publish persist it (same contract as Poll).
+                setContent(
+                    <AiSessionSlideEditor
+                        key={`ai-session-${activeItem.id}-${historyRestoreKeyRef.current}`}
+                        slide={activeItem}
+                        isEditable={!viewOnly}
+                    />
+                );
+                return;
+            }
+
+            if (isActivityDocType(documentType)) {
+                // Flashcards / Poll / Game / Simulation: JSON in document_slide.data, edited in place;
+                // the header Save Draft / Publish persist it (same contract as Discussion).
+                if (documentType === SIMULATION_DOC_TYPE) {
+                    // Recording a sign-off saves the slide by itself, so in a course that is
+                    // locked for this teacher the editor is shut. Giving an attempt back is
+                    // not an edit of the course and stays open.
+                    setContent(
+                        <SimulationSlideEditor
+                            key={`activity-${activeItem.id}-${historyRestoreKeyRef.current}`}
+                            slide={activeItem}
+                            isEditable={!viewOnly && !courseReadOnly}
+                            canGiveBack={!viewOnly}
+                        />
+                    );
+                    return;
+                }
+                const Editor =
+                    documentType === FLASHCARDS_DOC_TYPE
+                        ? FlashcardsSlideEditor
+                        : documentType === POLL_DOC_TYPE
+                          ? PollSlideEditor
+                          : GameSlideEditor;
+                setContent(
+                    <Editor
+                        key={`activity-${activeItem.id}-${historyRestoreKeyRef.current}`}
+                        slide={activeItem}
+                        isEditable={!viewOnly}
+                    />
+                );
                 return;
             }
 
@@ -2640,7 +2804,7 @@ export const SlideMaterial = ({
                         <ScratchProjectSlide
                             scratchData={scratchData}
                             // Allow editing even in PUBLISHED when non-admin flow hides publish buttons
-                            isEditable={!isLearnerView && (hidePublishButtons || true)}
+                            isEditable={!viewOnly && (hidePublishButtons || true)}
                             onDataChange={async (updatedScratchData) => {
                                 // Save the scratch data to backend
                                 try {
@@ -2696,7 +2860,7 @@ export const SlideMaterial = ({
                                             'triggerApprovalButton',
                                             Date.now().toString()
                                         );
-                                        toast.success('Slide auto-published for review');
+                                        toast.success(t('slideEditor:slide.autoPublished'));
                                     }
 
                                     // Re-render by reloading content with fresh store data
@@ -2704,7 +2868,7 @@ export const SlideMaterial = ({
                                     loadContent();
                                 } catch (error) {
                                     console.error('Error saving Scratch project data:', error);
-                                    toast.error('Failed to save Scratch project changes');
+                                    toast.error(t('slideEditor:scratch.saveFailed'));
                                 }
                             }}
                         />
@@ -2737,7 +2901,7 @@ export const SlideMaterial = ({
                             key={`code-editor-${activeItem.id}`}
                             codeData={codeData}
                             // Allow editing even in PUBLISHED when non-admin flow hides publish buttons
-                            isEditable={!isLearnerView && (hidePublishButtons || true)}
+                            isEditable={!viewOnly && (hidePublishButtons || true)}
                             onDataChange={async (updatedCodeData) => {
                                 // Update the slide data when user changes code
                                 try {
@@ -2778,7 +2942,7 @@ export const SlideMaterial = ({
                                     });
                                 } catch (error) {
                                     console.error('Error saving code editor data:', error);
-                                    toast.error('Failed to save code changes');
+                                    toast.error(t('slideEditor:code.saveFailed'));
                                 }
                             }}
                         />
@@ -2853,7 +3017,7 @@ export const SlideMaterial = ({
                                     });
                                 } catch (error) {
                                     console.error('Error saving split screen data:', error);
-                                    toast.error('Failed to save split screen data');
+                                    toast.error(t('slideEditor:splitScreen.saveFailed'));
                                 }
                             }}
                         />
@@ -2868,11 +3032,10 @@ export const SlideMaterial = ({
                                     <AlertCircle className="size-8 text-red-600" />
                                 </div>
                                 <h3 className="mb-2 text-lg font-semibold">
-                                    Split Screen Loading Error
+                                    {t('ui.splitScreenLoadingError')}
                                 </h3>
                                 <p className="mb-4 text-gray-600">
-                                    Failed to load the split screen component. This is usually a
-                                    temporary issue.
+                                    {t('ui.splitScreenLoadingErrorBody')}
                                 </p>
                                 <MyButton
                                     buttonType="primary"
@@ -2880,7 +3043,7 @@ export const SlideMaterial = ({
                                     onClick={() => loadContent()}
                                     className="mr-2"
                                 >
-                                    Retry
+                                    {t('ui.retry')}
                                 </MyButton>
                                 <MyButton
                                     buttonType="secondary"
@@ -2888,12 +3051,12 @@ export const SlideMaterial = ({
                                     onClick={() =>
                                         setContent(
                                             <div className="flex h-[400px] items-center justify-center text-gray-500">
-                                                Split screen component unavailable
+                                                {t('ui.splitScreenUnavailable')}
                                             </div>
                                         )
                                     }
                                 >
-                                    Show Fallback
+                                    {t('ui.showFallback')}
                                 </MyButton>
                             </div>
                         </div>
@@ -2912,9 +3075,11 @@ export const SlideMaterial = ({
                 htmlDocRef.current = { slideId: activeItem.id, html: null };
                 setContent(
                     <HtmlDocAiAuthor
-                        key={activeItem.id}
+                        // + restore nonce: a history restore must remount the editor, which only
+                        // reads the slide's HTML on mount (same key kept the old text on screen)
+                        key={`${activeItem.id}-${historyRestoreKeyRef.current}`}
                         slide={activeItem}
-                        isLearnerView={isLearnerView}
+                        isLearnerView={viewOnly}
                         onHtmlChange={handleHtmlDocChange}
                     />
                 );
@@ -2983,10 +3148,12 @@ export const SlideMaterial = ({
                             }
                         >
                             <LexicalDocumentEditor
-                                key={slideForThisLoad.id}
+                                // + restore nonce: initialHtml is read on mount only, so a history
+                                // restore needs a fresh instance (same key kept the old text on screen)
+                                key={`${slideForThisLoad.id}-${historyRestoreKeyRef.current}`}
                                 slideId={slideForThisLoad.id}
                                 initialHtml={initialHtml}
-                                readOnly={isLearnerView}
+                                readOnly={viewOnly}
                                 registerHtmlGetter={(fn) => {
                                     lexicalGetHtmlRef.current = fn;
                                 }}
@@ -3062,7 +3229,7 @@ export const SlideMaterial = ({
         ) {
             try {
                 // For question slides, we don't need to parse data as it's already structured
-                setContent(
+                const quizPreview = (
                     <QuizPreview
                         activeItem={activeItem}
                         routeParams={{
@@ -3074,6 +3241,15 @@ export const SlideMaterial = ({
                             levelId,
                         }}
                     />
+                );
+                // Document + Quiz: the same quiz editor beside the slide's document.
+                const documentRef = parseDocumentQuizRef(activeItem.quiz_slide?.title);
+                setContent(
+                    documentRef ? (
+                        <DocumentQuizPreview documentRef={documentRef}>{quizPreview}</DocumentQuizPreview>
+                    ) : (
+                        quizPreview
+                    )
                 );
             } catch (error) {
                 console.error('Error loading quiz questions:', error);
@@ -3093,7 +3269,8 @@ export const SlideMaterial = ({
         if (activeItem.source_type?.toUpperCase() === 'AUDIO') {
             setContent(
                 <AudioSlidePreview
-                    key={activeItem.id}
+                    // Remount when "Replace file" swaps the audio.
+                    key={`${activeItem.id}-${activeItem.audio_slide?.audio_file_id ?? ''}`}
                     activeItem={activeItem}
                     isLearnerView={isLearnerView}
                 />
@@ -3105,7 +3282,8 @@ export const SlideMaterial = ({
         if (activeItem.source_type?.toUpperCase() === 'SCORM') {
             setContent(
                 <ScormSlidePreview
-                    key={activeItem.id}
+                    // Remount when "Replace file" points the slide at a new package.
+                    key={`${activeItem.id}-${activeItem.scorm_slide?.id ?? ''}`}
                     activeItem={activeItem}
                     isLearnerView={isLearnerView}
                 />
@@ -3138,8 +3316,9 @@ export const SlideMaterial = ({
      * Persist an 'HTML' (Tiptap) document slide. Draft-only semantics: a
      * PUBLISHED slide flips to UNSYNC (the published snapshot is preserved) —
      * publishing is always an explicit action.
-     * silent=true (autosave) never toasts and skips the 409 confirm dialog;
-     * the explicit Save Draft path surfaces both.
+     * silent=true (autosave) skips the 409 confirm dialog and shows any other
+     * failure once per slide, not with every attempt; the explicit Save Draft
+     * path shows the dialog and a toast each time.
      */
     const saveHtmlDocDraft = async (
         slide: Slide,
@@ -3147,7 +3326,7 @@ export const SlideMaterial = ({
         { silent }: { silent: boolean }
     ): Promise<boolean> => {
         if (!htmlString || isHtmlDocEmpty(htmlString)) {
-            if (!silent) toast.error('Could not read editor content. Please try again.');
+            if (!silent) toast.error(t('slideEditor:doc.readError'));
             return false;
         }
         const status =
@@ -3160,7 +3339,7 @@ export const SlideMaterial = ({
             const { processedHtml, failedUploads } = await processHtmlImages(htmlString);
             processedHtmlString = processedHtml;
             if (failedUploads > 0 && !silent) {
-                toast.error(`Warning: ${failedUploads} images failed to upload`);
+                toast.error(t('slideEditor:images.someFailedToUpload', { count: failedUploads }));
             }
         }
 
@@ -3192,6 +3371,7 @@ export const SlideMaterial = ({
 
         try {
             await doSave(false);
+            autosaveFailureNotice.saved(slide.id);
             return true;
         } catch (error) {
             const response = (
@@ -3212,10 +3392,17 @@ export const SlideMaterial = ({
                 );
                 if (!confirmed) return false;
                 await doSave(true);
+                autosaveFailureNotice.saved(slide.id);
                 return true;
             }
-            if (!silent) toast.error(serverMessage || 'Error in saving the slide');
-            else console.error('[html-doc] autosave failed:', error);
+            if (!silent) toast.error(serverMessage || t('slideEditor:slide.saveErrorGeneric'));
+            else {
+                console.error('[html-doc] autosave failed:', error);
+                autosaveFailureNotice.failed(
+                    slide.id,
+                    serverMessage || t('slideEditor:doc.autoSaveFailed')
+                );
+            }
             return false;
         }
     };
@@ -3226,7 +3413,7 @@ export const SlideMaterial = ({
     const handleHtmlDocChange = useCallback(
         (slideId: string, htmlString: string) => {
             htmlDocRef.current = { slideId, html: htmlString };
-            if (isLearnerView) return;
+            if (viewOnly) return;
             const slideForSave = useContentStore
                 .getState()
                 .items?.find((s) => s.id === slideId) as Slide | undefined;
@@ -3242,7 +3429,7 @@ export const SlideMaterial = ({
             }, 4000);
         },
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [isLearnerView]
+        [viewOnly]
     );
 
     // Clear any pending HTML-doc autosave on unmount.
@@ -3253,6 +3440,8 @@ export const SlideMaterial = ({
     }, []);
 
     const SaveDraft = async (slideToSave?: Slide | null) => {
+        // Shared lecture opened view-only: nothing here may be saved.
+        if (lectureReadOnly) return;
         setIsSaving(true);
         // Pessimistic until a branch actually persists: SaveDraft swallows most
         // failures (guard refusals, declined 409 confirm, network errors) with a
@@ -3295,9 +3484,9 @@ export const SlideMaterial = ({
                     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
                     // @ts-expect-error
                     await updateAssignmentOrder(convertedData!);
-                    toast.success(`slide saved in draft successfully!`);
+                    toast.success(t('slideEditor:slide.savedDraft'));
                 } catch {
-                    toast.error(`Error in publishing the slide`);
+                    toast.error(t('slideEditor:slide.publishErrorGeneric'));
                 }
                 return;
             }
@@ -3342,7 +3531,7 @@ export const SlideMaterial = ({
                 };
                 try {
                     await addUpdateVideoSlide(videoSlidePayload);
-                    toast.success(`Split screen slide saved successfully!`);
+                    toast.success(t('slideEditor:splitScreen.slideSavedSuccess'));
 
                     // Update the local state to reflect saved changes and clear the new split screen flag
                     const updatedSlide = {
@@ -3355,7 +3544,7 @@ export const SlideMaterial = ({
                 } catch (error) {
                     console.error('Error saving split screen slide:', error);
                     console.error('Payload that failed:', videoSlidePayload);
-                    toast.error(`Error saving split screen slide: ${error}`);
+                    toast.error(t('slideEditor:splitScreen.slideSaveError', { error: String(error) }));
                 }
                 // Split-screen VIDEO is fully handled here. Return so it does
                 // not fall through to the DOC path below and get overwritten as
@@ -3371,9 +3560,9 @@ export const SlideMaterial = ({
                 });
                 try {
                     await addUpdateVideoSlide(convertedData);
-                    toast.success(`slide saved in draft successfully!`);
+                    toast.success(t('slideEditor:slide.savedDraft'));
                 } catch {
-                    toast.error(`Error in saving the slide`);
+                    toast.error(t('slideEditor:slide.saveErrorGeneric'));
                 }
                 // VIDEO is fully handled here. Without this return the slide
                 // would continue into the DOC path below and risk being
@@ -3394,7 +3583,9 @@ export const SlideMaterial = ({
 
             if (activeItem?.source_type === 'QUESTION') {
                 const convertedData = convertToQuestionBackendSlideFormat({
-                    activeItem,
+                    // A caller may pass a fresher copy of this slide (Save draft
+                    // commits an open spreadsheet cell into the store first).
+                    activeItem: slide?.id === activeItem.id ? slide : activeItem,
                     status,
                     notify: false,
                     newSlide: false,
@@ -3403,9 +3594,9 @@ export const SlideMaterial = ({
                     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
                     // @ts-expect-error
                     await updateQuestionOrder(convertedData!);
-                    toast.success(`slide saved in draft successfully!`);
+                    toast.success(t('slideEditor:slide.savedDraft'));
                 } catch {
-                    toast.error('error saving slide');
+                    toast.error(t('slideEditor:slide.genericSaveErrorLower'));
                 }
                 return;
             }
@@ -3419,17 +3610,17 @@ export const SlideMaterial = ({
                     });
 
                     await addUpdateQuizSlide(payload);
-                    toast.success(`Quiz saved in draft successfully!`);
+                    toast.success(t('slideEditor:quiz.savedDraft'));
                 } catch (error) {
                     console.error('Error saving quiz slide:', error);
-                    toast.error('Error saving quiz slide');
+                    toast.error(t('slideEditor:quiz.saveError'));
                 }
                 return;
             }
 
             if (activeItem?.source_type === 'AUDIO') {
                 if (!activeItem.audio_slide) {
-                    toast.error('Audio slide data is missing');
+                    toast.error(t('slideEditor:audio.missingData'));
                     return;
                 }
                 try {
@@ -3452,10 +3643,10 @@ export const SlideMaterial = ({
                             transcript: activeItem.audio_slide.transcript || null,
                         },
                     });
-                    toast.success('Audio slide saved successfully!');
+                    toast.success(t('slideEditor:audio.savedSuccess'));
                 } catch (error) {
                     console.error('Error saving audio slide:', error);
-                    toast.error('Error saving audio slide');
+                    toast.error(t('slideEditor:audio.saveError'));
                 }
                 return;
             }
@@ -3463,7 +3654,7 @@ export const SlideMaterial = ({
             // Handle SCORM slides
             if (activeItem?.source_type === 'SCORM') {
                 if (!activeItem.scorm_slide) {
-                    toast.error('SCORM slide data is missing');
+                    toast.error(t('slideEditor:scorm.missingData'));
                     return;
                 }
                 try {
@@ -3483,10 +3674,10 @@ export const SlideMaterial = ({
                             id: activeItem.scorm_slide.id,
                         },
                     });
-                    toast.success('SCORM slide saved successfully!');
+                    toast.success(t('slideEditor:scorm.savedSuccess'));
                 } catch (error) {
                     console.error('Error saving SCORM slide:', error);
-                    toast.error('Error saving SCORM slide');
+                    toast.error(t('slideEditor:scorm.saveError'));
                 }
                 return;
             }
@@ -3494,7 +3685,7 @@ export const SlideMaterial = ({
             // Handle ASSESSMENT slides (assessment linked to a slide)
             if (activeItem?.source_type === 'ASSESSMENT') {
                 if (!activeItem.assessment_slide) {
-                    toast.error('Assessment slide data is missing');
+                    toast.error(t('slideEditor:assessment.missingData'));
                     return;
                 }
                 try {
@@ -3516,10 +3707,10 @@ export const SlideMaterial = ({
                             show_result: activeItem.assessment_slide.show_result ?? true,
                         },
                     });
-                    toast.success('Assessment slide saved successfully!');
+                    toast.success(t('slideEditor:assessment.savedSuccess'));
                 } catch (error) {
                     console.error('Error saving assessment slide:', error);
-                    toast.error('Error saving assessment slide');
+                    toast.error(t('slideEditor:assessment.saveError'));
                 }
                 return;
             }
@@ -3574,11 +3765,11 @@ export const SlideMaterial = ({
 
                     const successMessage =
                         slide?.status === 'PUBLISHED'
-                            ? 'Presentation saved as draft (unsync from published version)!'
-                            : 'Presentation saved successfully!';
+                            ? t('slideEditor:presentation.savedUnsync')
+                            : t('slideEditor:presentation.savedSuccess');
                     toast.success(successMessage);
                 } catch {
-                    toast.error('Error saving presentation');
+                    toast.error(t('slideEditor:presentation.saveError'));
                 }
                 return;
             }
@@ -3589,6 +3780,10 @@ export const SlideMaterial = ({
                 (activeItem?.document_slide?.type == 'CODE' ||
                     activeItem?.document_slide?.type == 'JUPYTER' ||
                     activeItem?.document_slide?.type == 'SCRATCH' ||
+                    activeItem?.document_slide?.type == DISCUSSION_DOC_TYPE ||
+                    activeItem?.document_slide?.type == SPREADSHEET_DOC_TYPE ||
+                    (!!activeItem?.document_slide && isActivityDocType(activeItem.document_slide.type)) ||
+                    (!!activeItem?.document_slide && isAiSessionDocType(activeItem.document_slide.type)) ||
                     activeItem?.document_slide?.type?.startsWith('SPLIT_'))
             ) {
                 try {
@@ -3612,10 +3807,18 @@ export const SlideMaterial = ({
                                   ? 'Jupyter Notebook'
                                   : activeItem.document_slide.type === 'SCRATCH'
                                     ? 'Scratch Project'
+                                    : activeItem.document_slide.type === DISCUSSION_DOC_TYPE
+                                      ? 'Discussion'
+                                    : activeItem.document_slide.type === SPREADSHEET_DOC_TYPE
+                                      ? 'Spreadsheet'
+                                    : isAiSessionDocType(activeItem.document_slide.type)
+                                      ? AI_SESSION_TYPE_NAME
+                                    : isActivityDocType(activeItem.document_slide.type)
+                                      ? activityTypeName(activeItem.document_slide.type)
                                     : activeItem.document_slide.type?.startsWith('SPLIT_')
                                       ? `Split Screen ${activeItem.document_slide.type.replace('SPLIT_', '')}`
                                       : 'Interactive Slide';
-                        toast.success(`${slideTypeName} is already up to date!`);
+                        toast.success(t('slideEditor:slide.typeUpToDate', { type: slideTypeName }));
                         lastSaveDraftOutcomeRef.current = 'success'; // no-op, nothing to persist
                         return;
                     }
@@ -3648,15 +3851,29 @@ export const SlideMaterial = ({
                               ? 'Jupyter Notebook'
                               : activeItem.document_slide.type === 'SCRATCH'
                                 ? 'Scratch Project'
+                                : activeItem.document_slide.type === DISCUSSION_DOC_TYPE
+                                  ? 'Discussion'
+                                : activeItem.document_slide.type === SPREADSHEET_DOC_TYPE
+                                  ? 'Spreadsheet'
+                                : isAiSessionDocType(activeItem.document_slide.type)
+                                  ? AI_SESSION_TYPE_NAME
+                                : isActivityDocType(activeItem.document_slide.type)
+                                  ? activityTypeName(activeItem.document_slide.type)
                                 : activeItem.document_slide.type?.startsWith('SPLIT_')
                                   ? `Split Screen ${activeItem.document_slide.type.replace('SPLIT_', '')}`
                                   : 'Interactive Slide';
-                    toast.success(`${slideTypeName} saved successfully!`);
+                    toast.success(t('slideEditor:slide.typeSavedSuccess', { type: slideTypeName }));
                     lastSaveDraftOutcomeRef.current = 'success';
                 } catch (error) {
                     console.error(`Error saving ${activeItem.document_slide.type} slide:`, error);
+                    // The server checks a simulation on save and says what is wrong with it.
+                    const refusal =
+                        activeItem.document_slide.type === SIMULATION_DOC_TYPE
+                            ? refusalMessage(error)
+                            : null;
                     toast.error(
-                        `Error saving ${activeItem.document_slide.type.toLowerCase()} slide`
+                        refusal ??
+                            t('slideEditor:slide.typeSaveError', { type: activeItem.document_slide.type.toLowerCase() })
                     );
                 }
                 return;
@@ -3680,7 +3897,7 @@ export const SlideMaterial = ({
                     '';
                 const saved = await saveHtmlDocDraft(slide, htmlString, { silent: false });
                 if (saved) {
-                    toast.success('slide saved in draft successfully!');
+                    toast.success(t('slideEditor:slide.savedDraft'));
                     lastSaveDraftOutcomeRef.current = 'success';
                 }
                 return;
@@ -3730,10 +3947,10 @@ export const SlideMaterial = ({
                         new_slide: false,
                         notify: false,
                     });
-                    toast.success(`slide saved in draft successfully!`);
+                    toast.success(t('slideEditor:slide.savedDraft'));
                     lastSaveDraftOutcomeRef.current = 'success';
                 } catch {
-                    toast.error(`Error in saving the slide`);
+                    toast.error(t('slideEditor:slide.saveErrorGeneric'));
                 }
                 return;
             }
@@ -3759,9 +3976,7 @@ export const SlideMaterial = ({
             // auto-save and publish paths do. (This used to warn and save anyway.)
             if (lastSerializeDegradedRef.current) {
                 toast.error(
-                    'This slide could not be read correctly, so it was NOT saved. ' +
-                        'Your saved content is safe — reload the page to get it back, then redo ' +
-                        'any recent edits.'
+                    t('slideEditor:doc.corruptNotSaved')
                 );
                 return;
             }
@@ -3780,11 +3995,11 @@ export const SlideMaterial = ({
                 uploadedImagesCount = uploadedImages;
 
                 if (failedUploads > 0) {
-                    toast.error(`Warning: ${failedUploads} images failed to upload`);
+                    toast.error(t('slideEditor:images.someFailedToUpload', { count: failedUploads }));
                 }
                 if (uploadedImages > 0) {
                     console.log(`Successfully processed ${uploadedImages} images`);
-                    toast.success(`Slide saved with ${uploadedImages} images uploaded!`);
+                    toast.success(t('slideEditor:images.savedWithImages', { count: uploadedImages }));
                 }
             }
 
@@ -3799,7 +4014,7 @@ export const SlideMaterial = ({
                     '⚠️ Skipping SaveDraft for DOC — editor returned empty content. html:',
                     processedHtmlString
                 );
-                toast.error('Could not read editor content. Please try again.');
+                toast.error(t('slideEditor:doc.readError'));
                 return;
             }
 
@@ -3838,7 +4053,7 @@ export const SlideMaterial = ({
                 await saveDocDraft(false);
                 lastSaveDraftOutcomeRef.current = 'success';
                 if (!containsBase64Images(currentHtml) || uploadedImagesCount === 0) {
-                    toast.success(`slide saved in draft successfully!`);
+                    toast.success(t('slideEditor:slide.savedDraft'));
                 }
             } catch (error) {
                 const response = (
@@ -3854,14 +4069,14 @@ export const SlideMaterial = ({
                     if (!confirmed) return;
                     try {
                         await saveDocDraft(true);
-                        toast.success('Slide saved (forced override).');
+                        toast.success(t('slideEditor:slide.forcedOverride'));
                         lastSaveDraftOutcomeRef.current = 'success';
                     } catch {
-                        toast.error('Error in saving the slide');
+                        toast.error(t('slideEditor:slide.saveErrorGeneric'));
                     }
                     return;
                 }
-                toast.error(serverMessage || `Error in saving the slide`);
+                toast.error(serverMessage || t('slideEditor:slide.saveErrorGeneric'));
             }
         } finally {
             setIsSaving(false);
@@ -3875,14 +4090,14 @@ export const SlideMaterial = ({
         try {
             // Step 1: Get current state from Excalidraw editor
             if (!getCurrentExcalidrawStateRef.current) {
-                toast.error('Editor not ready. Please try again.');
+                toast.error(t('slideEditor:presentation.editorNotReady'));
                 return;
             }
 
             const currentState = getCurrentExcalidrawStateRef.current();
 
             if (!currentState.elements || currentState.elements.length === 0) {
-                toast.error('No content to publish. Please add some content first.');
+                toast.error(t('slideEditor:presentation.noContentToPublish'));
                 return;
             }
 
@@ -3907,7 +4122,7 @@ export const SlideMaterial = ({
             // Get user and institute info for S3 upload
             const accessToken = getTokenFromCookie(TokenKey.accessToken);
             const tokenData = getTokenDecodedData(accessToken);
-            const INSTITUTE_ID = tokenData && Object.keys(tokenData.authorities)[0];
+            const INSTITUTE_ID = getInstituteId();
             const USER_ID = tokenData?.sub;
 
             const publishedFileId = await UploadFileInS3(
@@ -3920,7 +4135,7 @@ export const SlideMaterial = ({
             );
 
             if (!publishedFileId) {
-                toast.error('Failed to upload presentation data');
+                toast.error(t('slideEditor:presentation.uploadFailed'));
                 return;
             }
 
@@ -3960,14 +4175,23 @@ export const SlideMaterial = ({
             };
             setActiveItem(updatedActiveItem);
 
-            toast.success('Presentation published successfully!');
+            toast.success(t('slideEditor:presentation.publishedSuccess'));
         } catch (error) {
             console.error('Error publishing presentation:', error);
-            toast.error('Failed to publish presentation');
+            toast.error(t('slideEditor:presentation.publishFailed'));
         }
     };
 
     const handleSaveDraftClick = async () => {
+        // A question slide's spreadsheet (CBE) may still hold a cell being typed
+        // in: commit it (editor → form → store) and save that fresh copy, since
+        // `activeItem` here is this render's snapshot.
+        commitCbeEditors();
+        const storeItem = useContentStore.getState().activeItem;
+        const slideToSave =
+            activeItem?.source_type === 'QUESTION' && storeItem?.id === activeItem.id
+                ? storeItem
+                : activeItem;
         try {
             // Special handling for interactive slides (CODE, JUPYTER, SCRATCH, SPLIT)
             if (
@@ -3975,6 +4199,10 @@ export const SlideMaterial = ({
                 (activeItem?.document_slide?.type === 'CODE' ||
                     activeItem?.document_slide?.type === 'JUPYTER' ||
                     activeItem?.document_slide?.type === 'SCRATCH' ||
+                    activeItem?.document_slide?.type === DISCUSSION_DOC_TYPE ||
+                    activeItem?.document_slide?.type === SPREADSHEET_DOC_TYPE ||
+                    (!!activeItem?.document_slide && isActivityDocType(activeItem.document_slide.type)) ||
+                    (!!activeItem?.document_slide && isAiSessionDocType(activeItem.document_slide.type)) ||
                     activeItem?.document_slide?.type?.startsWith('SPLIT_'))
             ) {
                 // For interactive slides, check if we have valid data
@@ -3993,11 +4221,19 @@ export const SlideMaterial = ({
                               ? 'Jupyter Notebook'
                               : activeItem.document_slide.type === 'SCRATCH'
                                 ? 'Scratch Project'
+                                : activeItem.document_slide.type === DISCUSSION_DOC_TYPE
+                                  ? 'Discussion'
+                                : activeItem.document_slide.type === SPREADSHEET_DOC_TYPE
+                                  ? 'Spreadsheet'
+                                : isAiSessionDocType(activeItem.document_slide.type)
+                                  ? AI_SESSION_TYPE_NAME
+                                : isActivityDocType(activeItem.document_slide.type)
+                                  ? activityTypeName(activeItem.document_slide.type)
                                 : activeItem.document_slide.type?.startsWith('SPLIT_')
                                   ? `Split Screen ${activeItem.document_slide.type.replace('SPLIT_', '')}`
                                   : 'Interactive Slide';
 
-                    toast.success(`${slideTypeName} is up to date! Changes are auto-saved.`);
+                    toast.success(t('slideEditor:slide.typeUpToDateAutoSaved', { type: slideTypeName }));
                     return;
                 }
             }
@@ -4012,7 +4248,7 @@ export const SlideMaterial = ({
             // editor-readability heuristic before clearing the browser draft.
             if (customSaveFunction && activeItem) {
                 console.log('🔄 Using custom save function for non-admin');
-                await customSaveFunction(activeItem);
+                await customSaveFunction(slideToSave ?? activeItem);
                 const editorReadable =
                     !isEditableDocSlide ||
                     (!checkIsHtmlEmpty(getCurrentEditorHTMLContent()) &&
@@ -4032,12 +4268,12 @@ export const SlideMaterial = ({
             // throwing, so "didn't throw" is NOT success — the outcome ref is.
             // Clearing after a refused save deletes the browser's only copy of
             // edits the DB never received (draft gone + DB stale = silent loss).
-            await SaveDraft(activeItem);
+            await SaveDraft(slideToSave);
             if (!isEditableDocSlide || lastSaveDraftOutcomeRef.current === 'success') {
                 clearLocalDraft(activeItem?.id);
             }
         } catch {
-            toast.error('error saving document');
+            toast.error(t('slideEditor:doc.saveErrorGeneric'));
         }
     };
 
@@ -4124,6 +4360,8 @@ export const SlideMaterial = ({
         ['PDF', 'PPT_ANIM'].includes(activeItem?.document_slide?.type ?? '')
             ? `${activeItem?.document_slide?.data ?? ''}|${activeItem?.document_slide?.published_data ?? ''}`
             : null;
+    // Null for every slide that is not a Document + Quiz, so plain quizzes never re-run.
+    const documentQuizFileId = parseDocumentQuizRef(activeItem?.quiz_slide?.title)?.fileId ?? null;
 
     useEffect(() => {
         setHeading(activeItem?.title || '');
@@ -4143,13 +4381,27 @@ export const SlideMaterial = ({
         // Re-render the video preview when an external link is edited in place.
         activeItem?.video_slide?.url,
         activeItem?.video_slide?.published_url,
+        // "Replace file" on SCORM / audio slides.
+        activeItem?.scorm_slide?.id,
+        activeItem?.audio_slide?.audio_file_id,
         // Reload the editor with the restored content after a history restore.
         historyRestoreNonce,
+        // Document + Quiz: re-render when the admin replaces the document.
+        documentQuizFileId,
+        // Rebuild the editors as view-only once a lecture is known to be shared.
+        lectureReadOnly,
+        // Same for a course that turns out to be locked for this teacher.
+        courseReadOnly,
+        // The presentation editor's lock depends on the auto-publish flow.
+        hidePublishButtons,
     ]);
 
     // ⋯ menu entries for the relocated header actions, per slide type.
     const slidesExtraMenuOptions = useMemo<DropdownItem[]>(() => {
         const options: DropdownItem[] = [{ label: 'Activity Stats', value: 'activity-stats' }];
+        // Shared lecture opened view-only: history restore, export (it saves
+        // first) and editor conversion all change the slide.
+        if (lectureReadOnly) return options;
         if (
             activeItem?.source_type === 'DOCUMENT' &&
             activeItem?.document_slide?.type !== 'PRESENTATION'
@@ -4180,6 +4432,7 @@ export const SlideMaterial = ({
         activeItem?.id,
         activeItem?.status,
         getRestorableLocalDraftHtml,
+        lectureReadOnly,
     ]);
 
     // Which editor the active DOC slide uses — drives the small header badge so
@@ -4300,10 +4553,10 @@ export const SlideMaterial = ({
             } as Slide);
             setHistoryRestoreNonce((n) => n + 1);
             setIsConvertOpen(false);
-            toast.success('Converted to the new editor.');
+            toast.success(t('slideEditor:doc.convertedToLexical'));
         } catch (error) {
             console.error('Convert to Lexical failed:', error);
-            toast.error('Could not convert this document. Please try again.');
+            toast.error(t('slideEditor:doc.convertFailed'));
         } finally {
             setIsConverting(false);
         }
@@ -4319,7 +4572,7 @@ export const SlideMaterial = ({
         lastLoadContentSlideIdRef.current = null;
         setHistoryRestoreNonce((n) => n + 1);
         setIsDiscardConfirmOpen(false);
-        toast.success('Changes discarded — restored to the last saved version.');
+        toast.success(t('slideEditor:slide.discardedRestored'));
     };
 
     // A version-history snapshot was copied into this slide's draft on the
@@ -4330,6 +4583,7 @@ export const SlideMaterial = ({
         if (!activeItem) return;
         clearLocalDraft(activeItem.id);
         lastLoadContentSlideIdRef.current = null;
+        historyRestoreKeyRef.current += 1;
         setActiveItem({
             ...activeItem,
             status: slideStatus || activeItem.status,
@@ -4405,7 +4659,7 @@ export const SlideMaterial = ({
             )}
             {/* Confirm discarding the active slide's unsaved local edits. */}
             <MyDialog
-                heading="Discard changes"
+                heading={t('ui.discardDialogHeading')}
                 open={isDiscardConfirmOpen}
                 onOpenChange={setIsDiscardConfirmOpen}
                 dialogWidth="w-full max-w-md"
@@ -4416,7 +4670,7 @@ export const SlideMaterial = ({
                             scale="medium"
                             onClick={() => setIsDiscardConfirmOpen(false)}
                         >
-                            Keep editing
+                            {t('ui.keepEditing')}
                         </MyButton>
                         <MyButton
                             buttonType="secondary"
@@ -4424,15 +4678,15 @@ export const SlideMaterial = ({
                             className="border-danger-400 text-danger-600 hover:bg-danger-50"
                             onClick={handleDiscardActiveDraft}
                         >
-                            Discard changes
+                            {t('ui.discardChanges')}
                         </MyButton>
                     </div>
                 }
             >
                 <p className="text-subtitle text-neutral-600">
-                    This will throw away the unsaved edits on this{' '}
-                    {getTerminology(ContentTerms.Slide, SystemTerms.Slide).toLowerCase()} and
-                    restore the last saved version. This cannot be undone.
+                    {t('ui.discardDialogBody', {
+                        term: getTerminology(ContentTerms.Slide, SystemTerms.Slide).toLowerCase(),
+                    })}
                 </p>
             </MyDialog>
             {/* Convert legacy (Yoopta) DOC → new (Lexical) editor, with a
@@ -4473,7 +4727,11 @@ export const SlideMaterial = ({
                                             addUpdateDocumentSlide,
                                             addUpdateQuizSlide, // <-- pass this for QUIZ support
                                             updateAssignmentOrder, // <-- pass for ASSIGNMENT
-                                            updateQuestionOrder // <-- pass for QUESTION
+                                            updateQuestionOrder, // <-- pass for QUESTION
+                                            addUpdateAudioSlide,
+                                            addUpdateScormSlide,
+                                            addUpdateAssessmentSlide,
+                                            addUpdateHtmlVideoSlide
                                         )
                                     }
                                     className="cursor-pointer hover:text-primary-500"
@@ -4501,7 +4759,7 @@ export const SlideMaterial = ({
                                         {docEditorKind === 'lexical' ? 'New editor' : 'Legacy editor'}
                                     </span>
                                 )}
-                                {!isLearnerView && (
+                                {!viewOnly && (
                                     <PencilSimpleLine
                                         className="shrink-0 cursor-pointer hover:text-primary-500"
                                         onClick={() => setIsEditing(true)}
@@ -4535,7 +4793,7 @@ export const SlideMaterial = ({
                                         />
                                     )}
 
-                                {isExternalVideoLink && (
+                                {isExternalVideoLink && !lectureReadOnly && (
                                     <MyButton
                                         buttonType="secondary"
                                         scale="medium"
@@ -4547,7 +4805,25 @@ export const SlideMaterial = ({
                                     </MyButton>
                                 )}
 
-                                {(!hidePublishButtons || // Show for admin users OR
+                                {/* Uploaded-file slides (SCORM, PDF, video file, audio): swap the
+                                    file in place, keeping the slide, its place and its history. */}
+                                {!lectureReadOnly &&
+                                    !courseReadOnly &&
+                                    !isLearnerView &&
+                                    !isEditableCopyOfLiveCourse && (
+                                        <ReplaceSlideFileButton
+                                            slide={activeItem}
+                                            savers={{
+                                                addUpdateDocumentSlide,
+                                                addUpdateVideoSlide,
+                                                addUpdateAudioSlide,
+                                                addUpdateScormSlide,
+                                            }}
+                                        />
+                                    )}
+
+                                {!lectureReadOnly &&
+                                    (!hidePublishButtons || // Show for admin users OR
                                     (hidePublishButtons && // Show for non-admin users if it's an editable slide type
                                         (activeItem?.document_slide?.type === 'DOC' ||
                                             activeItem?.document_slide?.type === 'PDF' ||
@@ -4555,6 +4831,10 @@ export const SlideMaterial = ({
                                             activeItem?.document_slide?.type === 'CODE' ||
                                             activeItem?.document_slide?.type === 'JUPYTER' ||
                                             activeItem?.document_slide?.type === 'SCRATCH' ||
+                                            activeItem?.document_slide?.type === DISCUSSION_DOC_TYPE ||
+                                            activeItem?.document_slide?.type === SPREADSHEET_DOC_TYPE ||
+                                            (!!activeItem?.document_slide && isActivityDocType(activeItem.document_slide.type)) ||
+                                            (!!activeItem?.document_slide && isAiSessionDocType(activeItem.document_slide.type)) ||
                                             activeItem?.source_type === 'QUESTION' ||
                                             activeItem?.source_type === 'ASSIGNMENT' ||
                                             activeItem?.source_type === 'QUIZ' ||
@@ -4575,23 +4855,65 @@ export const SlideMaterial = ({
                                         {isSaving ? (
                                             <>
                                                 <Loader2 className="size-4 animate-spin text-primary-500 " />
-                                                Saving...
+                                                {t('ui.saving')}
                                             </>
                                         ) : hidePublishButtons ? (
                                             <FloppyDisk size={18} />
                                         ) : (
                                             <>
                                                 <FloppyDisk size={18} className="md:hidden" />
-                                                <span className="hidden md:inline">Save Draft</span>
+                                                <span className="hidden md:inline">{t('ui.saveDraft')}</span>
                                             </>
                                         )}
                                     </MyButton>
                                 )}
 
+                                {/* Assign this slide as a daily-engagement task. Offered only for a
+                                    PUBLISHED slide: a draft is invisible to learners, so scheduling
+                                    one would create a task nobody could open. Shown to teachers
+                                    too (not tied to hidePublishButtons): scheduling a task does
+                                    not edit the course, and this is the teacher's main way in. */}
+                                {!isLearnerView && activeItem.status === 'PUBLISHED' && (
+                                    <MyButton
+                                        buttonType="secondary"
+                                        scale="medium"
+                                        layoutVariant="default"
+                                        onClick={() => setIsAssignTaskOpen(true)}
+                                    >
+                                        <span className="hidden md:inline">
+                                            {t('slideAction.assignTask', {
+                                                ns: 'engagement',
+                                                defaultValue: 'Assign as task',
+                                            })}
+                                        </span>
+                                        <span className="md:hidden">
+                                            {t('slideAction.task', {
+                                                ns: 'engagement',
+                                                defaultValue: 'Task',
+                                            })}
+                                        </span>
+                                    </MyButton>
+                                )}
+
+                                {/* "Count as engagement": learners earn points once for finishing
+                                    this slide, with no time window (the course-flow alternative
+                                    to a daily task). Same audience as "Assign as task". */}
+                                {!isLearnerView &&
+                                    isEngagementEligibleSlide(
+                                        activeItem.source_type,
+                                        activeItem.document_slide?.type
+                                    ) && (
+                                        <EngagementToggle
+                                            key={activeItem.id}
+                                            slideId={activeItem.id}
+                                            documentType={activeItem.document_slide?.type}
+                                        />
+                                    )}
+
                                 {/* Publish/Unpublish — shown to ALL roles (no auto-publish anymore).
                                     The confirm step is a compact popover anchored to this button
                                     (no full-screen modal); the button below is its anchor. */}
-                                {activeItem.status === 'PUBLISHED' ? (
+                                {lectureReadOnly ? null : activeItem.status === 'PUBLISHED' ? (
                                     <UnpublishDialog
                                         isOpen={isUnpublishDialogOpen}
                                         setIsOpen={setIsUnpublishDialogOpen}
@@ -4602,8 +4924,8 @@ export const SlideMaterial = ({
                                                 layoutVariant="default"
                                                 onClick={() => setIsUnpublishDialogOpen(true)}
                                             >
-                                                <span className="hidden sm:inline">Unpublish</span>
-                                                <span className="text-xs sm:hidden">Unpub</span>
+                                                <span className="hidden sm:inline">{t('ui.unpublish')}</span>
+                                                <span className="text-xs sm:hidden">{t('ui.unpublishShort')}</span>
                                             </MyButton>
                                         }
                                         handlePublishUnpublishSlide={() =>
@@ -4633,10 +4955,14 @@ export const SlideMaterial = ({
                                                 buttonType="primary"
                                                 scale="medium"
                                                 layoutVariant="default"
-                                                onClick={() => setIsPublishDialogOpen(true)}
+                                                onClick={() => {
+                                                    // Commit an open CBE cell so the dialog publishes it.
+                                                    commitCbeEditors();
+                                                    setIsPublishDialogOpen(true);
+                                                }}
                                             >
-                                                <span className="hidden sm:inline">Publish</span>
-                                                <span className="text-xs sm:hidden">Pub</span>
+                                                <span className="hidden sm:inline">{t('ui.publish')}</span>
+                                                <span className="text-xs sm:hidden">{t('ui.publishShort')}</span>
                                             </MyButton>
                                         }
                                         handlePublishUnpublishSlide={async (_setIsOpen, notify) => {
@@ -4685,9 +5011,7 @@ export const SlideMaterial = ({
                                                     // they've merely ADDED content — they click OK
                                                     // and the lesson is gone.
                                                     if (lastSerializeDegradedRef.current) {
-                                                        toast.error(
-                                                            'Some blocks on this slide could not be read, so publishing was stopped to protect your content. Please reload the page and try again.'
-                                                        );
+                                                        toast.error(t('slideEditor:doc.corruptNotPublished'));
                                                         setIsPublishDialogOpen(false);
                                                         return;
                                                     }
@@ -4730,9 +5054,7 @@ export const SlideMaterial = ({
                                                         !currentHtml ||
                                                         isHtmlDocEmpty(currentHtml)
                                                     ) {
-                                                        toast.error(
-                                                            'Could not read editor content. Please try again.'
-                                                        );
+                                                        toast.error(t('slideEditor:doc.readError'));
                                                         setIsPublishDialogOpen(false);
                                                         return;
                                                     }
@@ -4760,7 +5082,8 @@ export const SlideMaterial = ({
                                                     SaveDraft,
                                                     playerRef,
                                                     addUpdateAssessmentSlide,
-                                                    () => clearLocalDraft(activeItem?.id)
+                                                    () => clearLocalDraft(activeItem?.id),
+                                                    tPublish
                                                 );
                                             }
                                         }}
@@ -4802,12 +5125,14 @@ export const SlideMaterial = ({
                                 )}
                             </div>
 
+                            {/* Class boards this slide has been placed on (staff only). */}
+                            <SlideBoardsButton key={activeItem.id} slideId={activeItem.id} />
                             {/* ✅ Doubt Icon Trigger */}
                             {showManageDoubts && (
                                 <MyButton
                                     layoutVariant="icon"
                                     buttonType="secondary"
-                                    title="Open Doubt Resolution Sidebar"
+                                    title={t('ui.openDoubtSidebar')}
                                     onClick={() => setSidebarOpen(true)}
                                 >
                                     <ChatCircleDots className="size-5" />
@@ -4828,22 +5153,23 @@ export const SlideMaterial = ({
             {/* Bottom floating bar — the ONE active-slide unsaved signal. Discard
                 is deliberately isolated here, away from Save Draft/Publish, to
                 prevent accidental destructive clicks. */}
-            {!isLearnerView && activeSlideHasRealChanges && (
+            {!viewOnly && activeSlideHasRealChanges && (
                 <div
+                    data-assistant-fab="avoid-phone"
                     role="region"
-                    aria-label="Unsaved changes"
+                    aria-label={t('ui.unsavedChanges')}
                     className="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-warning-300 bg-white/95 py-1.5 pl-4 pr-2 shadow-xl backdrop-blur animate-in fade-in slide-in-from-bottom-2"
                 >
                     <div className="flex items-center gap-2 whitespace-nowrap text-sm font-medium text-neutral-700">
                         <Warning className="size-4 shrink-0 text-warning-600" weight="fill" />
-                        Unsaved changes
+                        {t('ui.unsavedChanges')}
                     </div>
                     <MyButton
                         buttonType="text"
                         scale="small"
                         onClick={() => setIsCompareOpen(true)}
                     >
-                        View changes
+                        {t('ui.viewChanges')}
                     </MyButton>
                     <MyButton
                         buttonType="secondary"
@@ -4851,7 +5177,7 @@ export const SlideMaterial = ({
                         onClick={() => setIsDiscardConfirmOpen(true)}
                         className="!rounded-full border-danger-300 text-danger-600 hover:bg-danger-50"
                     >
-                        Discard changes
+                        {t('ui.discardChanges')}
                     </MyButton>
                 </div>
             )}
@@ -4887,6 +5213,14 @@ export const SlideMaterial = ({
                               // overflow-hidden clips the lower tabs' content with
                               // no scrollbar. Let the outer page-scroll reveal it.
                               activeItem?.document_slide?.type === 'CODE' ||
+                              // DISCUSSION stacks the question editor, the
+                              // settings and the responses list; let the
+                              // outer page-scroll reveal all of it.
+                              activeItem?.document_slide?.type === DISCUSSION_DOC_TYPE ||
+                              // SPREADSHEET: toolbar + tall grid; page-scroll reveals it.
+                              activeItem?.document_slide?.type === SPREADSHEET_DOC_TYPE ||
+                              (!!activeItem?.document_slide && isActivityDocType(activeItem.document_slide.type)) ||
+                              (!!activeItem?.document_slide && isAiSessionDocType(activeItem.document_slide.type)) ||
                               activeItem?.source_type === 'ASSIGNMENT' ||
                               // VIDEO / HTML_VIDEO stack the player on top of a
                               // timeline, add-question form and questions list
@@ -4910,12 +5244,33 @@ export const SlideMaterial = ({
                 <SlideContentErrorBoundary
                     resetKey={assessmentCreateMode ? 'assessment-create' : (activeItem?.id ?? null)}
                 >
-                    {assessmentCreateMode ? <AssessmentCreateForm /> : content}
+                    {assessmentCreateMode ? (
+                        <AssessmentCreateForm />
+                    ) : lectureReadOnly && isFormOnlySlide(activeItem) ? (
+                        // Quiz / question / assignment editors have no view-only
+                        // mode of their own, so a shared lecture shows them inert.
+                        <div className="pointer-events-none" aria-disabled="true">
+                            {content}
+                        </div>
+                    ) : (
+                        content
+                    )}
                 </SlideContentErrorBoundary>
             </div>
 
             {/* ✅ Doubt Sidebar (mounted only if allowed) */}
             {showManageDoubts && <DoubtResolutionSidebar />}
+
+            {/* Schedule this slide as a daily-engagement task. Opens preloaded with the
+                slide, so the teacher only chooses batches and a time window. */}
+            {isAssignTaskOpen && presetSlide && (
+                <PlanComposerDialog
+                    open={isAssignTaskOpen}
+                    onOpenChange={setIsAssignTaskOpen}
+                    onCreated={() => setIsAssignTaskOpen(false)}
+                    presetSlide={presetSlide}
+                />
+            )}
         </div>
     );
 };

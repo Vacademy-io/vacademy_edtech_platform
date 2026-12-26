@@ -1,0 +1,15 @@
+{
+    "actions": {
+        "close": "Cerrar"
+    },
+    "viewer": {
+        "allQuestions": "Todas las preguntas",
+        "selectedQuestions": "Preguntas seleccionadas"
+    },
+    "copyConfirm": {
+        "title": "Aviso",
+        "message": "¿Está seguro de que desea copiar el texto seleccionado?",
+        "no": "No",
+        "yes": "Sí"
+    }
+}

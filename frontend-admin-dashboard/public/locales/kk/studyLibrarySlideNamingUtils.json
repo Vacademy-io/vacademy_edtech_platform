@@ -1,0 +1,22 @@
+{
+    "types": {
+        "document": "Құжат",
+        "presentation": "Презентация",
+        "jupyterNotebook": "Jupyter блокноты",
+        "scratchProject": "Scratch жобасы",
+        "discussion": "Талқылау",
+        "codeEditor": "Код редакторы",
+        "video": "Бейне",
+        "audio": "Аудио",
+        "question": "Сұрақ",
+        "assignment": "Тапсырма",
+        "pdfDocument": "PDF құжаты",
+        "slide": "Слайд",
+        "quiz": "Тест",
+        "flashcards": "Флэш-карталар",
+        "poll": "Сауалнама",
+        "game": "Ойын",
+        "simulation": "Симуляция",
+        "aiSession": "AI сессиясы"
+    }
+}

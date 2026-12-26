@@ -1,6 +1,9 @@
 package vacademy.io.admin_core_service.features.documents.service;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+import vacademy.io.admin_core_service.core.security.InstituteStaffCheck;
 import vacademy.io.admin_core_service.features.documents.dto.DeleteDocumentsDTO;
 import vacademy.io.admin_core_service.features.documents.dto.DocumentDTO;
 import vacademy.io.admin_core_service.features.documents.entity.Document;
@@ -13,6 +16,7 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 import java.util.Arrays;
 import java.util.List;
 
+@Slf4j
 @Service
 public class DocumentService {
     private final DocumentRepository documentRepository;
@@ -22,8 +26,7 @@ public class DocumentService {
     }
 
     public String addDocuments(List<DocumentDTO> addDocuments, String userId, CustomUserDetails user) {
-        List<Document> documents = addDocuments.stream().map(documentDTO -> new Document(documentDTO)).toList();
-        documentRepository.saveAll(documents);
+        documentRepository.saveAll(newDocuments(addDocuments, user));
         return "Documents added successfully";
     }
 
@@ -50,9 +53,25 @@ public class DocumentService {
     }
 
     public DocumentDTO addDocument(DocumentDTO documentDTO, String userId, CustomUserDetails user) {
-        Document document = new Document(documentDTO);
+        Document document = newDocuments(List.of(documentDTO), user).get(0);
         document.setUserId(userId);
         Document savedDocument = documentRepository.save(document);
         return savedDocument.mapToDocumentDTO();
+    }
+
+    /**
+     * The documents an add stores. Saved with an id from the body a document would go to the one that
+     * has that id, so the ids are left out and every document gets a new one. The id of its folder
+     * stays: it says where the document goes.
+     */
+    private static List<Document> newDocuments(List<DocumentDTO> added, CustomUserDetails user) {
+        List<Document> documents = added.stream().map(Document::new).toList();
+        long named = documents.stream().filter(document -> StringUtils.hasText(document.getId())).count();
+        if (named > 0) {
+            log.info("DOCUMENT_CREATE_ID_LEFT_OUT user={} ids={}",
+                    InstituteStaffCheck.logId(user == null ? null : user.getUserId()), named);
+        }
+        documents.forEach(document -> document.setId(null));
+        return documents;
     }
 }

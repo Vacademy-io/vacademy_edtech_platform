@@ -1,0 +1,10 @@
+{
+    "errorMessage": "Не удалось загрузить: {{widgetName}}",
+    "sessionExpiredNotice": "Возможно, сеанс истёк или требуется повторная авторизация.",
+    "debugInfoLabel": "Отладочная информация",
+    "actions": {
+        "refreshPage": "Обновить страницу",
+        "login": "Войти",
+        "tryAgain": "Повторить"
+    }
+}

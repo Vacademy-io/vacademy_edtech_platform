@@ -1,0 +1,9 @@
+{
+    "manage": "Gestionar {{term}}s",
+    "description": "{{term}}s en vivo y próximas de este lote.",
+    "create": "Crear {{term}}",
+    "failedToLoad": "No se pudieron cargar las {{term}}s. Inténtalo de nuevo.",
+    "emptyState": "Aún no hay {{term}}s en vivo ni próximas para este lote.",
+    "liveNow": "En vivo ahora",
+    "upcoming": "Próximas"
+}

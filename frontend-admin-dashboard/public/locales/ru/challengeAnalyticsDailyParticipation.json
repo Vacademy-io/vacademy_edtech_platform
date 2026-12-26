@@ -1,0 +1,55 @@
+{
+    "title": "Показатели ежедневного участия",
+    "subtitle": "Активность сообщений и доля ответов по дням",
+    "emptyState": "Нет данных об участии за выбранный период",
+    "kpi": {
+        "days": "Дни",
+        "sent": "Отправлено",
+        "received": "Получено",
+        "response": "Ответы"
+    },
+    "tabs": {
+        "chart": "Графики",
+        "table": "Детали по дням"
+    },
+    "charts": {
+        "responseRateTrend": "Тренд доли ответов",
+        "messagesByDay": "Сообщения по дням",
+        "completeOverview": "Полный обзор",
+        "outgoingLabel": "Исходящие",
+        "incomingLabel": "Входящие",
+        "outgoingMessagesLabel": "Исходящие сообщения",
+        "incomingMessagesLabel": "Входящие сообщения",
+        "responseRateLabel": "Доля ответов",
+        "responseRateValue": "Доля ответов: {{value}}%",
+        "responseValue": "Ответы: {{value}}%",
+        "messagesCount_one": "{{count}} сообщ.",
+        "messagesCount_few": "{{count}} сообщ.",
+        "messagesCount_many": "{{count}} сообщ.",
+        "messagesCount_other": "{{count}} сообщ.",
+        "usersCount_one": "{{count}} пользователь",
+        "usersCount_few": "{{count}} пользователя",
+        "usersCount_many": "{{count}} пользователей",
+        "usersCount_other": "{{count}} пользователя"
+    },
+    "table": {
+        "day": "День",
+        "label": "Метка",
+        "outgoing": "Исходящие",
+        "incoming": "Входящие",
+        "responseRate": "Доля ответов",
+        "trend": "Тренд",
+        "status": "Статус"
+    },
+    "status": {
+        "noMessages": "Нет сообщений",
+        "lowEngagement": "Низкая вовлечённость",
+        "good": "Хорошо"
+    },
+    "templates": {
+        "breakdown": "Разбивка по шаблонам",
+        "dayHeading": "День {{day}} — {{label}}",
+        "outgoing": "Исходящие шаблоны:",
+        "incoming": "Входящие шаблоны:"
+    }
+}

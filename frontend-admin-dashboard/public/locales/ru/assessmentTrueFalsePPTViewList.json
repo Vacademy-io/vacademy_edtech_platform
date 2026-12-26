@@ -1,0 +1,9 @@
+{
+    "optionMarker": {
+        "fallback": "({{label}}.)"
+    },
+    "dropdownMenu": {
+        "duplicateSlide": "Дублировать слайд",
+        "deleteSlide": "Удалить слайд"
+    }
+}

@@ -1,0 +1,14 @@
+{
+    "actions": {
+        "addStudent": "Добавить ученика",
+        "newBatch": "Новая группа",
+        "announcement": "Объявление",
+        "payments": "Платежи",
+        "reports": "Отчёты",
+        "todaysClasses": "Занятия сегодня",
+        "myCourses": "Мои курсы",
+        "newCourse": "Новый курс",
+        "assessments": "Тесты",
+        "evaluations": "Проверки"
+    }
+}

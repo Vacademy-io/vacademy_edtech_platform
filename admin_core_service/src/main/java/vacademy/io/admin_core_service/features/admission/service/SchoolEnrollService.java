@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.admission.service;
 
+import vacademy.io.admin_core_service.features.payments.util.GatewayCustomerContact;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
@@ -23,6 +24,7 @@ import vacademy.io.admin_core_service.features.user_subscription.entity.PaymentP
 import vacademy.io.admin_core_service.features.institute_learner.dto.InstituteStudentDetails;
 import vacademy.io.admin_core_service.features.institute_learner.enums.LearnerStatusEnum;
 import vacademy.io.admin_core_service.features.institute_learner.service.LearnerBatchEnrollService;
+import vacademy.io.admin_core_service.features.learner.service.PublicEnrollRoleGuard;
 import vacademy.io.admin_core_service.features.payments.service.PaymentService;
 import vacademy.io.admin_core_service.features.user_subscription.entity.PaymentOption;
 import vacademy.io.admin_core_service.features.user_subscription.entity.UserPlan;
@@ -102,6 +104,36 @@ public class SchoolEnrollService {
         @PersistenceContext
         private EntityManager entityManager;
 
+        /** Field-injected and null in tests that build this service by hand; every use checks. */
+        @Autowired(required = false)
+        private vacademy.io.admin_core_service.features.fee_control.service.FeeControlGuard feeControlGuard;
+
+        private void requireOfflinePaymentDateAllowed(SchoolEnrollRequestDTO request) {
+                SchoolPaymentDTO payment = request.getSchoolPayment();
+                if (feeControlGuard == null || payment == null
+                                || !"OFFLINE".equalsIgnoreCase(payment.getPaymentMode())
+                                || payment.getAmount() == null || payment.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
+                        return;
+                }
+                feeControlGuard.requirePaymentDateAllowed(request.getInstituteId(),
+                                () -> centresOfInvite(request.getEnrollInviteId()), null);
+        }
+
+        /** The centre a payment through this invite may be filed under, and the institute itself. */
+        private java.util.List<String> centresOfInvite(String enrollInviteId) {
+                java.util.List<String> centres = new java.util.ArrayList<>();
+                centres.add(null);
+                try {
+                        EnrollInvite invite = enrollInviteService.findById(enrollInviteId);
+                        if (invite != null && StringUtils.hasText(invite.getSubOrgId())) {
+                                centres.add(invite.getSubOrgId());
+                        }
+                } catch (RuntimeException e) {
+                        // An unknown invite is refused by the enrolment itself, in its own words.
+                }
+                return centres;
+        }
+
         @Transactional
         public SchoolEnrollResponseDTO enrollStudent(SchoolEnrollRequestDTO request) {
                 log.info("Starting school enrollment for institute: {}", request.getInstituteId());
@@ -109,10 +141,15 @@ public class SchoolEnrollService {
                 // Step 1: Validate request
                 validateRequest(request);
 
+                // A payment recorded by hand is dated today: the institute's date rules are
+                // asked before the learner, plan or enrolment exists.
+                requireOfflinePaymentDateAllowed(request);
+
                 // Step 2: Create or get existing user
                 // sendCred = false: skip welcome email from auth_service during school
                 // enrollment
                 // Notifications for school enrollment should be handled separately
+                List<String> askedRoles = request.getUser().getRoles();
                 UserDTO createdUser = authService.createUserFromAuthService(
                                 request.getUser(),
                                 request.getInstituteId(),
@@ -192,8 +229,15 @@ public class SchoolEnrollService {
                                 .userPlanId(userPlan.getId())
                                 .build());
 
+                // The account's answer lists its role names in every institute, and the
+                // batch step posts its user to auth-service again: that post carries the
+                // role names this request asked for, and nothing else. Id, e-mail, name and
+                // phone are the account's.
+                UserDTO userForBatch = PublicEnrollRoleGuard.copyWithRoles(createdUser,
+                                PublicEnrollRoleGuard.askedRolesOnly(askedRoles, createdUser.getRoles(),
+                                                request.getInstituteId()));
                 learnerBatchEnrollService.checkAndCreateStudentAndAddToBatch(
-                                createdUser,
+                                userForBatch,
                                 request.getInstituteId(),
                                 instituteStudentDetails,
                                 request.getCustomFieldValues(),
@@ -225,7 +269,8 @@ public class SchoolEnrollService {
                 // Step 8: Handle payment (if provided)
                 PaymentResponseDTO paymentResponseDTO = null;
                 if (request.getSchoolPayment() != null) {
-                        paymentResponseDTO = handlePayment(request.getSchoolPayment(), createdUser, userPlan,
+                        paymentResponseDTO = handlePayment(request.getSchoolPayment(),
+                                        GatewayCustomerContact.withCheckoutPhone(createdUser, request.getUser()), userPlan,
                                         enrollInvite,
                                         request.getInstituteId());
                 }
@@ -362,6 +407,8 @@ public class SchoolEnrollService {
                                 PaymentLogStatusEnum.SUCCESS.name(),
                                 PaymentStatusEnum.PAID.name(),
                                 JsonUtil.toJson(paymentSpecificData));
+
+                paymentLogService.recordOfflinePaymentLiveActivity(paymentLogId, enrollInvite.getInstituteId());
 
                 log.info("Created payment log {} for offline payment of {} {}", paymentLogId, payment.getAmount(),
                                 currency);

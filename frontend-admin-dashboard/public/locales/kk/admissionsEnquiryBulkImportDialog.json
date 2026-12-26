@@ -1,0 +1,51 @@
+{
+    "dialog": {
+        "title": "Сұрау жауаптарын жаппай импорттау",
+        "description": "CSV жүктеңіз, қаласаңыз сыныпты таңдаңыз, алдын ала қарап, импортты растаңыз"
+    },
+    "steps": {
+        "stepLabel": "{{step}}-қадам"
+    },
+    "upload": {
+        "templateHint": "CSV үлгісін жүктеп алыңыз және толтырылған оқушы жауаптарын жүктеңіз",
+        "downloadTemplateButton": "Үлгіні жүктеп алу",
+        "dropzoneHint": "`.csv` файлын жүктеу үшін басыңыз",
+        "validSummary": "Жарамды жолдар: {{valid}} | Өткізілген жолдар: {{skipped}}",
+        "onlyCsvSupported": "Тек .csv файлдары қолдау табады",
+        "missingColumns_one": "Міндетті баған жоқ: {{columns}}",
+        "missingColumns_other": "Міндетті бағандар жоқ: {{columns}}",
+        "parseFailed": "CSV оқу сәтсіз аяқталды"
+    },
+    "classStep": {
+        "selectClassHint": "Сыныпты таңдаңыз (міндетті емес). Таңдалмаса, сынып жіберілмейді.",
+        "noClassOption": "Сынып таңдалмаған"
+    },
+    "preview": {
+        "previewingRows_one": "{{count}} жарамды жол алдын ала қаралуда",
+        "previewingRows_other": "{{count}} жарамды жол алдын ала қаралуда"
+    },
+    "columns": {
+        "studentName": "Оқушының аты",
+        "gender": "Жынысы",
+        "dateOfBirth": "Туған күні",
+        "parentName": "Ата-ананың аты",
+        "parentEmail": "Ата-ананың электрондық поштасы",
+        "parentMobile": "Ата-ананың телефоны",
+        "relationWithChild": "Баламен туыстық қатынасы",
+        "relation": "Туыстық қатынас",
+        "status": "Күйі",
+        "source": "Дереккөз"
+    },
+    "actions": {
+        "back": "Артқа",
+        "cancel": "Бас тарту",
+        "next": "Келесі",
+        "importing": "Импортталуда...",
+        "confirmImport": "Импортты растау"
+    },
+    "toasts": {
+        "importResult_one": "{{success}} сұрау жауабы импортталды ({{failed}} сәтсіз)",
+        "importResult_other": "{{success}} сұрау жауабы импортталды ({{failed}} сәтсіз)",
+        "importFailed": "Сұрауларды импорттау сәтсіз аяқталды"
+    }
+}

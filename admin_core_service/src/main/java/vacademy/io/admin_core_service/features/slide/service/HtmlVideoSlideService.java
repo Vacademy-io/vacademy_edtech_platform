@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.slide.service;
 
+import vacademy.io.admin_core_service.features.content_scope.service.ContentScopeGuard;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,11 +28,15 @@ public class HtmlVideoSlideService {
     @Autowired
     private LearnerTrackingAsyncService learnerTrackingAsyncService;
 
+    @Autowired
+    private ContentScopeGuard contentScopeGuard;
+
     @Transactional
     public String addOrUpdateHtmlVideoSlide(SlideDTO slideDTO, String chapterId,
             String packageSessionId,
             String moduleId, String subjectId,
             CustomUserDetails userDetails) {
+        contentScopeGuard.requireSlideEdit(userDetails, chapterId, slideDTO);
         String slideId = slideDTO.getId();
         if (slideDTO.isNewSlide()) {
             return addHtmlVideoSlide(slideDTO, chapterId);

@@ -17,9 +17,18 @@ import {
     Buildings,
     Users,
     Path,
+    Robot,
+    VideoCamera,
+    ListChecks,
+    Pulse,
+    Fingerprint,
     type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
+import type { TFunction } from 'i18next';
 import type { StudentSideViewTabId } from '@/types/display-settings';
+
+/** i18next namespace for this file's translated section labels. */
+const NAV_GROUPS_NS = 'manageStudentsNavGroups';
 
 /**
  * Section → group registry, per Vacademy design handoff
@@ -91,6 +100,12 @@ export const SECTION_REGISTRY: readonly SectionMeta[] = [
     { id: 'courses', label: 'Courses', icon: BookOpen, group: 'Learning' },
     { id: 'learningProgress', label: 'Progress', icon: TrendUp, group: 'Learning' },
     { id: 'testRecord', label: 'Tests', icon: Trophy, group: 'Learning' },
+    // Join link, attendance streak and past live classes for this learner.
+    { id: 'liveSession', label: 'Live Sessions', icon: VideoCamera, group: 'Learning' },
+    // Syllabus status, catch-up list and return check (only while syllabus tracking is on).
+    { id: 'syllabus', label: 'Syllabus', icon: ListChecks, group: 'Learning' },
+    // Live pulse, recent reading, course progress, live classes and AI tutor chats.
+    { id: 'academicActivity', label: 'Academic Activity', icon: Pulse, group: 'Learning' },
 
     // Finance — "Are they paid up?"
     { id: 'paymentHistory', label: 'Payment History', icon: Wallet, group: 'Finance' },
@@ -117,9 +132,36 @@ export const SECTION_REGISTRY: readonly SectionMeta[] = [
     // the overlay's CRM module flag is wired to leadSettings.enabled, which
     // would incorrectly couple onboarding visibility to leads being enabled.
     { id: 'onboarding', label: 'Onboarding', icon: Path, group: 'Account' },
+    // IP, device, city and last-active time of each login (read-only).
+    { id: 'loginSessions', label: 'Login Sessions', icon: Fingerprint, group: 'Account' },
     { id: 'subOrg', label: 'Sub-Org', icon: Buildings, group: 'Account' },
 
     // Records — "What's the audit trail?"
     { id: 'reports', label: 'Reports', icon: FileText, group: 'Records' },
     { id: 'fullHistory', label: 'Full History', icon: ClockCounterClockwise, group: 'Records' },
+    // Automations that ran FOR this person (with a Retry per run). Sits in
+    // Records because it answers the same audit-trail question as Full
+    // History — what happened to this learner, and did it work?
+    { id: 'workflows', label: 'Workflows', icon: Robot, group: 'Records' },
 ] as const;
+
+/**
+ * Translated view of {@link SECTION_REGISTRY} for UI rendering.
+ *
+ * `SECTION_REGISTRY` itself stays a static, English-labelled constant so
+ * call sites that only need the `id`/`icon`/`group` fields for matching or
+ * routing (e.g. filtering visible tab IDs) don't need a `t` in scope at all.
+ * Consumers that actually render `label` text (currently just
+ * `GroupedNavRail`) should call this instead, passing their own `t` from
+ * `useTranslation('manageStudentsNavGroups')`.
+ *
+ * Only `label` is swapped for the translated string — `id`, `icon`, and
+ * `group` (used for active-tab matching, module gating, and grouping) are
+ * copied through untouched.
+ */
+export function buildSectionRegistry(t: TFunction): readonly SectionMeta[] {
+    return SECTION_REGISTRY.map((section) => ({
+        ...section,
+        label: t(`sections.${section.id}`, { ns: NAV_GROUPS_NS, defaultValue: section.label }),
+    }));
+}

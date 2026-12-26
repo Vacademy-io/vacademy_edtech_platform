@@ -1,22 +1,29 @@
 package vacademy.io.admin_core_service.features.suborg.service;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import vacademy.io.admin_core_service.core.security.InstituteStaffCheck;
+import vacademy.io.admin_core_service.core.security.RuleMode;
 import vacademy.io.admin_core_service.features.institute.entity.InstituteSubOrg;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteSubOrgRepository;
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingService;
+import vacademy.io.admin_core_service.features.live_session.client.InstituteRoleUserClient;
 import vacademy.io.common.auth.model.CustomUserDetails;
-import vacademy.io.common.auth.repository.UserRoleRepository;
 import vacademy.io.common.exceptions.VacademyException;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -79,8 +86,21 @@ public class SubOrgAccessScopeService {
     private static final Set<String> READ_PERMISSIONS =
             Set.of(PERM_VIEW_FINANCE, PERM_EXPORT);
 
+    /**
+     * Institute setting {@code BRANCH_ACCESS_SETTING}: {@code {"staffSeeOnlyAssignedBranches": true}}
+     * makes the root flag stop granting the whole branch network. Staff then see the branches
+     * assigned to them (per user or per role); institute ADMINs still see every branch.
+     * Absent or false: as before.
+     */
+    public static final String BRANCH_ACCESS_SETTING_KEY = "BRANCH_ACCESS_SETTING";
+    public static final String STAFF_SEE_ONLY_ASSIGNED_BRANCHES = "staffSeeOnlyAssignedBranches";
+    private static final long BRANCH_SETTING_CACHE_MS = 60_000L;
+    private final java.util.concurrent.ConcurrentHashMap<String, long[]> branchSettingCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
     private final SubOrgLeadScopeService subOrgLeadScopeService;
-    private final UserRoleRepository userRoleRepository;
+    /** Roles live in auth_service's DB — admin_core has no user_role table. */
+    private final InstituteRoleUserClient instituteRoleUserClient;
     private final InstituteSubOrgRepository instituteSubOrgRepository;
     private final InstituteSettingService instituteSettingService;
 
@@ -98,7 +118,9 @@ public class SubOrgAccessScopeService {
         if (user == null || !StringUtils.hasText(user.getUserId())) {
             return null;
         }
-        if (user.isRootUser()) {
+        if (user.isRootUser() && rootFlagSeesAllBranches(user, parentInstituteId)
+                && rootFlagCoversInstitute(user, parentInstituteId)) {
+            logRootFlagDecision("subOrgScope.visibleSubOrgs", user, parentInstituteId, null, false, false);
             return null;
         }
 
@@ -133,9 +155,12 @@ public class SubOrgAccessScopeService {
      * </ul>
      */
     private boolean isTrueInstituteAdmin(String userId, String parentInstituteId) {
-        return StringUtils.hasText(parentInstituteId)
-                && userRoleRepository.existsByUserIdAndInstituteIdAndRoleName(
-                        userId, parentInstituteId, ROLE_NAME_ADMIN);
+        if (!StringUtils.hasText(parentInstituteId)) {
+            return false;
+        }
+        // A failed lookup is "not admin" — falls through to the role-grant scope, never widens.
+        Optional<Set<String>> roles = instituteRoleUserClient.findRolesOfUser(parentInstituteId, userId);
+        return roles.isPresent() && roles.get().contains(ROLE_NAME_ADMIN);
     }
 
     private List<String> unionWithRoleGrants(List<String> base, String userId, String instituteId) {
@@ -148,7 +173,7 @@ public class SubOrgAccessScopeService {
      * Sub-orgs granted to this caller by any ACTIVE role they hold in the institute.
      *
      * <p>Role display settings are keyed by role UUID while the JWT only carries role names,
-     * so the caller's role ids are resolved from {@code user_role} first. Fails closed on any
+     * so the caller's role ids are resolved from auth_service first. Fails closed on any
      * error — a malformed settings blob must never widen visibility.
      */
     @SuppressWarnings("unchecked")
@@ -157,9 +182,9 @@ public class SubOrgAccessScopeService {
             return Collections.emptyList();
         }
         try {
-            List<String> roleIds = userRoleRepository
-                    .findActiveRoleIdsByUserIdAndInstituteId(userId, parentInstituteId);
-            if (roleIds == null || roleIds.isEmpty()) {
+            Set<String> roleIds = instituteRoleUserClient
+                    .findRoleIdsOfUser(parentInstituteId, userId).orElse(Set.of());
+            if (roleIds.isEmpty()) {
                 return Collections.emptyList();
             }
             Object data = instituteSettingService
@@ -208,13 +233,18 @@ public class SubOrgAccessScopeService {
         if (!StringUtils.hasText(subOrgId)) {
             throw new VacademyException(HttpStatus.BAD_REQUEST, "subOrgId is required");
         }
-        if (user == null || !StringUtils.hasText(user.getUserId()) || user.isRootUser()) {
+        if (user == null || !StringUtils.hasText(user.getUserId())) {
             return;
         }
-
         String instituteId = StringUtils.hasText(parentInstituteId)
                 ? parentInstituteId
                 : resolveParentInstituteId(subOrgId);
+
+        if (user.isRootUser() && rootFlagSeesAllBranches(user, instituteId)
+                && rootFlagCoversInstitute(user, instituteId)) {
+            logRootFlagDecision("subOrgScope.canAccessSubOrg", user, parentInstituteId, subOrgId, false, false);
+            return;
+        }
 
         // Same precedence as resolveVisibleSubOrgIds — keep the two in step or a caller
         // could be listed a sub-org they are then refused when opening it.
@@ -248,8 +278,11 @@ public class SubOrgAccessScopeService {
      * never revoke an existing non-admin flow.
      */
     public void assertNotCrossSubOrg(CustomUserDetails user, String subOrgId) {
-        if (user == null || !StringUtils.hasText(user.getUserId())
-                || user.isRootUser() || !StringUtils.hasText(subOrgId)) {
+        if (user == null || !StringUtils.hasText(user.getUserId()) || !StringUtils.hasText(subOrgId)) {
+            return;
+        }
+        if (user.isRootUser()) {
+            logRootFlagDecision("subOrgScope.notCrossSubOrg", user, null, subOrgId, false, true);
             return;
         }
         List<String> assigned = subOrgLeadScopeService.callerSubOrgIds(user.getUserId());
@@ -266,28 +299,124 @@ public class SubOrgAccessScopeService {
      *
      * <p>Constrains ONLY role-granted callers. Deliberately passes:
      * <ul>
-     *   <li>root and true institute ADMINs — unrestricted by design;</li>
-     *   <li><b>sub-org admins</b> (any caller with SUB_ORG-linked FSPSSM rows) — they
-     *       already have their own permission model (FSPSSM {@code access_permission},
-     *       ALLOWED_TEAM_ROLES). Layering this on top would revoke capabilities that
-     *       work today, so this can never take access away from anyone who had it
-     *       before role grants existed.</li>
+     *   <li>the root flag where it stands for this institute ({@link #rootFlagCoversInstitute})
+     *       and true institute ADMINs — unrestricted by design;</li>
+     *   <li><b>sub-org admins</b> (any caller with SUB_ORG-linked FSPSSM rows), for their own
+     *       institute — they already have their own permission model (FSPSSM
+     *       {@code access_permission}, ALLOWED_TEAM_ROLES). Their own institute is: none named
+     *       in the request, one of their sub-organisations, or the parent of one of them
+     *       ({@code institute_suborg}).</li>
      * </ul>
+     *
+     * <p>For any other institute {@code security.sub-org-permission-institute.mode} decides what
+     * a caller with a sub-organisation gets: {@code off} passes them as for their own;
+     * {@code log} (default) passes them too and writes {@code SUB_ORG_PERMISSION_WOULD_REFUSE}
+     * when {@code enforce} would refuse; {@code enforce} decides them like a caller without a
+     * sub-organisation, by the two checks that follow (ADMIN of the institute, permission of a
+     * role), and writes the same line when it refuses.
      */
     public void assertRolePermission(CustomUserDetails user, String instituteId, String permissionKey) {
-        if (user == null || !StringUtils.hasText(user.getUserId()) || user.isRootUser()) {
+        if (user == null || !StringUtils.hasText(user.getUserId())) {
             return;
         }
-        if (!subOrgLeadScopeService.callerSubOrgIds(user.getUserId()).isEmpty()) {
+        if (user.isRootUser() && rootFlagCoversInstitute(user, instituteId)) {
+            if (!READ_PERMISSIONS.contains(permissionKey)) {
+                logRootFlagDecision("subOrgScope.rolePermission", user, instituteId, null, true, false);
+            }
             return;
+        }
+        List<String> ownSubOrgs = subOrgLeadScopeService.callerSubOrgIds(user.getUserId());
+        RuleMode mode = permissionInstituteMode;
+        boolean ofAnotherInstitute = false;
+        if (!ownSubOrgs.isEmpty()) {
+            if (mode == RuleMode.OFF || isOwnInstitute(user, ownSubOrgs, instituteId)) {
+                return;
+            }
+            if (mode != RuleMode.ENFORCE) {
+                logIfEnforceWouldRefuse(user, instituteId, permissionKey, mode);
+                return;
+            }
+            ofAnotherInstitute = true;
         }
         if (isTrueInstituteAdmin(user.getUserId(), instituteId)) {
             return;
         }
         if (!hasRolePermission(user.getUserId(), instituteId, permissionKey)) {
+            if (ofAnotherInstitute) {
+                logOtherInstitute(user, instituteId, permissionKey, mode);
+            }
             throw new VacademyException(HttpStatus.FORBIDDEN,
                     "Access denied: your role is not permitted to perform this action");
         }
+    }
+
+    /** {@code security.sub-org-permission-institute.mode}; see {@link #assertRolePermission}. */
+    public static final String PERMISSION_INSTITUTE_PROPERTY = "security.sub-org-permission-institute.mode";
+
+    private RuleMode permissionInstituteMode = RuleMode.LOG;
+
+    /** Caller, institute and permission of each SUB_ORG_PERMISSION_WOULD_REFUSE line of the last ten minutes. */
+    private final Cache<String, Boolean> permissionLinesWritten = Caffeine.newBuilder()
+            .expireAfterWrite(Duration.ofMinutes(10)).maximumSize(20_000).build();
+
+    /** Env SECURITY_SUB_ORG_PERMISSION_INSTITUTE_MODE: off, log (default) or enforce; any other value is log. */
+    @Value("${" + PERMISSION_INSTITUTE_PROPERTY + ":log}")
+    void setPermissionInstituteMode(String value) {
+        permissionInstituteMode = RuleMode.of(value);
+        log.info("A caller with a sub-organisation passes the permission checks of the module for their own institute: {}={}.",
+                PERMISSION_INSTITUTE_PROPERTY, permissionInstituteMode);
+    }
+
+    /**
+     * Whether {@code instituteId} is the caller's own: the request names none, or it is one of
+     * the caller's sub-organisations, or the parent of one of them. The parent is read with one
+     * statement; when that fails the caller passes as for their own institute and
+     * {@code SUB_ORG_PERMISSION_LOOKUP_FAILED} is written.
+     */
+    private boolean isOwnInstitute(CustomUserDetails user, List<String> ownSubOrgs, String instituteId) {
+        if (!StringUtils.hasText(instituteId) || ownSubOrgs.contains(instituteId)) {
+            return true;
+        }
+        try {
+            return !instituteSubOrgRepository.findByInstituteIdAndSuborgIdIn(instituteId, ownSubOrgs).isEmpty();
+        } catch (RuntimeException e) {
+            log.warn("SUB_ORG_PERMISSION_LOOKUP_FAILED user={} institute={} error={}",
+                    InstituteStaffCheck.logId(user.getUserId()), InstituteStaffCheck.logId(instituteId),
+                    e.getClass().getSimpleName());
+            return true;
+        }
+    }
+
+    /**
+     * Log mode, another institute: writes the line when the two checks of a caller without a
+     * sub-organisation would refuse. They are not asked again while the line of this caller,
+     * institute and permission is not ten minutes old. Never throws.
+     */
+    private void logIfEnforceWouldRefuse(CustomUserDetails user, String instituteId, String permissionKey,
+                                         RuleMode mode) {
+        try {
+            if (permissionLinesWritten.getIfPresent(lineKey(user, instituteId, permissionKey)) == null
+                    && !isTrueInstituteAdmin(user.getUserId(), instituteId)
+                    && !hasRolePermission(user.getUserId(), instituteId, permissionKey)) {
+                logOtherInstitute(user, instituteId, permissionKey, mode);
+            }
+        } catch (RuntimeException e) {
+            // logging only
+        }
+    }
+
+    /** At most once per caller, institute and permission in ten minutes. */
+    private void logOtherInstitute(CustomUserDetails user, String instituteId, String permissionKey, RuleMode mode) {
+        if (permissionLinesWritten.asMap().putIfAbsent(lineKey(user, instituteId, permissionKey), Boolean.TRUE) == null) {
+            log.warn("SUB_ORG_PERMISSION_WOULD_REFUSE user={} institute={} permission={} reason=other_institute mode={}",
+                    InstituteStaffCheck.logId(user.getUserId()), InstituteStaffCheck.logId(instituteId),
+                    permissionKey, mode);
+        }
+    }
+
+    private static String lineKey(CustomUserDetails user, String instituteId, String permissionKey) {
+        return InstituteStaffCheck.logId(user.getUserId()) + '|' + InstituteStaffCheck.logId(instituteId)
+                + '|' + permissionKey;
     }
 
     /** Resolve one capability flag across every ACTIVE role the caller holds (any grant wins). */
@@ -298,9 +427,9 @@ public class SubOrgAccessScopeService {
             return defaultValue;
         }
         try {
-            List<String> roleIds = userRoleRepository
-                    .findActiveRoleIdsByUserIdAndInstituteId(userId, instituteId);
-            if (roleIds == null || roleIds.isEmpty()) return defaultValue;
+            Set<String> roleIds = instituteRoleUserClient
+                    .findRoleIdsOfUser(instituteId, userId).orElse(Set.of());
+            if (roleIds.isEmpty()) return defaultValue;
             Object data = instituteSettingService
                     .getSettingByInstituteIdAndKey(instituteId, ROLE_DISPLAY_SETTINGS_KEY);
             if (!(data instanceof Map)) return defaultValue;
@@ -328,6 +457,59 @@ public class SubOrgAccessScopeService {
         }
     }
 
+    /** Bounded lookups for the log-only evaluation below; absent in tests that build this class by hand. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.core.security.RecordInstituteResolver recordInstituteResolver;
+
+    /**
+     * Log-only, for a caller the root flag decides for: evaluates the assignment part of the
+     * decision other callers get and logs {@code INSTITUTE_GUARD_WOULD_REFUSE} when it differs.
+     * Reads the ADMIN authority from the principal; the caller's sub-org assignments are looked
+     * up (once per request, through the bounded lookup pool) only when the answer depends on
+     * them. Role grants of Display Settings are not consulted. Never throws.
+     *
+     * @param subOrgId          the sub-org being opened, or null for an institute-wide decision
+     * @param assignedAllowed   whether a caller with any assignment is allowed whatever the sub-org
+     * @param unassignedAllowed whether a caller with no assignment is allowed without being ADMIN
+     */
+    @SuppressWarnings("unchecked")
+    private void logRootFlagDecision(String route, CustomUserDetails user, String instituteId, String subOrgId,
+                                     boolean assignedAllowed, boolean unassignedAllowed) {
+        try {
+            boolean unassignedOk = unassignedAllowed || (StringUtils.hasText(instituteId)
+                    ? vacademy.io.admin_core_service.core.security.InstituteAccessValidator.isAdminPrincipalOf(user, instituteId)
+                    : vacademy.io.admin_core_service.core.security.InstituteAccessValidator.hasAnyAuthority(user, "ADMIN"));
+            boolean allowed;
+            if (!assignedAllowed && subOrgId == null && !unassignedOk) {
+                // Differs whether or not the caller is assigned: no lookup needed.
+                allowed = false;
+            } else if (assignedAllowed && unassignedOk) {
+                allowed = true;
+            } else {
+                if (recordInstituteResolver == null) {
+                    return;
+                }
+                org.springframework.web.context.request.RequestAttributes attributes =
+                        org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+                List<String> assigned = attributes == null ? null : (List<String>) attributes.getAttribute(
+                        "subOrgScope.assigned", org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST);
+                if (assigned == null) {
+                    assigned = recordInstituteResolver.subOrgsAssignedTo(user.getUserId());
+                    if (attributes != null) {
+                        attributes.setAttribute("subOrgScope.assigned", assigned,
+                                org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST);
+                    }
+                }
+                allowed = assigned.isEmpty() ? unassignedOk
+                        : assignedAllowed || (subOrgId != null && assigned.contains(subOrgId));
+            }
+            vacademy.io.admin_core_service.core.security.InstituteAccessValidator.logRootFlagOnly(route, user, allowed,
+                    "root_flag_branch_scope");
+        } catch (RuntimeException e) {
+            // logging only
+        }
+    }
+
     private void requireAssigned(List<String> assigned, String subOrgId) {
         if (!assigned.contains(subOrgId)) {
             throw new VacademyException(HttpStatus.FORBIDDEN,
@@ -348,5 +530,73 @@ public class SubOrgAccessScopeService {
             log.warn("resolveParentInstituteId({}) failed: {}", subOrgId, e.getMessage());
         }
         return null;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.core.security.InstituteAccessValidator instituteAccessValidator;
+
+    /**
+     * Whether the root flag may stand in for an institute-level decision about
+     * {@code instituteId}: the caller is staff of that institute (the request is made in it and
+     * the caller holds a staff role there), or {@code security.root-flag.enforce} is still off
+     * for it (logged as {@code INSTITUTE_GUARD_WOULD_REFUSE reason=root_flag_other_institute}).
+     * When false the caller is decided like a caller without the flag. True when the validator
+     * is absent (tests that build this class by hand).
+     */
+    public boolean rootFlagCoversInstitute(CustomUserDetails user, String instituteId) {
+        if (instituteAccessValidator == null || isPlatformSuperAdmin(user)) {
+            return true;
+        }
+        if (StringUtils.hasText(instituteId) && instituteAccessValidator.isStaffOfInstitute(user, instituteId)) {
+            return true;
+        }
+        return instituteAccessValidator.rootFlagAllows(user, instituteId, "root_flag_other_institute");
+    }
+
+    /** Whether the root flag still grants every branch of {@code instituteId} to this caller. */
+    private boolean rootFlagSeesAllBranches(CustomUserDetails user, String instituteId) {
+        if (isPlatformSuperAdmin(user)) {
+            return true;
+        }
+        return !staffSeeOnlyAssignedBranches(instituteId);
+    }
+
+    /** The institute's BRANCH_ACCESS_SETTING switch; read at most once a minute per institute. */
+    boolean staffSeeOnlyAssignedBranches(String instituteId) {
+        if (!StringUtils.hasText(instituteId)) {
+            return false;
+        }
+        long now = System.currentTimeMillis();
+        long[] cached = branchSettingCache.get(instituteId);
+        if (cached != null && now - cached[0] < BRANCH_SETTING_CACHE_MS) {
+            return cached[1] == 1L;
+        }
+        boolean on = false;
+        try {
+            Object data = instituteSettingService.getSettingByInstituteIdAndKey(instituteId, BRANCH_ACCESS_SETTING_KEY);
+            if (data instanceof Map<?, ?> map) {
+                Object value = map.get(STAFF_SEE_ONLY_ASSIGNED_BRANCHES);
+                on = Boolean.TRUE.equals(value) || "true".equalsIgnoreCase(String.valueOf(value));
+            }
+        } catch (Exception e) {
+            log.warn("Branch access setting unreadable for institute {}: {}", instituteId, e.getMessage());
+            if (cached != null) {
+                return cached[1] == 1L;
+            }
+        }
+        branchSettingCache.put(instituteId, new long[]{now, on ? 1L : 0L});
+        return on;
+    }
+
+    private static boolean isPlatformSuperAdmin(CustomUserDetails user) {
+        if (user == null || !vacademy.io.common.auth.util.SuperAdminAuthUtil.isSuperAdminUserId(user.getUserId())) {
+            return false;
+        }
+        try {
+            vacademy.io.common.auth.util.SuperAdminAuthUtil.requireSuperAdmin(user);
+            return true;
+        } catch (VacademyException e) {
+            return false;
+        }
     }
 }

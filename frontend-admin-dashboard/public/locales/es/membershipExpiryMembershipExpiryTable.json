@@ -1,0 +1,35 @@
+{
+    "columns": {
+        "user": "Usuario",
+        "plan": "Plan",
+        "status": "Estado",
+        "autoRenewal": "Renovación automática",
+        "planEndDate": "Fecha de fin del plan",
+        "finalExpiry": "Vencimiento final",
+        "reenrollment": "Reinscripción"
+    },
+    "unknownUser": "Usuario desconocido",
+    "unknownPlan": "Plan desconocido",
+    "notApplicable": "N/D",
+    "autoRenewal": "Renovación automática",
+    "noAutoRenewal": "Sin renovación automática",
+    "paymentAttemptOn": "Se intentará el pago el {{date}}",
+    "scheduledDate": "fecha programada",
+    "autoRenewalDisabled": "La renovación automática está desactivada para esta membresía",
+    "gracePeriod_one": "{{count}} día de gracia",
+    "gracePeriod_many": "{{count}} días de gracia",
+    "gracePeriod_other": "{{count}} días de gracia",
+    "notAllowed": "No permitida",
+    "availableNow": "Disponible ahora",
+    "reenrollmentGap_one": "Se requiere un intervalo de {{count}} día antes de reinscribirse",
+    "reenrollmentGap_many": "Se requiere un intervalo de {{count}} días antes de reinscribirse",
+    "reenrollmentGap_other": "Se requiere un intervalo de {{count}} días antes de reinscribirse",
+    "reenrollImmediately": "Puede reinscribirse inmediatamente después del vencimiento",
+    "errorLoadingData": "Error al cargar los datos",
+    "status": {
+        "ended": "Finalizada",
+        "aboutToEnd": "Por finalizar",
+        "lifetime": "De por vida",
+        "active": "Activa"
+    }
+}

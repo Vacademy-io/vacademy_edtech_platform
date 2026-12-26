@@ -1,0 +1,23 @@
+{
+    "title": "Empleo",
+    "changeStatus": "Cambiar estado",
+    "fields": {
+        "currentStatus": "Estado actual",
+        "employmentType": "Tipo de empleo",
+        "noticePeriod": "Período de preaviso"
+    },
+    "noticePeriodDays_one": "{{count}} día",
+    "noticePeriodDays_many": "{{count}} de días",
+    "noticePeriodDays_other": "{{count}} días",
+    "milestones": {
+        "joined": "Ingreso",
+        "probationEnds": "Fin del período de prueba",
+        "confirmed": "Confirmación",
+        "resigned": "Renuncia",
+        "lastWorkingDay": "Último día de trabajo"
+    },
+    "notRecorded": "Sin registrar",
+    "employmentEnded": "Empleo finalizado · {{status}}",
+    "noExitReason": "No se registró el motivo de salida.",
+    "settlementHint": "Prepare su liquidación final desde ERP → Nómina."
+}

@@ -10,6 +10,9 @@ import { PAYMENT_LOGS_URL } from "@/constants/urls";
 import authenticatedAxiosInstance from "@/lib/auth/axiosInstance";
 import { cn } from "@/lib/utils";
 import { ShoppingBag, CaretLeft, CaretRight, Package } from "@phosphor-icons/react";
+import { usePlayTheme } from "@/hooks/use-play-theme";
+import { useCleanerPlayTheme } from "@/hooks/use-cleaner-play-theme";
+import iconOrders from "@/assets/cleaner-play/icon-orders.webp";
 import { shouldHidePaidPurchaseUI } from "@/utils/ios-iap-compliance";
 
 interface MyOrdersWidgetProps {
@@ -28,10 +31,15 @@ interface PaymentLogEntry {
         tracking_id?: string | null;
         tracking_source?: string | null;
         order_status?: string | null;
+        /** Gateway JSON; may carry closed_checkout_qr_payments (see QrRefundNote). */
+        payment_specific_data?: string | null;
     };
     user_plan: {
         id: string;
         status: string;
+        /** Copies bought on this line (a subscription is always 1). Absent on a
+         *  BE build older than the quantity rollout, which reads as 1. */
+        quantity?: number;
         enroll_invite: {
             id: string;
             name: string;
@@ -85,6 +93,48 @@ const PAYMENT_STATUS_STYLES: Record<string, string> = {
     PAYMENT_PENDING: "bg-yellow-50 text-yellow-700",
     NOT_INITIATED: "bg-gray-100 text-gray-600",
     PENDING: "bg-yellow-50 text-yellow-700",
+    // A failed attempt paid on a later retry — the later order is the paid one.
+    RETRIED: "bg-gray-100 text-gray-600",
+    // Paid on the QR after the checkout had closed; the gateway refunded it (confirmed).
+    GATEWAY_REFUNDED: "bg-warning-50 text-warning-700",
+};
+
+interface QrRefund {
+    amount: number | null;
+    currency: string | null;
+    utr: string | null;
+    refundId: string | null;
+    refundedAt: string | null;
+}
+
+/**
+ * The confirmed (processed) refund of a payment the learner made on the QR of a checkout that
+ * had already closed, as the server records it under closed_checkout_qr_payments. Null when the
+ * order has none, or the refund is not confirmed yet.
+ */
+const readQrRefund = (entry: PaymentLogEntry): QrRefund | null => {
+    if (entry.current_payment_status !== "GATEWAY_REFUNDED") return null;
+    const raw = entry.payment_log?.payment_specific_data;
+    if (!raw || !raw.includes("closed_checkout_qr_payments")) return null;
+    try {
+        const list = (JSON.parse(raw) as { closed_checkout_qr_payments?: unknown })
+            .closed_checkout_qr_payments;
+        if (!Array.isArray(list)) return null;
+        const hit = list.find(
+            (e) => e && typeof e === "object" && String((e as Record<string, unknown>).refund_status).toLowerCase() === "processed"
+        ) as Record<string, unknown> | undefined;
+        if (!hit) return null;
+        const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
+        return {
+            amount: typeof hit.refund_amount === "number" ? hit.refund_amount : typeof hit.amount === "number" ? hit.amount : null,
+            currency: str(hit.currency),
+            utr: str(hit.utr),
+            refundId: str(hit.refund_id),
+            refundedAt: str(hit.refunded_at),
+        };
+    } catch {
+        return null;
+    }
 };
 
 interface RawCouponSnapshot {
@@ -110,6 +160,12 @@ const getCouponCode = (entry: PaymentLogEntry): string | null => {
     }
 };
 
+/** Copies on this order line: a whole number of at least 1, 1 when the BE sent none. */
+const getQuantity = (entry: PaymentLogEntry): number => {
+    const quantity = Number(entry.user_plan?.quantity);
+    return Number.isFinite(quantity) && quantity >= 1 ? Math.floor(quantity) : 1;
+};
+
 const getCurrencySymbol = (currency: string | undefined): string => {
     switch ((currency || "").toUpperCase()) {
         case "USD":
@@ -127,15 +183,27 @@ const getCurrencySymbol = (currency: string | undefined): string => {
     }
 };
 
+/** "× 4" beside the book name. Always shown, subscriptions included ("× 1"). */
+const QuantityTag = ({ quantity }: { quantity: number }) => {
+    const { t } = useTranslation("dashboard");
+    return (
+        <span className="shrink-0 text-caption font-semibold text-muted-foreground whitespace-nowrap">
+            {t("orders.quantity", { quantity })}
+        </span>
+    );
+};
+
 /** Inline "Paid ₹X · saved ₹Y with CODE" line. Shown when a coupon was used
  *  AND the list price exceeded the paid amount. The widget is otherwise
  *  shipping-focused but this is the only learner-side surface that has both
- *  the list price (UserPlan.payment_plan_dto.actual_price) and the paid
- *  amount (PaymentLog.payment_amount) in the same response. */
+ *  the list price (UserPlan.payment_plan_dto.actual_price, per copy) and the
+ *  paid amount (PaymentLog.payment_amount, the line total) in the same
+ *  response. The list price is multiplied by the copies so both sides are the
+ *  whole line. */
 const PaidWithCouponInline = ({ entry }: { entry: PaymentLogEntry }) => {
     const { t } = useTranslation("dashboard");
     const code = getCouponCode(entry);
-    const listPrice = entry.user_plan?.payment_plan_dto?.actual_price ?? 0;
+    const listPrice = (entry.user_plan?.payment_plan_dto?.actual_price ?? 0) * getQuantity(entry);
     const paid = entry.payment_log?.payment_amount ?? 0;
     const currency = entry.user_plan?.payment_plan_dto?.currency || entry.payment_log?.currency;
     const symbol = getCurrencySymbol(currency);
@@ -152,6 +220,34 @@ const PaidWithCouponInline = ({ entry }: { entry: PaymentLogEntry }) => {
                     <span className="font-mono font-semibold">{code}</span>
                 </span>
             )}
+        </div>
+    );
+};
+
+/** Tells the learner their money came back and what to do next; only for a confirmed refund. */
+const QrRefundNote = ({ entry }: { entry: PaymentLogEntry }) => {
+    const { t, i18n } = useTranslation("dashboard");
+    const refund = readQrRefund(entry);
+    if (!refund) return null;
+    const locale = i18n.language;
+    const amount =
+        refund.amount !== null
+            ? `${getCurrencySymbol(refund.currency || entry.payment_log?.currency)}${refund.amount.toLocaleString(locale)}`
+            : "";
+    const when = refund.refundedAt
+        ? new Date(refund.refundedAt).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" })
+        : "";
+    return (
+        <div className="mt-1 rounded-md bg-warning-50 px-2 py-1 text-caption text-warning-700">
+            <p>{t("orders.qrRefund.message", { amount, date: when })}</p>
+            {(refund.utr || refund.refundId) && (
+                <p className="font-mono text-muted-foreground">
+                    {[refund.utr ? `UTR ${refund.utr}` : "", refund.refundId ? `${t("orders.qrRefund.refundId")} ${refund.refundId}` : ""]
+                        .filter(Boolean)
+                        .join(" · ")}
+                </p>
+            )}
+            <p>{t("orders.qrRefund.buyAgain")}</p>
         </div>
     );
 };
@@ -207,10 +303,14 @@ const OrderTableRow = ({
     return (
         <tr className="border-b border-border last:border-0 hover:bg-secondary/20 transition-colors">
             <td className="py-2 px-3 max-w-44">
-                <div className="text-xs font-medium text-foreground truncate">
-                    {getBookName(entry)}
+                <div className="flex items-baseline gap-1.5 min-w-0">
+                    <span className="text-xs font-medium text-foreground truncate">
+                        {getBookName(entry)}
+                    </span>
+                    <QuantityTag quantity={getQuantity(entry)} />
                 </div>
                 <PaidWithCouponInline entry={entry} />
+                <QrRefundNote entry={entry} />
             </td>
             <td className="py-2 px-3 text-caption text-muted-foreground whitespace-nowrap">
                 {storeName || "—"}
@@ -265,15 +365,19 @@ const OrderCard = ({
                         <Package className="w-3.5 h-3.5 text-primary" />
                     </div>
                     <div className="min-w-0 flex-1">
-                        <p className="text-xs font-bold text-foreground truncate leading-tight">
-                            {getBookName(entry)}
-                        </p>
+                        <div className="flex items-baseline gap-1.5 min-w-0">
+                            <p className="text-xs font-bold text-foreground truncate leading-tight">
+                                {getBookName(entry)}
+                            </p>
+                            <QuantityTag quantity={getQuantity(entry)} />
+                        </div>
                         {storeName && (
                             <p className="text-caption text-muted-foreground truncate leading-none mt-0.5">
                                 {storeName}
                             </p>
                         )}
                         <PaidWithCouponInline entry={entry} />
+                        <QrRefundNote entry={entry} />
                     </div>
                 </div>
                 <span className="text-caption text-muted-foreground whitespace-nowrap">
@@ -315,6 +419,8 @@ const OrderCard = ({
 // ─── Main Widget ──────────────────────────────────────────────────────────────
 
 export const MyOrdersWidget: React.FC<MyOrdersWidgetProps> = ({ className }) => {
+    const isPlay = usePlayTheme();
+    const isCleanerPlay = useCleanerPlayTheme();
     const { t } = useTranslation("dashboard");
     const [loading, setLoading] = useState(true);
     const [orders, setOrders] = useState<PaymentLogEntry[]>([]);
@@ -386,10 +492,10 @@ export const MyOrdersWidget: React.FC<MyOrdersWidgetProps> = ({ className }) => 
     if (loading && orders.length === 0) {
         return (
             <Card className={cn("border border-border shadow-sm bg-card", "cp-card", className)}>
-                <CardHeader className="p-4 pb-2">
+                <CardHeader className="p-card pb-2">
                     <Skeleton className="h-5 w-32" />
                 </CardHeader>
-                <CardContent className="p-4">
+                <CardContent className="p-card">
                     <div className="space-y-2">
                         <Skeleton className="h-16 w-full rounded-lg" />
                         <Skeleton className="h-16 w-full rounded-lg" />
@@ -407,13 +513,22 @@ export const MyOrdersWidget: React.FC<MyOrdersWidgetProps> = ({ className }) => 
 
     return (
         <Card className={cn("border border-border shadow-sm bg-card", "cp-card", className)}>
-            <CardHeader className="p-4 pb-2">
+            <CardHeader className="p-card pb-2">
                 <CardTitle className="text-sm font-bold flex items-center gap-2 text-primary uppercase">
-                    <ShoppingBag className="w-5 h-5" />
+                    {isPlay || isCleanerPlay ? (
+                        <img
+                            src={iconOrders}
+                            alt=""
+                            aria-hidden="true"
+                            className="h-9 w-9 object-contain"
+                        />
+                    ) : (
+                        <ShoppingBag className="w-5 h-5" />
+                    )}
                     {t("orders.title")}
                 </CardTitle>
             </CardHeader>
-            <CardContent className="p-4 pt-0">
+            <CardContent className="p-card pt-0">
                 {orders.length > 0 ? (
                     <>
                         {/* Desktop: Table */}

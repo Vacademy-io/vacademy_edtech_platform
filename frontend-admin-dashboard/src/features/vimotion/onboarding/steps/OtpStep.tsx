@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { useVimotionOnboardingStore } from '../store';
 import { otpSchema, type OtpValues } from '../schema';
-import { requestSignupOtp, verifySignupOtp } from '../../api/signup';
+import { requestSignupOtp, verifySignupOtp, vimotionErrorMessage } from '../../api/signup';
 
 export function OtpStep() {
     const { contact, inviteCode, setSignupToken, setStep } = useVimotionOnboardingStore();
@@ -31,7 +31,7 @@ export function OtpStep() {
             setStep('account-type');
         },
         onError: (err: unknown) => {
-            const msg = err instanceof Error ? err.message : 'Invalid or expired OTP';
+            const msg = vimotionErrorMessage(err, 'Invalid or expired OTP');
             toast.error(msg);
         },
     });
@@ -44,7 +44,7 @@ export function OtpStep() {
             }),
         onSuccess: () => toast.success('New OTP sent'),
         onError: (err: unknown) => {
-            const msg = err instanceof Error ? err.message : 'Failed to resend OTP';
+            const msg = vimotionErrorMessage(err, 'Failed to resend OTP');
             toast.error(msg);
         },
     });

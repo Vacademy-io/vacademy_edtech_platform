@@ -1,5 +1,8 @@
 package vacademy.io.admin_core_service.features.course_settings.service;
 
+import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.common.exceptions.ForbiddenException;
+import vacademy.io.admin_core_service.features.content_scope.service.ContentScopeGuard;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -11,6 +14,8 @@ import vacademy.io.admin_core_service.features.course_settings.dto.DripCondition
 import vacademy.io.admin_core_service.features.slide.repository.SlideRepository;
 import vacademy.io.admin_core_service.features.packages.repository.PackageRepository;
 
+// Course knowledge: deliberately not wired to ContentIndexMarker. Drip rules change
+// only access, and course knowledge resolves access at query time.
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -20,9 +25,26 @@ public class DripConditionService {
         private final ChapterRepository chapterRepository;
         private final SlideRepository slideRepository;
         private final ObjectMapper objectMapper;
+        private final ContentScopeGuard contentScopeGuard;
 
+        /**
+         * Reached from settings saves that do not carry the caller and that swallow failures. Branch
+         * lectures: a rule the request's user may not change (a shared lecture, for a branch-scoped
+         * caller) is skipped and logged here, so the rest of the save goes through.
+         */
         @Transactional
         public void saveDripConditionSettings(DripConditionSettingsDTO settingsDTO) {
+                saveDripConditionSettings(settingsDTO, contentScopeGuard.requestCaller(), false);
+        }
+
+        /** The drip-settings endpoint: a rule the caller may not change refuses the whole save (403). */
+        @Transactional
+        public void saveDripConditionSettings(DripConditionSettingsDTO settingsDTO, CustomUserDetails caller) {
+                saveDripConditionSettings(settingsDTO, caller, true);
+        }
+
+        private void saveDripConditionSettings(DripConditionSettingsDTO settingsDTO, CustomUserDetails caller,
+                        boolean refuse) {
                 log.info("[DRIP_DEBUG] saveDripConditionSettings called");
 
                 if (settingsDTO == null) {
@@ -42,13 +64,13 @@ public class DripConditionService {
                                         condition != null ? condition.getLevel() : null,
                                         condition != null ? condition.getLevelId() : null,
                                         condition != null ? condition.getEnabled() : null);
-                        saveDripCondition(condition);
+                        saveDripCondition(condition, caller, refuse);
                 }
 
                 log.info("[DRIP_DEBUG] Finished processing all conditions");
         }
 
-        private void saveDripCondition(DripConditionItemDTO condition) {
+        private void saveDripCondition(DripConditionItemDTO condition, CustomUserDetails caller, boolean refuse) {
                 if (condition == null) {
                         log.warn("[DRIP_DEBUG] condition is null");
                         return;
@@ -89,10 +111,10 @@ public class DripConditionService {
                                 saveToPackage(condition.getLevelId(), dripConditionJson);
                                 break;
                         case "chapter":
-                                saveToChapter(condition.getLevelId(), dripConditionJson);
+                                saveToChapter(condition.getLevelId(), dripConditionJson, caller, refuse);
                                 break;
                         case "slide":
-                                saveToSlide(condition.getLevelId(), dripConditionJson);
+                                saveToSlide(condition.getLevelId(), dripConditionJson, caller, refuse);
                                 break;
                         default:
                                 log.error("[DRIP_DEBUG] Unknown level: {}", condition.getLevel());
@@ -111,10 +133,24 @@ public class DripConditionService {
                                 () -> log.warn("[DRIP_DEBUG] Package not found with id: {}", packageId));
         }
 
-        private void saveToChapter(String chapterId, String dripConditionJson) {
+        private void saveToChapter(String chapterId, String dripConditionJson, CustomUserDetails caller,
+                        boolean refuse) {
                 log.info("[DRIP_DEBUG] saveToChapter called - chapterId: {}, json: {}", chapterId, dripConditionJson);
                 chapterRepository.findById(chapterId).ifPresentOrElse(
                                 chapter -> {
+                                        // Branch lectures: a drip rule is part of the lecture, so only an own
+                                        // chapter's rule may change. An unchanged rule is not a write.
+                                        if (!java.util.Objects.equals(chapter.getDripConditionJson(), dripConditionJson)) {
+                                                try {
+                                                        contentScopeGuard.requireChapterWrite(caller, chapterId);
+                                                } catch (ForbiddenException e) {
+                                                        if (refuse) {
+                                                                throw e;
+                                                        }
+                                                        log.warn("[DRIP] skipped chapter {}: {}", chapterId, e.getMessage());
+                                                        return;
+                                                }
+                                        }
                                         log.info("[DRIP_DEBUG] Chapter found, setting drip condition JSON");
                                         chapter.setDripConditionJson(dripConditionJson);
                                         chapterRepository.save(chapter);
@@ -123,10 +159,22 @@ public class DripConditionService {
                                 () -> log.warn("[DRIP_DEBUG] Chapter not found with id: {}", chapterId));
         }
 
-        private void saveToSlide(String slideId, String dripConditionJson) {
+        private void saveToSlide(String slideId, String dripConditionJson, CustomUserDetails caller,
+                        boolean refuse) {
                 log.info("[DRIP_DEBUG] saveToSlide called - slideId: {}, json: {}", slideId, dripConditionJson);
                 slideRepository.findById(slideId).ifPresentOrElse(
                                 slide -> {
+                                        if (!java.util.Objects.equals(slide.getDripConditionJson(), dripConditionJson)) {
+                                                try {
+                                                        contentScopeGuard.requireSlideWrite(caller, null, slideId);
+                                                } catch (ForbiddenException e) {
+                                                        if (refuse) {
+                                                                throw e;
+                                                        }
+                                                        log.warn("[DRIP] skipped slide {}: {}", slideId, e.getMessage());
+                                                        return;
+                                                }
+                                        }
                                         log.info("[DRIP_DEBUG] Slide found, setting drip condition JSON");
                                         slide.setDripConditionJson(dripConditionJson);
                                         slideRepository.save(slide);

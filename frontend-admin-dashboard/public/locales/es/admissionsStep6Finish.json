@@ -1,0 +1,12 @@
+{
+    "readyToSubmitHeading": "Listo para enviar",
+    "reachedEndPrefix": "Llegó al final del",
+    "admissionFormLabel": "Formulario de admisión",
+    "reachedEndSuffix": ". Revise todos los datos antes del envío final.",
+    "admissionSummaryHeading": "Resumen de admisión",
+    "studentNameLabel": "Nombre del estudiante:",
+    "classLabel": "Clase:",
+    "clickPrefix": "Haga clic en",
+    "submitAdmissionLabel": "Enviar admisión",
+    "clickSuffix": "a continuación para finalizar este registro."
+}

@@ -1,0 +1,24 @@
+{
+    "eventLabels": {
+        "delivery": "Доставленные письма",
+        "open": "Открытые письма",
+        "click": "Письма с кликами",
+        "bounce": "Возвращённые письма",
+        "complaint": "Жалобы"
+    },
+    "window": {
+        "last24h": "последние 24 ч",
+        "lastDays_one": "последний {{count}} день",
+        "lastDays_few": "последние {{count}} дня",
+        "lastDays_many": "последние {{count}} дней",
+        "lastDays_other": "последние {{count}} дня"
+    },
+    "loadingEvents": "Загрузка событий за период: {{window}}…",
+    "eventsCount_one": "{{formattedCount}} событие за период: {{window}}.",
+    "eventsCount_few": "{{formattedCount}} события за период: {{window}}.",
+    "eventsCount_many": "{{formattedCount}} событий за период: {{window}}.",
+    "eventsCount_other": "{{formattedCount}} события за период: {{window}}.",
+    "errorLoad": "Не удалось загрузить письма. Повторите попытку.",
+    "emptyState": "Нет данных ({{label}}) за период: {{window}}.",
+    "openedFrom": "Открыто с адреса {{ip}}"
+}

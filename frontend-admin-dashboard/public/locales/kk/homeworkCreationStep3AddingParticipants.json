@@ -1,0 +1,61 @@
+{
+    "header": {
+        "title": "Қатысушыларды қосу",
+        "update": "Жаңарту",
+        "next": "Келесі"
+    },
+    "participantAccess": {
+        "heading": "Қатысушылардың қолжетімділік параметрлері",
+        "closedTest": {
+            "label": "Жабық тест:",
+            "description": "Бағалауды институт топтарына тағайындау немесе жеке {{term}} таңдау арқылы нақты қатысушылармен шектеңіз."
+        },
+        "openTest": {
+            "label": "Ашық тест:",
+            "description": "Кез келген адамға ортақ сілтеме арқылы осы бағалауға тіркелуге рұқсат беріңіз. Институт {{term}} топтарды немесе жеке адамдарды таңдау арқылы алдын ала тіркеуге болады."
+        }
+    },
+    "registration": {
+        "heading": "Бағалауға тіркелу",
+        "startDateLabel": "Басталу күні мен уақыты",
+        "endDateLabel": "Аяқталу күні мен уақыты",
+        "aboutHeading": "Бағалауға тіркелу туралы",
+        "instructionsPlaceholder": "Тіркелу нұсқаулары",
+        "fields": {
+            "heading": "Тіркелу пішінінің өрістері",
+            "helperText": "Өрістің атын өзгерту немесе опцияларын өңдеу үшін қарындашты басыңыз",
+            "addGenderButton": "Жынысты қосу",
+            "addStateButton": "Облысты қосу",
+            "addCityButton": "Қаланы қосу",
+            "addSchoolCollegeButton": "Мектеп/колледжді қосу",
+            "addCustomFieldButton": "Өз өрісін қосу"
+        },
+        "preview": {
+            "triggerButton": "Тіркелу пішінін алдын ала қарау",
+            "heading": "Тіркелу пішінін алдын ала қарау",
+            "registerNowButton": "Қазір тіркелу"
+        }
+    },
+    "joinLink": {
+        "heading": "Қосылу сілтемесі",
+        "placeholder": "Қосылу сілтемесі"
+    },
+    "qrCode": {
+        "heading": "QR коды"
+    },
+    "notifyParticipants": {
+        "heading": "Қатысушыларға электрондық поштамен хабарлау:",
+        "whenAssessmentCreated": "Бағалау жасалғанда",
+        "beforeAssessmentGoesLive": "Бағалау басталар алдында",
+        "notifyBeforeLabel": "Алдын ала хабарлау",
+        "whenAssessmentLive": "Бағалау басталғанда",
+        "whenReportGenerated": "Бағалау есептері жасалғанда"
+    },
+    "toasts": {
+        "updateSuccess": "3-қадам деректері сәтті жаңартылды!",
+        "saveSuccess": "3-қадам деректері сәтті сақталды!"
+    },
+    "errors": {
+        "saveFailed": "Қатысушыларды сақтау мүмкін болмады."
+    }
+}

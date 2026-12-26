@@ -6,6 +6,7 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import axios, { AxiosError } from "axios";
+import { useTranslation } from "react-i18next";
 
 interface ErrorResponse {
     message?: string;
@@ -17,7 +18,7 @@ interface ErrorResponse {
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { motion, AnimatePresence } from "framer-motion";
-import { Phone, ArrowLeft, RefreshCw, Shield, CheckCircle2 } from "lucide-react";
+import { Phone, ArrowLeft, ArrowsClockwise, Shield, CheckCircle } from "@phosphor-icons/react";
 import PhoneInput from "react-phone-input-2";
 import "react-phone-input-2/lib/bootstrap.css";
 
@@ -39,6 +40,19 @@ const otpSchema = z.object({
         .transform((val) => val.join("")),
 });
 
+// Server messages are shown as-is only when they read like a sentence. A nested
+// service dump ("510 : {"url":...}") or a stack trace means nothing to the person
+// logging in, so it falls back to the friendly translated text.
+const readableServerMessage = (message: string | undefined, fallback: string) => {
+    if (!message) return fallback;
+    const looksTechnical =
+        /^\d{3}\s*:/.test(message) ||
+        message.includes("{") ||
+        /https?:\/\//.test(message) ||
+        /exception/i.test(message);
+    return looksTechnical ? fallback : message;
+};
+
 type PhoneFormValues = z.infer<typeof phoneSchema>;
 type OtpFormValues = { otp: string[] };
 
@@ -50,6 +64,7 @@ export function PhoneLoginForm({
     onSwitchToSignup,
     allowUsernamePasswordAuth,
     allowEmailOtpAuth,
+    allowSignup = false,
 }: {
     onSwitchToUsername?: () => void;
     onSwitchToEmail?: () => void;
@@ -58,7 +73,9 @@ export function PhoneLoginForm({
     onSwitchToSignup?: () => void;
     allowUsernamePasswordAuth?: boolean;
     allowEmailOtpAuth?: boolean;
+    allowSignup?: boolean;
 }) {
+    const { t } = useTranslation("loginPhoneLoginForm");
     const [isOtpSent, setIsOtpSent] = useState(false);
     const { defaultCountry, preferredCountries } = useMemo(
         () => getPreferredPhoneCountries(),
@@ -126,7 +143,7 @@ export function PhoneLoginForm({
             setIsLoading(false);
             setIsOtpSent(true);
             startTimer();
-            toast.success("OTP sent to WhatsApp successfully");
+            toast.success(t("toast.otpSent"));
         },
         onError: (error: AxiosError<ErrorResponse>) => {
             setIsLoading(false);
@@ -135,7 +152,7 @@ export function PhoneLoginForm({
                 errorData?.ex === "User not found!" ||
                 errorData?.responseCode === "User not found!"
             ) {
-                toast.error("Account not found. Please sign up to continue.", {
+                toast.error(t("toast.accountNotFound"), {
                     duration: 5000,
                 });
                 setTimeout(() => {
@@ -145,10 +162,13 @@ export function PhoneLoginForm({
                 }, 2000);
             } else if (errorData?.ex || errorData?.responseCode) {
                 toast.error(
-                    errorData.ex || errorData.responseCode || "Failed to send OTP via WhatsApp",
+                    readableServerMessage(
+                        errorData.ex || errorData.responseCode,
+                        t("toast.sendOtpFailedGeneric"),
+                    ),
                 );
             } else {
-                toast.error("Failed to send OTP. Please try again.");
+                toast.error(t("toast.sendOtpFailedGeneric"));
             }
         },
     });
@@ -159,7 +179,7 @@ export function PhoneLoginForm({
         onSuccess: async (response) => {
             try {
                 if (!response.data || !response.data.accessToken) {
-                    toast.error("Logged in successfully, but missing session credentials.");
+                    toast.error(t("toast.loginMissingCredentials"));
                     return;
                 }
 
@@ -181,19 +201,23 @@ export function PhoneLoginForm({
                     navigateFromLoginFlow(result);
                 }
             } catch {
-                toast.error("Error processing login data");
+                toast.error(t("toast.loginProcessingError"));
             }
         },
         onError: (error: AxiosError<ErrorResponse>) => {
             const errorData = error.response?.data;
             if (errorData?.ex || errorData?.responseCode) {
-                toast.error(errorData.ex || errorData.responseCode || "Invalid OTP", {
+                toast.error(
+                    readableServerMessage(
+                        errorData.ex || errorData.responseCode,
+                        t("toast.invalidOtpFallback"),
+                    ), {
                     duration: 5000,
-                    description: "Please check your OTP and try again.",
+                    description: t("toast.invalidOtpDescription"),
                 });
             } else {
-                toast.error("Invalid OTP", {
-                    description: "Please try again",
+                toast.error(t("toast.invalidOtpFallback"), {
+                    description: t("toast.invalidOtpGenericDescription"),
                     duration: 5000,
                 });
             }
@@ -203,6 +227,20 @@ export function PhoneLoginForm({
             setIsLoading(false);
         },
     });
+
+    // A code signs in once, so a double tap must not send it twice.
+    const verifying = useRef(false);
+    const verifyOnce = (data: { phone: string; otp: string }) => {
+        if (verifying.current) return;
+        verifying.current = true;
+        setIsLoading(true);
+        verifyOtpMutation.mutate(data, {
+            onSettled: () => {
+                verifying.current = false;
+                setIsLoading(false);
+            },
+        });
+    };
 
     const onPhoneSubmit = (data: PhoneFormValues) => {
         // Clean numeric phone for DB query (phone is validated as required by the
@@ -216,13 +254,13 @@ export function PhoneLoginForm({
     const onOtpSubmit = () => {
         const otpArray = otpForm.getValues().otp;
         if (otpArray.every((val) => val !== "")) {
-            verifyOtpMutation.mutate({
+            verifyOnce({
                 phone: phoneDial,
                 otp: otpArray.join(""),
             });
         } else {
             setIsLoading(false);
-            toast.error("Please fill all OTP fields");
+            toast.error(t("toast.fillAllOtpFields"));
         }
     };
 
@@ -315,20 +353,20 @@ export function PhoneLoginForm({
                                             <FormItem>
                                                 <FormControl>
                                                     <div className="relative">
-                                                        <label className="text-[13px] font-bold text-gray-700 block mb-1">WhatsApp Number</label>
+                                                        <label className="text-sm font-bold text-gray-700 block mb-1">{t("whatsappLabel")}</label>
                                                         <div className="relative flex-1">
                                                             <PhoneInput
                                                                 country={defaultCountry}
                                                                 preferredCountries={preferredCountries}
                                                                 value={field.value}
                                                                 onChange={(value) => field.onChange(value)}
-                                                                inputClass={`!w-full !px-3 !py-2 !pl-12 !h-[45px] !bg-gray-50/50 hover:!bg-white !border ${phoneForm.formState.errors.phone ? "!border-red-300" : "!border-gray-200"} !rounded-lg !text-sm !font-medium focus:!bg-white focus:!ring-0`}
+                                                                inputClass={`!w-full !px-3 !py-2 !ps-12 !h-11 !bg-gray-50/50 hover:!bg-white !border ${phoneForm.formState.errors.phone ? "!border-red-300" : "!border-gray-200"} !rounded-lg !text-sm !font-medium focus:!bg-white focus:!ring-0`}
                                                                 containerClass="!w-full"
                                                                 buttonClass={`!rounded-l-lg !border-gray-200 !bg-gray-50/50 !w-10`}
                                                                 dropdownClass="!rounded-lg !shadow-xl"
                                                             />
                                                         </div>
-                                                        {phoneForm.formState.errors.phone && <p className="text-red-500 text-[10px] font-semibold mt-1">{phoneForm.formState.errors.phone.message}</p>}
+                                                        {phoneForm.formState.errors.phone && <p className="text-red-500 text-2xs font-semibold mt-1">{phoneForm.formState.errors.phone.message}</p>}
                                                     </div>
                                                 </FormControl>
                                             </FormItem>
@@ -359,14 +397,14 @@ export function PhoneLoginForm({
                                                         ease: "linear",
                                                     }}
                                                 >
-                                                    <RefreshCw className="w-4 h-4" />
+                                                    <ArrowsClockwise className="w-4 h-4" />
                                                 </motion.div>
-                                                <span className="text-sm">Sending OTP...</span>
+                                                <span className="text-sm">{t("sendingOtp")}</span>
                                             </div>
                                         ) : (
                                             <div className="flex items-center justify-center space-x-2">
                                                 <Phone className="w-4 h-4" />
-                                                <span className="text-sm">Send OTP (WhatsApp)</span>
+                                                <span className="text-sm">{t("sendOtpWhatsapp")}</span>
                                             </div>
                                         )}
                                     </motion.button>
@@ -402,10 +440,10 @@ export function PhoneLoginForm({
                             </motion.div>
                             <div className="space-y-1">
                                 <h3 className="text-lg font-semibold text-gray-900">
-                                    Check your WhatsApp
+                                    {t("checkWhatsapp")}
                                 </h3>
                                 <p className="text-sm text-gray-600">
-                                    We've sent a 6-digit code to
+                                    {t("codeSentTo")}
                                 </p>
                                 <motion.div
                                     initial={{ scale: 0.9, opacity: 0 }}
@@ -413,7 +451,7 @@ export function PhoneLoginForm({
                                     transition={{ delay: 0.3 }}
                                     className="inline-flex items-center space-x-2 bg-gray-50 border border-gray-200 rounded-lg px-3 py-1"
                                 >
-                                    <CheckCircle2 className="w-3 h-3 text-gray-600" />
+                                    <CheckCircle className="w-3 h-3 text-gray-600" />
                                     <span className="text-sm font-medium text-gray-800">
                                         +{phoneDial}
                                     </span>
@@ -504,14 +542,14 @@ export function PhoneLoginForm({
                                                         ease: "linear",
                                                     }}
                                                 >
-                                                    <RefreshCw className="w-4 h-4" />
+                                                    <ArrowsClockwise className="w-4 h-4" />
                                                 </motion.div>
-                                                <span className="text-sm">Verifying...</span>
+                                                <span className="text-sm">{t("verifying")}</span>
                                             </div>
                                         ) : (
                                             <div className="flex items-center justify-center space-x-2">
                                                 <Shield className="w-4 h-4" />
-                                                <span className="text-sm">Verify & Sign In</span>
+                                                <span className="text-sm">{t("verifyAndSignIn")}</span>
                                             </div>
                                         )}
                                     </motion.button>
@@ -525,7 +563,7 @@ export function PhoneLoginForm({
                                             className="flex items-center space-x-1 text-gray-500 hover:text-gray-700 transition-colors duration-200 font-medium"
                                         >
                                             <ArrowLeft className="w-3 h-3" />
-                                            <span className="text-xs">Back to phone entry</span>
+                                            <span className="text-xs">{t("backToPhoneEntry")}</span>
                                         </motion.button>
 
                                         <div className="w-px h-3 bg-gray-300"></div>
@@ -549,13 +587,13 @@ export function PhoneLoginForm({
                                         >
                                             {timer > 0 ? (
                                                 <div className="flex items-center space-x-1">
-                                                    <RefreshCw className="w-3 h-3" />
-                                                    <span className="text-xs">Resend in {timer}s</span>
+                                                    <ArrowsClockwise className="w-3 h-3" />
+                                                    <span className="text-xs">{t("resendIn", { count: timer })}</span>
                                                 </div>
                                             ) : (
                                                 <div className="flex items-center space-x-1">
-                                                    <RefreshCw className="w-3 h-3" />
-                                                    <span className="text-xs">Resend code</span>
+                                                    <ArrowsClockwise className="w-3 h-3" />
+                                                    <span className="text-xs">{t("resendCode")}</span>
                                                 </div>
                                             )}
                                         </motion.button>
@@ -581,7 +619,7 @@ export function PhoneLoginForm({
                             className="text-gray-600 hover:text-gray-800 transition-colors duration-200 relative group"
                             onClick={onSwitchToEmail}
                         >
-                            Use Email OTP
+                            {t("useEmailOtp")}
                             <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gray-800 transition-all duration-200 group-hover:w-full"></span>
                         </motion.button>
                     )}
@@ -593,25 +631,27 @@ export function PhoneLoginForm({
                             className="text-gray-600 hover:text-gray-800 transition-colors duration-200 relative group"
                             onClick={onSwitchToUsername}
                         >
-                            Use Username & Password
+                            {t("useUsernamePassword")}
                             <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gray-800 transition-all duration-200 group-hover:w-full"></span>
                         </motion.button>
                     )}
                 </div>
 
-                <div className="text-sm text-gray-600 pt-2">
-                    Don't have an account?{" "}
-                    <motion.button
-                        type="button"
-                        whileHover={{ scale: 1.02 }}
-                        onClick={
-                            onSwitchToSignup || (() => navigate({ to: "/signup" }))
-                        }
-                        className="text-gray-800 hover:text-gray-900 font-medium underline cursor-pointer"
-                    >
-                        Sign up here
-                    </motion.button>
-                </div>
+                {allowSignup && (
+                    <div className="text-sm text-gray-600 pt-2">
+                        {t("noAccount")}{" "}
+                        <motion.button
+                            type="button"
+                            whileHover={{ scale: 1.02 }}
+                            onClick={
+                                onSwitchToSignup || (() => navigate({ to: "/signup" }))
+                            }
+                            className="text-gray-800 hover:text-gray-900 font-medium underline cursor-pointer"
+                        >
+                            {t("signUpHere")}
+                        </motion.button>
+                    </div>
+                )}
             </motion.div>
         </div>
     );

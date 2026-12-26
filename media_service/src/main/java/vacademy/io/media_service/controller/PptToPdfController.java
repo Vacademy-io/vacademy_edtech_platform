@@ -1,5 +1,6 @@
 package vacademy.io.media_service.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.media_service.dto.PptToPdfByIdRequest;
+import vacademy.io.media_service.security.FileAccessCheck;
 import vacademy.io.media_service.service.PptToPdfService;
 
 @RestController
@@ -21,9 +23,11 @@ import vacademy.io.media_service.service.PptToPdfService;
 public class PptToPdfController {
 
     private final PptToPdfService pptToPdfService;
+    private final FileAccessCheck fileAccessCheck;
 
-    public PptToPdfController(PptToPdfService pptToPdfService) {
+    public PptToPdfController(PptToPdfService pptToPdfService, FileAccessCheck fileAccessCheck) {
         this.pptToPdfService = pptToPdfService;
+        this.fileAccessCheck = fileAccessCheck;
     }
 
     /**
@@ -76,8 +80,12 @@ public class PptToPdfController {
     public ResponseEntity<byte[]> convertPptToPdfById(
             @RequestAttribute("user") CustomUserDetails userDetails,
             @RequestBody PptToPdfByIdRequest request,
-            @RequestParam(value = "quality", required = false, defaultValue = "standard") String quality) {
+            @RequestParam(value = "quality", required = false, defaultValue = "standard") String quality,
+            HttpServletRequest httpRequest) {
 
+        if (request.getFileId() != null) {
+            fileAccessCheck.require("ppt-to-pdf-by-id", request.getFileId(), httpRequest);
+        }
         byte[] pdfContent = pptToPdfService.convertPptToPdfByFileId(request.getFileId(), request.getFileName());
 
         HttpHeaders headers = new HttpHeaders();

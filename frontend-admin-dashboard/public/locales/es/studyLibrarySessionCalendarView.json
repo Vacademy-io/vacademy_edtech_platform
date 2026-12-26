@@ -1,0 +1,37 @@
+{
+    "weekday": {
+        "sun": "Dom",
+        "mon": "Lun",
+        "tue": "Mar",
+        "wed": "Mié",
+        "thu": "Jue",
+        "fri": "Vie",
+        "sat": "Sáb"
+    },
+    "today": "Hoy",
+    "moreSessions_one": "+{{count}} más",
+    "moreSessions_many": "+{{count}} más",
+    "moreSessions_other": "+{{count}} más",
+    "legend": {
+        "liveClass": "Clase en vivo",
+        "upcomingClass": "Próxima clase",
+        "pastClass": "Clase pasada"
+    },
+    "sessionsFor": "Sesiones del {{date}}",
+    "defaultClassInformation": "Información predeterminada de la clase",
+    "classNameLabel": "Nombre de la clase:",
+    "linkLabel": "Enlace:",
+    "customButtonLabel": "Botón personalizado:",
+    "durationMinutes_one": "{{count}} minuto",
+    "durationMinutes_many": "{{count}} minutos",
+    "durationMinutes_other": "{{count}} minutos",
+    "status": {
+        "live": "En vivo",
+        "upcoming": "Próxima",
+        "past": "Pasada",
+        "scheduled": "Programada"
+    },
+    "startAsHost": "Iniciar como anfitrión",
+    "joinSession": "Unirse a la sesión",
+    "noSessionsFound": "No se encontraron sesiones."
+}

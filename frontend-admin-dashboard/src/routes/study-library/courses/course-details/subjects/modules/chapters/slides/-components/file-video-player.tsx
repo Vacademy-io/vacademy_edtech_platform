@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import {
     Play,
     Pause,
@@ -32,7 +34,7 @@ function deriveFileName(url: string): string {
     return 'video.mp4';
 }
 
-function formatTime(seconds: number): string {
+export function formatTime(seconds: number): string {
     if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
     const total = Math.floor(seconds);
     const h = Math.floor(total / 3600);
@@ -43,7 +45,7 @@ function formatTime(seconds: number): string {
     return `${m}:${ss}`;
 }
 
-function ControlButton({
+export function ControlButton({
     label,
     onClick,
     children,
@@ -76,6 +78,12 @@ interface FileVideoPlayerProps {
     videoRef: React.RefObject<HTMLVideoElement>;
     allowDownload?: boolean;
     onError?: (e: React.SyntheticEvent<HTMLVideoElement, Event>) => void;
+    /**
+     * Picture only, filling its box: no control bar, play button, keys or
+     * click-to-play. For a host that drives the video through `videoRef` with
+     * its own controls (the class board). Leave unset for the normal player.
+     */
+    bare?: boolean;
 }
 
 /**
@@ -87,7 +95,14 @@ interface FileVideoPlayerProps {
  * the custom controls stay visible while full screen (native fullscreen
  * would hide any overlay).
  */
-export function FileVideoPlayer({ src, videoRef, allowDownload = false, onError }: FileVideoPlayerProps) {
+export function FileVideoPlayer({
+    src,
+    videoRef,
+    allowDownload = false,
+    onError,
+    bare = false,
+}: FileVideoPlayerProps) {
+    const { t } = useTranslation('fileVideoPlayer');
     const containerRef = useRef<HTMLDivElement>(null);
     const progressRef = useRef<HTMLDivElement>(null);
     const volumeRef = useRef<HTMLDivElement>(null);
@@ -114,8 +129,15 @@ export function FileVideoPlayer({ src, videoRef, allowDownload = false, onError 
     const togglePlay = useCallback(() => {
         const v = videoRef.current;
         if (!v) return;
-        if (v.paused) void v.play();
-        else v.pause();
+        if (v.paused) {
+            // A pause or slide change while play() is pending rejects with AbortError — harmless.
+            v.play().catch((err: unknown) => {
+                if (err instanceof DOMException && err.name === 'AbortError') return;
+                throw err;
+            });
+        } else {
+            v.pause();
+        }
     }, [videoRef]);
 
     const skip = useCallback(
@@ -324,14 +346,15 @@ export function FileVideoPlayer({ src, videoRef, allowDownload = false, onError 
     return (
         <div
             ref={containerRef}
-            tabIndex={0}
-            onKeyDown={onKeyDown}
+            tabIndex={bare ? undefined : 0}
+            onKeyDown={bare ? undefined : onKeyDown}
             onMouseMove={revealControls}
             onMouseLeave={() => {
                 if (isPlaying && isFullscreen) setControlsVisible(false);
             }}
             className={cn(
                 'group relative w-full select-none bg-black outline-none',
+                bare && 'h-full',
                 isFullscreen
                     ? 'flex h-screen items-center justify-center'
                     : 'overflow-hidden rounded-lg',
@@ -341,11 +364,18 @@ export function FileVideoPlayer({ src, videoRef, allowDownload = false, onError 
             {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
             <video
                 ref={videoRef}
-                className={cn('block', isFullscreen ? 'max-h-screen w-auto max-w-full' : 'h-auto w-full')}
+                className={cn(
+                    'block',
+                    bare
+                        ? 'size-full object-contain'
+                        : isFullscreen
+                          ? 'max-h-screen w-auto max-w-full'
+                          : 'h-auto w-full'
+                )}
                 playsInline
                 preload="metadata"
                 controlsList={allowDownload ? undefined : 'nodownload'}
-                onClick={togglePlay}
+                onClick={bare ? undefined : togglePlay}
                 onPlay={() => setIsPlaying(true)}
                 onPause={() => setIsPlaying(false)}
                 onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
@@ -363,14 +393,14 @@ export function FileVideoPlayer({ src, videoRef, allowDownload = false, onError 
                 <source src={src} type="video/webm" />
                 <source src={src} type="video/mp4" />
                 <source src={src} type="video/ogg" />
-                Your browser does not support the video tag or the video format.
+                {t('unsupportedFormat')}
             </video>
 
             {/* Center play affordance while paused */}
-            {!isPlaying && (
+            {!isPlaying && !bare && (
                 <button
                     type="button"
-                    aria-label="Play"
+                    aria-label={t('controls.play')}
                     onClick={togglePlay}
                     className="absolute inset-0 z-10 grid place-items-center bg-black/20 transition-colors hover:bg-black/30"
                 >
@@ -384,7 +414,8 @@ export function FileVideoPlayer({ src, videoRef, allowDownload = false, onError 
             <div
                 className={cn(
                     'absolute inset-x-0 bottom-0 z-20 flex flex-col gap-1.5 bg-gradient-to-t from-black/80 to-transparent px-3 pb-2 pt-8 transition-opacity duration-200',
-                    controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
+                    controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0',
+                    bare && 'hidden'
                 )}
             >
                 {/* Seek bar */}
@@ -421,16 +452,22 @@ export function FileVideoPlayer({ src, videoRef, allowDownload = false, onError 
 
                 {/* Buttons row */}
                 <div className="flex items-center gap-1 text-white">
-                    <ControlButton label={isPlaying ? 'Pause' : 'Play'} onClick={togglePlay}>
+                    <ControlButton label={isPlaying ? t('controls.pause') : t('controls.play')} onClick={togglePlay}>
                         {isPlaying ? <Pause size={20} weight="fill" /> : <Play size={20} weight="fill" />}
                     </ControlButton>
 
-                    <ControlButton label={`Rewind ${SKIP_SECONDS} seconds`} onClick={() => skip(-SKIP_SECONDS)}>
+                    <ControlButton
+                        label={t('controls.rewindSeconds', { count: SKIP_SECONDS })}
+                        onClick={() => skip(-SKIP_SECONDS)}
+                    >
                         <ArrowCounterClockwise size={20} weight="bold" />
                         <span className="text-xs font-semibold">{SKIP_SECONDS}</span>
                     </ControlButton>
 
-                    <ControlButton label={`Forward ${SKIP_SECONDS} seconds`} onClick={() => skip(SKIP_SECONDS)}>
+                    <ControlButton
+                        label={t('controls.forwardSeconds', { count: SKIP_SECONDS })}
+                        onClick={() => skip(SKIP_SECONDS)}
+                    >
                         <span className="text-xs font-semibold">{SKIP_SECONDS}</span>
                         <ArrowClockwise size={20} weight="bold" />
                     </ControlButton>
@@ -440,7 +477,7 @@ export function FileVideoPlayer({ src, videoRef, allowDownload = false, onError 
                         onMouseEnter={() => setAdjustingVolume(true)}
                         onMouseLeave={() => setAdjustingVolume(false)}
                     >
-                        <ControlButton label={isSilent ? 'Unmute' : 'Mute'} onClick={toggleMute}>
+                        <ControlButton label={isSilent ? t('controls.unmute') : t('controls.mute')} onClick={toggleMute}>
                             {isSilent ? <SpeakerX size={20} /> : <SpeakerHigh size={20} />}
                         </ControlButton>
                         <div
@@ -476,7 +513,7 @@ export function FileVideoPlayer({ src, videoRef, allowDownload = false, onError 
 
                     <div className="ml-auto flex items-center gap-1">
                         <ControlButton
-                            label={isFullscreen ? 'Exit full screen' : 'Full screen'}
+                            label={isFullscreen ? t('controls.exitFullScreen') : t('controls.fullScreen')}
                             onClick={toggleFullscreen}
                         >
                             {isFullscreen ? <CornersIn size={20} /> : <CornersOut size={20} />}
@@ -484,7 +521,7 @@ export function FileVideoPlayer({ src, videoRef, allowDownload = false, onError 
 
                         <div ref={menuRef} className="relative">
                             <ControlButton
-                                label="More options"
+                                label={t('controls.moreOptions')}
                                 onClick={() => setMenuOpen((o) => !o)}
                                 className={cn(menuOpen && 'bg-white/20')}
                             >
@@ -492,10 +529,10 @@ export function FileVideoPlayer({ src, videoRef, allowDownload = false, onError 
                             </ControlButton>
 
                             {menuOpen && (
-                                <div className="absolute bottom-full right-0 mb-2 w-56 rounded-lg border border-white/10 bg-black/90 py-1.5 text-white shadow-lg">
+                                <div className="absolute bottom-full end-0 mb-2 w-56 rounded-lg border border-white/10 bg-black/90 py-1.5 text-white shadow-lg">
                                     <div className="flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-white/70">
                                         <Gauge size={16} weight="bold" />
-                                        Playback speed
+                                        {t('menu.playbackSpeed')}
                                     </div>
                                     <div className="flex flex-wrap gap-1 px-3 pb-2 pt-1">
                                         {PLAYBACK_RATES.map((r) => (
@@ -510,7 +547,7 @@ export function FileVideoPlayer({ src, videoRef, allowDownload = false, onError 
                                                         : 'bg-white/10 text-white hover:bg-white/20'
                                                 )}
                                             >
-                                                {r === 1 ? 'Normal' : `${r}x`}
+                                                {r === 1 ? t('menu.normalSpeed') : `${r}x`}
                                             </button>
                                         ))}
                                     </div>
@@ -524,7 +561,7 @@ export function FileVideoPlayer({ src, videoRef, allowDownload = false, onError 
                                                 className="flex w-full items-center gap-2 px-3 py-2 text-sm transition-colors hover:bg-white/10"
                                             >
                                                 <PictureInPicture size={18} />
-                                                <span className="flex-1 text-left">Picture-in-picture</span>
+                                                <span className="flex-1 text-start">{t('menu.pictureInPicture')}</span>
                                                 {isPip && <Check size={16} weight="bold" />}
                                             </button>
                                         </>
@@ -539,7 +576,7 @@ export function FileVideoPlayer({ src, videoRef, allowDownload = false, onError 
                                                 className="flex w-full items-center gap-2 px-3 py-2 text-sm transition-colors hover:bg-white/10"
                                             >
                                                 <DownloadSimple size={18} />
-                                                <span className="flex-1 text-left">Download</span>
+                                                <span className="flex-1 text-start">{t('menu.download')}</span>
                                             </button>
                                         </>
                                     )}

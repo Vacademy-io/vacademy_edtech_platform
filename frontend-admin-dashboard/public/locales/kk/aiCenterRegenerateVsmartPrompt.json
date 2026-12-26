@@ -1,0 +1,43 @@
+{
+    "dialog": {
+        "heading": "Vsmart Prompt"
+    },
+    "fields": {
+        "text": {
+            "label": "Мәтін",
+            "placeholder": "Мәтінді енгізіңіз"
+        },
+        "num": {
+            "label": "Сұрақ саны",
+            "placeholder": "Сұрақ санын енгізіңіз"
+        },
+        "classLevel": {
+            "label": "Сынып деңгейі",
+            "placeholder": "Сынып деңгейін енгізіңіз"
+        },
+        "topics": {
+            "label": "Тақырыптар",
+            "placeholder": "Тақырыптарды енгізіңіз"
+        },
+        "questionType": {
+            "label": "Сұрақ түрі",
+            "placeholder": "Сұрақ түрін енгізіңіз"
+        },
+        "questionLanguage": {
+            "label": "Сұрақ тілі",
+            "placeholder": "Сұрақ тілін енгізіңіз"
+        }
+    },
+    "actions": {
+        "cancel": "Бас тарту",
+        "regenerate": "Қайта жасау"
+    },
+    "validation": {
+        "textRequired": "Мәтін қажет",
+        "numRequired": "Сұрақ саны кемінде 1 болуы керек",
+        "classLevelRequired": "Сынып деңгейі қажет",
+        "topicsRequired": "Тақырыптар қажет",
+        "questionTypeRequired": "Сұрақ түрі қажет",
+        "questionLanguageRequired": "Сұрақ тілі қажет"
+    }
+}

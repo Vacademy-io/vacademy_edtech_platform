@@ -183,7 +183,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
 
     if (isLoading) {
         return (
-            <div className="bg-card border rounded-lg p-4 shadow-sm space-y-4">
+            <div data-dflt-card="" className="bg-card border rounded-lg p-4 shadow-sm space-y-4">
                 <div className="flex items-center gap-2">
                     <div className="w-5 h-5 bg-muted rounded animate-pulse"></div>
                     <div className="h-4 bg-muted rounded w-16 animate-pulse"></div>
@@ -205,15 +205,15 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
         );
     }
 
-    const FilterContent = () => (
-        <div className={cn(
+    const filterContent = (
+        <div data-dflt-card="" className={cn(
             "bg-card border rounded-lg shadow-sm",
             // Vibrant — white panel with a tenant top-rail
             "[.ui-vibrant_&]:border-t-4 [.ui-vibrant_&]:border-t-primary-300",
             "[.ui-vibrant_&]:shadow-md",
-            // Play Styles — deep navy panel with soft layered shadow
-            "[.ui-play_&]:bg-play-navy-soft [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-border",
-            "[.ui-play_&]:shadow-play-glow-navy"
+            // Play Styles — the white card every screen shares
+            "[.ui-play_&]:bg-white [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line",
+            "[.ui-play_&]:shadow-play-card"
         )}>
             {/* Desktop Header */}
             <div className={cn(
@@ -372,7 +372,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
             {/* Desktop View — only when isDesktopOpen */}
             {isDesktopOpen && (
                 <div className="hidden lg:block sticky top-4">
-                    <FilterContent />
+                    {filterContent}
                 </div>
             )}
 
@@ -428,8 +428,8 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
 
                         <div className="flex-1 overflow-auto p-4">
                             <Accordion type="multiple" defaultValue={[]} className="w-full">
-                                <AccordionItem value="levels" className="border-b-0 mb-4">
-                                    <h4 className="font-semibold mb-3 text-sm flex items-center justify-between">
+                                <AccordionItem value="levels" className="border-b-0 mb-4 space-y-stack">
+                                    <h4 className="font-semibold text-sm flex items-center justify-between">
                                         {getTerminology(ContentTerms.Level, SystemTerms.Level)}
                                         {selectedLevels.length > 0 && (
                                             <Badge variant="secondary" className="text-caption">{selectedLevels.length}</Badge>
@@ -445,8 +445,8 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
 
                                 <Separator className="my-4" />
 
-                                <AccordionItem value="sessions" className="border-b-0 mb-4">
-                                    <h4 className="font-semibold mb-3 text-sm flex items-center justify-between">
+                                <AccordionItem value="sessions" className="border-b-0 mb-4 space-y-stack">
+                                    <h4 className="font-semibold text-sm flex items-center justify-between">
                                         {getTerminology(ContentTerms.Session, SystemTerms.Session)}
                                         {selectedSessions.length > 0 && (
                                             <Badge variant="secondary" className="text-caption">{selectedSessions.length}</Badge>
@@ -462,8 +462,8 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
 
                                 <Separator className="my-4" />
 
-                                <AccordionItem value="tags" className="border-b-0 mb-4">
-                                    <h4 className="font-semibold mb-3 text-sm flex items-center justify-between">
+                                <AccordionItem value="tags" className="border-b-0 mb-4 space-y-stack">
+                                    <h4 className="font-semibold text-sm flex items-center justify-between">
                                         {getTerminologyPlural(ContentTerms.PopularTag, SystemTerms.PopularTag)}
                                         {selectedTags.length > 0 && (
                                             <Badge variant="secondary" className="text-caption">{selectedTags.length}</Badge>
@@ -479,8 +479,8 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
 
                                 <Separator className="my-4" />
 
-                                <AccordionItem value="instructors" className="border-b-0">
-                                    <h4 className="font-semibold mb-3 text-sm flex items-center justify-between">
+                                <AccordionItem value="instructors" className="border-b-0 space-y-stack">
+                                    <h4 className="font-semibold text-sm flex items-center justify-between">
                                         {getTerminologyPlural(RoleTerms.Teacher, SystemTerms.Teacher)}
                                         {selectedInstructors.length > 0 && (
                                             <Badge variant="secondary" className="text-caption">{selectedInstructors.length}</Badge>

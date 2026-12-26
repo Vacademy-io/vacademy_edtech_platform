@@ -1,0 +1,29 @@
+{
+    "question": {
+        "label": "Сұрақ ({{number}}.) ",
+        "correctAnswer": "Дұрыс жауап:",
+        "explanation": "Түсіндірме:",
+        "topCorrectResponses": "Ең жылдам 3 дұрыс жауап",
+        "responseTime_one": "{{count}} сек",
+        "responseTime_other": "{{count}} сек"
+    },
+    "stats": {
+        "totalAttempts_one": "Барлық талпыныс: {{count}} оқушы",
+        "totalAttempts_other": "Барлық талпыныс: {{count}} оқушы",
+        "correctRespondents": "Дұрыс жауап бергендер: ",
+        "partiallyCorrectRespondents": "Ішінара дұрыс жауап бергендер: ",
+        "wrongRespondents": "Қате жауап бергендер: ",
+        "skipped": "Өткізгендер: ",
+        "notAvailable": "Қолжетімсіз",
+        "viewList": "Тізімді көру"
+    },
+    "dialog": {
+        "correctRespondents": "Дұрыс жауап бергендер",
+        "partiallyCorrectRespondents": "Ішінара дұрыс жауап бергендер",
+        "wrongRespondents": "Қате жауап бергендер",
+        "skippedRespondents": "Өткізгендер"
+    },
+    "toasts": {
+        "exportPdfSuccess": "Оқушылардың сұрақ талдауы деректері PDF форматында сәтті экспортталды"
+    }
+}

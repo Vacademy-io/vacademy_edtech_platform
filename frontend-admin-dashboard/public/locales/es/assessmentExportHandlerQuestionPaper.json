@@ -1,0 +1,18 @@
+{
+    "export": {
+        "exporting": "Exportando...",
+        "button": "Exportar {{format}}"
+    },
+    "setLabel": " (Juego {{letter}})",
+    "fileName": {
+        "base": "Examen",
+        "withSet": "Examen {{letter}}",
+        "answerKeySuffix": "(Clave de respuestas)"
+    },
+    "progress": {
+        "title": "Generando PDF",
+        "subtitle": "Esto puede tardar un poco",
+        "cancelAriaLabel": "Cancelar generación de PDF",
+        "percentComplete": "{{progress}}% completado"
+    }
+}

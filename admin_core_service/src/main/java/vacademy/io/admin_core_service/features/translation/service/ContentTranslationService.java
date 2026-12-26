@@ -343,7 +343,11 @@ public class ContentTranslationService {
         if (!StringUtils.hasText(packageSessionId)) {
             return List.of();
         }
-        return coverageRepository.findAvailableLocales(packageSessionId);
+        // A translation-only language (not a UI locale) is shown beside quiz questions, never picked
+        // as the learner's language, so it is not offered here.
+        return coverageRepository.findAvailableLocales(packageSessionId).stream()
+                .filter(locale -> !ContentTranslationLocales.isTranslationOnly(locale))
+                .toList();
     }
 
     private void applyCoverageDelta(String packageSessionId, String locale, int delta) {
@@ -366,11 +370,13 @@ public class ContentTranslationService {
         return parsed != null && parsed.isLearnerVisible();
     }
 
+    /** Any language the platform supports (UI or report language), see ContentTranslationLocales. */
     private String validateLocale(String locale) {
-        if (!LocaleRegistry.isSupported(locale)) {
+        String normalized = ContentTranslationLocales.normalizeOrNull(locale);
+        if (normalized == null) {
             throw new VacademyException("Unsupported locale: " + locale);
         }
-        return LocaleRegistry.normalize(locale);
+        return normalized;
     }
 
     private TranslationState validateBatchState(String state) {

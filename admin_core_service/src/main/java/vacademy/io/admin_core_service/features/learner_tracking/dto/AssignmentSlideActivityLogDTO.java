@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import lombok.Data;
 
 import java.sql.Timestamp;
+import java.util.List;
 
 @Data
 @JsonNaming(PropertyNamingStrategy.SnakeCaseStrategy.class)
@@ -22,4 +23,7 @@ public class AssignmentSlideActivityLogDTO {
     private String checkedFileId;
 
     private Boolean lateSubmission;
+
+    /** Typed answers to the assignment's own questions; see {@link AssignmentQuestionAnswerDTO}. */
+    private List<AssignmentQuestionAnswerDTO> answers;
 }

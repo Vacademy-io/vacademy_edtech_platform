@@ -1,0 +1,7 @@
+{
+    "generatingPdf": "Generando PDF",
+    "mayTakeAMoment": "Esto puede tardar un momento...",
+    "donePages": "Listo ({{current}} de {{total}})",
+    "savingFile": "Guardando el archivo, puede tardar un poco",
+    "percentComplete": "{{percent}}% completado"
+}

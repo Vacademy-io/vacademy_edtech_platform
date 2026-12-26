@@ -15,8 +15,8 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import org.springframework.web.cors.CorsConfigurationSource;
-import vacademy.io.common.auth.filter.HmacAuthFilter;
 import vacademy.io.common.auth.filter.JwtAuthFilter;
+import vacademy.io.common.auth.config.JsonAuthEntryPoint;
 import vacademy.io.common.auth.provider.ServiceAuthProvider;
 
 @EnableWebSecurity
@@ -27,15 +27,16 @@ public class WebSecurityConfig {
     private static final String[] ALLOWED_PATHS = { "/media-service/convert-presentations/**",
             "/auth/**", "/media-service/actuator/**",
             "/media-service/convert/doc-to-html", "/media-service/internal/**",
-            "/internal/**", "/verify/id", "/media-service/swagger-ui.html", "/media-service/api-docs/**",
-            "/swagger-ui.html", "/media-service/swagger-ui/index.html", "/media-service/v3/api-docs/**",
-            "/media-service/swagger-ui/**", "/media-service/webjars/swagger-ui/**", "/media-service/public/**",
+            "/internal/**", "/verify/id", "/media-service/public/**",
             "/media-service/health/**", "/media-service/convert/ppt-to-pdf/**",
             "/s/**" }; // Added /s/** for public short URL redirects
     @Autowired
     private JwtAuthFilter jwtAuthFilter; // Inject JwtAuthFilter dependency
+
+    // Replaces the default bodyless 403 (re-dispatched to a secured /error and
+    // returned empty) with a JSON body naming the actual reason.
     @Autowired
-    private HmacAuthFilter hmacAuthFilter;
+    private JsonAuthEntryPoint jsonAuthEntryPoint;
     @Autowired
     private CorsConfigurationSource corsConfigurationSource;
 
@@ -56,7 +57,10 @@ public class WebSecurityConfig {
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(authenticationProvider())
-                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(jsonAuthEntryPoint)
+                        .accessDeniedHandler(jsonAuthEntryPoint));
 
         return http.build();
     }

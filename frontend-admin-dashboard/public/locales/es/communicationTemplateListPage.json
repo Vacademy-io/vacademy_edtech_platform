@@ -1,0 +1,83 @@
+{
+    "pageTitle": "Plantillas de mensajes",
+    "subtitleApi": "Cree, administre y envíe plantillas para su aprobación en Meta",
+    "subtitleWati": "Vea las plantillas sincronizadas. Cree plantillas nuevas en el panel de WATI.",
+    "whatsappSettings": "Configuración de WhatsApp",
+    "syncing": "Sincronizando...",
+    "syncTemplates": "Sincronizar plantillas",
+    "createTemplate": "Crear plantilla",
+    "createInWati": "Crear en WATI",
+    "watiBanner": {
+        "title": "Proveedor WATI activo",
+        "beforeLink": "Las plantillas deben crearse en el",
+        "linkText": "panel de WATI",
+        "afterLink": ". Una vez aprobadas por Meta, haga clic en \"Sincronizar plantillas\" para importarlas aquí. Después podrá usarlas en los flujos de chatbot y en la bandeja de WhatsApp."
+    },
+    "tabAll": "Todas",
+    "tabWhatsapp": "WhatsApp",
+    "tabEmail": "Correo",
+    "searchPlaceholder": "Buscar plantillas...",
+    "loadingTemplates": "Cargando plantillas...",
+    "tryAgain": "Reintentar",
+    "noTemplatesYet": "Aún no hay plantillas. Cree una o sincronice desde {{provider}}.",
+    "noTemplatesMatchSearch": "Ninguna plantilla coincide con su búsqueda.",
+    "vacademyBadge": "Vacademy",
+    "rejectionReason": "Rechazo: {{reason}}",
+    "edit": "Editar",
+    "submitToMeta": "Enviar a Meta",
+    "delete": "Eliminar",
+    "status": {
+        "draft": "Borrador",
+        "pending": "Pendiente",
+        "approved": "Aprobada",
+        "rejected": "Rechazada",
+        "disabled": "Deshabilitada",
+        "deleted": "Eliminada"
+    },
+    "category": {
+        "marketing": "Marketing",
+        "utility": "Utilidad",
+        "authentication": "Autenticación"
+    },
+    "couldNotLoadTemplates": "No se pudieron cargar las plantillas.",
+    "syncedCount_one": "Se sincronizó {{count}} plantilla desde {{provider}}",
+    "syncedCount_many": "Se sincronizaron {{count}} de plantillas desde {{provider}}",
+    "syncedCount_other": "Se sincronizaron {{count}} plantillas desde {{provider}}",
+    "noTemplatesForAccount": "{{provider}} aún no tiene plantillas para esta cuenta",
+    "couldNotSyncTemplates": "No se pudieron sincronizar las plantillas desde {{provider}}.",
+    "deleteConfirmLive": "¿Eliminar \"{{name}}\"? También se quitará de {{provider}} y todo lo que aún la envíe dejará de funcionar.",
+    "deleteConfirmDraft": "¿Eliminar el borrador \"{{name}}\"?",
+    "templateDeleted": "Plantilla eliminada",
+    "couldNotDeleteTemplate": "No se pudo eliminar \"{{name}}\".",
+    "approvedByMeta": "Plantilla aprobada por Meta y lista para usar.",
+    "submittedForApproval": "Plantilla enviada a Meta para su aprobación.",
+    "metaRejectedTemplate": "Meta rechazó la plantilla.",
+    "summary": {
+        "header": "Encabezado de tipo {{type}}",
+        "headerType": {
+            "text": "Texto",
+            "image": "Imagen",
+            "video": "Video",
+            "document": "Documento"
+        },
+        "variables_one": "{{count}} variable",
+        "variables_many": "{{count}} de variables",
+        "variables_other": "{{count}} variables",
+        "buttons_one": "{{count}} botón",
+        "buttons_many": "{{count}} de botones",
+        "buttons_other": "{{count}} botones",
+        "footer": "Pie de página"
+    },
+    "showFullMessage": "Mostrar mensaje completo",
+    "showLess": "Mostrar menos",
+    "providerChip": "Proveedor: {{provider}}",
+    "filters": {
+        "allCategories": "Todas las categorías",
+        "allLanguages": "Todos los idiomas",
+        "clear": "Borrar filtros"
+    },
+    "resultsCount_one": "{{count}} plantilla",
+    "resultsCount_many": "{{count}} de plantillas",
+    "resultsCount_other": "{{count}} plantillas",
+    "actionsNote": "Editar y Enviar a Meta están disponibles para borradores y plantillas rechazadas. Las plantillas aprobadas y pendientes solo se pueden eliminar."
+}

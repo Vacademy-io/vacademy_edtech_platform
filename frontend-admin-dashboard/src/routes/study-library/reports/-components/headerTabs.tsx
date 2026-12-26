@@ -1,9 +1,10 @@
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import BatchReports from './batch/batchReports';
-import StudentReports from './student/studentReports';
-import LiveClassReports from './live/liveClassReports';
 import LeaderboardReports from './leaderboard/LeaderboardReports';
+import SyllabusReports from './syllabus/SyllabusReports';
+import { useSyllabusTrackingGate } from '@/services/syllabus-tracking';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -18,14 +19,20 @@ import {
     ReportDurationEnum,
     ReportTypeEnum,
 } from '../../reports/-types/types';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getInstituteId } from '@/constants/helper';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { getBadgesEnabled } from '@/routes/settings/-services/badges-settings';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { toast } from 'sonner';
-import { RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
-import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
+import { AutoReportSettings, DEFAULT_AUTO_REPORT_SCHEDULE } from './autoReportSettings';
+
+const emptyRoleSetting = (): RoleSetting => ({
+    comma_separated_communication_types: '',
+    learner_progress_report: { daily: false, weekly: false, monthly: false },
+    batch_progress_report: { daily: false, weekly: false, monthly: false },
+    comma_separated_email_ids: null,
+    comma_separated_mobile_number: null,
+});
 
 const reportTypes = [
     ReportDurationEnum.DAILY,
@@ -34,10 +41,14 @@ const reportTypes = [
 ] as const;
 
 export default function HeaderTabs() {
+    const { t } = useTranslation('studyLibraryReportsHeaderTabs');
     const search = useSearch({ from: Route.id });
 
+    // Batch is the only always-on tab (the Learner and Live class tabs were retired — a
+    // learner's reports live on their profile's Reports tab), so an old ?studentReport link
+    // lands on Batch unless it asked for the leaderboard.
     const [selectedTab, setSelectedTab] = useState(
-        search.studentReport ? search.studentReport.tab : 'BATCH'
+        search.studentReport?.tab === 'LEADERBOARD' ? 'LEADERBOARD' : 'BATCH'
     );
     const [settingDialogState, setSettingDialogState] = useState(false);
     const [settingDetails, setSettingDetails] = useState<InstituteSettingResponse>();
@@ -52,9 +63,13 @@ export default function HeaderTabs() {
     // for disabled institutes while the query resolves).
     const showLeaderboard = badgesEnabled === true;
 
+    // Syllabus tab: only for institutes with syllabus tracking switched on.
+    const { enabled: showSyllabus, isLoading: syllabusGateLoading } = useSyllabusTrackingGate();
+
     useEffect(() => {
         if (!showLeaderboard && selectedTab === 'LEADERBOARD') setSelectedTab('BATCH');
-    }, [showLeaderboard, selectedTab]);
+        if (!syllabusGateLoading && !showSyllabus && selectedTab === 'SYLLABUS') setSelectedTab('BATCH');
+    }, [showLeaderboard, selectedTab, showSyllabus, syllabusGateLoading]);
 
     const settingsMutation = useMutation({ mutationFn: fetchInstituteSetting });
     const { isPending } = settingsMutation;
@@ -134,7 +149,7 @@ export default function HeaderTabs() {
                                 toggleReportSetting(roleKey, settingKey, type, !!checked)
                             }
                         />
-                        <div className="text-body">Generate {type} reports</div>
+                        <div className="text-body">{t('generateTypeReports', { type })}</div>
                     </div>
                 ))}
             </div>
@@ -147,16 +162,15 @@ export default function HeaderTabs() {
         console.log('Saving updated settings:', settingDetails);
 
         updateSettingsMutation.mutate(settingDetails, {
-            onSuccess: () => toast.success('Settings updated!'),
-            onError: () => toast.error('Failed to update'),
+            onSuccess: () => toast.success(t('toast.settingsUpdated')),
+            onError: () => toast.error(t('toast.updateFailed')),
         });
     };
 
     useEffect(() => {
         if (settingDialogState) {
-            const accessToken = getTokenFromCookie(TokenKey.accessToken);
-            const tokenData = getTokenDecodedData(accessToken);
-            const INSTITUTE_ID = tokenData && Object.keys(tokenData.authorities)[0];
+            // Same institute the save writes to (current, not the token's first).
+            const INSTITUTE_ID = getInstituteId();
 
             settingsMutation.mutate(INSTITUTE_ID || '', {
                 onSuccess: (data) => {
@@ -165,6 +179,13 @@ export default function HeaderTabs() {
                 },
                 onError: (error) => {
                     console.error('Error:', error);
+                    // Start from everything off rather than leaving the checkboxes dead.
+                    toast.error(t('toast.loadFailed'));
+                    setSettingDetails({
+                        learner_setting: emptyRoleSetting(),
+                        parent_setting: emptyRoleSetting(),
+                        schedule: DEFAULT_AUTO_REPORT_SCHEDULE,
+                    });
                 },
             });
         }
@@ -182,25 +203,7 @@ export default function HeaderTabs() {
                                     : 'border-none bg-transparent'
                                 }`}
                         >
-                            Batch
-                        </TabsTrigger>
-                        <TabsTrigger
-                            value="STUDENT"
-                            className={`flex min-w-fit gap-1.5 rounded-none px-6 py-2 !shadow-none sm:px-12 ${selectedTab === 'STUDENT'
-                                    ? 'border-4px rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                    : 'border-none bg-transparent'
-                                }`}
-                        >
-                            {getTerminology(RoleTerms.Learner, SystemTerms.Learner)}
-                        </TabsTrigger>
-                        <TabsTrigger
-                            value="LIVE"
-                            className={`flex min-w-fit gap-1.5 rounded-none px-6 py-2 !shadow-none sm:px-12 ${selectedTab === 'LIVE'
-                                    ? 'border-4px rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
-                                    : 'border-none bg-transparent'
-                                }`}
-                        >
-                            Live Classes
+                            {t('tabs.batch')}
                         </TabsTrigger>
                         {showLeaderboard && (
                             <TabsTrigger
@@ -210,7 +213,18 @@ export default function HeaderTabs() {
                                         : 'border-none bg-transparent'
                                     }`}
                             >
-                                Leaderboard
+                                {t('tabs.leaderboard')}
+                            </TabsTrigger>
+                        )}
+                        {showSyllabus && (
+                            <TabsTrigger
+                                value="SYLLABUS"
+                                className={`flex min-w-fit gap-1.5 rounded-none px-6 py-2 !shadow-none sm:px-12 ${selectedTab === 'SYLLABUS'
+                                        ? 'border-4px rounded-t-sm border !border-b-0 border-primary-200 !bg-primary-50'
+                                        : 'border-none bg-transparent'
+                                    }`}
+                            >
+                                Syllabus
                             </TabsTrigger>
                         )}
                     </TabsList>
@@ -222,27 +236,26 @@ export default function HeaderTabs() {
                             buttonType="secondary"
                             className="w-full sm:w-auto"
                         >
-                            Report Settings
+                            {t('reportSettings')}
                         </MyButton>
                     </div>
                 </div>
                 <TabsContent value="BATCH">
                     <BatchReports></BatchReports>
                 </TabsContent>
-                <TabsContent value="STUDENT">
-                    <StudentReports></StudentReports>
-                </TabsContent>
-                <TabsContent value="LIVE">
-                    <LiveClassReports></LiveClassReports>
-                </TabsContent>
                 {showLeaderboard && (
                     <TabsContent value="LEADERBOARD">
                         <LeaderboardReports></LeaderboardReports>
                     </TabsContent>
                 )}
+                {showSyllabus && (
+                    <TabsContent value="SYLLABUS">
+                        <SyllabusReports />
+                    </TabsContent>
+                )}
             </Tabs>
             <MyDialog
-                heading="Reports Settings"
+                heading={t('reportsSettingsHeading')}
                 open={settingDialogState}
                 onOpenChange={setSettingDialogState}
                 dialogWidth="w-full max-w-[800px]"
@@ -251,6 +264,14 @@ export default function HeaderTabs() {
                 {!isPending && (
                     <div className="flex flex-col gap-10">
                         <div className="flex h-[350px] flex-col gap-10 overflow-y-scroll pr-2">
+                            {settingDetails && (
+                                <AutoReportSettings
+                                    value={settingDetails.schedule ?? DEFAULT_AUTO_REPORT_SCHEDULE}
+                                    onChange={(schedule) =>
+                                        setSettingDetails({ ...settingDetails, schedule })
+                                    }
+                                />
+                            )}
                             <div className="flex flex-col gap-10">
                                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
                                     <Checkbox
@@ -267,7 +288,7 @@ export default function HeaderTabs() {
                                         }
                                     />
                                     <div className="text-subtitle font-[600]">
-                                        Send Reports to Student via mail
+                                        {t('sendReportsToStudentViaMail')}
                                     </div>
                                 </div>
                                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
@@ -285,18 +306,18 @@ export default function HeaderTabs() {
                                         }
                                     />
                                     <div className="text-subtitle font-[600]">
-                                        Send Reports to Student via whatsapp
+                                        {t('sendReportsToStudentViaWhatsapp')}
                                     </div>
                                 </div>
                                 {renderProgressReportSection(
                                     RoleSettingEnum.LEARNER,
                                     ReportTypeEnum.LEARNER_PROGRESS,
-                                    'Student Learning Progress Report'
+                                    t('studentLearningProgressReport')
                                 )}
                                 {renderProgressReportSection(
                                     RoleSettingEnum.LEARNER,
                                     ReportTypeEnum.BATCH_PROGRESS,
-                                    'Batch Learning Progress Report'
+                                    t('batchLearningProgressReport')
                                 )}
                             </div>
                             <div className="border"></div>
@@ -316,7 +337,7 @@ export default function HeaderTabs() {
                                         }
                                     />
                                     <div className="text-subtitle font-[600]">
-                                        Send Reports to Parent/Guardian via mail
+                                        {t('sendReportsToParentViaMail')}
                                     </div>
                                 </div>
                                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
@@ -334,24 +355,24 @@ export default function HeaderTabs() {
                                         }
                                     />
                                     <div className="text-subtitle font-[600]">
-                                        Send Reports to Parent/Guardian via whatsapp
+                                        {t('sendReportsToParentViaWhatsapp')}
                                     </div>
                                 </div>
                                 {renderProgressReportSection(
                                     RoleSettingEnum.PARENT,
                                     ReportTypeEnum.LEARNER_PROGRESS,
-                                    'Student Learning Progress Report'
+                                    t('studentLearningProgressReport')
                                 )}
                                 {renderProgressReportSection(
                                     RoleSettingEnum.PARENT,
                                     ReportTypeEnum.BATCH_PROGRESS,
-                                    'Batch Learning Progress Report'
+                                    t('batchLearningProgressReport')
                                 )}
                             </div>
                         </div>
                         <div className="flex w-full items-center justify-center">
                             <MyButton onClick={handleSave} className="w-full sm:w-auto">
-                                Save Changes
+                                {t('saveChanges')}
                             </MyButton>
                         </div>
                     </div>

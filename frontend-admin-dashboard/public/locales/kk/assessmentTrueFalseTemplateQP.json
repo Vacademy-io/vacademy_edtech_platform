@@ -1,0 +1,23 @@
+{
+    "settingsPopover": {
+        "title": "Сұрақ баптаулары",
+        "questionTypeLabel": "Сұрақ түрі"
+    },
+    "questionHeader": {
+        "questionLabel": "Сұрақ"
+    },
+    "trueFalseOption": {
+        "markerFallback": "({{label}}.)",
+        "trueLabel": "Рас",
+        "falseLabel": "Жалған"
+    },
+    "trueFalseOptions": {
+        "answerDefaultLabel": "Жауап:"
+    },
+    "explanationSection": {
+        "defaultLabel": "Түсініктеме:"
+    },
+    "emptyState": {
+        "message": "Сұрақ мәліметтерін көрсету үшін сұрақ қосыңыз"
+    }
+}

@@ -1,0 +1,27 @@
+{
+    "heading": "Nouveau parcours",
+    "fields": {
+        "name": {
+            "label": "Nom",
+            "placeholder": "ex. Admission en seconde"
+        },
+        "description": {
+            "label": "Description",
+            "placeholder": "À quoi il sert (facultatif)"
+        }
+    },
+    "actions": {
+        "cancel": "Annuler",
+        "createFlow": "Créer",
+        "creating": "Création…"
+    },
+    "validation": {
+        "nameRequired": "Saisissez un nom",
+        "nameMaxLength": "Limitez-le à 150 caractères",
+        "descriptionMaxLength": "Limitez-la à 1000 caractères"
+    },
+    "toasts": {
+        "created": "Parcours créé",
+        "createError": "Création impossible. Veuillez réessayer."
+    }
+}

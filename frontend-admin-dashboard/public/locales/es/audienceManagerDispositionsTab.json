@@ -1,0 +1,30 @@
+{
+    "sections": {
+        "currentStatus": {
+            "title": "Estado actual por asesor",
+            "emptyHint": "No hay leads en este período.",
+            "description": "Leads recibidos en el rango de fechas seleccionado, según el estado que tienen ahora. Total = todos los leads del asesor de este período; Sin estado = leads a los que nunca se asignó un estado."
+        },
+        "statusChanges": {
+            "title": "Cambios de estado por asesor",
+            "emptyHint": "No hay cambios de estado en este período.",
+            "description": "Cada celda cuenta las transiciones a ese estado realizadas por el asesor en este período. Pendiente = leads asignados sin ningún cambio de estado registrado en ningún momento (sin trabajar)."
+        },
+        "callOutcomes": {
+            "title": "Resultados de llamadas por asesor",
+            "emptyHint": "No hay resultados de llamadas registrados en este período.",
+            "description": "Recuento de resultados de llamadas registrados por asesor, según los estados de llamada de su telefonía."
+        }
+    },
+    "table": {
+        "counsellor": "Asesor",
+        "noStatus": "Sin estado",
+        "total": "Total",
+        "totalLeads": "Total de leads",
+        "pending": "Pendiente",
+        "totalRowLabel": "TOTAL",
+        "emptyStatusesHidden_one": "Aquí se oculta {{count}} columna de estado con solo ceros (la exportación CSV incluye todos los estados).",
+        "emptyStatusesHidden_many": "Aquí se ocultan {{count}} columnas de estado con solo ceros (la exportación CSV incluye todos los estados).",
+        "emptyStatusesHidden_other": "Aquí se ocultan {{count}} columnas de estado con solo ceros (la exportación CSV incluye todos los estados)."
+    }
+}

@@ -1,0 +1,16 @@
+{
+    "form": {
+        "sessionNameLabel": "{{term}} атауы",
+        "sessionNamePlaceholder": "Мыс. 2024-2025",
+        "startDateLabel": "Басталу күні",
+        "startDatePlaceholder": "ЖЖЖЖ-АА-КК",
+        "selectLevelsHeading": "Курстардан деңгейлерді таңдаңыз"
+    },
+    "toast": {
+        "courseAddedSuccess": "{{term}} сәтті қосылды",
+        "courseAddFailed": "{{term}} қосу сәтсіз аяқталды"
+    },
+    "button": {
+        "addCourse": "{{term}} қосу"
+    }
+}

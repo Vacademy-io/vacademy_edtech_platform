@@ -22,13 +22,13 @@ from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 from uuid import uuid4
 
-import httpx
 from bs4 import BeautifulSoup
 
 from ..db import db_session
 from ..models.file_conversion import FileConversionRepository
 from . import pdf_questions_service
 from .s3_service import S3Service
+from .safe_http import WEB_PORTS, safe_fetch
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +37,7 @@ logger = logging.getLogger(__name__)
 MAX_GROUNDING_CHARS_OUTLINE = 60_000
 MAX_GROUNDING_CHARS_SLIDE = 12_000
 MAX_FIGURES = 40
+_MAX_FIGURE_BYTES = 25 * 1024 * 1024
 # Only reuse an in-flight conversion's pdfId if its row is fresh; an older
 # INIT row is treated as a dead job and re-submitted (no terminal FAILED status
 # is written, so age is the signal).
@@ -128,11 +129,12 @@ async def _rehost_figure(url: str) -> str:
     slide doesn't rot when the third-party (e.g. MathPix CDN) purges it. Falls
     back to the original URL on any failure (best-effort)."""
     try:
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            resp = await client.get(url)
-            resp.raise_for_status()
-            data = resp.content
-        content_type = (resp.headers.get("content-type") or "").split(";")[0].strip().lower()
+        resp = await safe_fetch(url, max_bytes=_MAX_FIGURE_BYTES, timeout=30.0,
+                                allow_http=True, allowed_ports=WEB_PORTS)
+        if not 200 <= resp.status_code < 300:
+            raise ValueError(f"HTTP {resp.status_code}")
+        data = resp.content
+        content_type = resp.content_type
         ext = _EXT_BY_CONTENT_TYPE.get(content_type)
         if not ext:
             tail = url.rsplit(".", 1)[-1].split("?")[0].lower() if "." in url else ""

@@ -1,0 +1,31 @@
+{
+    "errors": {
+        "fileSizeExceeded": "Размер файла превышает лимит 1 МБ",
+        "invalidFileType": "Загрузите файл CSV",
+        "missingRows": "Файл CSV должен содержать как минимум строку заголовков и одну строку данных",
+        "emptyFile": "Файл CSV пуст или повреждён",
+        "parseFailed": "Не удалось разобрать файл CSV. Проверьте формат файла."
+    },
+    "heading": "Загрузка динамических данных",
+    "clearUpload": "Очистить загрузку",
+    "processing": "Обработка CSV...",
+    "uploadPrompt": "Загрузить CSV с динамическими данными",
+    "dropHint": "Перетащите или нажмите для выбора • Макс. 1 МБ • Только формат CSV",
+    "selectFile": "Выбрать файл CSV",
+    "issuesFound": "Обнаружены проблемы при загрузке CSV",
+    "uploadSuccessful": "CSV успешно загружен",
+    "rowsProcessed_one": "Обработана {{count}} строка",
+    "rowsProcessed_few": "Обработано {{count}} строки",
+    "rowsProcessed_many": "Обработано {{count}} строк",
+    "rowsProcessed_other": "Обработано {{count}} строки",
+    "columnsCount_one": "{{count}} столбец",
+    "columnsCount_few": "{{count}} столбца",
+    "columnsCount_many": "{{count}} столбцов",
+    "columnsCount_other": "{{count}} столбца",
+    "dynamicFieldsCount_one": "{{count}} динамическое поле",
+    "dynamicFieldsCount_few": "{{count}} динамических поля",
+    "dynamicFieldsCount_many": "{{count}} динамических полей",
+    "dynamicFieldsCount_other": "{{count}} динамического поля",
+    "detectedColumns": "Обнаруженные столбцы",
+    "required": "(обязательно)"
+}

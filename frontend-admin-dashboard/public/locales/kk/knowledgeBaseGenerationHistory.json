@@ -1,0 +1,47 @@
+{
+    "artifactType": {
+        "questionPaper": "Сұрақ қағазы",
+        "course": "Курс",
+        "presentation": "Презентация",
+        "quiz": "Викторина",
+        "assessment": "Бағалау",
+        "notes": "Жазбалар",
+        "summary": "Қорытынды",
+        "lessonPlan": "Сабақ жоспары",
+        "worksheet": "Жұмыс парағы"
+    },
+    "status": {
+        "draft": "Жоба",
+        "generating": "Жасалуда",
+        "notSavedYet": "Әлі сақталмаған",
+        "saved": "Сақталған",
+        "failed": "Сәтсіз"
+    },
+    "time": {
+        "justNow": "дәл қазір",
+        "minutesAgo_one": "{{count}} мин бұрын",
+        "minutesAgo_other": "{{count}} мин бұрын",
+        "hoursAgo_one": "{{count}} сағ бұрын",
+        "hoursAgo_other": "{{count}} сағ бұрын"
+    },
+    "progress": {
+        "questions_one": "{{planned}} сұрақтың {{delivered}}",
+        "questions_other": "{{planned}} сұрақтың {{delivered}}",
+        "credits_one": "{{count}} кредит",
+        "credits_other": "{{count}} кредит"
+    },
+    "emptyState": {
+        "title": "Осы білім қорынан әлі ештеңе жасалмаған.",
+        "description": "Жасаған қағаздарыңыз бен курстарыңыз қайта оралу үшін осында тізімделеді."
+    },
+    "actions": {
+        "tryAgain": "Қайталау",
+        "open": "Ашу",
+        "inQuestionBank": "Сұрақтар банкінде",
+        "remove": "Жою"
+    },
+    "toast": {
+        "removed": "Тарихтан жойылды",
+        "removeFailed": "Бұл жазбаны жою мүмкін болмады"
+    }
+}

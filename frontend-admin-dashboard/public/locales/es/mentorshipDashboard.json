@@ -1,0 +1,140 @@
+{
+    "loadError": "No se pudieron cargar los datos de mentoría.",
+    "retry": "Reintentar",
+    "mentorFallback": "Mentor",
+    "learnerFallback": "Estudiante",
+    "viewAllSessions": "Ver todas las sesiones",
+    "viewAllMentors": "Ver todos los mentores",
+    "kpi": {
+        "mentors": {
+            "label": "Mentores",
+            "hint": "En tu equipo"
+        },
+        "studentsMentored": {
+            "label": "Estudiantes con mentoría",
+            "hint_one": "{{count}} emparejamiento activo",
+            "hint_many": "{{count}} emparejamientos activos",
+            "hint_other": "{{count}} emparejamientos activos",
+            "detail_one": "{{count}} emparejamiento · {{mentors}} mentores",
+            "detail_many": "{{count}} emparejamientos · {{mentors}} mentores",
+            "detail_other": "{{count}} emparejamientos · {{mentors}} mentores"
+        },
+        "sessionsAhead": {
+            "label": "Próximas sesiones",
+            "hint": "Próximos 7 días"
+        },
+        "averageRating": {
+            "label": "Valoración media",
+            "hintRated_one": "De {{count}} mentor valorado",
+            "hintRated_many": "De {{count}} mentores valorados",
+            "hintRated_other": "De {{count}} mentores valorados",
+            "hintNone": "Aún no hay valoraciones",
+            "detailRated_one": "De {{count}} mentor valorado · {{ratings}} valoraciones",
+            "detailRated_many": "De {{count}} mentores valorados · {{ratings}} valoraciones",
+            "detailRated_other": "De {{count}} mentores valorados · {{ratings}} valoraciones"
+        },
+        "requests": {
+            "label": "Solicitudes en espera",
+            "detail": "Esperando tu decisión"
+        }
+    },
+    "outcomes": {
+        "cardTitle": "Resultados de las sesiones",
+        "cardSubtitle": "Resumen histórico de sesiones",
+        "empty": "Aún no hay sesiones. Los resultados aparecerán aquí cuando los mentores los registren.",
+        "completed": "Completadas",
+        "noShows": "Ausencias",
+        "cancelled": "Canceladas",
+        "awaitingReview": "Pendientes de revisión",
+        "totalLabel": "sesiones en total"
+    },
+    "workload": {
+        "cardTitle": "Carga de trabajo de los mentores",
+        "cardSubtitle": "Estudiantes por mentor",
+        "empty": "Aún no hay mentores.",
+        "countOfCap": "{{count}} / {{cap}}",
+        "fullSuffix": " · completo",
+        "noUpcoming": "sin próximas sesiones",
+        "upcomingCount_one": "{{count}} próxima",
+        "upcomingCount_many": "{{count}} próximas",
+        "upcomingCount_other": "{{count}} próximas"
+    },
+    "attention": {
+        "cardTitle": "Requiere atención",
+        "cardSubtitle": "Pendientes que esperan por ti",
+        "allCaughtUp": "Todo al día",
+        "allCaughtUpDescription": "No hay solicitudes pendientes y todas las sesiones están registradas.",
+        "requestsTitle": "Solicitudes de estudiantes en espera",
+        "requestsDetail_one": "{{count}} estudiante espera ser emparejado con un mentor",
+        "requestsDetail_many": "{{count}} estudiantes esperan ser emparejados con un mentor",
+        "requestsDetail_other": "{{count}} estudiantes esperan ser emparejados con un mentor",
+        "reviewRequests": "Revisar solicitudes",
+        "awaitingTitle": "Sesiones pendientes de revisión",
+        "awaitingDetail_one": "{{count}} sesión necesita que se registre su resultado",
+        "awaitingDetail_many": "{{count}} sesiones necesitan que se registre su resultado",
+        "awaitingDetail_other": "{{count}} sesiones necesitan que se registre su resultado",
+        "reviewSessions": "Revisar sesiones",
+        "fullTitle": "Mentores en su límite",
+        "fullDetail_one": "{{count}} mentor no puede aceptar nuevos {{learners}}",
+        "fullDetail_many": "{{count}} mentores no pueden aceptar nuevos {{learners}}",
+        "fullDetail_other": "{{count}} mentores no pueden aceptar nuevos {{learners}}",
+        "noBookingTitle": "Mentores sin página de reservas",
+        "noBookingDetail_one": "{{count}} mentor no puede ser reservado por sus {{learners}}",
+        "noBookingDetail_many": "{{count}} mentores no pueden ser reservados por sus {{learners}}",
+        "noBookingDetail_other": "{{count}} mentores no pueden ser reservados por sus {{learners}}",
+        "openMentors": "Abrir mentores"
+    },
+    "upcoming": {
+        "cardTitle": "Próximas sesiones",
+        "cardSubtitle": "Próximas 5 sesiones",
+        "empty": "Aún no hay nada reservado.",
+        "durationMinutes_one": "{{count}} min",
+        "durationMinutes_many": "{{count}} min",
+        "durationMinutes_other": "{{count}} min",
+        "linkReady": "Enlace de Meet listo",
+        "linkPending": "Enlace pendiente"
+    },
+    "hero": {
+        "eyebrow": "Mentoría · histórico",
+        "unit": "sesiones impartidas",
+        "sub": "{{upcoming}} próximas · {{awaiting}} esperando que se registre su resultado",
+        "today": "Sesiones de hoy",
+        "attendance": "Asistencia",
+        "listed": "Listados en el directorio"
+    },
+    "insights": {
+        "top": {
+            "title": "{{name}} tiene a los mentorizados más satisfechos",
+            "text_one": "★ {{rating}} con {{count}} valoración: el mentor mejor valorado ahora mismo.",
+            "text_many": "★ {{rating}} con {{count}} valoraciones: el mentor mejor valorado ahora mismo.",
+            "text_other": "★ {{rating}} con {{count}} valoraciones: el mentor mejor valorado ahora mismo."
+        },
+        "noShow": {
+            "title": "El {{rate}}% de las sesiones registradas fueron ausencias",
+            "text_one": "{{count}} sesión en la que los {{learners}} no se presentaron. Un recordatorio la noche anterior ayuda.",
+            "text_many": "{{count}} sesiones en las que los {{learners}} no se presentaron. Un recordatorio la noche anterior ayuda.",
+            "text_other": "{{count}} sesiones en las que los {{learners}} no se presentaron. Un recordatorio la noche anterior ayuda."
+        },
+        "full": {
+            "title_one": "{{count}} mentor está en su límite",
+            "title_many": "{{count}} mentores están en su límite",
+            "title_other": "{{count}} mentores están en su límite",
+            "text": "Las solicitudes para ellos no se pueden aprobar hasta que se aumente el límite o se desasigne a un mentorizado."
+        },
+        "noBooking": {
+            "title_one": "{{count}} mentor no tiene página de reservas",
+            "title_many": "{{count}} mentores no tienen página de reservas",
+            "title_other": "{{count}} mentores no tienen página de reservas",
+            "text": "Sus {{learners}} aún no pueden reservar una sesión individual con ellos."
+        }
+    },
+    "top": {
+        "cardTitle": "Mejores mentores",
+        "cardSubtitle": "Por valoración y número de valoraciones",
+        "empty": "Aún no hay valoraciones. Los mentores aparecerán aquí cuando sus sesiones sean valoradas.",
+        "rating": "★ {{rating}}",
+        "detail_one": "{{count}} valoración · {{students}} {{learners}}",
+        "detail_many": "{{count}} valoraciones · {{students}} {{learners}}",
+        "detail_other": "{{count}} valoraciones · {{students}} {{learners}}"
+    }
+}

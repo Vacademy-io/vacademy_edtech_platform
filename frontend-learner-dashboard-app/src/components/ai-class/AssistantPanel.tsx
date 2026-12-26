@@ -1,0 +1,567 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowCounterClockwise, ChatCircleDots, Check, EyeSlash, HandPalm, Info, ListNumbers, Microphone, MicrophoneSlash, Pause, Play, PlayCircle, Question, Screencast,
+  SkipForward, Stop, Trash, UsersThree, VideoCamera, VideoCameraSlash, WarningCircle,
+} from "@phosphor-icons/react";
+import { useTranslation } from "react-i18next";
+
+import { MyButton } from "@/components/design-system/button";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
+  AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import type { AiClassController } from "@/lib/ai-class/controller";
+import type { DeskDoubt, RosterEvent, RosterPerson } from "@/lib/ai-class/protocol";
+import { cn } from "@/lib/utils";
+
+import { QuickQuestionDialog } from "./QuickQuestionDialog";
+import { useSpeakerName } from "./SpeakerTile";
+import { useNumbers } from "./use-numbers";
+import type { OwnCamera } from "./use-own-camera";
+
+/** Why the teacher did not do what was asked, in words; anything new gets the general line. */
+const REFUSALS = new Set(["someone_is_speaking", "not_in_class", "no_question", "bad_options", "too_many_waiting", "bad_topic", "not_live", "guest_left",
+  "guest_declined", "guest_no_answer", "guest_failed"]);
+
+const Line: React.FC<{ tone: "problem" | "note"; children: React.ReactNode }> = ({ tone, children }) => (
+  <p
+    role={tone === "problem" ? "alert" : "status"}
+    className={cn(
+      "flex items-start gap-2 rounded-xl px-3 py-2 text-body text-foreground",
+      tone === "problem" ? "bg-warning-50" : "bg-info-50",
+    )}
+  >
+    {tone === "problem" ? (
+      <WarningCircle size={18} weight="fill" className="mt-0.5 shrink-0 text-warning-600" aria-hidden="true" />
+    ) : (
+      <Info size={18} weight="fill" className="mt-0.5 shrink-0 text-info-500" aria-hidden="true" />
+    )}
+    <span>{children}</span>
+  </p>
+);
+
+/** What the teacher answered to the last thing this assistant asked of her. It goes away by itself. */
+const ControlNote: React.FC<{ controller: AiClassController }> = ({ controller }) => {
+  const { t } = useTranslation("aiClass");
+  const note = controller.state.controlNote;
+  if (!note) return null;
+  if (note.reason !== null) {
+    return <Line tone="problem">{t(REFUSALS.has(note.reason) ? `assist.refused.${note.reason}` : "assist.refused.fallback")}</Line>;
+  }
+  return note.action === "ask_now" ? <Line tone="note">{t("assist.ask.taken")}</Line> : null;
+};
+
+/**
+ * The lesson topic by topic: where the AI teacher is, and a way to send her to
+ * another one. She goes there at once when she is teaching, and when this
+ * person hands the class back if they are the one speaking.
+ */
+const Outline: React.FC<{ controller: AiClassController; lobby: boolean }> = ({ controller, lobby }) => {
+  const { t } = useTranslation("aiClass");
+  const { number } = useNumbers();
+  const { assist, state } = controller;
+  const outline = state.desk?.outline ?? [];
+  if (outline.length === 0) return null;
+  const going = state.desk?.going_to ?? null;
+  const now = lobby ? -1 : (state.desk?.topic_index ?? -1);
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-caption text-muted-foreground">{t("assist.outline.hint")}</p>
+      <ol className="flex flex-col gap-1">
+        {outline.map((topic, i) => {
+          const chosen = i === going;
+          const current = i === now && going === null;
+          const status = chosen
+            ? t("assist.outline.next")
+            : current
+              ? t("assist.outline.now")
+              : i < now
+                ? t("assist.outline.done")
+                : null;
+          return (
+            <li
+              // A lesson's topics have no ids here and never move: their place is their key.
+              key={i}
+              className={cn(
+                "flex items-center gap-2 rounded-xl border border-border p-2",
+                chosen ? "bg-warning-50" : current ? "bg-primary-50" : "bg-card",
+              )}
+            >
+              <span className="w-5 shrink-0 text-center text-caption text-muted-foreground">{number(i + 1)}</span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-body text-foreground">{topic.title || t("assist.outline.untitled", { number: number(i + 1) })}</p>
+                {status && <p className="text-caption text-muted-foreground">{status}</p>}
+              </div>
+              {!chosen && (
+                <MyButton
+                  type="button"
+                  buttonType="secondary"
+                  scale="small"
+                  disable={state.phase === "ended"}
+                  onClick={() => assist.goTo(i)}
+                  className="min-h-11 shrink-0"
+                >
+                  {t(current ? "assist.outline.again" : "assist.outline.go")}
+                </MyButton>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+};
+
+/** Give one learner a turn to speak aloud. Only somebody who is live can: the learner talks with them. */
+const LetSpeak: React.FC<{ controller: AiClassController; identity: string; name: string }> = ({ controller, identity, name }) => {
+  const { t } = useTranslation("aiClass");
+  const { assist, state } = controller;
+  if (assist.floor !== "mine") return null;
+  if (state.guest?.identity === identity) {
+    // The way to end it stands where it was given.
+    return (
+      <MyButton type="button" buttonType="secondary" scale="small" onClick={assist.stopSpeak} className="min-h-11 min-w-0 shrink-0 gap-2">
+        <MicrophoneSlash size={16} />
+        {t("assist.guest.stop")}
+      </MyButton>
+    );
+  }
+  return (
+    <MyButton
+      type="button"
+      buttonType="secondary"
+      scale="small"
+      aria-label={t("assist.guest.letName", { name })}
+      onClick={() => assist.letSpeak(identity)}
+      className="min-h-11 min-w-0 shrink-0 gap-2"
+    >
+      <Microphone size={16} />
+      {t("assist.guest.let")}
+    </MyButton>
+  );
+};
+
+const Person: React.FC<{ controller: AiClassController; person: RosterPerson }> = ({ controller, person }) => {
+  const { t } = useTranslation("aiClass");
+  const { number } = useNumbers();
+  const { here, hand, now, answered } = person;
+  return (
+    <li className="flex items-center gap-2 px-3 py-2">
+      <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", here ? "bg-success-500" : "bg-border")} />
+      <div className="min-w-0 flex-1">
+        <p className={cn("truncate text-body", here ? "text-foreground" : "text-muted-foreground")}>{person.name}</p>
+        <p className="text-caption text-muted-foreground">
+          {!here && <span>{t("assist.roster.gone")} · </span>}
+          {answered > 0
+            ? t("assist.roster.score", { correct: number(person.correct), answered: number(answered), points: number(person.points) })
+            : t("assist.roster.noAnswers")}
+        </p>
+      </div>
+      {hand && <HandPalm size={18} weight="fill" role="img" aria-label={t("assist.roster.hand")} className="shrink-0 text-warning-600" />}
+      {here && now === true && (
+        <Check size={18} weight="bold" role="img" aria-label={t("assist.roster.answeredNow")} className="shrink-0 text-success-600" />
+      )}
+      {here && <LetSpeak controller={controller} identity={person.identity} name={person.name} />}
+    </li>
+  );
+};
+
+/** Who came, by name: here or gone, how they are doing, and who has answered the question that is open. */
+const Roster: React.FC<{ controller: AiClassController; roster: RosterEvent }> = ({ controller, roster }) => {
+  const { t } = useTranslation("aiClass");
+  const { number } = useNumbers();
+  const { people, here, left } = roster;
+  if (people.length === 0) return <p className="text-caption text-muted-foreground">{t("assist.roster.empty")}</p>;
+  const present = people.filter((p) => p.here);
+  const open = present.some((p) => p.now !== null);
+  const more = here + left - people.length;
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-caption text-muted-foreground">{t("assist.roster.counts", { here: number(here), left: number(left) })}</p>
+      {open && (
+        <p role="status" className="text-caption font-semibold text-foreground">
+          {t("assist.roster.answering", { done: number(present.filter((p) => p.now).length), here: number(present.length) })}
+        </p>
+      )}
+      <ul
+        // Focusable, so the list can be scrolled from the keyboard.
+        tabIndex={0}
+        aria-label={t("assist.roster.title")}
+        className="max-h-72 divide-y divide-border overflow-y-auto rounded-xl border border-border"
+      >
+        {people.map((person) => (
+          <Person key={person.identity} controller={controller} person={person} />
+        ))}
+      </ul>
+      {more > 0 && <p className="text-caption text-muted-foreground">{t("assist.roster.more", { more: number(more) })}</p>}
+    </div>
+  );
+};
+
+/** A phone's browser cannot share its screen: the button is left out there. */
+const CAN_SHARE_SCREEN = typeof navigator !== "undefined" && Boolean(navigator.mediaDevices?.getDisplayMedia);
+
+/** This person's camera before anyone else sees it. */
+const Preview: React.FC<{ camera: OwnCamera }> = ({ camera }) => {
+  const { t } = useTranslation("aiClass");
+  const video = useRef<HTMLVideoElement>(null);
+  const { stream } = camera;
+  useEffect(() => {
+    if (video.current) video.current.srcObject = stream;
+  }, [stream]);
+  return (
+    // Small on purpose: the button that takes the class over stays in view below it on a laptop.
+    <div className="flex items-center gap-3">
+      <div className="aspect-video w-32 shrink-0 overflow-hidden rounded-xl border border-border bg-card">
+        <video ref={video} autoPlay muted playsInline aria-label={t("assist.speak.preview")} className="size-full -scale-x-100 object-cover" />
+      </div>
+      <p className="flex min-w-0 items-start gap-1 text-caption text-muted-foreground">
+        <EyeSlash size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+        <span>{t("assist.speak.previewNote")}</span>
+      </p>
+    </div>
+  );
+};
+
+/**
+ * Taking the class over from the AI teacher and giving it back. Before going
+ * live the camera is only a preview; live, this person's picture is in the
+ * teacher's place on every screen, their own included.
+ */
+const Speak: React.FC<{ controller: AiClassController; camera: OwnCamera }> = ({ controller, camera }) => {
+  const { t } = useTranslation("aiClass");
+  const { assist, state } = controller;
+  const { floor, publishing } = assist;
+  const speakerName = useSpeakerName(controller);
+  const other = floor === "none" ? speakerName : null;
+  // Taking over a second time is one press: the camera choice is as they left it when they handed back.
+  const cameraAgain = useRef(false);
+  const liveCamera = floor === "mine" ? publishing.camera : null;
+  useEffect(() => {
+    if (liveCamera !== null) cameraAgain.current = liveCamera;
+  }, [liveCamera]);
+  const over = state.phase === "ended";
+  const { turnOn } = camera;
+  useEffect(() => {
+    if (floor !== "none" || !cameraAgain.current) return;
+    cameraAgain.current = false;
+    if (!over) turnOn();
+  }, [floor, over, turnOn]);
+
+  if (floor === "mine") {
+    return (
+      <div className="flex flex-col gap-3 rounded-xl border border-danger-200 bg-danger-50 p-3">
+        <p role="status" className="flex items-center gap-2 text-body font-semibold text-foreground">
+          <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-danger-500 motion-safe:animate-pulse" />
+          {t(publishing.camera ? "assist.speak.liveCamera" : "assist.speak.live")}
+        </p>
+        {state.guest && (
+          <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3">
+            <p role="status" className="text-body font-semibold text-foreground">
+              {t(state.guest.on ? "assist.guest.speaking" : "assist.guest.waiting", { name: state.guest.name })}
+            </p>
+            <MyButton type="button" buttonType="secondary" onClick={assist.stopSpeak} className="min-h-11 w-full gap-2">
+              <MicrophoneSlash size={18} />
+              {t("assist.guest.stop")}
+            </MyButton>
+          </div>
+        )}
+        {publishing.problem === "camera" && <Line tone="problem">{t("assist.speak.noCamera")}</Line>}
+        <MyButton type="button" scale="large" onClick={assist.giveBack} className="min-h-12 w-full gap-2">
+          <PlayCircle size={20} weight="fill" />
+          {t("assist.speak.giveBack")}
+        </MyButton>
+        <MyButton
+          type="button"
+          buttonType="secondary"
+          onClick={() => void assist.setCamera(!publishing.camera)}
+          className="min-h-11 w-full gap-2"
+        >
+          {publishing.camera ? <VideoCameraSlash size={18} /> : <VideoCamera size={18} />}
+          {t(publishing.camera ? "assist.speak.cameraOff" : "assist.speak.cameraOn")}
+        </MyButton>
+        {CAN_SHARE_SCREEN && (
+          <MyButton
+            type="button"
+            buttonType="secondary"
+            onClick={() => void assist.setScreen(!publishing.screen)}
+            className="min-h-11 w-full gap-2"
+          >
+            <Screencast size={18} />
+            {t(publishing.screen ? "assist.speak.screenOff" : "assist.speak.screenOn")}
+          </MyButton>
+        )}
+        {publishing.problem === "screen" && <Line tone="problem">{t("assist.speak.noScreen")}</Line>}
+      </div>
+    );
+  }
+
+  const asking = floor === "asking";
+  const withCamera = camera.on;
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted p-3">
+      <div className="flex flex-col gap-1">
+        <h3 className="text-body font-semibold text-foreground">{t("assist.speak.title")}</h3>
+        <p className="text-caption text-muted-foreground">{t("assist.speak.body")}</p>
+      </div>
+      {withCamera && !asking && <Preview camera={camera} />}
+      {camera.supported && (
+        <label className="flex min-h-11 items-center justify-between gap-3 text-body text-foreground">
+          <span className="flex items-center gap-2">
+            <VideoCamera size={18} aria-hidden="true" />
+            {t("assist.speak.camera")}
+          </span>
+          <Switch checked={withCamera} onCheckedChange={(on) => (on ? camera.turnOn() : camera.turnOff())} disabled={asking} />
+        </label>
+      )}
+      {camera.failed && !withCamera && <Line tone="problem">{t("assist.speak.cameraFailed")}</Line>}
+      <MyButton
+        type="button"
+        scale="large"
+        disable={asking || other !== null || state.phase === "ended"}
+        onClick={() => {
+          // The preview lets the camera go first: the class is sent a picture of its own.
+          cameraAgain.current = withCamera;
+          camera.turnOff();
+          void assist.takeFloor(withCamera);
+        }}
+        className="min-h-12 w-full gap-2"
+      >
+        <Microphone size={20} weight="fill" />
+        {t(asking ? "assist.speak.asking" : withCamera ? "assist.speak.takeCamera" : "assist.speak.take")}
+      </MyButton>
+      {other !== null && (
+        <p role="status" className="text-caption text-muted-foreground">
+          {t("speaker.speaking", { name: other })}
+        </p>
+      )}
+      {assist.problem === "mic" && <Line tone="problem">{t("assist.speak.noMic")}</Line>}
+      {assist.problem === "no_answer" && <Line tone="problem">{t("assist.speak.noAnswer")}</Line>}
+    </div>
+  );
+};
+
+const Doubt: React.FC<{ controller: AiClassController; doubt: DeskDoubt }> = ({ controller, doubt }) => {
+  const { t } = useTranslation("aiClass");
+  const { assist } = controller;
+  const done = doubt.state === "answered";
+  return (
+    <li className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3">
+      <p className="break-words text-body text-foreground">{doubt.text}</p>
+      <p className="flex flex-wrap items-center gap-x-2 text-caption text-muted-foreground">
+        {doubt.spoken && <Microphone size={12} weight="fill" aria-hidden="true" />}
+        <span>{t("doubts.by", { name: doubt.by })}</span>
+        {doubt.votes > 0 && <span>{t("doubts.votes", { count: doubt.votes })}</span>}
+      </p>
+      {doubt.state !== "shown" && <p className="text-caption font-semibold text-foreground">{t(`assist.doubts.${doubt.state}`)}</p>}
+      {!done && (
+        <div className="flex flex-wrap gap-2">
+          <MyButton
+            type="button"
+            buttonType="secondary"
+            scale="small"
+            onClick={() => assist.answerDoubt(doubt.id)}
+            className="min-h-11 min-w-0 flex-1 gap-2"
+          >
+            <Check size={16} />
+            {t("assist.doubts.markAnswered")}
+          </MyButton>
+          <MyButton
+            type="button"
+            buttonType="text"
+            scale="small"
+            onClick={() => assist.removeDoubt(doubt.id)}
+            className="min-h-11 min-w-0 gap-2 px-2"
+          >
+            <Trash size={16} />
+            {t("assist.doubts.remove")}
+          </MyButton>
+        </div>
+      )}
+    </li>
+  );
+};
+
+const Part: React.FC<{ icon: React.ReactNode; title: string; children: React.ReactNode }> = ({ icon, title, children }) => (
+  <section className="flex flex-col gap-2 border-t border-border pt-4">
+    <h3 className="flex items-center gap-2 text-body font-semibold text-foreground">
+      {icon}
+      {title}
+    </h3>
+    {children}
+  </section>
+);
+
+/**
+ * Everything a member of staff does to run a class with the AI teacher: start
+ * it, speak to everyone, pause, skip or repeat a part, put a quick question,
+ * deal with learners' questions, and end it.
+ */
+export const AssistantPanel: React.FC<{ controller: AiClassController; camera: OwnCamera; className?: string }> = ({
+  controller, camera, className,
+}) => {
+  const { t } = useTranslation("aiClass");
+  const { number } = useNumbers();
+  const { assist, state } = controller;
+  const { desk } = state;
+  const [asking, setAsking] = useState(false);
+  const [ending, setEnding] = useState(false);
+  const lobby = state.phase === "lobby";
+  const speaking = assist.floor !== "none" || state.speaker !== null;
+  const canJump = desk?.step.can_jump === true && !speaking && !state.paused;
+
+  if (!state.snapshotSeen) {
+    return (
+      <section className={cn("flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm", className)}>
+        <span role="status" className="sr-only">
+          {t("settling.title")}
+        </span>
+        <Skeleton className="h-6 w-1/2" />
+        <Skeleton className="h-11 w-full rounded-xl" />
+        <Skeleton className="h-11 w-full rounded-xl" />
+      </section>
+    );
+  }
+
+  return (
+    <section className={cn("flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm", className)}>
+      <header className="flex flex-col gap-1">
+        <h2 className="text-subtitle font-semibold text-foreground">{t("assist.title")}</h2>
+        {desk && (
+          <p className="text-caption text-muted-foreground">{t("assist.people", { count: desk.people, formattedCount: number(desk.people) })}</p>
+        )}
+      </header>
+      <ControlNote controller={controller} />
+
+      {lobby && (
+        <div className="flex flex-col gap-2">
+          <MyButton type="button" scale="large" onClick={assist.start} className="min-h-12 w-full gap-2">
+            <Play size={18} weight="fill" />
+            {t("assist.start")}
+          </MyButton>
+          <p className="text-caption text-muted-foreground">{t(state.waiting ? "assist.startWaiting" : "assist.startHint")}</p>
+        </div>
+      )}
+
+      <Speak controller={controller} camera={camera} />
+
+      {!lobby && (
+        <Part icon={<PlayCircle size={18} aria-hidden="true" />} title={t("assist.lesson")}>
+          {state.paused && (
+            <p role="status" className="text-caption font-semibold text-foreground">
+              {t("assist.paused")}
+            </p>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <MyButton
+              type="button"
+              buttonType="secondary"
+              onClick={state.paused ? assist.resume : assist.pause}
+              className="min-h-11 min-w-0 gap-2"
+            >
+              {state.paused ? <Play size={18} weight="fill" /> : <Pause size={18} weight="fill" />}
+              {t(state.paused ? "assist.resume" : "assist.pause")}
+            </MyButton>
+            <MyButton type="button" buttonType="secondary" onClick={() => setAsking(true)} className="min-h-11 min-w-0 gap-2">
+              <Question size={18} />
+              {t("assist.ask.open")}
+            </MyButton>
+            <MyButton type="button" buttonType="secondary" disable={!canJump} onClick={assist.skip} className="min-h-11 min-w-0 gap-2">
+              <SkipForward size={18} />
+              {t("assist.skip")}
+            </MyButton>
+            <MyButton type="button" buttonType="secondary" disable={!canJump} onClick={assist.repeat} className="min-h-11 min-w-0 gap-2">
+              <ArrowCounterClockwise size={18} />
+              {t("assist.repeat")}
+            </MyButton>
+          </div>
+          {!canJump && <p className="text-caption text-muted-foreground">{t("assist.jumpHint")}</p>}
+          {desk !== null && desk.questions_waiting > 0 && (
+            <p role="status" className="text-caption text-muted-foreground">
+              {t("assist.ask.waiting", { count: desk.questions_waiting, formattedCount: number(desk.questions_waiting) })}
+            </p>
+          )}
+        </Part>
+      )}
+
+      {state.roster && (
+        <Part icon={<UsersThree size={18} aria-hidden="true" />} title={t("assist.roster.title")}>
+          <Roster controller={controller} roster={state.roster} />
+        </Part>
+      )}
+
+      {(state.desk?.outline?.length ?? 0) > 0 && (
+        <Part icon={<ListNumbers size={18} aria-hidden="true" />} title={t("assist.outline.title")}>
+          <Outline controller={controller} lobby={lobby} />
+        </Part>
+      )}
+
+      <Part
+        icon={<ChatCircleDots size={18} aria-hidden="true" />}
+        title={desk && desk.doubts_open > 0 ? t("assist.doubts.titleCount", { count: desk.doubts_open, formattedCount: number(desk.doubts_open) }) : t("assist.doubts.title")}
+      >
+        {desk && desk.doubts.length > 0 ? (
+          <ul className="flex flex-col gap-2">
+            {desk.doubts.map((doubt) => (
+              <Doubt key={doubt.id} controller={controller} doubt={doubt} />
+            ))}
+          </ul>
+        ) : (
+          <p className="text-caption text-muted-foreground">{t("assist.doubts.empty")}</p>
+        )}
+      </Part>
+
+      <Part
+        icon={<HandPalm size={18} aria-hidden="true" />}
+        title={desk && desk.hands_up > 0 ? t("assist.hands.titleCount", { count: desk.hands_up, formattedCount: number(desk.hands_up) }) : t("assist.hands.title")}
+      >
+        {desk && desk.hands.length > 0 ? (
+          <>
+            {assist.floor !== "mine" && <p className="text-caption text-muted-foreground">{t("assist.guest.hint")}</p>}
+            <ul className="flex flex-col gap-1">
+              {desk.hands.map((hand) => (
+                <li key={hand.identity} className="flex min-h-11 items-center gap-2 rounded-xl bg-muted px-3 py-1 text-body text-foreground">
+                  <span className="min-w-0 flex-1 truncate">{hand.name}</span>
+                  <LetSpeak controller={controller} identity={hand.identity} name={hand.name} />
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="text-caption text-muted-foreground">{t("assist.hands.empty")}</p>
+        )}
+      </Part>
+
+      <div className="border-t border-border pt-4">
+        <MyButton type="button" buttonType="secondary" onClick={() => setEnding(true)} className="min-h-11 w-full gap-2">
+          <Stop size={18} weight="fill" className="text-danger-500" />
+          {t("assist.end.action")}
+        </MyButton>
+      </div>
+
+      <QuickQuestionDialog open={asking} onClose={() => setAsking(false)} onAsk={assist.askNow} />
+      <AlertDialog open={ending} onOpenChange={(next) => !next && setEnding(false)}>
+        <AlertDialogContent className="max-w-vw-90 rounded-2xl sm:max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("assist.end.title")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("assist.end.body")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel className="min-h-11">{t("assist.end.keep")}</AlertDialogCancel>
+            <AlertDialogAction
+              className="min-h-11"
+              onClick={() => {
+                setEnding(false);
+                assist.end();
+              }}
+            >
+              {t("assist.end.confirm")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </section>
+  );
+};

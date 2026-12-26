@@ -1,4 +1,5 @@
 import { GraduationCap } from "@phosphor-icons/react";
+import { useTranslation } from "react-i18next";
 import {
   Select,
   SelectContent,
@@ -9,7 +10,10 @@ import {
 import { Button } from "@/components/ui/button";
 // Note: Select imports kept for the Batch/Subgroup dropdown below
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getTerminology } from "@/components/common/layout-container/sidebar/utils";
+import {
+  getTerminology,
+  getTerminologyPlural,
+} from "@/components/common/layout-container/sidebar/utils";
 import { ContentTerms, RoleTerms, SystemTerms } from "@/types/naming-settings";
 import { shouldHidePaidPurchaseUI } from "@/utils/ios-iap-compliance";
 
@@ -17,10 +21,10 @@ import { shouldHidePaidPurchaseUI } from "@/utils/ios-iap-compliance";
 // navigating to the course from the catalog with a specific packageSessionId in the URL.
 const StaticField = ({ label, value }: { label: string; value: string }) => (
   <div className="flex flex-col gap-1.5">
-    <span className="text-xs font-medium text-muted-foreground ms-1">
+    <span className="text-xs font-medium text-muted-foreground ms-1 [.ui-play_&]:font-bold">
       {label}
     </span>
-    <div className="px-3 py-2.5 bg-muted/50 rounded-md border text-sm font-medium">
+    <div className="px-3 py-2.5 bg-muted/50 rounded-md border text-sm font-medium [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-0 [.ui-play_&]:bg-play-brand-soft [.ui-play_&]:font-bold [.ui-play_&]:text-play-ink">
       {value}
     </div>
   </div>
@@ -113,6 +117,7 @@ export const CourseEnrollment = ({
   onBatchChange,
   onEnrollmentClick,
 }: CourseEnrollmentProps) => {
+  const { t } = useTranslation("courseDetailsA");
   if (!showCourseConfiguration) return null;
 
   const safeEnrolledSessions = enrolledSessions || [];
@@ -191,51 +196,53 @@ export const CourseEnrollment = ({
 
   return (
     <Card
-      className="group relative overflow-hidden transition-all duration-300 hover:shadow-lg animate-fade-in-up border-border/60"
+      className="group relative overflow-hidden transition-all duration-300 hover:shadow-lg animate-fade-in-up border-border/60 [.ui-play_&]:rounded-play-card [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:text-play-ink [.ui-play_&]:shadow-play-card [.ui-play_&]:hover:shadow-play-card"
       style={{ animationDelay: "0.1s" }}
     >
       {/* Background gradient overlay */}
-      <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
+      <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none [.ui-play_&]:hidden"></div>
 
       {/* Floating orb effect */}
-      <div className="absolute top-0 end-0 w-16 h-16 bg-primary/10 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-700 -translate-y-1 translate-x-3 pointer-events-none"></div>
+      <div className="absolute top-0 end-0 w-16 h-16 bg-primary/10 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-700 -translate-y-1 translate-x-3 pointer-events-none [.ui-play_&]:hidden"></div>
 
-      <CardHeader className="p-3 pb-2 space-y-0">
-        <div className="flex items-center space-x-2">
-          <div className="p-1 bg-primary/10 rounded-md shadow-sm ring-1 ring-primary/20">
+      <CardHeader className="p-3 pb-2 space-y-0 [.ui-play_&]:px-4 [.ui-play_&]:pb-3 [.ui-play_&]:pt-4 sm:[.ui-play_&]:px-5">
+        <div className="flex items-center space-x-2 [.ui-play_&]:space-x-2.5">
+          <div className="p-1 bg-primary/10 rounded-md shadow-sm ring-1 ring-primary/20 [.ui-play_&]:rounded-lg [.ui-play_&]:bg-play-brand-soft [.ui-play_&]:p-1.5 [.ui-play_&]:shadow-none [.ui-play_&]:ring-0">
             <GraduationCap
               size={16}
-              className="text-primary"
+              className="text-primary [.ui-play_&]:text-play-brand-ink"
               weight="duotone"
             />
           </div>
-          <CardTitle className="text-sm font-bold">
-            {getTerminology(ContentTerms.Course, SystemTerms.Course)}{" "}
-            Configuration
+          <CardTitle className="text-sm font-bold [.ui-play_&]:text-body [.ui-play_&]:font-black [.ui-play_&]:uppercase [.ui-play_&]:tracking-wide [.ui-play_&]:text-play-ink">
+            {t("enrollment.configurationTitle", {
+              course: getTerminology(ContentTerms.Course, SystemTerms.Course),
+            })}
           </CardTitle>
         </div>
       </CardHeader>
 
-      <CardContent className="p-3 pt-0">
+      <CardContent className="p-3 pt-0 [.ui-play_&]:px-4 [.ui-play_&]:pb-4 sm:[.ui-play_&]:px-5 sm:[.ui-play_&]:pb-5">
         {sessionOptions && sessionOptions.length > 0 ? (
           <div className="space-y-2.5">
             {/* Preview notice for ALL tab - only show if user is not enrolled */}
             {showPreviewNotice && (
-              <div className="p-2 bg-blue-50/80 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md text-sm">
-                <div className="flex items-center space-x-2 text-blue-700 dark:text-blue-300 font-medium mb-1">
+              <div className="p-2 bg-blue-50/80 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md text-sm space-y-1">
+                <div className="flex items-center gap-x-2 text-blue-700 dark:text-blue-300 font-medium">
                   <div className="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
                   <span>
-                    {getTerminology(ContentTerms.Course, SystemTerms.Course)}{" "}
-                    Preview Mode
+                    {t("enrollment.previewMode", {
+                      course: getTerminology(ContentTerms.Course, SystemTerms.Course),
+                    })}
                   </span>
                 </div>
                 <p className="text-blue-600/90 dark:text-blue-400 ps-3.5 text-xs leading-relaxed">
-                  Browse structure. Enroll to access{" "}
-                  {getTerminology(
-                    ContentTerms.Slides,
-                    SystemTerms.Slides,
-                  ).toLocaleLowerCase()}
-                  s and materials.
+                  {t("enrollment.previewNotice", {
+                    slides: getTerminologyPlural(
+                      ContentTerms.Slides,
+                      SystemTerms.Slides,
+                    ).toLocaleLowerCase(),
+                  })}
                 </p>
               </div>
             )}
@@ -284,14 +291,14 @@ export const CourseEnrollment = ({
                 selectedLevel && (
                   <div className="flex flex-col gap-1.5 sm:col-span-2">
                     <span className="text-xs font-medium text-muted-foreground ms-1">
-                      Class / Section
+                      {t("enrollment.classSection")}
                     </span>
                     <Select
                       value={selectedBatchId}
                       onValueChange={onBatchChange}
                     >
                       <SelectTrigger className="w-full bg-background">
-                        <SelectValue placeholder="Select class or section" />
+                        <SelectValue placeholder={t("enrollment.classSectionPlaceholder")} />
                       </SelectTrigger>
                       <SelectContent>
                         {batchOptions.map((option) => (
@@ -306,28 +313,34 @@ export const CourseEnrollment = ({
             </div>
           </div>
         ) : (
-          <div className="p-4 bg-yellow-50/50 dark:bg-yellow-900/10 border border-yellow-200 dark:border-yellow-800 rounded-lg">
-            <div className="flex items-center space-x-2 mb-1.5">
+          <div className="p-4 bg-yellow-50/50 dark:bg-yellow-900/10 border border-yellow-200 dark:border-yellow-800 rounded-lg space-y-1.5">
+            <div className="flex items-center gap-x-2">
               <div className="w-1.5 h-1.5 bg-yellow-500 rounded-full"></div>
               <span className="text-sm font-medium text-yellow-800 dark:text-yellow-200">
                 {selectedTab === "ALL"
-                  ? `No active ${getTerminology(
-                      ContentTerms.Session,
-                      SystemTerms.Session,
-                    ).toLocaleLowerCase()}s`
-                  : `Not enrolled`}
+                  ? t("enrollment.noActiveSessions", {
+                      sessions: getTerminologyPlural(
+                        ContentTerms.Session,
+                        SystemTerms.Session,
+                      ).toLocaleLowerCase(),
+                    })
+                  : t("enrollment.notEnrolled")}
               </span>
             </div>
             <p className="text-xs text-yellow-700 dark:text-yellow-400 ps-3.5 leading-relaxed">
               {selectedTab === "ALL"
-                ? `This ${getTerminology(
-                    ContentTerms.Course,
-                    SystemTerms.Course,
-                  ).toLocaleLowerCase()} requires configuration.`
-                : `Please contact your ${getTerminology(
-                    RoleTerms.Teacher,
-                    SystemTerms.Teacher,
-                  ).toLocaleLowerCase()} to get enrolled.`}
+                ? t("enrollment.requiresConfiguration", {
+                    course: getTerminology(
+                      ContentTerms.Course,
+                      SystemTerms.Course,
+                    ).toLocaleLowerCase(),
+                  })
+                : t("enrollment.contactTeacherToEnroll", {
+                    teacher: getTerminology(
+                      RoleTerms.Teacher,
+                      SystemTerms.Teacher,
+                    ).toLocaleLowerCase(),
+                  })}
             </p>
           </div>
         )}
@@ -348,7 +361,7 @@ export const CourseEnrollment = ({
                   className="w-full font-semibold shadow-sm"
                   onClick={onEnrollmentClick}
                 >
-                  Enroll Now
+                  {t("enrollment.enrollNow")}
                 </Button>
               </div>
             );

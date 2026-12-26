@@ -1,0 +1,53 @@
+{
+    "header": {
+        "title": "Жауапты талдау демосы",
+        "subtitle": "Бұрын мен кейін: жауаптар қазір қалай көрсетіледі"
+    },
+    "card": {
+        "title": "С{{number}}. Сауалнама сұрағы {{number}}",
+        "beforeLabel": "❌ Бұрын (бастапқы JSON):",
+        "afterLabel": "✅ Кейін (талданған):",
+        "visited": "Қаралды",
+        "markedForReview": "Тексеруге белгіленді",
+        "timeTaken": "Жұмсалған уақыт: {{seconds}} с",
+        "durationLeft": "Қалған уақыт: {{seconds}} с",
+        "questionId": "Сұрақ ID: {{id}}"
+    },
+    "improvements": {
+        "title": "✨ Негізгі жақсартулар:",
+        "humanReadable": {
+            "bold": "Адамға түсінікті жауаптар",
+            "text": "бастапқы JSON орнына"
+        },
+        "questionTypeBadges": {
+            "bold": "Сұрақ түрі белгілері",
+            "text": "оңай тану үшін"
+        },
+        "statusIndicators": {
+            "bold": "Жауап күйінің көрсеткіштері",
+            "text": "(Қаралды, Тексеруге белгіленді)"
+        },
+        "timeTracking": {
+            "bold": "Уақытты бақылау",
+            "text": "(Жұмсалған уақыт, Қалған уақыт)"
+        },
+        "questionIdReference": {
+            "bold": "Сұрақ ID сілтемесі",
+            "text": "қателерді табу үшін"
+        },
+        "surveySpecific": {
+            "bold": "Сауалнамаға арналған өңдеу",
+            "text": "(дұрыс жауаптар қажет емес)"
+        }
+    },
+    "response": {
+        "unknown": "Белгісіз",
+        "unknownType": "Белгісіз жауап түрі",
+        "parseError": "Жауап деректерін талдау қатесі",
+        "selectedOptions": "Таңдалған нұсқалар: {{options}}",
+        "noOptionsSelected": "Нұсқа таңдалмады",
+        "answerValue": "Жауап: {{value}}",
+        "noNumericAnswer": "Сандық жауап берілмеді",
+        "noTextAnswer": "Мәтіндік жауап берілмеді"
+    }
+}

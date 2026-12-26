@@ -1,4 +1,5 @@
 import { Helmet } from 'react-helmet';
+import { useTranslation } from 'react-i18next';
 import { Tabs } from '@/components/ui/tabs';
 import { useEffect, useState } from 'react';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
@@ -22,8 +23,7 @@ import {
 } from '@/routes/assessment/assessment-list/-services/assessment-services';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { ScheduleTestTab } from '@/types/assessments/assessment-list';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { NoCourseDialog } from '@/components/common/students/no-course-dialog';
 import { useRefetchStoreAssessment } from '@/routes/assessment/assessment-list/-global-store/refetch-store';
@@ -43,10 +43,9 @@ export interface SelectedQuestionPaperFilters {
 }
 
 export const ScheduleTestMainComponent = () => {
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
+    const { t } = useTranslation('evaluationScheduleTestMainComponent');
     const [isOpen, setIsOpen] = useState(false);
-    const data = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = data && Object.keys(data.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
     const { setNavHeading } = useNavHeadingStore();
     const [selectedTab, setSelectedTab] = useState('liveTests');
     const { data: initData } = useSuspenseQuery(useInstituteQuery());
@@ -82,7 +81,7 @@ export const ScheduleTestMainComponent = () => {
     const [scheduleTestTabsData, setScheduleTestTabsData] = useState<ScheduleTestTab[]>([
         {
             value: 'liveTests',
-            message: 'No tests are currently live.',
+            message: t('noLiveTests'),
             data: {
                 content: [],
                 last: false,
@@ -94,7 +93,7 @@ export const ScheduleTestMainComponent = () => {
         },
         {
             value: 'upcomingTests',
-            message: 'No upcoming tests scheduled.',
+            message: t('noUpcomingTests'),
             data: {
                 content: [],
                 last: false,
@@ -106,7 +105,7 @@ export const ScheduleTestMainComponent = () => {
         },
         {
             value: 'previousTests',
-            message: 'No previous tests available.',
+            message: t('noPreviousTests'),
             data: {
                 content: [],
                 last: false,
@@ -118,7 +117,7 @@ export const ScheduleTestMainComponent = () => {
         },
         {
             value: 'draftTests',
-            message: 'No draft tests available.',
+            message: t('noDraftTests'),
             data: {
                 content: [],
                 last: false,
@@ -394,7 +393,7 @@ export const ScheduleTestMainComponent = () => {
     }, []);
 
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">Assessments List</h1>);
+        setNavHeading(<h1 className="text-lg">{t('assessmentsList')}</h1>);
     }, []);
 
     useEffect(() => {
@@ -413,11 +412,8 @@ export const ScheduleTestMainComponent = () => {
     return (
         <>
             <Helmet>
-                <title>Evaluate Tests</title>
-                <meta
-                    name="description"
-                    content="This page shows the list of all the schedules tests and also an assessment can be scheduled here."
-                />
+                <title>{t('helmet.title')}</title>
+                <meta name="description" content={t('helmet.description')} />
             </Helmet>
             <div className="flex flex-col gap-4">
                 <Tabs value={selectedTab} onValueChange={handleTabChange}>
@@ -444,7 +440,7 @@ export const ScheduleTestMainComponent = () => {
                                 }
                             />
                             <ScheduleTestFilters
-                                label="Mode"
+                                label={t('mode')}
                                 data={ModeData}
                                 selectedItems={
                                     selectedQuestionPaperFilters['assessment_modes'] || []
@@ -454,7 +450,7 @@ export const ScheduleTestMainComponent = () => {
                                 }
                             />
                             <ScheduleTestFilters
-                                label="Type"
+                                label={t('type')}
                                 data={AssessmentTypeData}
                                 selectedItems={
                                     selectedQuestionPaperFilters['access_statuses'] || []
@@ -488,7 +484,11 @@ export const ScheduleTestMainComponent = () => {
                     ))}
                 </Tabs>
             </div>
-            <NoCourseDialog type={'Creating assessment'} isOpen={isOpen} setIsOpen={setIsOpen} />
+            <NoCourseDialog
+                type={t('noCourseDialogType')}
+                isOpen={isOpen}
+                setIsOpen={setIsOpen}
+            />
         </>
     );
 };

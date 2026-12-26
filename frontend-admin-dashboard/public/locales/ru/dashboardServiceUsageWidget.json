@@ -1,0 +1,27 @@
+{
+    "header": {
+        "title": "Использование сервисов",
+        "subtitle": "Самые активные сервисы и API"
+    },
+    "tooltip": {
+        "usage": "Использование: {{value}}",
+        "users": "Пользователи: {{value}}",
+        "avgResponse": "Средний ответ: {{value}} мс"
+    },
+    "empty": {
+        "message": "Нет данных о сервисах"
+    },
+    "error": {
+        "widgetName": "использование сервисов"
+    },
+    "list": {
+        "users_one": "{{count}} пользователь",
+        "users_few": "{{count}} пользователя",
+        "users_many": "{{count}} пользователей",
+        "users_other": "{{count}} пользователя"
+    },
+    "footer": {
+        "avgResponseTime": "Среднее время ответа:",
+        "ms": "{{value}} мс"
+    }
+}

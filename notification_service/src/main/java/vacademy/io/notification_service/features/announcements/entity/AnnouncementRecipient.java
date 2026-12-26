@@ -35,8 +35,12 @@ public class AnnouncementRecipient {
     @Column(name = "recipient_id", nullable = false)
     private String recipientId;
     
-    @Column(name = "recipient_name")
+    @Column(name = "recipient_name", columnDefinition = "TEXT")
     private String recipientName;
+
+    /** JSON array of the custom-field filters narrowing this row (CreateAnnouncementRequest CustomFieldFilter). */
+    @Column(name = "custom_field_filters", columnDefinition = "TEXT")
+    private String customFieldFilters;
     
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;

@@ -29,10 +29,10 @@ import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.institute.entity.Institute;
 import vacademy.io.common.institute.entity.session.PackageSession;
 
+import java.security.SecureRandom;
 import java.sql.Timestamp;
 import java.util.List;
 import java.util.Optional;
-import java.util.Random;
 
 import vacademy.io.admin_core_service.features.migration.enums.MigrationStatus;
 import vacademy.io.admin_core_service.features.migration.enums.UserPlanStatus;
@@ -368,7 +368,7 @@ public class PracticeMemberKeapMigrationService {
 
     private String generateRandomPassword() {
         String characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-        Random random = new Random();
+        SecureRandom random = new SecureRandom();
         StringBuilder password = new StringBuilder();
         for (int i = 0; i < 8; i++) {
             int index = random.nextInt(characters.length());

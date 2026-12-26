@@ -1,0 +1,14 @@
+{
+    "actions": {
+        "addStudent": "Студент қосу",
+        "newBatch": "Жаңа топ",
+        "announcement": "Хабарландыру",
+        "payments": "Төлемдер",
+        "reports": "Есептер",
+        "todaysClasses": "Бүгінгі сабақтар",
+        "myCourses": "Менің курстарым",
+        "newCourse": "Жаңа курс",
+        "assessments": "Бағалаулар",
+        "evaluations": "Тексерулер"
+    }
+}

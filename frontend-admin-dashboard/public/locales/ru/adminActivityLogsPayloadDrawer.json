@@ -1,0 +1,40 @@
+{
+    "unknownUser": "Неизвестный пользователь",
+    "titleFallback": "{{action}} {{entityType}}",
+    "sections": {
+        "performedBy": "Выполнил",
+        "request": "Запрос",
+        "whatChanged": "Что изменилось",
+        "submittedData": "Отправленные данные"
+    },
+    "fields": {
+        "name": "Имя",
+        "email": "Электронная почта",
+        "userId": "ID пользователя",
+        "method": "Метод",
+        "endpoint": "Конечная точка",
+        "ipAddress": "IP-адрес",
+        "response": "Ответ",
+        "latency": "Задержка",
+        "entityId": "ID объекта",
+        "logId": "ID записи журнала",
+        "device": "Устройство"
+    },
+    "buttons": {
+        "seeEverythingByPerson": "Показать все действия этого пользователя",
+        "fields": "Поля",
+        "rawJson": "Исходный JSON",
+        "copy": "Копировать",
+        "copied": "Скопировано"
+    },
+    "payload": {
+        "before": "До",
+        "afterSubmitted": "После (отправлено)",
+        "noPayloadCaptured": "Для этого действия данные не сохранены.",
+        "null": "null",
+        "emptyList": "пустой список",
+        "noFields": "нет полей",
+        "yes": "Да",
+        "no": "Нет"
+    }
+}

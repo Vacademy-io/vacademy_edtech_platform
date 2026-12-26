@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useRef } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useDraggable, useDroppable } from '@dnd-kit/core';
@@ -63,6 +64,8 @@ interface LeadStatusBoardColumnProps {
     pendingOutKeys: Set<string>;
     /** Key of the card currently being dragged (dimmed in place). */
     activeDragKey: string | null;
+    /** Optional extra chip per card (the board's sub-status chip on a stage column). */
+    cardBadge?: (vm: LeadCardVM) => React.ReactNode;
 }
 
 /** Draggable wrapper — the whole card is the drag handle; a plain click still
@@ -115,7 +118,9 @@ export function LeadStatusBoardColumn({
     pendingIn,
     pendingOutKeys,
     activeDragKey,
+    cardBadge,
 }: LeadStatusBoardColumnProps) {
+    const { t: tPages } = useTranslation('crmPages');
     const baseKey = JSON.stringify(basePayload);
     const sortParams = BOARD_SORT_PARAMS[sort];
 
@@ -256,13 +261,24 @@ export function LeadStatusBoardColumn({
                                 showScore={showScore}
                                 showOps={showOps}
                                 actions={actions}
+                                badge={cardBadge?.(vm)}
                             />
                         </DraggableLeadCard>
                     ))
                 )}
 
                 {hasNextPage && (
-                    <div ref={sentinelRef} className="flex items-center justify-center py-2">
+                    <div
+                        ref={sentinelRef}
+                        className="flex items-center justify-center gap-1.5 py-2"
+                    >
+                        {totalElements != null && (
+                            <span className="text-xs text-neutral-400">
+                                {tPages('leadBoard.scrollMore', {
+                                    left: Math.max(0, totalElements - vms.length),
+                                })}
+                            </span>
+                        )}
                         <CircleNotch
                             className={cn(
                                 'size-4 text-neutral-400',

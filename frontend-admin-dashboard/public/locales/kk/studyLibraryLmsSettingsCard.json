@@ -1,0 +1,41 @@
+{
+    "title": "LMS интеграциясы",
+    "loading": "Жүктелуде…",
+    "builtInLms": "кірістірілген Vacademy LMS",
+    "moodleCourseId": "Moodle курс ID",
+    "courseIdInLms": "LMS-тегі курс ID",
+    "enrolSyncNotice": {
+        "prefix": "Білім алушылар бұл курсқа тіркелгенде, олар мына жүйеде бапталады:",
+        "suffix": "."
+    },
+    "noConnections": {
+        "prefix": "Әзірге LMS байланысы жоқ. Оны мына жерден қосыңыз:",
+        "settingsPath": "Баптаулар → LMS жүйеңізді қосу",
+        "suffix": ", содан кейін осында қолдану үшін оралыңыз."
+    },
+    "setupHeading": "Осы курстың LMS жүйесін баптау",
+    "lmsConnectionLabel": "LMS байланысы",
+    "chooseConnectionPlaceholder": "Байланысты таңдаңыз",
+    "moodleCourseIdPlaceholder": "мыс. 74",
+    "courseIdPlaceholder": "LMS-тегі курс id",
+    "courseIdHelp": {
+        "prefix": "Осы курстың id мәні, жүйе:",
+        "suffix": ". Сайт/токен байланыстан алынады — курсқа қарай тек курс id өзгереді."
+    },
+    "additionalFieldsLabel": "Қосымша өрістер (міндетті емес)",
+    "fieldKeyPlaceholder": "кілт (мыс. roleId)",
+    "fieldValuePlaceholder": "мән",
+    "removeFieldAriaLabel": "Өрісті алып тастау",
+    "addFieldButton": "Өріс қосу",
+    "additionalFieldsHelp": "Кез келген қосымша кілт–мән жұптары осы курстың LMS баптаулары JSON-ына сақталады (мыс. жұмыс процесі оқитын қосымша өріс).",
+    "applyingButton": "Қолданылуда…",
+    "applyButton": "Курс үшін осы LMS-ті пайдалану",
+    "errors": {
+        "loadFailed": "LMS ақпаратын жүктеу сәтсіз болды",
+        "pickConnection": "Алдымен LMS байланысын таңдаңыз.",
+        "applyFailed": "LMS байланысын қолдану сәтсіз болды"
+    },
+    "toasts": {
+        "applySuccess": "Бұл курс енді {{lmsName}} жүйесімен синхрондалады."
+    }
+}

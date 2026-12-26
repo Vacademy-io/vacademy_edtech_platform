@@ -1,0 +1,30 @@
+{
+    "columns": {
+        "fullName": "Полное имя",
+        "username": "Имя пользователя",
+        "enrollmentNumber": "Номер зачисления",
+        "mobileNumber": "Номер мобильного",
+        "email": "Эл. почта",
+        "status": "Статус",
+        "error": "Ошибка"
+    },
+    "summary": {
+        "successCount_one": "{{count}} успешно",
+        "successCount_few": "{{count}} успешно",
+        "successCount_many": "{{count}} успешно",
+        "successCount_other": "{{count}} успешно",
+        "failedCount_one": "{{count}} с ошибкой",
+        "failedCount_few": "{{count}} с ошибкой",
+        "failedCount_many": "{{count}} с ошибкой",
+        "failedCount_other": "{{count}} с ошибкой",
+        "warningMessage": "Некоторые записи не загружены. Подробности смотрите в столбце «{{column}}»."
+    },
+    "error": {
+        "none": "Ошибок нет",
+        "detailsLabel": "Сведения об ошибке:"
+    },
+    "actions": {
+        "view": "Просмотр",
+        "downloadResponse": "Скачать ответ"
+    }
+}

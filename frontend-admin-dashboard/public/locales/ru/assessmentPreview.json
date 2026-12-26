@@ -1,0 +1,27 @@
+{
+    "toasts": {
+        "updateSuccess": "Вопросы этого теста успешно обновлены!",
+        "incompleteQuestions": "Некоторые вопросы не заполнены или требуют внимания!"
+    },
+    "header": {
+        "joinLinkLabel": "Ссылка для входа:"
+    },
+    "announcementDialog": {
+        "title": "Объявление к живому тесту",
+        "empty": "Объявлений нет",
+        "timestampPlaceholder": "Сегодня, 11:28"
+    },
+    "actions": {
+        "save": "Сохранить",
+        "exit": "Выйти",
+        "addQuestion": "Добавить вопрос"
+    },
+    "questionTypes": {
+        "mcqSingleCorrect": "Тест (один правильный ответ)",
+        "mcqMultipleCorrect": "Тест (несколько правильных ответов)",
+        "cbeResponse": "Таблица и письменный ответ"
+    },
+    "emptyStates": {
+        "noQuestions": "Вопросов нет."
+    }
+}

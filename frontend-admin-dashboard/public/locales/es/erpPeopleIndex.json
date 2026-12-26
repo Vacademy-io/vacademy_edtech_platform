@@ -1,0 +1,38 @@
+{
+    "navHeading": "Personas",
+    "heading": "Empleados",
+    "subheading": "Perfiles de RR. HH. de todo el personal en su nómina: departamentos, cargos y situación laboral.",
+    "addFromStaff": "Agregar desde el personal",
+    "addEmployee": "Agregar empleado",
+    "employee": "Empleado",
+    "table": {
+        "code": "Código",
+        "name": "Nombre",
+        "department": "Departamento",
+        "designation": "Cargo",
+        "status": "Estado",
+        "type": "Tipo",
+        "joined": "Ingreso"
+    },
+    "filters": {
+        "status": "Estado",
+        "department": "Departamento",
+        "designation": "Cargo",
+        "employmentType": "Tipo de empleo"
+    },
+    "matchCount_one": "{{count}} empleado coincide",
+    "matchCount_many": "{{count}} empleados coinciden",
+    "matchCount_other": "{{count}} empleados coinciden",
+    "clearFilters": "Borrar filtros",
+    "errors": {
+        "load": "No se pudieron cargar los empleados."
+    },
+    "empty": {
+        "noMatchTitle": "Ningún empleado coincide con estos filtros",
+        "noMatchDescription": "Pruebe quitando alguno de ellos.",
+        "noneTitle": "Aún no hay perfiles de empleados",
+        "noneDescription": "Hay dos formas de agregar personas: crear un perfil de RR. HH. para alguien de su equipo desde Cobertura del personal (lo más rápido, reutiliza su cuenta), o agregar un empleado manualmente si tiene su ID de usuario de la plataforma."
+    },
+    "openStaffCoverage": "Abrir Cobertura del personal",
+    "addEmployeeManually": "Agregar empleado manualmente"
+}

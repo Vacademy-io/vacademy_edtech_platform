@@ -1,0 +1,49 @@
+{
+    "dayLabels": {
+        "sun": "Dom",
+        "mon": "Lun",
+        "tue": "Mar",
+        "wed": "Mié",
+        "thu": "Jue",
+        "fri": "Vie",
+        "sat": "Sáb"
+    },
+    "nav": {
+        "previousMonth": "Mes anterior",
+        "nextMonth": "Mes siguiente",
+        "today": "Hoy"
+    },
+    "error": {
+        "title": "No se pudieron cargar los seguimientos",
+        "description": "Algo salió mal al cargar el calendario. Inténtelo de nuevo."
+    },
+    "overflowMore_one": "+{{count}} más",
+    "overflowMore_many": "+{{count}} más",
+    "overflowMore_other": "+{{count}} más",
+    "agenda": {
+        "emptyTitle": "No hay seguimientos este mes",
+        "emptyDescription": "Cambie de mes con las flechas de arriba o elija un asesor.",
+        "tasks_one": "{{count}} tarea",
+        "tasks_many": "{{count}} tareas",
+        "tasks_other": "{{count}} tareas"
+    },
+    "dayCounts": {
+        "overdue_one": "{{count}} vencido",
+        "overdue_many": "{{count}} vencidos",
+        "overdue_other": "{{count}} vencidos",
+        "today_one": "{{count}} hoy",
+        "today_many": "{{count}} hoy",
+        "today_other": "{{count}} hoy",
+        "upcoming_one": "{{count}} próximo",
+        "upcoming_many": "{{count}} próximos",
+        "upcoming_other": "{{count}} próximos",
+        "none": "Sin seguimientos"
+    },
+    "dayPanel": {
+        "emptyTitle": "Nada para este día",
+        "emptyDescription": "Elija otro día en el calendario de arriba."
+    },
+    "pill": {
+        "openTooltip": "Abrir {{name}}"
+    }
+}

@@ -1,0 +1,28 @@
+{
+    "menu": {
+        "acceptRequest": "Сұрауды қабылдау",
+        "changeBatch": "Топты өзгерту",
+        "extendCourseAccess": "Курсқа қолжетімділікті ұзарту",
+        "reRegisterForNextSession": "Келесі сессияға қайта тіркеу",
+        "terminateRegistration": "Тіркеуді тоқтату",
+        "shareCredentials": "Кіру деректерін жіберу",
+        "sendWhatsappMessage": "WhatsApp хабарламасын жіберу",
+        "sendEmail": "Эл. хат жіберу",
+        "createCertificate": "Сертификат жасау",
+        "awardBadge": "Белгі беру",
+        "moveToSubOrg": "{{term}} ішіне көшіру",
+        "changeJourneyStatus": "Оқу жолының күйін өзгерту"
+    },
+    "actionInfo": {
+        "selectedStudents_one": "{{count}} оқушы",
+        "selectedStudents_other": "{{count}} оқушы"
+    },
+    "errors": {
+        "noneEnrolled": "Таңдалған контактілердің ешқайсысы топқа тіркелмеген, сондықтан бұл әрекетті оларға орындау мүмкін емес.",
+        "noneActionable": "Таңдалған контактілердің ешқайсысында әзірге пайдаланушы тіркелгісі жоқ, сондықтан оларға ештеңе жіберу мүмкін емес.",
+        "someNotEnrolled_one": "1 таңдалған контакт есепке алынбады — ол топқа тіркелмеген.",
+        "someNotEnrolled_other": "{{count}} таңдалған контакт есепке алынбады — олар топқа тіркелмеген.",
+        "someNoAccount_one": "1 таңдалған контакт есепке алынбады — оның әзірге пайдаланушы тіркелгісі жоқ.",
+        "someNoAccount_other": "{{count}} таңдалған контакт есепке алынбады — олардың әзірге пайдаланушы тіркелгілері жоқ."
+    }
+}

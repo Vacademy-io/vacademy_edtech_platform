@@ -1,0 +1,16 @@
+{
+    "settings": {
+        "title": "Сұрақ параметрлері",
+        "questionType": "Сұрақ түрі",
+        "numericalType": "Сан түрі",
+        "decimalPrecision": "Ондық таңба дәлдігі"
+    },
+    "comprehensionText": "Түсіну мәтіні",
+    "question": {
+        "label": "Сұрақ"
+    },
+    "defaults": {
+        "answer": "Жауап:",
+        "explanation": "Түсіндірме:"
+    }
+}

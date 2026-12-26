@@ -1,0 +1,123 @@
+{
+    "upload": {
+        "heading": "Subir hoja de respuestas",
+        "dropzone": "Arrastre y suelte un archivo PDF aquí o haga clic para seleccionar uno"
+    },
+    "errors": {
+        "invalidFileType": "Tipo de archivo no válido. Suba un archivo PDF.",
+        "noPdfFile": "No hay ningún archivo PDF disponible para anotar.",
+        "canvasContext": "No se pudo obtener un contexto 2D para girar esta página.",
+        "generatingPdf": "Generando PDF, espere...",
+        "generatePdfFailed": "No se pudo generar el PDF anotado. Inténtelo de nuevo.",
+        "fullscreenBlocked": "Su navegador no permitió la pantalla completa aquí.",
+        "awardMarksBeforeSubmit": "Asigne puntaje antes de enviar.",
+        "draftSaveFailed": "No se pudo guardar el borrador. Inténtelo de nuevo.",
+        "submitFailedTitle": "Evaluación no enviada",
+        "submitFailedRescued": "{{reason}} No se guardó nada para esta copia: su calificación se conserva como borrador, así que puede reintentar.",
+        "submitFailedNotRescued": "{{reason}} No se guardó nada: su calificación sigue en pantalla, inténtelo de nuevo."
+    },
+    "confirmLeave": "Es posible que los cambios realizados no se guarden. ¿Desea salir de esta página?",
+    "toasts": {
+        "draftSavedTitle": "Borrador guardado",
+        "draftSavedDesc": "Puede salir con tranquilidad y retomar esta evaluación más tarde.",
+        "draftRestoredTitle": "Borrador restaurado",
+        "draftRestoredDesc": "Cargamos su progreso guardado. Continúe donde lo dejó.",
+        "annotationsCleared": "Todas las anotaciones borradas",
+        "rotateWarning": "Las marcas existentes en esta página pueden desplazarse: revise su posición después de girar.",
+        "evaluationSubmittedTitle": "Evaluación enviada",
+        "evaluationSubmittedDesc": "La evaluación de la hoja de respuestas se completó y se envió."
+    },
+    "toolHelp": {
+        "select": "Seleccione, mueva o cambie el tamaño de cualquier anotación de la página.",
+        "pen": "Haga clic y dibuje a mano alzada en la página. Ajuste el color y el grosor con el control de Trazo junto a él.",
+        "tick": "Haga clic y luego haga clic en cualquier parte de la página para estampar una marca verde; haga clic de nuevo para estampar más.",
+        "cross": "Haga clic y luego haga clic en cualquier parte de la página para estampar una cruz roja; haga clic de nuevo para estampar más.",
+        "text": "Haga clic y luego haga clic en la página para agregar un cuadro de comentario y empezar a escribir.",
+        "box": "Haga clic y luego haga clic en cualquier parte de la página para dibujar un rectángulo centrado en ese punto.",
+        "circle": "Haga clic y luego haga clic en cualquier parte de la página para dibujar un círculo centrado en ese punto.",
+        "delete": "Elimine las anotaciones seleccionadas (o presione Retroceso/Supr)."
+    },
+    "controlHelp": {
+        "strokeColour": { "label": "Trazo y color", "description": "Ajuste el grosor y el color del lápiz; también se aplica a lo seleccionado." },
+        "marksNumber": { "label": "Número de puntaje", "description": "Inserte un puntaje numérico (0–9, fracciones, decimales)." },
+        "upload": { "label": "Subir", "description": "Cargue un PDF evaluado desde su dispositivo y continúe sobre él." },
+        "download": { "label": "Descargar", "description": "Descargue la hoja de respuestas anotada." },
+        "reset": { "label": "Restablecer", "description": "Borre todas las anotaciones de todas las páginas." },
+        "undo": { "label": "Deshacer", "description": "Deshaga el último cambio en esta página (barra inferior)." },
+        "redo": { "label": "Rehacer", "description": "Rehaga el último cambio deshecho (barra inferior)." },
+        "pageNavigation": { "label": "Navegación de páginas", "description": "Vaya a la página anterior o siguiente (barra inferior)." },
+        "rotate": { "label": "Girar", "description": "Gire un escaneo de lado o al revés para leerlo derecho (barra inferior)." },
+        "zoom": { "label": "Zoom", "description": "Acerque, aleje o ajuste la página al ancho (barra inferior)." },
+        "fullscreen": { "label": "Pantalla completa", "description": "Oculte la interfaz del navegador para ver mejor la hoja de respuestas. Esc para salir." },
+        "submit": { "label": "Enviar", "description": "Envíe la evaluación; se requieren puntaje y comentarios." }
+    },
+    "penSwatches": {
+        "green": "Verde",
+        "red": "Rojo",
+        "blue": "Azul",
+        "black": "Negro"
+    },
+    "toolbar": {
+        "scrollLeft": "Desplazar la barra de herramientas a la izquierda",
+        "scrollRight": "Desplazar la barra de herramientas a la derecha",
+        "strokeThicknessColour": "Grosor y color del trazo",
+        "thickness": "Grosor",
+        "colour": "Color",
+        "insertMarksNumber": "Insertar número de puntaje",
+        "moreActions": "Más acciones",
+        "more": "Más",
+        "uploadEvaluatedPdf": "Subir un PDF evaluado",
+        "downloadAnnotatedPdf": "Descargar PDF anotado",
+        "resetAnnotations": "Restablecer anotaciones",
+        "toolGuide": "Guía de herramientas"
+    },
+    "resetDialog": {
+        "title": "¿Restablecer las anotaciones?",
+        "description": "Esto elimina todas sus marcas y anotaciones de todas las páginas de esta hoja de respuestas. No se puede deshacer.",
+        "cancel": "Cancelar",
+        "confirm": "Restablecer anotaciones"
+    },
+    "submitDialog": {
+        "title": "Confirmar envío",
+        "description": "¿Desea enviar esta evaluación? Esta acción no se puede deshacer.",
+        "cancel": "Cancelar",
+        "confirm": "Continuar"
+    },
+    "header": {
+        "title": "Evaluación de hoja de respuestas",
+        "rotatedBadge": "Girada {{degrees}}°",
+        "openGradingPanel": "Abrir panel de calificación",
+        "grade": "Calificar"
+    },
+    "helpDialog": {
+        "annotationTools": "Herramientas de anotación",
+        "controls": "Controles"
+    },
+    "gradingPanel": {
+        "gradingLabel": "Calificación",
+        "heading": "Evaluación",
+        "closePanel": "Cerrar panel de evaluación",
+        "closePanelTitle": "Cerrar panel"
+    },
+    "footer": {
+        "submitEvaluation": "Enviar evaluación",
+        "saveDraft": "Guardar borrador",
+        "savingDraft": "Guardando borrador…",
+        "draftSavedHint": "Borrador guardado {{time}} · retome cuando quiera",
+        "awardMarksHint": "Asigne puntaje para enviar o guarde un borrador para terminar más tarde."
+    },
+    "bottomBar": {
+        "undo": "Deshacer",
+        "redo": "Rehacer",
+        "previousPage": "Página anterior",
+        "nextPage": "Página siguiente",
+        "zoomOut": "Alejar",
+        "fitPageToWidth": "Ajustar página al ancho",
+        "zoomIn": "Acercar",
+        "rotateLeft": "Girar página a la izquierda",
+        "rotateRight": "Girar página a la derecha",
+        "exitFullscreen": "Salir de pantalla completa",
+        "enterFullscreen": "Entrar en pantalla completa",
+        "fullscreenTitleEnter": "Pantalla completa: más espacio para leer la hoja de respuestas"
+    }
+}

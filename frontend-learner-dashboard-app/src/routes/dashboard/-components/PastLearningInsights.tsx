@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { usePastLearningInsights } from "../-hooks/usePastLearningInsights";
 import { LineChartComponent } from "./LineChartComponent";
 import { StudentProgressTable } from "./StudentProgressTable";
@@ -12,6 +13,7 @@ import { getTerminology } from "@/components/common/layout-container/sidebar/uti
 import { cn } from "@/lib/utils";
 import { usePlayTheme } from "@/hooks/use-play-theme";
 import { useCleanerPlayTheme } from "@/hooks/use-cleaner-play-theme";
+import type { PlayTone } from "@/components/design-system/play/tones";
 import iconProgress from "@/assets/cleaner-play/icon-progress.webp";
 
 // Enhanced Loading Skeleton
@@ -20,7 +22,7 @@ const AnalyticsLoadingSkeleton = () => (
     className={cn(
       "space-y-6",
       "cp-card [.ui-cleaner-play_&]:p-4",
-      "[.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border [.ui-play_&]:border-border [.ui-play_&]:bg-play-navy-soft/50 [.ui-play_&]:p-4 [.ui-play_&]:shadow-play-soft-card"
+      "[.ui-play_&]:rounded-play-card [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:p-4 [.ui-play_&]:shadow-play-card"
     )}
   >
     {/* Header Skeleton */}
@@ -67,12 +69,12 @@ const InlineStat = ({
   value: string;
   icon: React.ComponentType<{ size?: number | string; className?: string }>;
 }) => (
-  <div className="flex items-center gap-2">
-    <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
+  <div className="flex items-center gap-2 corp:gap-1.5 dflt:gap-1.5">
+    <div className="p-1.5 rounded-lg bg-primary/10 text-primary corp:bg-transparent dflt:bg-transparent corp:p-0 dflt:p-0 corp:text-muted-foreground dflt:text-muted-foreground">
       <Icon size={14} />
     </div>
     <div>
-      <span className="text-sm font-bold">{value}</span>
+      <span className="text-sm font-bold corp:tabular-nums dflt:tabular-nums">{value}</span>
       <span className="text-xs text-muted-foreground ms-1">{label}</span>
     </div>
   </div>
@@ -82,18 +84,27 @@ const PlayInlineStat = ({
   label,
   value,
   icon: Icon,
+  tone,
 }: {
   label: string;
   value: string;
   icon: React.ComponentType<{ size?: number | string; className?: string }>;
+  /** Play proper only: the hue of this figure (see play/tones.ts). */
+  tone: PlayTone;
 }) => (
-  <div className="flex items-center gap-2">
-    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-play-navy-soft-ink">
+  <div
+    data-tone={tone}
+    className="flex min-w-0 items-center gap-2 rounded-play-card-sm bg-play-brand-soft px-2.5 py-2 vivid:bg-play-tone-soft vivid:shadow-play-lip-tone-sm"
+  >
+    {/* No room for the icon in three chips across a phone's width (which is
+        also what a tablet has left beside the side menu, hence the pw band,
+        see usePlayContentBand): the figure and its label get the width. */}
+    <div className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-play-brand-ink vivid:bg-play-tone vivid:text-play-tone-fg pw-md:flex">
       <Icon size={14} />
     </div>
-    <div>
-      <span className="text-caption font-black text-play-ink">{value}</span>
-      <span className="ms-1 text-3xs font-bold text-play-ink/60">{label}</span>
+    <div className="min-w-0 leading-tight">
+      <span className="block truncate text-caption font-black tabular-nums text-play-ink">{value}</span>
+      <span className="block truncate text-3xs font-bold text-play-ink/60 vivid:text-play-tone-ink">{label}</span>
     </div>
   </div>
 );
@@ -119,6 +130,7 @@ const CleanerInlineStat = ({
 );
 
 export const PastLearningInsights = () => {
+  const { t } = useTranslation("dashboard");
   const isPlay = usePlayTheme();
   const isCleanerPlay = useCleanerPlayTheme();
   const { mutate: pastLearningInsights, isPending } = usePastLearningInsights();
@@ -198,19 +210,19 @@ export const PastLearningInsights = () => {
   // else the chart/table toggle (LineChartComponent handles the truly-empty
   // case itself).
   const insightsContent = loadError ? (
-    <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-muted/40 p-6 text-center">
+    <div className="flex flex-col items-center gap-stack rounded-lg border border-border bg-muted/40 p-6 text-center">
       <p className="text-sm font-medium text-muted-foreground">
-        Couldn't load your learning activity.
+        {t("learningInsights.loadError")}
       </p>
       <button
         type="button"
         onClick={fetchUserActivity}
         className="rounded-full bg-primary px-4 py-1.5 text-caption font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
       >
-        Try again
+        {t("learningInsights.tryAgain")}
       </button>
     </div>
-  ) : activeView === "chart" ? (
+  ) : activeView === "chart" || !hasActivity ? (
     <LineChartComponent userActivity={userActivity} />
   ) : (
     <StudentProgressTable userActivity={userActivity} />
@@ -218,58 +230,72 @@ export const PastLearningInsights = () => {
 
   if (isPlay) {
     return (
-      <div className="animate-fade-in-up overflow-hidden rounded-play-card-sm border border-border bg-play-navy-soft shadow-play-soft-card">
-        <div className="flex flex-col gap-3 border-b border-white/60 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <img
-              src={iconProgress}
-              alt=""
-              aria-hidden="true"
-              className="h-11 w-11 object-contain"
-            />
-            <div>
-              <p className="text-body font-black uppercase tracking-wide text-play-navy-soft-ink">Learning Progress</p>
-              <p className="text-caption font-bold text-play-ink/60">
-                Past 7 days activity vs {getTerminology(ContentTerms.Batch, SystemTerms.Batch).toLowerCase()} average
+      // Play proper: the chart stays on white so its lines read; the colour
+      // is on the header band, the card's edge and lip (the institute's
+      // colour) and on the three figures, one hue each.
+      <div
+        data-tone="brand"
+        className="animate-fade-in-up overflow-hidden rounded-play-card border border-play-line bg-white shadow-play-card vivid:border-play-tone-line vivid:shadow-play-lip-tone"
+      >
+        {/* Title and the chart / table switch share one line; the three
+            figures sit under them as chips, so nothing wraps mid-header. */}
+        <div className="flex items-center justify-between gap-3 border-b border-play-line p-4 vivid:border-play-tone-line vivid:bg-play-tone-soft sm:px-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-accent-soft vivid:bg-white vivid:shadow-play-lip-tone-sm">
+              <img
+                src={iconProgress}
+                alt=""
+                aria-hidden="true"
+                className="size-8 object-contain"
+              />
+            </span>
+            <div className="min-w-0">
+              <p className="text-body font-black uppercase tracking-wide text-play-ink vivid:text-play-tone-ink">{t("learningInsights.title")}</p>
+              <p className="text-caption font-bold text-play-ink/60 vivid:text-play-tone-ink">
+                {t("learningInsights.subtitle", { batch: getTerminology(ContentTerms.Batch, SystemTerms.Batch).toLowerCase() })}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 flex-wrap">
-            {hasActivity && (
-              <>
-                <PlayInlineStat label="avg" value={avgTimeSpent} icon={Clock} />
-                <PlayInlineStat label="sessions" value={totalSessions.toString()} icon={Target} />
-                <PlayInlineStat label={`day${streakDays !== 1 ? "s" : ""} streak`} value={streakDays.toString()} icon={Medal} />
-              </>
-            )}
-
-            <div className="flex items-center gap-0.5 rounded-full bg-white/60 p-0.5">
+          {/* Nothing to switch between until there is some activity. */}
+          {hasActivity && (
+            <div className="flex shrink-0 items-center gap-0.5 rounded-full bg-play-brand-soft p-1 vivid:bg-white">
               <button
                 onClick={(e) => { e.stopPropagation(); setActiveView("chart"); }}
                 className={cn(
                   "rounded-full p-1.5 transition-all",
-                  activeView === "chart" ? "bg-white text-play-navy-soft-ink shadow-sm" : "text-play-ink/50"
+                  activeView === "chart"
+                    ? "bg-white text-play-brand-ink shadow-sm vivid:bg-play-tone vivid:text-play-tone-fg"
+                    : "text-play-ink/50 vivid:text-play-tone-ink"
                 )}
-                title="Chart view"
+                title={t("learningInsights.chartViewTitle")}
               >
-                <ChartBarHorizontal size={14} />
+                <ChartBarHorizontal size={16} />
               </button>
               <button
                 onClick={(e) => { e.stopPropagation(); setActiveView("table"); }}
                 className={cn(
                   "rounded-full p-1.5 transition-all",
-                  activeView === "table" ? "bg-white text-play-navy-soft-ink shadow-sm" : "text-play-ink/50"
+                  activeView === "table"
+                    ? "bg-white text-play-brand-ink shadow-sm vivid:bg-play-tone vivid:text-play-tone-fg"
+                    : "text-play-ink/50 vivid:text-play-tone-ink"
                 )}
-                title="Table view"
+                title={t("learningInsights.tableViewTitle")}
               >
-                <Table size={14} />
+                <Table size={16} />
               </button>
             </div>
-          </div>
+          )}
         </div>
 
-        <div className="p-4">
+        <div className="space-y-4 p-4 sm:p-5">
+          {hasActivity && (
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <PlayInlineStat tone="sky" label={t("learningInsights.avgLabel")} value={avgTimeSpent} icon={Clock} />
+              <PlayInlineStat tone="grape" label={t("learningInsights.sessionsLabel")} value={totalSessions.toString()} icon={Target} />
+              <PlayInlineStat tone="tangerine" label={t("learningInsights.streakLabel", { count: streakDays })} value={streakDays.toString()} icon={Medal} />
+            </div>
+          )}
           {insightsContent}
         </div>
       </div>
@@ -279,7 +305,7 @@ export const PastLearningInsights = () => {
   if (isCleanerPlay) {
     return (
       <div className="cp-card animate-fade-in-up overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-cp-border p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-stack border-b border-cp-border p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <img
               src={iconProgress}
@@ -288,9 +314,9 @@ export const PastLearningInsights = () => {
               className="h-11 w-11 object-contain"
             />
             <div>
-              <p className="cp-heading text-body">Learning Progress</p>
+              <p className="cp-heading text-body">{t("learningInsights.title")}</p>
               <p className="cp-muted text-caption">
-                Past 7 days activity vs {getTerminology(ContentTerms.Batch, SystemTerms.Batch).toLowerCase()} average
+                {t("learningInsights.subtitle", { batch: getTerminology(ContentTerms.Batch, SystemTerms.Batch).toLowerCase() })}
               </p>
             </div>
           </div>
@@ -298,12 +324,14 @@ export const PastLearningInsights = () => {
           <div className="flex items-center gap-3 flex-wrap">
             {hasActivity && (
               <>
-                <CleanerInlineStat label="avg" value={avgTimeSpent} icon={Clock} />
-                <CleanerInlineStat label="sessions" value={totalSessions.toString()} icon={Target} />
-                <CleanerInlineStat label={`day${streakDays !== 1 ? "s" : ""} streak`} value={streakDays.toString()} icon={Medal} />
+                <CleanerInlineStat label={t("learningInsights.avgLabel")} value={avgTimeSpent} icon={Clock} />
+                <CleanerInlineStat label={t("learningInsights.sessionsLabel")} value={totalSessions.toString()} icon={Target} />
+                <CleanerInlineStat label={t("learningInsights.streakLabel", { count: streakDays })} value={streakDays.toString()} icon={Medal} />
               </>
             )}
 
+            {/* Nothing to switch between until there is some activity. */}
+            {hasActivity && (
             <div className="flex items-center gap-0.5 rounded-full bg-cp-bg-deep p-0.5">
               <button
                 onClick={(e) => { e.stopPropagation(); setActiveView("chart"); }}
@@ -311,7 +339,7 @@ export const PastLearningInsights = () => {
                   "rounded-full p-1.5 transition-all",
                   activeView === "chart" ? "bg-cp-surface text-cp-ink shadow-sm" : "cp-muted"
                 )}
-                title="Chart view"
+                title={t("learningInsights.chartViewTitle")}
               >
                 <ChartBarHorizontal size={14} />
               </button>
@@ -321,11 +349,12 @@ export const PastLearningInsights = () => {
                   "rounded-full p-1.5 transition-all",
                   activeView === "table" ? "bg-cp-surface text-cp-ink shadow-sm" : "cp-muted"
                 )}
-                title="Table view"
+                title={t("learningInsights.tableViewTitle")}
               >
                 <Table size={14} />
               </button>
             </div>
+            )}
           </div>
         </div>
 
@@ -345,29 +374,31 @@ export const PastLearningInsights = () => {
         "[.ui-vibrant_&]:shadow-sm"
       )}>
         {/* Header: title + inline stats + view toggle */}
-        <CardHeader className="px-5 py-3 border-b">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <CardHeader className="px-5 py-3 border-b corp:min-h-14 dflt:min-h-14 corp:justify-center dflt:justify-center">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-stack">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-primary/10 text-primary">
+              <div className="p-2 rounded-lg bg-primary/10 text-primary corp:hidden">
                 <TrendUp size={18} />
               </div>
               <div>
-                <CardTitle className="text-sm font-semibold">Learning Progress</CardTitle>
-                <CardDescription className="text-xs">Past 7 days activity vs {getTerminology(ContentTerms.Batch, SystemTerms.Batch).toLowerCase()} average</CardDescription>
+                <CardTitle className="text-sm font-semibold corp:text-base">{t("learningInsights.title")}</CardTitle>
+                <CardDescription className="text-xs">{t("learningInsights.subtitle", { batch: getTerminology(ContentTerms.Batch, SystemTerms.Batch).toLowerCase() })}</CardDescription>
               </div>
             </div>
 
-            <div className="flex items-center gap-3 flex-wrap">
+            <div className="flex items-center gap-3 flex-wrap corp:gap-x-4 dflt:gap-x-4">
               {/* Inline stats: only shown once there is real activity (no wall of zeros) */}
               {hasActivity && (
                 <>
-                  <InlineStat label="avg" value={avgTimeSpent} icon={Clock} />
-                  <InlineStat label="sessions" value={totalSessions.toString()} icon={Target} />
-                  <InlineStat label={`day${streakDays !== 1 ? "s" : ""} streak`} value={streakDays.toString()} icon={Medal} />
+                  <InlineStat label={t("learningInsights.avgLabel")} value={avgTimeSpent} icon={Clock} />
+                  <InlineStat label={t("learningInsights.sessionsLabel")} value={totalSessions.toString()} icon={Target} />
+                  <InlineStat label={t("learningInsights.streakLabel", { count: streakDays })} value={streakDays.toString()} icon={Medal} />
                 </>
               )}
 
               {/* View toggle */}
+              {/* Nothing to switch between until there is some activity. */}
+              {hasActivity && (
               <div className="flex items-center bg-muted/50 rounded-lg p-0.5">
                 <button
                   onClick={(e) => { e.stopPropagation(); setActiveView("chart"); }}
@@ -377,7 +408,7 @@ export const PastLearningInsights = () => {
                       ? "bg-background shadow-sm text-foreground"
                       : "text-muted-foreground hover:text-foreground"
                   )}
-                  title="Chart view"
+                  title={t("learningInsights.chartViewTitle")}
                 >
                   <ChartBarHorizontal size={14} />
                 </button>
@@ -389,17 +420,18 @@ export const PastLearningInsights = () => {
                       ? "bg-background shadow-sm text-foreground"
                       : "text-muted-foreground hover:text-foreground"
                   )}
-                  title="Table view"
+                  title={t("learningInsights.tableViewTitle")}
                 >
                   <Table size={14} />
                 </button>
               </div>
+              )}
             </div>
           </div>
         </CardHeader>
 
         {/* Content: chart or table based on toggle */}
-        <CardContent className="p-4">
+        <CardContent className="p-card">
           {insightsContent}
         </CardContent>
       </Card>

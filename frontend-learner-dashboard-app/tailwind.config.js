@@ -1,3 +1,5 @@
+const plugin = require("tailwindcss/plugin");
+
 /** @type {import('tailwindcss').Config} */
 // Reusable viewport-fraction scales (shared across height/maxHeight/minHeight and width/maxWidth).
 const VH = {
@@ -156,6 +158,8 @@ module.exports = {
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
+        // Page canvas (body + shell). Defaults to --background; see index.css.
+        canvas: "hsl(var(--canvas))",
         foreground: "hsl(var(--foreground))",
         primary: {
           DEFAULT: "hsl(var(--primary-500))",
@@ -282,6 +286,29 @@ module.exports = {
           // as ink on white for most presets).
           "brand-ink": "hsl(var(--catalogue-brand-ink))",
         },
+        // Opt-in site palette (globalSettings.theme.palette → --palette-* channel
+        // vars on the page wrapper, see $tagName/-utils/catalogue-palette.ts).
+        // A site without a palette falls back to the catalogue token named
+        // second, so these classes are safe on any site.
+        palette: {
+          text: "hsl(var(--palette-text, var(--catalogue-text-primary)) / <alpha-value>)",
+          body: "hsl(var(--palette-body, var(--catalogue-text-secondary)) / <alpha-value>)",
+          muted: "hsl(var(--palette-muted, var(--catalogue-text-muted)) / <alpha-value>)",
+          muted2: "hsl(var(--palette-muted2, var(--catalogue-text-muted)) / <alpha-value>)",
+          primary: "hsl(var(--palette-primary, var(--primary-500)) / <alpha-value>)",
+          gold: "hsl(var(--palette-gold, var(--primary-500)) / <alpha-value>)",
+          accent: "hsl(var(--palette-accent, var(--primary-400)) / <alpha-value>)",
+          olive: "hsl(var(--palette-olive, var(--primary-500)) / <alpha-value>)",
+          cream: "hsl(var(--palette-cream, var(--catalogue-bg-subtle)) / <alpha-value>)",
+          canvas: "hsl(var(--palette-canvas, var(--catalogue-bg)) / <alpha-value>)",
+          sand: "hsl(var(--palette-sand, var(--catalogue-bg-muted)) / <alpha-value>)",
+          border: "hsl(var(--palette-border, var(--catalogue-border)) / <alpha-value>)",
+          "border-strong": "hsl(var(--palette-border-strong, var(--catalogue-border-strong)) / <alpha-value>)",
+          // Feature "chrome": eyebrow and copy on dark bands, outlined buttons.
+          "accent-on-dark": "hsl(var(--palette-accent-on-dark, var(--primary-200)) / <alpha-value>)",
+          "body-on-dark": "hsl(var(--palette-body-on-dark, var(--catalogue-bg-muted)) / <alpha-value>)",
+          outline: "hsl(var(--palette-outline, var(--catalogue-border-strong)) / <alpha-value>)",
+        },
         // WhatsApp brand (contact CTA).
         whatsapp: "#25D366",
         "whatsapp-hover": "#20ba59",
@@ -320,9 +347,40 @@ module.exports = {
           "gold-soft-ink": "var(--play-c-gold-soft-ink)",
           "navy-soft": "var(--play-c-navy-soft)",
           "navy-soft-ink": "var(--play-c-navy-soft-ink)",
+          // The institute's colour as Play draws with it (filled button, its
+          // label and lip, brand text, two washes) and the card hairline + lip.
+          // Worked out in components/design-system/play/brand-colours.ts.
+          brand: "var(--play-brand)",
+          "brand-fg": "var(--play-brand-fg)",
+          "brand-deep": "var(--play-brand-deep)",
+          "brand-ink": "var(--play-brand-ink)",
+          "brand-soft": "var(--play-brand-soft)",
+          "brand-tint": "var(--play-brand-tint)",
+          line: "var(--play-line)",
+          "line-deep": "var(--play-line-deep)",
+          // Play proper (ui-play-vivid) only. A card names its hue with
+          // data-tone, and everything inside it draws with these: the filled
+          // colour, the label on it and its lip; coloured text; the tinted
+          // surface with its edge and lip. See "Tones" in play-theme.css.
+          // They have no value in Cleaner Play: use them behind `vivid:`.
+          tone: "var(--play-tone)",
+          "tone-fg": "var(--play-tone-fg)",
+          "tone-deep": "var(--play-tone-deep)",
+          "tone-ink": "var(--play-tone-ink)",
+          "tone-soft": "var(--play-tone-soft)",
+          "tone-line": "var(--play-tone-line)",
+          "tone-lip": "var(--play-tone-lip)",
+          // The one button that stands on the filled hero (brand-colours.ts).
+          pop: "var(--play-pop)",
+          "pop-fg": "var(--play-pop-fg)",
+          "pop-deep": "var(--play-pop-deep)",
+          "pop-chip": "var(--play-pop-chip)",
+          "pop-chip-fg": "var(--play-pop-chip-fg)",
           // rgb form so Tailwind alpha modifiers work (text-play-ink/80);
-          // plain var() colors silently drop the /N modifier.
-          ink: "rgb(60 60 60 / <alpha-value>)",
+          // plain var() colors silently drop the /N modifier. The Play skin
+          // sets --play-ink-rgb to a deeper slate; anywhere else the old
+          // grey stands.
+          ink: "rgb(var(--play-ink-rgb, 60 60 60) / <alpha-value>)",
         },
         // Cleaner Play — warm cream/illustrated skin. Decorative-only;
         // brand actions still use primary-*, see cleaner-play-theme.css.
@@ -352,6 +410,8 @@ module.exports = {
         "view-dialog": "calc(90vh - 120px)",
         "blob-lg": "500px",
         "blob-md": "400px",
+        // Density axis. h-control == today's h-9 on inputs/buttons.
+        control: "var(--ui-control-h)",
       },
       width: {
         ...VW,
@@ -411,6 +471,8 @@ module.exports = {
         "filter-scroll": "200px",
         "filter-scroll-lg": "240px",
         "parent-main": "calc(100vh - 8rem)",
+        // Density axis, paired with height.control.
+        control: "var(--ui-control-h)",
       },
       // Course-structure tree indents (icon + gap + icon + gap + margin).
       padding: {
@@ -422,6 +484,21 @@ module.exports = {
         // calculator is the tallest at ~470px) so the last option can always be
         // scrolled out from behind it.
         "tool-dock": "31rem",
+        // Density axis (data-ui-density). p-card == today's p-4, p-card-lg ==
+        // p-6, p-page == p-4, so swapping a primitive over is a no-op at the
+        // default setting.
+        card: "var(--ui-pad-card)",
+        "card-lg": "var(--ui-pad-card-lg)",
+        page: "var(--ui-pad-page)",
+      },
+      gap: {
+        // Density axis. gap-stack == today's gap-3, gap-section == gap-6.
+        stack: "var(--ui-gap-stack)",
+        section: "var(--ui-gap-section)",
+      },
+      space: {
+        stack: "var(--ui-gap-stack)",
+        section: "var(--ui-gap-section)",
       },
       borderRadius: {
         // Catalogue radius bridge — honours data-catalogue-radius
@@ -433,12 +510,28 @@ module.exports = {
         "catalogue-xl": "var(--catalogue-radius-xl)",
         "catalogue-2xl": "var(--catalogue-radius-2xl)",
         "catalogue-full": "var(--catalogue-radius-full)",
+        // Scale per docs/design-system/01-foundations.md §4:
+        //   sm = --radius - 4, md = --radius - 2, lg = --radius.
+        // The learner config previously had sm = --radius - 2 and md = --radius,
+        // which made rounded-md and rounded-lg BYTE-IDENTICAL (8px) across 1,494
+        // usages — the distinction developers were reaching for did not exist.
+        //
+        // `rounded` (DEFAULT) was never declared at all, so it fell through to
+        // Tailwind's stock 4px. Anchoring it to --radius - 4 keeps that exact 4px
+        // at the default seed while putting those 323 usages on the corners axis.
+        //
+        // max(0px, ...) is load-bearing, not defensive: the corners axis sets
+        // --radius to 2px on "sharp", where an unclamped calc() would evaluate
+        // negative. A negative border-radius is invalid, so the whole
+        // declaration would be dropped and the element would fall back to
+        // whatever it inherited rather than to a square corner.
+        sm: "max(0px, calc(var(--radius) - 4px))",
+        DEFAULT: "max(0px, calc(var(--radius) - 4px))",
+        md: "max(0px, calc(var(--radius) - 2px))",
         lg: "var(--radius)",
-        md: "calc(var(--radius))",
-        sm: "calc(var(--radius) - 2px)",
         xl: "calc(var(--radius) + 2px)",
         "2xl": "calc(var(--radius) + 4px)",
-        "3xl": "2rem",
+        "3xl": "calc(var(--radius) + 24px)",
         // Play (gamified) card + button radius tokens.
         "play-card": "var(--play-radius-card)",
         "play-card-sm": "var(--play-radius-card-sm)",
@@ -453,6 +546,12 @@ module.exports = {
         md: "var(--shadow-md)",
         lg: "var(--shadow-lg)",
         xl: "var(--shadow-xl)",
+        // shadow-2xl (27 usages) and shadow-inner (7) previously fell through
+        // to stock Tailwind's pure-black rgb(0 0 0 / .25), the only two steps
+        // in the scale not tinted to the app's cool slate. Same ink, one step
+        // above --shadow-xl.
+        "2xl": "var(--shadow-2xl)",
+        inner: "var(--shadow-inner)",
         // Play (gamified) 3D press shadow; tracks the active theme via --primary-200.
         "play-press": "0 2px 0 hsl(var(--primary-200))",
         // Play badge inset 3D shadow.
@@ -460,7 +559,27 @@ module.exports = {
         // Play pastel-card lift (Dashboard-only "soft" surfaces) — a quiet,
         // near-flat elevation; definition comes mainly from the hairline
         // border, matching the cleaner reference look.
-        "play-soft-card": "0 1px 2px rgba(60,60,60,0.04), 0 4px 12px -8px rgba(60,60,60,0.10)",
+        // Same lift as the shared Play card, so older cards sit level with it.
+        "play-soft-card": "var(--play-shadow-card, 0 1px 2px rgba(60,60,60,0.04), 0 4px 12px -8px rgba(60,60,60,0.10))",
+        // Play card system: the resting lift of a white card, the lift of a
+        // popover, the neutral lip of a white card you can press, and the
+        // brand lip under a filled button.
+        "play-card": "var(--play-shadow-card)",
+        "play-pop": "var(--play-shadow-pop)",
+        "play-lip": "0 3px 0 0 var(--play-line-deep)",
+        "play-lip-sm": "0 2px 0 0 var(--play-line-deep)",
+        "play-2d-brand": "0 2px 0 0 var(--play-brand-deep)",
+        "play-3d-brand": "0 3px 0 0 var(--play-brand-deep)",
+        "play-4d-brand": "0 4px 0 0 var(--play-brand-deep)",
+        // Play proper: the lip of a tinted card and of a filled control in
+        // the hue of the card it is in, and the lips of the filled hero and
+        // of its button.
+        "play-lip-tone": "0 3px 0 0 var(--play-tone-lip)",
+        "play-lip-tone-sm": "0 2px 0 0 var(--play-tone-lip)",
+        "play-2d-tone": "0 2px 0 0 var(--play-tone-deep)",
+        "play-3d-tone": "0 3px 0 0 var(--play-tone-deep)",
+        "play-5d-brand": "0 5px 0 0 var(--play-brand-deep)",
+        "play-5d-pop": "0 5px 0 0 var(--play-pop-deep)",
         // Play (gamified) 3D drop shadows keyed to the Duolingo deep shades.
         "play-2d-success": "0 2px 0 0 var(--play-c-success-deep)",
         "play-2d-danger": "0 2px 0 0 var(--play-c-danger-deep)",
@@ -472,13 +591,16 @@ module.exports = {
         "play-4d-info": "0 4px 0 0 var(--play-c-info-deep)",
         "play-4d-warn": "0 4px 0 0 var(--play-c-warn-deep)",
         // Catalogue play button "3D" press shadows (rest / hover / active depths).
-        "play-3-primary": "0 3px 0 hsl(var(--primary-200))",
+        // In Play the lip is the button's own deeper shade (and the neutral
+        // lip for a white control); --primary-400 is lighter than the button,
+        // so it read as a glow. The fallbacks keep any other skin as it was.
+        "play-3-primary": "0 3px 0 var(--play-line-deep, hsl(var(--primary-200)))",
         "play-3-accent": "0 3px 0 var(--play-c-accent-deep)",
         "play-3-success": "0 3px 0 var(--play-c-success-deep)",
         "play-3-info": "0 3px 0 var(--play-c-info-deep)",
-        "play-1-primary": "0 1px 0 hsl(var(--primary-400))",
-        "play-4-primary": "0 4px 0 hsl(var(--primary-400))",
-        "play-6-primary": "0 6px 0 hsl(var(--primary-400))",
+        "play-1-primary": "0 1px 0 var(--play-brand-deep, hsl(var(--primary-400)))",
+        "play-4-primary": "0 4px 0 var(--play-brand-deep, hsl(var(--primary-400)))",
+        "play-6-primary": "0 6px 0 var(--play-brand-deep, hsl(var(--primary-400)))",
         // Catalogue play glow shadows.
         "play-glow-success": "0 4px 14px rgba(70,163,2,0.55)",
         "play-glow-success-sm": "0 2px 8px rgba(70,163,2,0.4)",
@@ -540,6 +662,10 @@ module.exports = {
             transform: "translateY(0)",
           },
         },
+        "launcher-ring": {
+          "0%, 100%": { transform: "scale(1)", opacity: "0.6" },
+          "50%": { transform: "scale(1.3)", opacity: "0" },
+        },
         "gentle-pulse": {
           "0%, 100%": {
             opacity: "0.3",
@@ -554,8 +680,51 @@ module.exports = {
         "accordion-up": "accordion-up 0.2s ease-out",
         "fade-in-up": "fade-in-up 0.6s ease-out",
         "gentle-pulse": "gentle-pulse 4s ease-in-out infinite",
+        "launcher-ring": "launcher-ring 2s ease-in-out infinite",
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [
+    require("tailwindcss-animate"),
+    // Play: width bands of the page's content area. `sm:` / `lg:` follow the
+    // window, but the side menu can leave a page far less room than that, so
+    // usePlayContentBand measures the room and writes it to `data-pw`. The
+    // attribute only exists in the Play skin; these do nothing anywhere else.
+    plugin(({ addVariant }) => {
+      addVariant("pw-compact", '[data-pw=""] &'); // under 600px: phone arrangement
+      addVariant("pw-md", '[data-pw~="md"] &'); // 600px and up
+      addVariant("pw-md-only", '[data-pw="md"] &'); // 600px to 839px
+      addVariant("pw-lg", '[data-pw~="lg"] &'); // 840px and up: main + side column
+      addVariant("pw-xl", '[data-pw~="xl"] &'); // 1020px and up
+    }),
+    // Play proper. Play and Cleaner Play share every screen and both carry
+    // ui-play; Play carries ui-play-vivid too and paints those screens in
+    // colour. A `vivid:` class only ever adds to what Cleaner Play shows.
+    // The html prefix makes it outrank the `[.ui-play_&]:` class it
+    // recolours wherever the two land in the stylesheet.
+    plugin(({ addVariant }) => {
+      addVariant("vivid", "html.ui-play-vivid &");
+    }),
+    // Corporate. The skin shares every screen with the default look, so its
+    // own arrangement is written as `corp:` classes beside the default ones.
+    // A `corp:` class only ever adds: the base classes never change, so every
+    // other skin stays as it was. The html prefix makes it outrank the base
+    // utility and the older `[.ui-corporate_&]:` form wherever they land.
+    plugin(({ addVariant }) => {
+      addVariant("corp", "html.ui-corporate &");
+    }),
+    // Default: the look a learner gets when the institute has picked no skin
+    // (no ui-* skin class on <html>). Every other skin is drawn over the same
+    // base classes, so the default look's own finish is written as `dflt:`
+    // classes beside them. A `dflt:` class only ever adds: the base classes
+    // never change, so each skin stays as it was. ui-skin-held is on <html>
+    // while a themed exam screen holds the skin off (lib/app-skin), so that
+    // screen is not mistaken for the default look.
+    plugin(({ addVariant }) => {
+      addVariant(
+        "dflt",
+        "html:not(.ui-vibrant):not(.ui-play):not(.ui-corporate):not(.ui-fun):not(.ui-skin-held) &"
+      );
+    }),
+  ],
 };

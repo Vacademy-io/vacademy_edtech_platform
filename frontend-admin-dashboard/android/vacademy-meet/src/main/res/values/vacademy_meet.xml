@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- All names are prefixed (VacademyMeet / vacademy_meet_) so they never collide with app resources. -->
+<resources>
+    <style name="VacademyMeet.Theme" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+
+    <string name="vacademy_meet_title">Live class</string>
+    <string name="vacademy_meet_leave_title">Leave the class?</string>
+    <string name="vacademy_meet_leave_message">You will leave the class on this device. To end it for everyone, end the meeting inside the class first.</string>
+    <string name="vacademy_meet_leave_message_sharing">Your screen share will stop and you will leave the class on this device. To end it for everyone, end the meeting inside the class first.</string>
+    <string name="vacademy_meet_leave_confirm">Leave</string>
+    <string name="vacademy_meet_stay">Stay</string>
+    <string name="vacademy_meet_join_first">Join the class first, then share your screen.</string>
+    <string name="vacademy_meet_not_presenter">Only the presenter can share the screen. Make yourself the presenter (+ menu → Take presenter), then try again.</string>
+    <string name="vacademy_meet_share_cancelled">Screen sharing was not started.</string>
+    <string name="vacademy_meet_load_error">Could not open the class. Check your internet connection and try again.</string>
+    <string name="vacademy_meet_retry">Retry</string>
+    <string name="vacademy_meet_sheet_title">Share your screen</string>
+    <string name="vacademy_meet_sheet_audio">Share device audio</string>
+    <string name="vacademy_meet_sheet_audio_hint">Sound from videos and apps you play (not the class)</string>
+    <string name="vacademy_meet_sheet_choice">Next, choose to share your entire screen or just one app.</string>
+    <string name="vacademy_meet_sheet_choice_old">Next, Android will ask to start sharing your screen.</string>
+    <string name="vacademy_meet_sheet_continue">Start sharing</string>
+    <string name="vacademy_meet_sheet_cancel">Cancel</string>
+    <string name="vacademy_meet_notification_mute_audio">Mute audio</string>
+    <string name="vacademy_meet_notification_unmute_audio">Unmute audio</string>
+    <string name="vacademy_meet_pip_mute">Mute</string>
+    <string name="vacademy_meet_pip_unmute">Unmute</string>
+    <string name="vacademy_meet_pip_camera_off">Turn camera off</string>
+    <string name="vacademy_meet_pip_camera_on">Turn camera on</string>
+
+    <string name="vacademy_meet_channel_name">Live class</string>
+    <string name="vacademy_meet_notification_class">You are in a live class</string>
+    <string name="vacademy_meet_notification_sharing">You are sharing your screen</string>
+    <string name="vacademy_meet_notification_sharing_text">Everything on your screen is visible to the class.</string>
+    <string name="vacademy_meet_notification_stop">Stop sharing</string>
+
+    <string name="vacademy_meet_error_connect">Could not connect to the class server for screen sharing.</string>
+    <string name="vacademy_meet_error_rejected">The class server did not accept the screen share. Make sure you are the presenter.</string>
+    <string name="vacademy_meet_error_lost">Screen sharing stopped: the connection was lost.</string>
+    <string name="vacademy_meet_error_capture">Screen sharing stopped by the system.</string>
+</resources>

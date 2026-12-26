@@ -1,14 +1,20 @@
 package vacademy.io.notification_service.features.combot.controller;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.notification_service.features.combot.constants.CombotWebhookKeys;
 import vacademy.io.notification_service.features.combot.service.CombotWebhookService;
+import vacademy.io.notification_service.features.webhook.security.WebhookSignatureVerifier;
+import vacademy.io.notification_service.features.whatsapp_calling.service.WhatsAppCallingService;
 
 import java.util.*;
 
@@ -24,39 +30,91 @@ import java.util.*;
 public class CombotWebhookController {
 
     private final CombotWebhookService webhookService;
+    private final WhatsAppCallingService callingService;
     private final ObjectMapper objectMapper;
+    private final WebhookSignatureVerifier signatureVerifier;
 
-    @Value("${combot.webhook.verify.token:vacademy_webhook_secret}")
-    private String webhookVerifyToken;
-
-    @GetMapping("/whatsapp")
+    @GetMapping({"/whatsapp", "/whatsapp/t/{pathToken}"})
     public ResponseEntity<String> verifyWebhook(@RequestParam Map<String, String> params) {
-        log.info("Webhook verification request received: {}", params);
+        log.info("Webhook verification request received: keys={}", params.keySet());
 
-        if (params.containsKey(CombotWebhookKeys.CHALLANGE)) {
-            return ResponseEntity.ok(params.get(CombotWebhookKeys.CHALLANGE));
+        String token = params.get(CombotWebhookKeys.HUB_VERIFY_TOKEN);
+        if (token == null) token = params.get("verify_token");
+        if (token == null) token = params.get(WebhookSignatureVerifier.TOKEN_PARAM);
+
+        // Com.bot's own handshake: the token check is staged (notification.webhook-handshake.mode).
+        String challenge = params.getOrDefault(CombotWebhookKeys.CHALLANGE, params.get(CombotWebhookKeys.CHALLENGE));
+        if (challenge != null) {
+            return signatureVerifier.admitHandshake("combot", token) ? plainText(challenge)
+                    : ResponseEntity.status(HttpStatus.FORBIDDEN).body("Verification failed");
         }
-        if (params.containsKey(CombotWebhookKeys.CHALLENGE)) {
-            return ResponseEntity.ok(params.get(CombotWebhookKeys.CHALLENGE));
-        }
+        // Meta's handshake has always needed the right token here.
         if (params.containsKey(CombotWebhookKeys.HUB_CHALLENGE)) {
-            String challenge = params.get(CombotWebhookKeys.HUB_CHALLENGE);
-            String mode = params.get(CombotWebhookKeys.HUB_MODE);
-            String token = params.get(CombotWebhookKeys.HUB_VERIFY_TOKEN);
-            if ("subscribe".equals(mode) && webhookVerifyToken.equals(token)) {
-                return ResponseEntity.ok(challenge);
-            } else {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Meta verification failed");
-            }
+            return "subscribe".equals(params.get(CombotWebhookKeys.HUB_MODE))
+                    && signatureVerifier.checkMetaVerifyToken(token) == WebhookSignatureVerifier.Result.OK
+                    ? plainText(params.get(CombotWebhookKeys.HUB_CHALLENGE))
+                    : ResponseEntity.status(HttpStatus.FORBIDDEN).body("Meta verification failed");
         }
         return ResponseEntity.badRequest().body("Invalid verification request");
     }
 
+    /** Plain text: the value comes from the request. */
+    private static ResponseEntity<String> plainText(String challenge) {
+        return ResponseEntity.ok().contentType(MediaType.TEXT_PLAIN).body(challenge);
+    }
+
+    /** Same, with the channel's URL token as a path segment. */
+    @PostMapping("/whatsapp/t/{pathToken}")
+    public ResponseEntity<String> handleWebhookWithPathToken(
+            @PathVariable String pathToken,
+            @RequestBody(required = false) byte[] body,
+            @RequestHeader HttpHeaders headers) {
+        return handleWebhook(body, headers, pathToken);
+    }
+
     @PostMapping("/whatsapp")
-    public ResponseEntity<String> handleWebhook(@RequestBody Map<String, Object> payload) {
+    public ResponseEntity<String> handleWebhook(
+            @RequestBody(required = false) byte[] body,
+            @RequestHeader HttpHeaders headers,
+            @RequestParam(name = WebhookSignatureVerifier.TOKEN_PARAM, required = false) String token) {
+        // The body is taken as raw bytes: a Meta signature covers exactly what was sent.
+        Map<String, Object> payload;
+        JsonNode root;
         try {
-            log.info("Webhook received");
-            log.debug("Payload: {}", objectMapper.writeValueAsString(payload));
+            root = body == null || body.length == 0 ? null : objectMapper.readTree(body);
+            if (root == null || !root.isObject()) {
+                return ResponseEntity.badRequest().body("Invalid payload");
+            }
+            payload = objectMapper.convertValue(root, new TypeReference<Map<String, Object>>() {});
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body("Invalid payload");
+        }
+        if (!isAuthentic(body, root, headers, token)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Signature verification failed");
+        }
+        return processPayload(payload);
+    }
+
+    /**
+     * Every channel the body names must pass: by Meta signature, by the channel's URL token, or for
+     * a Com.bot channel (Com.bot does not sign) by its shared webhook token.
+     */
+    private boolean isAuthentic(byte[] body, JsonNode root, HttpHeaders headers, String token) {
+        if (signatureVerifier.isOff()) return true;
+        List<String> channels = new ArrayList<>(WebhookSignatureVerifier.phoneNumberIds(root));
+        if (root.has(CombotWebhookKeys.MESSAGE) && root.has(CombotWebhookKeys.RESPONSE)
+                && !channels.contains(WebhookSignatureVerifier.UNNAMED_CHANNEL)) {
+            // Handled as Com.bot's simple format, which names no channel, whatever else it carries.
+            channels.add(WebhookSignatureVerifier.UNNAMED_CHANNEL);
+        }
+        String presented = token != null ? token : headers.getFirst(WebhookSignatureVerifier.TOKEN_HEADER);
+        return signatureVerifier.admitAll(body,
+                headers.getFirst(WebhookSignatureVerifier.META_SIGNATURE_HEADER), presented, channels);
+    }
+
+    private ResponseEntity<String> processPayload(Map<String, Object> payload) {
+        try {
+            log.info("Webhook received: keys={}", payload.keySet());
 
             if (payload.containsKey(CombotWebhookKeys.MESSAGE) && payload.containsKey(CombotWebhookKeys.RESPONSE)) {
                 handleCombotSimplePayload(payload);
@@ -80,7 +138,17 @@ public class CombotWebhookController {
                         // Outer value may be a map with key "value" whose value is the real payload
                         Map<String, Object> resolvedValue = resolveNestedValueMap(change);
                         if (resolvedValue == null) {
-                            log.warn("Unable to resolve nested value for change: {}", change);
+                            log.warn("Unable to resolve nested value for change: keys={}", change.keySet());
+                            continue;
+                        }
+
+                        // 0) calls / call statuses: WhatsApp calling, not a message. Checked on the Map
+                        // itself so ordinary message and status traffic does no extra work.
+                        if (isCallingChange(change, resolvedValue)) {
+                            ObjectNode callChange = objectMapper.createObjectNode();
+                            callChange.put("field", "calls");
+                            callChange.set("value", objectMapper.valueToTree(resolvedValue));
+                            callingService.handleCallChange(callChange);
                             continue;
                         }
 
@@ -227,15 +295,11 @@ public class CombotWebhookController {
         return messagesObj instanceof List && !((List<?>) messagesObj).isEmpty();
     }
 
-    @PostMapping("/combot/test")
-    public ResponseEntity<String> testWebhook(@RequestBody Map<String, Object> testPayload) {
-        try {
-            // reuse main handler logic for testing
-            handleWebhook(testPayload);
-            return ResponseEntity.ok("Test processed");
-        } catch (Exception e) {
-            log.error("Error in testWebhook", e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Test error");
-        }
+    /** A change whose field is "calls", or whose first status is a call's (RINGING / ACCEPTED / REJECTED). */
+    private static boolean isCallingChange(Map<String, Object> change, Map<String, Object> value) {
+        if ("calls".equals(change.get("field")) || value.get("calls") instanceof List) return true;
+        Object statuses = value.get(CombotWebhookKeys.STATUSES);
+        return statuses instanceof List<?> list && !list.isEmpty()
+                && list.get(0) instanceof Map<?, ?> first && "call".equals(first.get("type"));
     }
 }

@@ -1,3 +1,4 @@
+import { OAUTH_CODE_HANDOFF } from "@/lib/auth/oauth-code-handoff";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { isIOSNative, shouldHideThirdPartyLogin } from "@/utils/ios-iap-compliance";
@@ -44,6 +45,7 @@ import {
   isNativeOAuthRequired,
   openOAuthInSystemBrowser,
 } from "@/lib/auth/nativeOAuth";
+import { isFromThisSite } from "@/lib/auth/popup-result";
 
 interface ModularDynamicSignupContainerProps {
   instituteId?: string;
@@ -395,7 +397,9 @@ export function ModularDynamicSignupContainer({
         redirectTo: studyLibraryUrl,
         currentUrl,
         isModalSignup: true,
-      } as const;
+        // The native route redeems a one-time code; the popup page reads tokens.
+        ...(isNativeOAuthRequired() ? OAUTH_CODE_HANDOFF : {}),
+      };
 
       const base64State = btoa(JSON.stringify(stateObj));
       const signupUrl = `${LOGIN_URL_GOOGLE_GITHUB}/${provider}?state=${encodeURIComponent(
@@ -475,7 +479,8 @@ export function ModularDynamicSignupContainer({
       };
 
       const onMessage = async (event: MessageEvent) => {
-        // Only handle messages we expect
+        // Only handle messages we expect, from our own popup
+        if (!isFromThisSite(event)) return;
         if (!event?.data || typeof event.data !== "object") return;
 
         if (event.data.type === "oauth_success") {
@@ -1007,8 +1012,12 @@ export function ModularDynamicSignupContainer({
       </SignupStep>
       )}
 
-      {/* Divider */}
-      {effectiveSettings.providers.emailOtp && (
+      {/* Divider — only meaningful when there is something above it to
+          "continue with" instead of; an email-only institute would otherwise
+          open on a stray "or continue with" line. */}
+      {effectiveSettings.providers.emailOtp &&
+        (effectiveSettings.providers.google ||
+          effectiveSettings.providers.github) && (
         <SignupStep delay={0.4}>
           <div className="relative my-5">
             <div className="absolute inset-0 flex items-center">

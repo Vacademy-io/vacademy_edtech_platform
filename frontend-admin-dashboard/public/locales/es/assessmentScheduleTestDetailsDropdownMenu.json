@@ -1,0 +1,97 @@
+{
+    "menu": {
+        "viewDetails": "Ver detalles de la evaluación",
+        "deleteAssessment": "Eliminar evaluación",
+        "duplicateAssessment": "Duplicar evaluación"
+    },
+    "common": {
+        "open": "Abrir",
+        "attention": "Atención"
+    },
+    "reminderMessage": {
+        "prefix": "Se enviará un recordatorio de la evaluación a todos los",
+        "participantsCount_one": "{{count}} participante",
+        "participantsCount_many": "{{count}} participantes",
+        "participantsCount_other": "{{count}} participantes",
+        "suffix": "que aún no la han realizado, de los lotes asignados."
+    },
+    "dialogs": {
+        "reminder": {
+            "title": "Enviar recordatorio",
+            "send": "Enviar"
+        },
+        "delete": {
+            "title": "Eliminar evaluación",
+            "confirmPrefix": "¿Seguro que quieres eliminar",
+            "confirmSuffix": "?",
+            "delete": "Eliminar"
+        },
+        "pause": {
+            "title": "Pausar estado activo",
+            "dateLabel": "Fecha",
+            "datePlaceholder": "Fecha",
+            "pauseUntilLabel": "Pausar hasta",
+            "timePlaceholder": "Hora",
+            "pause": "Pausar"
+        },
+        "resume": {
+            "title": "Reanudar estado activo",
+            "confirmPrefix": "¿Quieres reanudar tu evaluación activa",
+            "sampleAssessmentName": "El ojo humano y el mundo colorido",
+            "confirmSuffix": "?",
+            "resume": "Reanudar"
+        },
+        "reopen": {
+            "title": "Reabrir evaluación",
+            "selectDateTime": "Selecciona la fecha y hora de reapertura de la evaluación",
+            "startDateTimeLabel": "Fecha y hora de inicio",
+            "endDateTimeLabel": "Fecha y hora de fin",
+            "datePlaceholder": "Fecha",
+            "timePlaceholder": "Hora",
+            "reopen": "Reabrir"
+        }
+    },
+    "toasts": {
+        "deleteSuccess": "¡La evaluación se eliminó correctamente!",
+        "slidesDeleteFailed": "Evaluación eliminada, pero no se pudieron quitar sus diapositivas del curso."
+    },
+    "duplicate": {
+        "title": "Duplicar evaluación",
+        "defaultName": "Copia de {{name}}",
+        "intro": "Se guardará una copia de “{{name}}” como borrador. Los estudiantes no la verán hasta que la publiques. El original no cambia.",
+        "nameLabel": "Nombre de la copia",
+        "whatToCopy": "Qué copiar",
+        "questions": "Preguntas",
+        "questionsHint": "Todas las secciones y preguntas. Si está desactivado, la copia empieza sin preguntas.",
+        "marking": "Esquema de calificación",
+        "markingHint": "Puntos y puntuación negativa de cada pregunta. Si está desactivado, cada pregunta vale 1 punto.",
+        "schedule": "Programación",
+        "scheduleHint": "Se rellena con los datos del original. Define las fechas de la nueva prueba.",
+        "scheduleOptional": "Déjalo vacío para mantener las fechas del original.",
+        "startLabel": "Fecha y hora de inicio",
+        "endLabel": "Fecha y hora de fin",
+        "pastWarning": "Esta fecha ya pasó.",
+        "registration": "Periodo de inscripción",
+        "registrationOpenLabel": "La inscripción abre",
+        "registrationCloseLabel": "La inscripción cierra",
+        "participants": "Participantes",
+        "batchesHint": "La copia se asigna a estos {{term}}. Puedes cambiarlos aquí o más tarde en la evaluación.",
+        "noBatches": "Ningún {{term}} seleccionado. Puedes añadir participantes más tarde.",
+        "individuals": "Añadir también estudiantes agregados uno por uno",
+        "individualsHint": "Estudiantes añadidos individualmente al original, no mediante un {{term}}.",
+        "cancel": "Cancelar",
+        "create": "Crear copia",
+        "creating": "Creando copia...",
+        "errors": {
+            "nameRequired": "Introduce un nombre para la copia",
+            "startRequired": "Elige una fecha y hora de inicio",
+            "endRequired": "Elige una fecha y hora de fin",
+            "endBeforeStart": "El fin debe ser posterior al inicio",
+            "registrationCloseBeforeOpen": "La inscripción debe cerrar después de abrir"
+        },
+        "toasts": {
+            "success": "“{{name}}” creada como borrador",
+            "failed": "No se pudo duplicar la evaluación. Inténtalo de nuevo."
+        }
+    }
+}

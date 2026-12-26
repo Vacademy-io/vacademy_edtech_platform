@@ -1,0 +1,10 @@
+{
+    "dialog": {
+        "heading": "Publicar resultado",
+        "confirmMessage": "¿Está seguro de que desea publicar el resultado de los <highlight>{{name}}</highlight> seleccionados?"
+    },
+    "doneButton": "Listo",
+    "toasts": {
+        "releaseSuccess": "El resultado de esta evaluación se ha publicado para los estudiantes seleccionados. ¡Revise su correo!"
+    }
+}

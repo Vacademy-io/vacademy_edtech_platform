@@ -28,6 +28,7 @@
 
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 
 // ─── Domain types ────────────────────────────────────────────────────────────
 
@@ -269,10 +270,10 @@ export function getDialableProviders(): CallProvider[] {
 export function getMediaUploadContext(): { userId: string; instituteId?: string } {
     const accessToken = getTokenFromCookie(TokenKey.accessToken);
     const data = getTokenDecodedData(accessToken) as
-        | { userId?: string; sub?: string; authorities?: Record<string, unknown> }
+        | { userId?: string; sub?: string }
         | null
         | undefined;
-    const instituteId = data?.authorities ? Object.keys(data.authorities)[0] : undefined;
+    const instituteId = getCurrentInstituteId();
     const userId = data?.userId || data?.sub || '';
     return { userId, instituteId };
 }

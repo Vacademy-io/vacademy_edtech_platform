@@ -1,0 +1,21 @@
+{
+    "emptyState": "Agregue una pregunta para mostrar sus detalles",
+    "comprehension": {
+        "title": "Texto de comprensión",
+        "hint": "El pasaje al que se refieren todas las preguntas de este conjunto.",
+        "placeholder": "Texto de comprensión"
+    },
+    "question": {
+        "title": "Pregunta",
+        "titleNumbered": "Pregunta {{number}}",
+        "placeholder": "Escriba la pregunta"
+    },
+    "answer": {
+        "typeFallback": "Respuesta"
+    },
+    "explanation": {
+        "typeFallback": "Explicación",
+        "hint": "Se muestra a los alumnos junto con su resultado.",
+        "placeholder": "Explicación"
+    }
+}

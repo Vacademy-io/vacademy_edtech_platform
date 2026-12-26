@@ -1,0 +1,27 @@
+{
+    "toast": {
+        "saveSuccess": "Ajustes de certificado del curso guardados",
+        "saveFailed": "No se pudieron guardar los ajustes de certificado del curso"
+    },
+    "instituteState": {
+        "enabled": "activados",
+        "disabled": "desactivados"
+    },
+    "heading": "Ajustes de certificado de este curso",
+    "cancel": "Cancelar",
+    "saving": "Guardando…",
+    "save": "Guardar",
+    "instituteDefaultSummary": "Valor predeterminado del instituto: los certificados están <strong>{{state}}</strong> al <strong>{{pct}}%</strong> de finalización. Lo que configures aquí se aplica solo a este curso.",
+    "certificatesForCourse": "Certificados de este curso",
+    "choice": {
+        "inherit": "Usar el valor predeterminado del instituto",
+        "enabled": "Activados",
+        "disabled": "Desactivados"
+    },
+    "willReceiveCertificates": "Los estudiantes de este curso recibirán certificados cuando superen el umbral.",
+    "noCertificates": "No se generarán certificados para este curso.",
+    "instituteDefaultOffException": "El valor predeterminado del instituto está desactivado: este curso es una excepción.",
+    "overrideThresholdLabel": "Usar otro umbral de finalización para este curso",
+    "percentCompletion": "% de finalización",
+    "certificateDesign": "Diseño del certificado"
+}

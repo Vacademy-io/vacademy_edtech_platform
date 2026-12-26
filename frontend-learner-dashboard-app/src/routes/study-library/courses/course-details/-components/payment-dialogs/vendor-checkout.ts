@@ -9,6 +9,9 @@
  *  - PHONEPE  — Standard Checkout full-page redirect. Enroll creates the
  *               enrollment (payment pending) + returns a hosted redirectUrl; we
  *               send the learner there. `/payment-result` polls + confirms.
+ *  - EASEBUZZ — hosted-page full-page redirect, like PhonePe. Enroll returns the
+ *               hosted redirectUrl; Easebuzz returns the learner (through the
+ *               backend) to `/payment-result?orderId=..&vendor=EASEBUZZ`.
  *  - CASHFREE — enroll creates a UserPlan (payment pending); a second
  *               user-plan-payment call yields a paymentSessionId that the Cashfree
  *               Web Checkout SDK opens (redirects to `/payment-result`).
@@ -34,6 +37,7 @@ import {
   getCashfreeReturnUrl,
 } from "@/services/cashfree-payment";
 import { getPhonePeReturnUrl } from "@/services/phonepe-payment";
+import { extractEasebuzzRedirectUrl } from "@/services/easebuzz-payment";
 
 export interface VendorCheckoutUserData {
   email: string;
@@ -129,6 +133,28 @@ export const runPhonePeCheckout = async (
     }
   }
 
+  window.location.href = redirectUrl;
+};
+
+/**
+ * Easebuzz: create the enrollment + get the hosted redirectUrl, then hand off to
+ * Easebuzz's page (full-page navigation; does not return on success).
+ */
+export const runEasebuzzCheckout = async (
+  p: VendorCheckoutParams
+): Promise<void> => {
+  const result = await handlePaymentForEnrollment({
+    ...commonEnrollArgs(p),
+    vendor: "EASEBUZZ",
+    paymentGatewayData: EMPTY_GATEWAY,
+  });
+
+  const redirectUrl = extractEasebuzzRedirectUrl(result);
+  if (!redirectUrl) {
+    throw new Error(
+      "Could not start Easebuzz checkout. Please try again or contact support."
+    );
+  }
   window.location.href = redirectUrl;
 };
 

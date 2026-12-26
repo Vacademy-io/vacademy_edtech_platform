@@ -1,0 +1,122 @@
+{
+    "shareLink": {
+        "ready": "Enlace de la campaña listo para compartir"
+    },
+    "campaignName": {
+        "label": "Nombre de la campaña",
+        "placeholder": "Ingrese el nombre de la campaña"
+    },
+    "campaignType": {
+        "label": "{{term}}"
+    },
+    "campaignObjective": {
+        "label": "Objetivo de la campaña",
+        "placeholder": "p. ej., Participación, Retención"
+    },
+    "subOrg": {
+        "label": "Suborganización",
+        "placeholder": "Seleccionar suborganización (opcional)",
+        "noneOption": "Ninguna"
+    },
+    "teamNotifications": {
+        "label": "Notificaciones al equipo",
+        "infoAriaLabel": "Información sobre cómo compartir las analíticas de la campaña",
+        "tooltip": "Ingrese los correos electrónicos de los miembros del equipo que deben recibir las actualizaciones de la campaña",
+        "placeholder": "Ingrese direcciones de correo electrónico"
+    },
+    "shareAnalytics": {
+        "label": "Compartir las analíticas de la campaña con los miembros del equipo",
+        "infoAriaLabel": "Información sobre cómo compartir las analíticas de la campaña",
+        "tooltip": "Permitir que los miembros del equipo vean las métricas y los informes de rendimiento de la campaña"
+    },
+    "description": {
+        "label": "Descripción de la campaña",
+        "placeholder": "Describa los objetivos, el público objetivo y los mensajes clave de la campaña"
+    },
+    "startDate": {
+        "label": "Fecha de inicio"
+    },
+    "endDate": {
+        "label": "Fecha de finalización"
+    },
+    "status": {
+        "label": "Estado",
+        "infoAriaLabel": "Información sobre cómo compartir las analíticas de la campaña",
+        "tooltip": "Para compartir el enlace de la campaña con los estudiantes, asegúrese de que el estado de la campaña sea Activo."
+    },
+    "initialLeadScore": {
+        "label": "Puntuación inicial del lead",
+        "infoAriaLabel": "Información sobre la puntuación inicial del lead",
+        "tooltip": "Una puntuación base que se suma a cada lead captado mediante esta campaña. Puntuación final = puntuación inicial + puntuación calculada (con tope de 100)."
+    },
+    "customField": {
+        "newOptionDefault": "opción {{number}}"
+    },
+    "postSubmit": {
+        "previewCampaignNameFallback": "Su campaña",
+        "description": "Lo que ve la persona que responde en el momento en que se envía este formulario. Se rellena desde Configuración → Configuración de leads → Formularios; los cambios aquí se aplican solo a esta campaña."
+    },
+    "errors": {
+        "instituteContextUnavailable": "El contexto del instituto no está disponible. Actualice la página e inténtelo de nuevo.",
+        "uploadImageFailed": "No se pudo subir la imagen de la campaña",
+        "customFieldsMustBeArray": "El JSON de campos personalizados debe ser un arreglo.",
+        "customFieldsInvalidJson": "Los campos personalizados deben ser un JSON válido.",
+        "startDateInPast": "La fecha de inicio no puede ser anterior a hoy."
+    },
+    "actions": {
+        "reset": "Restablecer",
+        "save": "Guardar cambios",
+        "saving": "Guardando...",
+        "create": "Crear {{term}}",
+        "creating": "Creando..."
+    },
+    "formAppearance": {
+        "title": "Apariencia del formulario",
+        "description": "Cómo se ve el formulario público de respuesta mientras se completa: diseño, colores y el texto alrededor de los campos. Se aplica solo a esta campaña."
+    },
+    "formTemplate": {
+        "title": "Plantilla del formulario",
+        "description": "Cómo se ve la página del formulario público cuando alguien abre el enlace. Elija un estilo; su texto y sus campos no cambian."
+    },
+    "formText": {
+        "title": "Encabezado y texto del formulario",
+        "description": "El encabezado en la parte superior del formulario público (por defecto, el nombre de esta lista) y el texto sobre los campos, con alineación a la izquierda, al centro o a la derecha."
+    },
+    "wizard": {
+        "ariaLabel": "Pasos",
+        "steps": {
+            "basics": "Datos básicos",
+            "fields": "Campos del formulario",
+            "afterSubmit": "Después del envío",
+            "appearance": "Apariencia",
+            "notify": "Notificaciones y puntuación"
+        },
+        "stepOf": "Paso {{current}} de {{total}}",
+        "back": "Atrás",
+        "next": "Siguiente: {{step}}",
+        "hasErrors": "Este paso tiene errores"
+    },
+    "tags": {
+        "title": "Etiquetas",
+        "description": "Etiquete esta lista para que los informes puedan agrupar sus leads por etiqueta, p. ej., por estado, curso o canal. Un valor por etiqueta.",
+        "keys": {
+            "state": "Estado",
+            "course": "Curso",
+            "channel": "Canal"
+        },
+        "keyPlaceholder": "Nombre de la etiqueta",
+        "valuePlaceholder": "Valor",
+        "valueAriaLabel": "Valor de {{label}}",
+        "newTag": "nueva etiqueta",
+        "remove": "Quitar {{label}}",
+        "add": "Agregar etiqueta",
+        "loadError": "No se pudieron cargar las etiquetas de esta lista. Al guardar se conservarán las etiquetas actuales.",
+        "errors": {
+            "invalidKey": "El nombre de etiqueta \"{{key}}\" no es válido. Use hasta 40 letras, números, espacios o guiones bajos.",
+            "duplicateKey": "La etiqueta \"{{key}}\" se usa dos veces. Una lista puede tener un valor por etiqueta.",
+            "valueTooLong": "El valor de \"{{key}}\" es demasiado largo. Use como máximo 60 caracteres.",
+            "invalidValue": "El valor de \"{{key}}\" contiene un salto de línea u otro carácter de control.",
+            "tooMany": "Una lista puede tener como máximo 10 etiquetas."
+        }
+    }
+}

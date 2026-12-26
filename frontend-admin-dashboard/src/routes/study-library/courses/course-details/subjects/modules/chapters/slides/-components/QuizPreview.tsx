@@ -31,10 +31,25 @@ import QuizAddQuestionsDropdown from './quiz/components/QuizAddQuestionsDropdown
 import QuizAddViaAIDialog from './quiz/components/QuizAddViaAIDialog';
 import QuizAddViaDocumentDialog from './quiz/components/QuizAddViaDocumentDialog';
 import QuizAddViaCSVDialog from './quiz/components/QuizAddViaCSVDialog';
+import QuizAddViaQuestionPaperDialog from './quiz/components/QuizAddViaQuestionPaperDialog';
 import QuizQuestionsPreviewDialog from './quiz/components/QuizQuestionsPreviewDialog';
 import QuizSettingsPanel, { QuizSettings } from './quiz/components/QuizSettingsPanel';
+import { useTranslation } from 'react-i18next';
+import { buildBlankQuizQuestion, withNumericEditDefaults } from './quiz/utils/blank-question';
+import { mergeCbeSecret } from '@/components/cbe/types';
+import {
+    ensureCbeConfig,
+    isCbeQuestionType,
+    validateCbeConfig,
+} from '@/routes/assessment/question-papers/-utils/cbe-question';
+import { CbeSlideSecretContext } from '@/routes/assessment/question-papers/-components/QuestionPaperTemplatesTypes/CbeResponse/cbe-slide-secret-context';
+import { fetchQuizQuestionCbeSecret } from '../-services/cbe-evaluation-secret';
+import { useCourseSettings } from '@/hooks/useCourseSettings';
 
 const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
+    const { t } = useTranslation('studyLibraryQuizPreview');
+    // "Show translation" is offered only when the institute has quiz translation on.
+    const quizTranslationEnabled = useCourseSettings().settings.quizTranslationEnabled === true;
     // Get route parameters for API calls
     const { chapterId, moduleId, subjectId, sessionId } = routeParams || {};
 
@@ -92,17 +107,21 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
         marksPerQuestion: 1,
         negativeMarkingEnabled: false,
         negativeMarking: 0,
+        partialMarking: false,
         passPercentageEnabled: false,
         passPercentage: 50,
         reAttemptCountEnabled: false,
         reAttemptCount: 3,
+        showAnswerAfterEachQuestion: false,
+        showTranslation: false,
     });
     const [isSavingSettings, setIsSavingSettings] = useState(false);
 
-    // External question adding (document / AI / CSV)
+    // External question adding (document / AI / CSV / saved question paper)
     const [isDocDialogOpen, setIsDocDialogOpen] = useState(false);
     const [isAIDialogOpen, setIsAIDialogOpen] = useState(false);
     const [isCSVDialogOpen, setIsCSVDialogOpen] = useState(false);
+    const [isQuestionPaperDialogOpen, setIsQuestionPaperDialogOpen] = useState(false);
     const [isPreviewDialogOpen, setIsPreviewDialogOpen] = useState(false);
     const [pendingQuestions, setPendingQuestions] = useState<UploadQuestionPaperFormType['questions']>([]);
     const [isAddingExternal, setIsAddingExternal] = useState(false);
@@ -115,32 +134,39 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
     const closeRef = useRef<HTMLButtonElement | null>(null);
     const { setActiveItem } = useContentStore();
 
-    // Add watch subscription to automatically update store when form changes
+    // The `activeItem` prop is the copy this editor was opened with. A rename from the
+    // header (or a refetch) replaces the store's copy, so read the store whenever we
+    // build a payload or write back; otherwise an old title or old settings go out.
+    const latestItem = (): typeof activeItem => {
+        const current = useContentStore.getState().activeItem;
+        return current && current.id === activeItem.id ? (current as typeof activeItem) : activeItem;
+    };
+
+    // Keep the store's questions in step with the form. Settings are NOT written here:
+    // they only change when the admin clicks Save (syncToStore). Writing them from the
+    // settings state let a question edit (or the first load, before that state is
+    // initialised) put defaults into the store, and the next rename saved those
+    // defaults, wiping the time limit, pass mark and attempt limit.
     useEffect(() => {
         const subscription = form.watch((_, { name }) => {
             if (name?.startsWith('questions')) {
                 const currentQuestions = form.getValues('questions');
-
-                // Update the store with the new questions data
-                // IMPORTANT: preserve quiz settings so they are not wiped on every question edit
+                const base = latestItem();
                 setActiveItem({
-                    ...activeItem,
-                    title: activeItem.title || 'Quiz',
-                    source_id: activeItem.source_id || '',
-                    source_type: activeItem.source_type || 'QUIZ',
-                    image_file_id: activeItem.image_file_id || '',
+                    ...base,
+                    title: base.title || 'Quiz',
+                    source_id: base.source_id || '',
+                    source_type: base.source_type || 'QUIZ',
+                    image_file_id: base.image_file_id || '',
                     quiz_slide: {
-                        id: activeItem.quiz_slide?.id || '',
-                        title: activeItem.quiz_slide?.title || '',
-                        description: activeItem.quiz_slide?.description || {
+                        ...base.quiz_slide,
+                        id: base.quiz_slide?.id || '',
+                        title: base.quiz_slide?.title || '',
+                        description: base.quiz_slide?.description || {
                             id: '',
                             content: '',
                             type: 'TEXT',
                         },
-                        time_limit_in_minutes: quizSettings.timeLimitEnabled ? quizSettings.timeLimitMinutes : null,
-                        marks_per_question: quizSettings.marksPerQuestion,
-                        negative_marking: quizSettings.negativeMarkingEnabled ? quizSettings.negativeMarking : 0,
-                        pass_percentage: quizSettings.passPercentageEnabled ? quizSettings.passPercentage : null,
                         questions: currentQuestions,
                     },
                 });
@@ -148,7 +174,8 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
         });
 
         return () => subscription.unsubscribe(); // cleanup
-    }, [form, activeItem, setActiveItem, quizSettings]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [form, activeItem.id, setActiveItem]);
 
     // Only re-populate the form when navigating to a different slide (id change).
     // Depending on the questions reference causes a circular loop:
@@ -183,10 +210,13 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
                 marksPerQuestion: marksPerQuestion > 0 ? marksPerQuestion : 1,
                 negativeMarkingEnabled: negativeMarking > 0,
                 negativeMarking: negativeMarking,
+                partialMarking: qs.partial_marking === true,
                 passPercentageEnabled: passPercentage != null,
                 passPercentage: passPercentage ?? 50,
                 reAttemptCountEnabled: (qs as any).re_attempt_count != null,
                 reAttemptCount: (qs as any).re_attempt_count ?? 3,
+                showAnswerAfterEachQuestion: qs.show_answer_after_each_question === true,
+                showTranslation: qs.show_translation === true,
             });
         }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -198,10 +228,10 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
             <div className="flex size-full flex-col overflow-hidden rounded border border-neutral-200 bg-white shadow-sm">
                 {/* Header */}
                 <div className="flex items-center justify-between border-b bg-red-50 px-6 py-4">
-                    <h2 className="text-lg font-semibold text-red-700">Quiz Questions</h2>
+                    <h2 className="text-lg font-semibold text-red-700">{t('studyLibraryQuizPreview:header')}</h2>
                     <div className="flex items-center gap-2">
                         <span className="rounded-full bg-red-100 px-2 py-1 text-xs font-medium text-red-600">
-                            DELETED
+                            {t('studyLibraryQuizPreview:deletedBadge')}
                         </span>
                     </div>
                 </div>
@@ -213,10 +243,10 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
                             <Trash size={24} className="text-red-500" />
                         </div>
                         <h3 className="mb-2 text-lg font-medium text-slate-600">
-                            This quiz has been deleted
+                            {t('studyLibraryQuizPreview:quizDeletedTitle')}
                         </h3>
                         <p className="text-sm text-slate-400">
-                            The quiz content is no longer available
+                            {t('studyLibraryQuizPreview:quizDeletedSubtitle')}
                         </p>
                     </div>
                 </div>
@@ -226,26 +256,31 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
 
     const syncToStore = () => {
         const currentQuestions = form.getValues('questions');
+        const base = latestItem();
         setActiveItem({
-            ...activeItem,
-            title: activeItem.title || 'Quiz',
-            source_id: activeItem.source_id || '',
-            source_type: activeItem.source_type || 'QUIZ',
-            image_file_id: activeItem.image_file_id || '',
+            ...base,
+            title: base.title || 'Quiz',
+            source_id: base.source_id || '',
+            source_type: base.source_type || 'QUIZ',
+            image_file_id: base.image_file_id || '',
             quiz_slide: {
-                id: activeItem.quiz_slide?.id || '',
-                title: activeItem.quiz_slide?.title || '',
-                description: activeItem.quiz_slide?.description || {
+                ...base.quiz_slide,
+                id: base.quiz_slide?.id || '',
+                title: base.quiz_slide?.title || '',
+                description: base.quiz_slide?.description || {
                     id: '',
                     content: '',
                     type: 'TEXT',
                 },
-                // Use quizSettings state (reliable) instead of activeItem.quiz_slide (may be stale)
+                // Just saved from quizSettings, so the store must match it exactly.
                 time_limit_in_minutes: quizSettings.timeLimitEnabled ? quizSettings.timeLimitMinutes : null,
                 marks_per_question: quizSettings.marksPerQuestion,
                 negative_marking: quizSettings.negativeMarkingEnabled ? quizSettings.negativeMarking : 0,
+                partial_marking: quizSettings.partialMarking,
                 pass_percentage: quizSettings.passPercentageEnabled ? quizSettings.passPercentage : null,
                 re_attempt_count: quizSettings.reAttemptCountEnabled ? quizSettings.reAttemptCount : undefined,
+                show_answer_after_each_question: quizSettings.showAnswerAfterEachQuestion,
+                show_translation: quizSettings.showTranslation,
                 questions: currentQuestions,
             },
         });
@@ -297,12 +332,8 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
             });
         }
 
-        // Initialize Numeric question fields
-        if ((question.questionType === 'NUMERIC' || question.questionType === 'CNUMERIC') && !question.decimals) {
-            question.decimals = 0;
-            question.numericType = '';
-            question.validAnswers = [0];
-        }
+        // Initialize Numeric question fields (the saved answers are kept)
+        withNumericEditDefaults(question);
 
         // Initialize Subjective answer fields
         if ((question.questionType === 'LONG_ANSWER' || question.questionType === 'ONE_WORD') && !question.subjectiveAnswerText) {
@@ -317,20 +348,23 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
         timeLimitInMinutes: s.timeLimitEnabled ? s.timeLimitMinutes : null,
         marksPerQuestion: s.marksPerQuestion,
         negativeMarking: s.negativeMarkingEnabled ? s.negativeMarking : 0,
+        partialMarking: s.partialMarking,
         passPercentage: s.passPercentageEnabled ? s.passPercentage : null,
         reAttemptCount: s.reAttemptCountEnabled ? s.reAttemptCount : null,
+        showAnswerAfterEachQuestion: s.showAnswerAfterEachQuestion,
+        showTranslation: s.showTranslation,
     });
 
     const handleSaveSettings = async () => {
         setIsSavingSettings(true);
         try {
             const currentQuestions = form.getValues('questions');
-            const payload = createQuizSlidePayload(currentQuestions, activeItem, buildSettingsPayload(quizSettings));
+            const payload = createQuizSlidePayload(currentQuestions, latestItem(), buildSettingsPayload(quizSettings));
             await addUpdateQuizSlide(payload);
             syncToStore();
-            toast.success('Quiz settings saved!');
+            toast.success(t('studyLibraryQuizPreview:toast.settingsSaved'));
         } catch {
-            toast.error('Failed to save settings. Please try again.');
+            toast.error(t('studyLibraryQuizPreview:toast.saveSettingsFailed'));
         } finally {
             setIsSavingSettings(false);
         }
@@ -371,14 +405,18 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
             append(questionsWithIds);
 
             const allQuestions = form.getValues('questions');
-            const payload = createQuizSlidePayload(allQuestions, activeItem, buildSettingsPayload(quizSettings));
+            const payload = createQuizSlidePayload(allQuestions, latestItem(), buildSettingsPayload(quizSettings));
             await addUpdateQuizSlide(payload);
             syncToStore();
             setIsPreviewDialogOpen(false);
             setPendingQuestions([]);
-            toast.success(`${questions.length} question(s) added successfully!`);
+            toast.success(
+                t('studyLibraryQuizPreview:toast.questionsAddedSuccess', {
+                    count: questions.length,
+                })
+            );
         } catch {
-            toast.error('Failed to add questions. Please try again.');
+            toast.error(t('studyLibraryQuizPreview:toast.addQuestionsFailed'));
         } finally {
             setIsAddingExternal(false);
         }
@@ -400,10 +438,54 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
 
         editForm.reset({ ...form.getValues(), questions: [initializedQuestion] });
         setEditIndex(index);
+
+        // Spreadsheet & Written Response: the slide JSON carries the redacted config only.
+        // Load this question's solution half before it can be shown or edited.
+        if (
+            isCbeQuestionType(initializedQuestion.questionType) &&
+            initializedQuestion.cbeSecretStatus !== 'owned'
+        ) {
+            void loadCbeSecret();
+        }
+    };
+
+    /** Loads the solution, marking scheme and grading notes of the CBE question being edited. */
+    const loadCbeSecret = async () => {
+        const questionId = editForm.getValues('questions.0.id');
+        if (!activeItem.id || !questionId) {
+            editForm.setValue('questions.0.cbeSecretStatus', 'failed', { shouldDirty: false });
+            return;
+        }
+        editForm.setValue('questions.0.cbeSecretStatus', 'loading', { shouldDirty: false });
+        try {
+            const secret = await fetchQuizQuestionCbeSecret(activeItem.id, questionId);
+            // Another question may have been opened meanwhile.
+            if (editForm.getValues('questions.0.id') !== questionId) return;
+            const merged = mergeCbeSecret(
+                ensureCbeConfig(editForm.getValues('questions.0.cbeConfig')),
+                secret
+            );
+            editForm.setValue('questions.0.cbeConfig', merged, { shouldDirty: false });
+            editForm.setValue('questions.0.cbeSecretStatus', 'owned', { shouldDirty: false });
+        } catch (error) {
+            console.error('[cbe] could not load the quiz question solution', error);
+            if (editForm.getValues('questions.0.id') !== questionId) return;
+            editForm.setValue('questions.0.cbeSecretStatus', 'failed', { shouldDirty: false });
+        }
+    };
+
+    /** A CBE question needs at least one part and marks on every part before it is saved. */
+    const cbeQuestionBlocked = (question: { questionType?: string; cbeConfig?: unknown }) => {
+        if (!isCbeQuestionType(question.questionType)) return false;
+        const { errors } = validateCbeConfig(ensureCbeConfig(question.cbeConfig));
+        if (errors.length === 0) return false;
+        toast.error(t('studyLibraryQuizPreview:toast.cbeInvalid'));
+        return true;
     };
 
     const handleEditConfirm = async () => {
         const updated = editForm.getValues(`questions.0`);
+        if (cbeQuestionBlocked(updated)) return;
 
         if (editIndex !== null) {
             try {
@@ -414,7 +496,7 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
                 const currentQuestions = form.getValues('questions');
 
                 // Create payload for API call
-                const payload = createQuizSlidePayload(currentQuestions, activeItem, buildSettingsPayload(quizSettings));
+                const payload = createQuizSlidePayload(currentQuestions, latestItem(), buildSettingsPayload(quizSettings));
 
                 // Call the API to update the quiz slide
                 await addUpdateQuizSlide(payload);
@@ -423,10 +505,10 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
                 syncToStore();
                 setEditIndex(null);
                 closeRef.current?.click();
-                toast.success('Question updated successfully!');
+                toast.success(t('studyLibraryQuizPreview:toast.questionUpdated'));
             } catch (error) {
                 console.error('Error updating question:', error);
-                toast.error('Failed to update question. Please try again.');
+                toast.error(t('studyLibraryQuizPreview:toast.updateQuestionFailed'));
             }
         }
     };
@@ -436,74 +518,7 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
         setIsQuestionTypeDialogOpen(false);
         setIsAddQuestionDialogOpen(true);
 
-        // Initialize options based on question type
-        const questionOptions: UploadQuestionPaperFormType['questions'][0] = {
-            questionName: '',
-            questionType: questionType,
-            questionPenalty: '0',
-            questionDuration: { min: '0', hrs: '0' },
-            questionMark: '1',
-            explanation: '',
-            validAnswers: [0],
-            canSkip: false,
-            tags: [],
-        };
-
-        // Add type-specific options to prevent input fields from hiding
-        switch (questionType) {
-            case 'MCQS':
-                questionOptions.singleChoiceOptions = Array(4).fill({
-                    id: '',
-                    name: '',
-                    isSelected: false,
-                });
-                break;
-            case 'MCQM':
-                questionOptions.multipleChoiceOptions = Array(4).fill({
-                    id: '',
-                    name: '',
-                    isSelected: false,
-                });
-                break;
-            case 'CMCQS':
-                questionOptions.csingleChoiceOptions = Array(4).fill({
-                    id: '',
-                    name: '',
-                    isSelected: false,
-                });
-                break;
-            case 'CMCQM':
-                questionOptions.cmultipleChoiceOptions = Array(4).fill({
-                    id: '',
-                    name: '',
-                    isSelected: false,
-                });
-                break;
-            case 'TRUE_FALSE':
-                questionOptions.trueFalseOptions = Array(2).fill({
-                    id: '',
-                    name: '',
-                    isSelected: false,
-                });
-                break;
-            case 'NUMERIC':
-            case 'CNUMERIC':
-                questionOptions.decimals = 0;
-                questionOptions.numericType = '';
-                questionOptions.validAnswers = [0];
-                break;
-            case 'LONG_ANSWER':
-            case 'ONE_WORD':
-                questionOptions.subjectiveAnswerText = '';
-                break;
-            default:
-                // For any other question type, ensure basic options are available
-                questionOptions.singleChoiceOptions = Array(4).fill({
-                    id: '',
-                    name: '',
-                    isSelected: false,
-                });
-        }
+        const questionOptions = buildBlankQuizQuestion(questionType);
 
         // Reset the form for new question with proper options
         editForm.reset({
@@ -524,6 +539,7 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
 
     const handleAddQuestionConfirm = async () => {
         const newQuestion = editForm.getValues(`questions.0`);
+        if (cbeQuestionBlocked(newQuestion)) return;
         if (newQuestion.questionName.trim()) {
             try {
                 // Assign stable IDs to both the question and its options so every
@@ -537,7 +553,7 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
                 const currentQuestions = form.getValues('questions');
 
                 // Create payload for API call
-                const payload = createQuizSlidePayload(currentQuestions, activeItem, buildSettingsPayload(quizSettings));
+                const payload = createQuizSlidePayload(currentQuestions, latestItem(), buildSettingsPayload(quizSettings));
 
                 // Call the API to update the quiz slide
                 await addUpdateQuizSlide(payload);
@@ -545,13 +561,13 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
                 // Update the store
                 syncToStore();
                 setIsAddQuestionDialogOpen(false);
-                toast.success('Question added successfully!');
+                toast.success(t('studyLibraryQuizPreview:toast.questionAdded'));
             } catch (error) {
                 console.error('Error adding question:', error);
-                toast.error('Failed to add question. Please try again.');
+                toast.error(t('studyLibraryQuizPreview:toast.addQuestionFailed'));
             }
         } else {
-            toast.error('Please enter a question name');
+            toast.error(t('studyLibraryQuizPreview:toast.enterQuestionName'));
         }
     };
 
@@ -585,18 +601,18 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
                 replace(updatedQuestions);
 
                 // Create payload for API call with the updated questions
-                const payload = createQuizSlidePayload(updatedQuestions, activeItem, buildSettingsPayload(quizSettings));
+                const payload = createQuizSlidePayload(updatedQuestions, latestItem(), buildSettingsPayload(quizSettings));
 
                 // Call the API to update the quiz slide
                 await addUpdateQuizSlide(payload);
 
                 // Update the store
                 setTimeout(syncToStore, 0);
-                toast.success('Question deleted successfully!');
+                toast.success(t('studyLibraryQuizPreview:toast.questionDeleted'));
                 setQuestionToDelete(null);
             } catch (error) {
                 console.error('Error deleting question:', error);
-                toast.error('Failed to delete question. Please try again.');
+                toast.error(t('studyLibraryQuizPreview:toast.deleteQuestionFailed'));
             } finally {
                 setIsDeletingQuestion(false);
             }
@@ -625,7 +641,7 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
         return (
             <div className="flex size-full flex-col overflow-hidden rounded border border-neutral-200 bg-white shadow-sm">
                 <div className="flex items-center justify-between border-b bg-red-50 px-6 py-4">
-                    <h2 className="text-lg font-semibold text-red-700">Quiz Questions</h2>
+                    <h2 className="text-lg font-semibold text-red-700">{t('studyLibraryQuizPreview:header')}</h2>
                 </div>
                 <div className="flex flex-1 flex-col items-center justify-center bg-white px-6 py-12">
                     <div className="text-center">
@@ -633,10 +649,10 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
                             <Warning size={24} className="text-red-500" />
                         </div>
                         <h3 className="mb-2 text-lg font-medium text-slate-600">
-                            Unable to load quiz
+                            {t('studyLibraryQuizPreview:unableToLoadTitle')}
                         </h3>
                         <p className="text-sm text-slate-400">
-                            Route parameters are not available. Please refresh the page.
+                            {t('studyLibraryQuizPreview:unableToLoadSubtitle')}
                         </p>
                     </div>
                 </div>
@@ -649,12 +665,13 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
             <div className="flex size-full flex-col overflow-hidden rounded border border-neutral-200 bg-white shadow-sm">
                 {/* Header */}
                 <div className="flex items-center justify-between border-b bg-primary-50 px-6 py-4">
-                    <h2 className="text-primary-700 text-lg font-semibold">Quiz Questions</h2>
+                    <h2 className="text-primary-700 text-lg font-semibold">{t('studyLibraryQuizPreview:header')}</h2>
                     <QuizAddQuestionsDropdown
                         onManual={() => setIsQuestionTypeDialogOpen(true)}
                         onDocument={() => setIsDocDialogOpen(true)}
                         onAI={() => setIsAIDialogOpen(true)}
                         onCSV={() => setIsCSVDialogOpen(true)}
+                        onQuestionPaper={() => setIsQuestionPaperDialogOpen(true)}
                     />
                 </div>
 
@@ -664,6 +681,7 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
                     onChange={setQuizSettings}
                     onSave={handleSaveSettings}
                     isSaving={isSavingSettings}
+                    showTranslationOption={quizTranslationEnabled}
                 />
 
                 {/* Question List */}
@@ -696,10 +714,10 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
                                 <Plus size={24} className="text-slate-400" />
                             </div>
                             <h3 className="mb-2 text-lg font-medium text-slate-600">
-                                No questions yet
+                                {t('studyLibraryQuizPreview:noQuestionsTitle')}
                             </h3>
                             <p className="text-sm text-slate-400">
-                                Add your first question to get started
+                                {t('studyLibraryQuizPreview:noQuestionsSubtitle')}
                             </p>
                         </div>
                     )}
@@ -716,7 +734,7 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
                 <Dialog open={isAddQuestionDialogOpen} onOpenChange={setIsAddQuestionDialogOpen}>
                     <DialogContent className="no-scrollbar !m-0 flex h-full !w-full !max-w-full flex-col overflow-y-auto !rounded-none !p-0">
                         <h1 className="bg-primary-50 p-4 font-semibold text-primary-500">
-                            Add New Question
+                            {t('studyLibraryQuizPreview:addNewQuestionTitle')}
                         </h1>
 
                         <FormProvider {...editForm}>
@@ -739,18 +757,18 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
                             <Button
                                 type="button"
                                 variant="outline"
-                                className="mr-2"
+                                className="me-2"
                                 onClick={() => setIsAddQuestionDialogOpen(false)}
                             >
-                                Cancel
+                                {t('studyLibraryQuizPreview:cancel')}
                             </Button>
                             <MyButton
                                 type="button"
                                 className=""
                                 onAsyncClick={handleAddQuestionConfirm}
-                                loadingText="Adding..."
+                                loadingText={t('studyLibraryQuizPreview:adding')}
                             >
-                                Add Question
+                                {t('studyLibraryQuizPreview:addQuestion')}
                             </MyButton>
                         </div>
                     </DialogContent>
@@ -763,25 +781,38 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
                 >
                     <DialogContent className="no-scrollbar !m-0 flex h-full !w-full !max-w-full flex-col overflow-y-auto !rounded-none !p-0">
                         <h1 className="bg-primary-50 p-4 font-semibold text-primary-500">
-                            Edit Question {editIndex !== null ? getDisplayNumber(editIndex) : ''}
+                            {t('studyLibraryQuizPreview:editQuestionTitle', {
+                                number: editIndex !== null ? getDisplayNumber(editIndex) : '',
+                            })}
                         </h1>
 
                         <FormProvider {...editForm}>
-                            <MainViewComponentFactory
-                                type={
-                                    editForm.getValues('questions.0.questionType') as QuestionType
+                            {/* A CBE question's solution half is loaded apart from the quiz
+                                (see loadCbeSecret); the editor locks it until it is here. */}
+                            <CbeSlideSecretContext.Provider
+                                value={
+                                    editIndex !== null &&
+                                    isCbeQuestionType(editForm.getValues('questions.0.questionType'))
+                                        ? { retry: () => void loadCbeSecret() }
+                                        : null
                                 }
-                                props={{
-                                    form: editForm,
-                                    currentQuestionIndex: 0,
-                                    setCurrentQuestionIndex: () => {},
-                                    className:
-                                        'dialog-height overflow-auto ml-6 flex w-full flex-col gap-6 pr-6 pt-4',
-                                    showQuestionNumber: false,
-                                    // Quiz options get the full rich-text editor on demand (expand-to-modal)
-                                    enableOptionModalCompose: true,
-                                }}
-                            />
+                            >
+                                <MainViewComponentFactory
+                                    type={
+                                        editForm.getValues('questions.0.questionType') as QuestionType
+                                    }
+                                    props={{
+                                        form: editForm,
+                                        currentQuestionIndex: 0,
+                                        setCurrentQuestionIndex: () => {},
+                                        className:
+                                            'dialog-height overflow-auto ml-6 flex w-full flex-col gap-6 pr-6 pt-4',
+                                        showQuestionNumber: false,
+                                        // Quiz options get the full rich-text editor on demand (expand-to-modal)
+                                        enableOptionModalCompose: true,
+                                    }}
+                                />
+                            </CbeSlideSecretContext.Provider>
                         </FormProvider>
 
                         <div className="flex justify-end gap-3 px-6 pb-4 pt-2">
@@ -793,14 +824,14 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
                                 variant="outline"
                                 onClick={() => setEditIndex(null)}
                             >
-                                Cancel
+                                {t('studyLibraryQuizPreview:cancel')}
                             </Button>
                             <MyButton
                                 type="button"
                                 onAsyncClick={handleEditConfirm}
-                                loadingText="Saving..."
+                                loadingText={t('studyLibraryQuizPreview:saving')}
                             >
-                                Save Changes
+                                {t('studyLibraryQuizPreview:saveChanges')}
                             </MyButton>
                         </div>
                     </DialogContent>
@@ -829,6 +860,11 @@ const QuizPreview = ({ activeItem, routeParams }: QuizPreviewProps) => {
                 <QuizAddViaCSVDialog
                     open={isCSVDialogOpen}
                     onOpenChange={setIsCSVDialogOpen}
+                    onQuestionsReady={handleQuestionsReady}
+                />
+                <QuizAddViaQuestionPaperDialog
+                    open={isQuestionPaperDialogOpen}
+                    onOpenChange={setIsQuestionPaperDialogOpen}
                     onQuestionsReady={handleQuestionsReady}
                 />
                 <QuizQuestionsPreviewDialog

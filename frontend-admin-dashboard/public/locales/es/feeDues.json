@@ -1,0 +1,59 @@
+{
+    "title": "Cuotas pendientes",
+    "subtitle": "Cuotas sin pagar: las vencidas y las que vencen hoy.",
+    "tab": {
+        "overdue": "Vencidas ({{count}})",
+        "due_today": "Vencen hoy ({{count}})"
+    },
+    "search": "Buscar por nombre, correo, móvil o n.º de factura",
+    "refresh": "Actualizar",
+    "retry": "Reintentar",
+    "loadFailed": "No se pudieron cargar las cuotas pendientes.",
+    "noMatch": "Ninguna cuota coincide con la búsqueda.",
+    "empty": {
+        "overdue": "No hay cuotas vencidas",
+        "due_today": "Nada vence hoy"
+    },
+    "summary": {
+        "overdue_one": "{{count}} cuota vencida · {{total}}",
+        "overdue_other": "{{count}} cuotas vencidas · {{total}}",
+        "due_today_one": "{{count}} cuota vence hoy · {{total}}",
+        "due_today_other": "{{count}} cuotas vencen hoy · {{total}}"
+    },
+    "membership": "Membresía",
+    "days_one": "{{count}} día",
+    "days_other": "{{count}} días",
+    "heldUntil": "En pausa hasta el {{date}}",
+    "heldUntilEnded": "En pausa hasta que se reanude",
+    "col": {
+        "student": "Estudiante",
+        "invoice": "N.º de factura",
+        "amount": "Importe",
+        "dueDate": "Vencimiento",
+        "daysOverdue": "Días de retraso",
+        "reminders": "Recordatorios"
+    },
+    "csv": {
+        "student": "Estudiante",
+        "email": "Correo",
+        "mobile": "Móvil",
+        "invoiceNumber": "Número de factura",
+        "description": "Descripción",
+        "amount": "Importe",
+        "currency": "Moneda",
+        "dueDate": "Fecha de vencimiento",
+        "daysOverdue": "Días de retraso",
+        "heldUntil": "Recordatorios en pausa hasta",
+        "heldUntilEnded": "Hasta que se reanude"
+    },
+    "export": {
+        "button": "Exportar CSV",
+        "none": "No hay nada que exportar.",
+        "done_one": "Se exportó {{count}} cuota.",
+        "done_other": "Se exportaron {{count}} cuotas."
+    },
+    "noAccess": {
+        "title": "Las cuotas pendientes no están activadas para tu rol",
+        "text": "Pide a un administrador que active Cuotas de estudiantes para tu rol."
+    }
+}

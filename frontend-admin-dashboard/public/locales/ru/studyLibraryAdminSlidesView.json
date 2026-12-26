@@ -1,0 +1,7 @@
+{
+    "toggle": {
+        "switchToInstructorView": "Перейти в режим преподавателя",
+        "switchToLearnerView": "Перейти в режим учащегося"
+    },
+    "slideOrderSaveFailed": "Не удалось сохранить новый порядок. Повторите попытку."
+}

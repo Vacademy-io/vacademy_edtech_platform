@@ -1,0 +1,41 @@
+{
+    "title": "Лиды по рефералам",
+    "subtitle": "Лиды, привлечённые через реферальные кампании",
+    "referralUsers": "Реферальные пользователи",
+    "referralRate": "Доля рефералов",
+    "selectCampaign": "Выберите кампанию:",
+    "selectCampaignPlaceholder": "Выберите реферальную кампанию",
+    "campaignUsers_one": "{{name}} ({{count}} пользователь)",
+    "campaignUsers_few": "{{name}} ({{count}} пользователя)",
+    "campaignUsers_many": "{{name}} ({{count}} пользователей)",
+    "campaignUsers_other": "{{name}} ({{count}} пользователя)",
+    "exportCsv": "Экспорт в CSV",
+    "noCampaigns": "Реферальные кампании не найдены",
+    "loadingLeads": "Загрузка лидов...",
+    "noLeads": "Для выбранной кампании и периода лиды не найдены",
+    "table": {
+        "index": "№",
+        "user": "Пользователь",
+        "contact": "Контакт",
+        "source": "Источник",
+        "submitted": "Отправлено",
+        "anonymous": "Аноним",
+        "idLabel": "ID: {{id}}..."
+    },
+    "csv": {
+        "name": "Имя",
+        "email": "Эл. почта",
+        "phone": "Телефон",
+        "source": "Источник",
+        "submittedAt": "Время отправки",
+        "notAvailable": "Н/Д"
+    },
+    "pagination": {
+        "showing_one": "Показано {{from}} - {{to}} из {{count}} лида",
+        "showing_few": "Показано {{from}} - {{to}} из {{count}} лидов",
+        "showing_many": "Показано {{from}} - {{to}} из {{count}} лидов",
+        "showing_other": "Показано {{from}} - {{to}} из {{count}} лидов",
+        "previous": "Назад",
+        "next": "Далее"
+    }
+}

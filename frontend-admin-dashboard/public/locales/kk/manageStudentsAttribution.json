@@ -1,0 +1,25 @@
+{
+    "heading": "Кампания көзі",
+    "labels": {
+        "firstTouch": "Алғашқы байланыс",
+        "latestTouch": "Ең соңғы ({{count}} байланыс)"
+    },
+    "fields": {
+        "source": "Көз",
+        "medium": "Арна",
+        "campaign": "Кампания",
+        "content": "Мазмұн",
+        "term": "Кілт сөз",
+        "capturedOn": "Тіркелген күні",
+        "referrer": "Бағыттаушы",
+        "date": "Күні"
+    },
+    "surface": {
+        "AUDIENCE": "Аудитория формасы",
+        "LIVE_SESSION": "Тікелей сабақ",
+        "ASSESSMENT": "Бағалау",
+        "ENROLL_INVITE": "Тіркелу шақыруы",
+        "PRODUCT_PAGE": "Өнім беті",
+        "CATALOGUE": "Каталог сайты"
+    }
+}

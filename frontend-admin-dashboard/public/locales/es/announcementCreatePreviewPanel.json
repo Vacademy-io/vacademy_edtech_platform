@@ -1,0 +1,35 @@
+{
+    "tabs": {
+        "inApp": "En la app",
+        "push": "Push",
+        "email": "Correo",
+        "whatsapp": "WhatsApp"
+    },
+    "device": {
+        "mobile": "Móvil",
+        "desktop": "Escritorio"
+    },
+    "inApp": {
+        "badge": "Anuncio",
+        "pinned": "Fijado",
+        "titlePlaceholder": "El título de su anuncio",
+        "contentPlaceholder": "Su mensaje aparece aquí tal como lo leerán los estudiantes."
+    },
+    "push": {
+        "senderPlaceholder": "Su app",
+        "titlePlaceholder": "Título de la notificación push",
+        "bodyPlaceholder": "El cuerpo de la notificación push aparece aquí."
+    },
+    "whatsapp": {
+        "noTemplate": "Elija una plantilla aprobada de WhatsApp en el paso de Entrega para previsualizarla aquí.",
+        "titleFallback": "Título del anuncio",
+        "contentFallback": "Contenido del anuncio",
+        "senderFallback": "Remitente"
+    },
+    "email": {
+        "fromPrefix": "De: {{sender}}",
+        "senderPlaceholder": "Su instituto",
+        "noSubject": "(Sin asunto)",
+        "iframeTitle": "Vista previa del correo"
+    }
+}

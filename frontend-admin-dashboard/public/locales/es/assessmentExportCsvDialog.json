@@ -1,0 +1,42 @@
+{
+    "trigger": {
+        "label": "Exportar",
+        "tooltip": "Exportar la lista de entregas como hoja de cálculo CSV"
+    },
+    "dialog": {
+        "heading": "Exportar CSV"
+    },
+    "errors": {
+        "columnsLoadFailed": "No se pudo cargar la lista de columnas. Aún puedes exportar las columnas de resultados estándar."
+    },
+    "chooseColumns": "Elige las columnas que se incluirán en el archivo.",
+    "selectAll": "Seleccionar todo",
+    "clearAll": "Borrar todo",
+    "resultColumns": {
+        "title": "Columnas de resultados"
+    },
+    "registrationFields": {
+        "title": "Campos del formulario de registro",
+        "empty": "Esta evaluación no recoge datos adicionales en el registro."
+    },
+    "systemFields": {
+        "title": "Campos de sistema del alumno",
+        "hint": "Del perfil de cada alumno, con el nombre que tienen en Configuración. En blanco para participantes que no son alumnos matriculados.",
+        "empty": "No hay campos de sistema activados en Configuración."
+    },
+    "learnerCustomFields": {
+        "title": "Campos personalizados del alumno",
+        "empty": "No hay campos personalizados definidos en Configuración."
+    },
+    "exporting": "Exportando…",
+    "exportCsvButton": "Exportar CSV",
+    "toasts": {
+        "noData": "No se devolvieron datos. Inténtalo de nuevo.",
+        "exportSuccess": "Resultados exportados correctamente.",
+        "exportFailed": "No se pudo exportar el CSV. Inténtalo de nuevo.",
+        "noSubmissions": "Aún no hay intentos enviados para incluir en una hoja de resultados.",
+        "pdfFailed": "No se pudo generar la hoja de resultados. Inténtalo de nuevo."
+    },
+    "resultSheetButton": "Hoja de resultados (PDF)",
+    "buildingPdf": "Generando…"
+}

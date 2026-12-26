@@ -1,0 +1,25 @@
+{
+    "heading": "Источник кампании",
+    "labels": {
+        "firstTouch": "Первое касание",
+        "latestTouch": "Последнее (касаний: {{count}})"
+    },
+    "fields": {
+        "source": "Источник",
+        "medium": "Канал",
+        "campaign": "Кампания",
+        "content": "Содержимое",
+        "term": "Ключевое слово",
+        "capturedOn": "Зафиксировано",
+        "referrer": "Реферер",
+        "date": "Дата"
+    },
+    "surface": {
+        "AUDIENCE": "Форма аудитории",
+        "LIVE_SESSION": "Живое занятие",
+        "ASSESSMENT": "Тестирование",
+        "ENROLL_INVITE": "Приглашение на зачисление",
+        "PRODUCT_PAGE": "Страница продукта",
+        "CATALOGUE": "Сайт-каталог"
+    }
+}

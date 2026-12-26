@@ -1,0 +1,23 @@
+{
+    "settingsPopover": {
+        "title": "Настройки вопросов",
+        "questionTypeLabel": "Тип вопроса"
+    },
+    "questionHeader": {
+        "questionLabel": "Вопрос"
+    },
+    "trueFalseOption": {
+        "markerFallback": "({{label}}.)",
+        "trueLabel": "Верно",
+        "falseLabel": "Неверно"
+    },
+    "trueFalseOptions": {
+        "answerDefaultLabel": "Ответ:"
+    },
+    "explanationSection": {
+        "defaultLabel": "Пояснение:"
+    },
+    "emptyState": {
+        "message": "Добавьте вопрос, чтобы увидеть его сведения"
+    }
+}

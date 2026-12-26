@@ -128,13 +128,50 @@ public class WorkflowScheduleService {
         }
     }
 
+    /** Minutes in a day: an INTERVAL schedule counts in whole days so it keeps its local hour across DST. */
+    private static final int MINUTES_PER_DAY = 1440;
+
+    /** True for "every N days": type INTERVAL with a whole number of days. */
+    static boolean isDayInterval(WorkflowSchedule schedule) {
+        Integer minutes = schedule.getIntervalMinutes();
+        return "INTERVAL".equalsIgnoreCase(schedule.getScheduleType())
+                && minutes != null && minutes >= MINUTES_PER_DAY && minutes % MINUTES_PER_DAY == 0;
+    }
+
+    /**
+     * The run after {@code dueSlot}, N whole days later at the same local time, skipping any slot
+     * already in the past (a long outage means one catch-up run, not a burst).
+     */
+    static Instant nextIntervalRun(Instant dueSlot, int days, java.time.ZoneId zone, Instant now) {
+        java.time.ZonedDateTime next = dueSlot.atZone(zone);
+        do {
+            next = next.plusDays(days);
+        } while (!next.toInstant().isAfter(now));
+        return next.toInstant();
+    }
+
+    /**
+     * When a schedule that has just run should run next. Cron schedules are unchanged. "Every N
+     * days" schedules (INTERVAL) step N days from the slot that was due, so they stay on their
+     * local hour; the cron on such a row (a daily one) only fixes that hour and the first run.
+     */
+    public Instant calculateNextRunForSchedule(WorkflowSchedule schedule, Instant now) {
+        if (isDayInterval(schedule) && schedule.getNextRunAt() != null) {
+            java.time.ZoneId zone = (schedule.getTimezone() != null && !schedule.getTimezone().isBlank())
+                    ? java.time.ZoneId.of(schedule.getTimezone())
+                    : java.time.ZoneId.systemDefault();
+            return nextIntervalRun(schedule.getNextRunAt(), schedule.getIntervalMinutes() / MINUTES_PER_DAY, zone, now);
+        }
+        return calculateNextRunTime(schedule.getCronExpression(), schedule.getTimezone());
+    }
+
     public void forceAdvanceSchedule(String scheduleId) {
         try {
             WorkflowSchedule schedule = getScheduleById(scheduleId).orElseThrow(
                     () -> new RuntimeException("Schedule not found: " + scheduleId));
 
             Instant now = Instant.now();
-            Instant nextRunTime = calculateNextRunTime(schedule.getCronExpression(), schedule.getTimezone());
+            Instant nextRunTime = calculateNextRunForSchedule(schedule, now);
 
             schedule.setLastRunAt(now); // Mark 'now' as the point where we intervened
             schedule.setNextRunAt(nextRunTime);

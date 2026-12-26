@@ -1,0 +1,60 @@
+{
+    "installmentStatus": {
+        "paid": "Төленген",
+        "partial": "Ішінара",
+        "overdue": "Мерзімі өткен",
+        "pending": "Күтілуде",
+        "waived": "Кешірілген"
+    },
+    "legend": {
+        "installmentStatus": "Бөліп төлем күйі:"
+    },
+    "expandedRow": {
+        "loadFailed": "Бөліп төлем мәліметтерін жүктеу мүмкін болмады.",
+        "noInstallments": "Бөліп төлемдер табылмады.",
+        "columns": {
+            "feeType": "Төлем түрі",
+            "expected": "Күтілетін",
+            "paid": "Төленген",
+            "due": "Төлеуге",
+            "overdue": "Мерзімі өткен",
+            "installments": "Бөліп төлемдер"
+        }
+    },
+    "installmentTooltip": "#{{number}}: {{label}}",
+    "columns": {
+        "package": "Курс / Пакет",
+        "cpoName": "CPO / Жоспар",
+        "expected": "Күтілетін",
+        "paid": "Төленген",
+        "due": "Төлеуге",
+        "overdue": "Мерзімі өткен",
+        "status": "Күйі",
+        "progress": "Барысы"
+    },
+    "actions": {
+        "viewInstallments": "Бөліп төлемдерді көру"
+    },
+    "error": {
+        "title": "Төлем деректерін жүктеу мүмкін болмады",
+        "genericMessage": "Қайталап көріңіз."
+    },
+    "empty": {
+        "title": "Төлем жазбалары табылмады.",
+        "subtitle": "Көбірек нәтиже көру үшін сүзгілерді өзгертіп көріңіз."
+    },
+    "pagination": {
+        "showingRange_one": "<b>{{count}}</b> жазбадан <b>{{start}}</b> – <b>{{end}}</b> көрсетілуде",
+        "showingRange_other": "<b>{{count}}</b> жазбадан <b>{{start}}</b> – <b>{{end}}</b> көрсетілуде"
+    },
+    "progressBar": {
+        "paidTooltip": "Төленген: {{percent}}%",
+        "overdueTooltip": "Мерзімі өткен: {{percent}}%",
+        "dueTooltip": "Төлеуге: {{percent}}%",
+        "paidLabel": "{{percent}}% төленген"
+    },
+    "redesign": {
+        "rosterTitle": "Төлем тізімі",
+        "rosterHint": "· төлем түрлері бойынша бөлу үшін жолды, барлық бөліп төлемдерді көру үшін көз белгісін басыңыз"
+    }
+}

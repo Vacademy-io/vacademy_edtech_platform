@@ -258,10 +258,4 @@ public class MetaWebhookHandler implements VendorWebhookHandler {
                 "status", "error",
                 "message", errorMessage != null ? errorMessage : "Unknown error"));
     }
-
-    @Override
-    public boolean verifySignature(String payload, HttpHeaders headers) {
-        // TODO: Implement Meta signature verification with X-Hub-Signature-256
-        return true;
-    }
 }

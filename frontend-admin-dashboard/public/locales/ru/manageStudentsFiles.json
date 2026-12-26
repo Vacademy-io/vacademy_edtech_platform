@@ -1,0 +1,129 @@
+{
+    "mediaTypes": {
+        "video": "Видео",
+        "audio": "Аудио",
+        "pdf": "Документ PDF",
+        "doc": "Документ Word",
+        "image": "Изображение",
+        "note": "Заметка",
+        "other": "Другое"
+    },
+    "fileTypes": {
+        "file": "Файл",
+        "url": "Ссылка",
+        "note": "Заметка"
+    },
+    "folders": {
+        "uncategorized": "Без категории",
+        "addToFolder": "Добавить в папку",
+        "fileCount_one": "{{count}} файл",
+        "fileCount_few": "{{count}} файла",
+        "fileCount_many": "{{count}} файлов",
+        "fileCount_other": "{{count}} файла"
+    },
+    "row": {
+        "viewNote": "Открыть заметку",
+        "download": "Скачать",
+        "openLink": "Открыть ссылку",
+        "manageAccess": "Управление доступом",
+        "delete": "Удалить"
+    },
+    "toasts": {
+        "loadFilesFailed": "Не удалось загрузить файлы учащегося",
+        "noStudentSelected": "Учащийся не выбран",
+        "enterFileName": "Введите имя файла",
+        "selectFile": "Выберите файл",
+        "fileUploaded": "Файл успешно загружен",
+        "enterUrl": "Введите URL",
+        "urlAdded": "URL успешно добавлен",
+        "enterNoteContent": "Введите текст заметки",
+        "noteCreated": "Заметка успешно создана",
+        "addFileFailed": "Не удалось добавить файл",
+        "fileDeleted": "Файл удалён",
+        "deleteFileFailed": "Не удалось удалить файл",
+        "filesRefreshed": "Список файлов обновлён",
+        "loadAccessFailed": "Не удалось загрузить сведения о доступе к файлу",
+        "viewAccessRevoked": "Доступ на просмотр отозван",
+        "viewAccessGranted": "Доступ на просмотр предоставлен",
+        "updateViewAccessFailed": "Не удалось обновить доступ на просмотр",
+        "editAccessRevoked": "Доступ на редактирование отозван",
+        "editAccessGranted": "Доступ на редактирование предоставлен",
+        "updateEditAccessFailed": "Не удалось обновить доступ на редактирование",
+        "getFileUrlFailed": "Не удалось получить URL файла",
+        "openFileFailed": "Не удалось открыть файл"
+    },
+    "empty": {
+        "title": "Файлов пока нет",
+        "hint": "Загрузите файл, добавьте URL или создайте заметку для этого учащегося.",
+        "addFirstFile": "Добавить первый файл"
+    },
+    "error": {
+        "title": "Не удалось загрузить файлы",
+        "hint": "При получении файлов учащегося произошла ошибка."
+    },
+    "heroStats": {
+        "totalFiles": "Всего файлов",
+        "folders": "Папки",
+        "recent": "Недавние (7 дн.)"
+    },
+    "actionBar": {
+        "uploadFile": "Загрузить файл",
+        "addLink": "Добавить ссылку",
+        "addNote": "Добавить заметку",
+        "refreshFiles": "Обновить файлы"
+    },
+    "addDialog": {
+        "titleFor": "Добавить файл: {{term}}",
+        "descriptionFor": "Загрузите файл, добавьте URL или создайте заметку ({{term}})",
+        "tabs": {
+            "file": "Файл",
+            "url": "URL",
+            "note": "Заметка"
+        },
+        "selectFileLabel": "Выберите файл *",
+        "selected": "Выбрано: {{name}} ({{size}} МБ)",
+        "mediaTypeLabel": "Тип медиа *",
+        "urlLabel": "URL *",
+        "urlPlaceholder": "https://example.com/resource",
+        "urlHint": "Введите действительный URL внешнего ресурса",
+        "noteContentLabel": "Текст заметки *",
+        "notePlaceholder": "Напишите заметку здесь...",
+        "noteHint": "Создайте форматированную заметку для этого учащегося",
+        "fileNameLabel": "Имя файла *",
+        "fileNamePlaceholder": "напр., Обучающее видео — основы React",
+        "folderNameLabel": "Название папки",
+        "folderNamePreselected": "Выбрана заранее",
+        "folderNamePlaceholder": "напр., Задания, Сертификаты, Материалы",
+        "folderNameHintPreselected": "Файл будет добавлен в выбранную папку",
+        "folderNameHintDefault": "Необязательно: распределяйте файлы по папкам (без учёта регистра)",
+        "grantEditAccessLabel": "Также дать учащемуся право редактирования",
+        "cancel": "Отмена",
+        "uploading": "Загрузка...",
+        "adding": "Добавление...",
+        "addSubmit": "Добавить: {{type}}"
+    },
+    "viewNoteDialog": {
+        "titleFallback": "Просмотр заметки",
+        "description": "Просмотр заметки этого учащегося",
+        "noContent": "Содержимое отсутствует",
+        "close": "Закрыть"
+    },
+    "deleteDialog": {
+        "title": "Удалить файл",
+        "description": "Вы уверены, что хотите удалить этот файл? Это действие нельзя отменить.",
+        "cancel": "Отмена",
+        "confirm": "Удалить"
+    },
+    "accessDialog": {
+        "titleFor": "Управление доступом: {{term}}",
+        "description": "Настройте, какой доступ к этому файлу есть у учащегося",
+        "viewAccessTitle": "Доступ на просмотр",
+        "viewAccessHint": "{{term}}: может просматривать этот файл",
+        "editAccessTitle": "Доступ на редактирование",
+        "editAccessHint": "{{term}}: может редактировать этот файл",
+        "grant": "Предоставить",
+        "revoke": "Отозвать",
+        "helpText": "Доступ на редактирование позволит учащемуся изменять файл.",
+        "close": "Закрыть"
+    }
+}

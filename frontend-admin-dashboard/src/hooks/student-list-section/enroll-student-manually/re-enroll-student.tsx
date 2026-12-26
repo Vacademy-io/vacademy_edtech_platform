@@ -8,8 +8,7 @@ import {
     StepFourData,
     StepFiveData,
 } from '@/schemas/student/student-list/schema-enroll-students-manually';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 
 interface ReEnrollStudentParams {
     formData: {
@@ -24,9 +23,7 @@ interface ReEnrollStudentParams {
 
 export const useReEnrollStudent = () => {
     const queryClient = useQueryClient();
-    const accessToken = getTokenFromCookie(TokenKey.accessToken);
-    const tokenData = getTokenDecodedData(accessToken);
-    const INSTITUTE_ID = tokenData && Object.keys(tokenData.authorities)[0];
+    const INSTITUTE_ID = getCurrentInstituteId();
 
     return useMutation<string, Error, ReEnrollStudentParams>({
         mutationFn: async ({ formData }) => {

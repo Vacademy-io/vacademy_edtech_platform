@@ -1,0 +1,76 @@
+{
+    "header": {
+        "applicationFormTitle": "Форма заявления",
+        "institutePlaceholder": "Название учебного заведения",
+        "instituteLogoAlt": "Логотип учебного заведения",
+        "pastePhoto": "Вклейте фото",
+        "dateLabel": "Дата:",
+        "academicYearLabel": "Учебный год:"
+    },
+    "sections": {
+        "studentDetails": "Данные ученика",
+        "healthInformation": "Сведения о здоровье",
+        "academicInformation": "Сведения об успеваемости",
+        "fathersDetails": "Данные отца",
+        "mothersDetails": "Данные матери",
+        "guardianDetails": "Данные опекуна",
+        "emergencyContact": "Контакт для экстренной связи",
+        "addressDetails": "Данные об адресе"
+    },
+    "fields": {
+        "fullNameBirthCertificate": "Полное имя (как в свидетельстве о рождении)",
+        "dateOfBirth": "Дата рождения",
+        "gender": "Пол",
+        "nationality": "Гражданство",
+        "religion": "Вероисповедание",
+        "category": "Категория",
+        "bloodGroup": "Группа крови",
+        "motherTongue": "Родной язык",
+        "languagesKnown": "Известные языки",
+        "idType": "Тип документа",
+        "idNumber": "Номер документа",
+        "medicalConditions": "Медицинские состояния / аллергии",
+        "dietaryRestrictions": "Диетические ограничения",
+        "specialEducationNeeds": "Особые образовательные потребности",
+        "physicallyChallenged": "Ограниченные физические возможности",
+        "applyingForClass": "Поступает в класс",
+        "preferredBoard": "Предпочтительный совет",
+        "academicYear": "Учебный год",
+        "previousSchoolName": "Название предыдущей школы",
+        "previousSchoolBoard": "Совет предыдущей школы",
+        "lastClassAttended": "Последний посещённый класс",
+        "lastExamResult": "Результат последнего экзамена",
+        "subjectsStudied": "Изученные предметы",
+        "tcNumber": "Номер TC",
+        "tcIssueDate": "Дата выдачи TC",
+        "tcPending": "TC ожидается",
+        "name": "Имя",
+        "mobile": "Телефон",
+        "email": "Электронная почта",
+        "qualification": "Образование",
+        "occupation": "Род занятий",
+        "annualIncome": "Годовой доход",
+        "relation": "Родство",
+        "relationship": "Отношение",
+        "currentAddress": "Текущий адрес",
+        "permanentAddress": "Постоянный адрес",
+        "sameAsCurrentAddress": "Совпадает с текущим адресом"
+    },
+    "values": {
+        "yes": "Да",
+        "no": "Нет"
+    },
+    "signature": {
+        "roleParentGuardian": "родителя / опекуна",
+        "roleStudent": "ученика",
+        "rolePrincipal": "директора",
+        "label": "Подпись {{role}}"
+    },
+    "declaration": {
+        "title": "Заявление",
+        "text": "Настоящим заявляю, что вся указанная выше информация является истинной и верной, насколько мне известно. Я понимаю, что любые ложные сведения могут привести к отмене заявления / зачисления."
+    },
+    "footer": {
+        "generatedOn": "Этот документ создан компьютером. Дата создания: {{date}}."
+    }
+}

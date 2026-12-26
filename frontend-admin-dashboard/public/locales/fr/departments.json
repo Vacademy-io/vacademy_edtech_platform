@@ -1,0 +1,38 @@
+{
+    "title": "Départements",
+    "subtitle": "Regroupez vos {{courses}} selon l'organisation de votre établissement : écoles, facultés, départements ou sections. Un département peut dépendre d'un autre et encaisser ses propres frais.",
+    "new": "Nouveau département",
+    "edit": "Modifier",
+    "archive": "Archiver",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "search": "Rechercher",
+    "saved": "Département enregistré",
+    "archived": "Département archivé",
+    "failed": "Cela n'a pas fonctionné. Veuillez réessayer.",
+    "noCourses": "Aucun {{courses}} pour l'instant",
+    "collectsAs": "Encaisse ses frais en tant que {{centre}}",
+    "organisesOnly": "Organisation seulement ; l'établissement encaisse les frais",
+    "archiveTitle": "Archiver {{name}} ?",
+    "archiveText": "Ses {{courses}} restent tels quels, sans département. Ce qu'il contient remonte au premier niveau.",
+    "empty": {
+        "title": "Aucun département pour l'instant",
+        "hint": "Utile seulement si votre établissement est divisé en écoles, facultés ou sections. Les candidatures et rapports se lisent alors par département."
+    },
+    "form": {
+        "new": "Nouveau département",
+        "edit": "Modifier le département",
+        "name": "Nom",
+        "namePlaceholder": "ex. École d'ingénieurs",
+        "code": "Code court (facultatif)",
+        "codePlaceholder": "ex. ENG",
+        "partOf": "Fait partie de",
+        "partOfNothing": "Aucun : premier niveau",
+        "chooseCourses": "Choisir des {{courses}}",
+        "moving": "Cours transférés depuis un autre département : {{count}}",
+        "money": "Qui encaisse ses frais",
+        "moneyNone": "L'établissement (le département organise seulement)",
+        "moneyHint": "Choisissez un centre : les élèves admis dans les cours de ce département sont facturés à son nom, avec ses reçus, sa numérotation et ses rapports d'encaissement.",
+        "noCentres": "L'établissement encaisse les frais. Pour qu'un département encaisse les siens, créez-lui d'abord un centre dans Centres."
+    }
+}

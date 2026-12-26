@@ -13,6 +13,7 @@ import { handleInviteUsers } from '@/routes/dashboard/-services/dashboard-servic
 import { useMutation } from '@tanstack/react-query';
 import { getInstituteId } from '@/constants/helper';
 import { toast } from 'sonner';
+import { serverErrorText } from '@/lib/server-error-text';
 import { MultiSelectField } from '@/components/design-system/multi-select-field';
 import { RoleTypeExceptStudent } from '@/constants/dummy-data';
 import { useState } from 'react';
@@ -83,7 +84,9 @@ const InviteInstructorForm = ({ onInviteSuccess, onCancel, existingMembers = [] 
         },
         onError: (error: unknown) => {
             setIsLoading(false);
-            throw error;
+            toast.error(
+                serverErrorText(error) || 'Could not invite the instructor. Please try again.'
+            );
         },
     });
 

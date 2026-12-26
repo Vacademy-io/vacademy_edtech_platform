@@ -1,0 +1,225 @@
+{
+    "heading": {
+        "fallbackTitle": "Аудитория тізімі",
+        "addResponse": "Жауап қосу",
+        "loadingRespondents": "Респонденттер жүктелуде…",
+        "respondentsCount_one": "{{formattedCount}} респондент",
+        "respondentsCount_other": "{{formattedCount}} респондент"
+    },
+    "filters": {
+        "tiers": {
+            "label": "Барлық деңгейлер",
+            "hot": "Ыстық",
+            "warm": "Жылы",
+            "cold": "Суық"
+        },
+        "leadStatus": {
+            "label": "Барлық лидтер",
+            "active": "Белсенді (тіркелмеген)",
+            "converted": "Тіркелген / Конверсия болған"
+        },
+        "sla": {
+            "label": "Барлық SLA күйлері",
+            "anyOverdue": "Кез келген мерзімі өткен",
+            "reachOutOverdue": "Байланысу мерзімі өткен",
+            "reachOutDueSoon": "Байланысу мерзімі таяу",
+            "followUpDue": "Қайта байланысу мерзімі жетті",
+            "followUpOverdue": "Қайта байланысу мерзімі өткен"
+        },
+        "callHistory": {
+            "placeholder": "Қоңыраулар тарихы",
+            "notCalled": "Қоңырау шалынбаған",
+            "called": "Қоңырау шалынған (кез келген)",
+            "calledOnce": "Бір рет қоңырау шалынған",
+            "calledTwicePlus": "2+ рет қоңырау шалынған",
+            "aiCalled": "AI қоңырау шалған",
+            "manualCalled": "Қолмен қоңырау шалынған",
+            "notConnected": "Қоңырау шалынған, ешқашан қосылмаған"
+        },
+        "moreFilters": "Қосымша сүзгілер",
+        "dateFrom": "Бастап",
+        "dateTo": "Дейін",
+        "applyDates": "Күндерді қолдану",
+        "clearAll": "Барлығын тазалау"
+    },
+    "chips": {
+        "search": "Іздеу: {{query}}",
+        "datePlaceholder": "…",
+        "date": "Күні: {{from}} → {{to}}",
+        "tier": "Деңгей: {{values}}",
+        "status": "Күйі: {{values}}",
+        "statusActive": "Белсенді",
+        "statusConverted": "Конверсия болған",
+        "sla": "SLA: {{values}}",
+        "counsellor": "Кеңесші: {{values}}",
+        "counsellorUnassigned": "Тағайындалмаған",
+        "counsellorSelected": "Таңдалған",
+        "customField": "{{fieldName}}: {{value}}",
+        "customFieldFallback": "Өріс",
+        "removeAriaLabel": "{{label}} алып тастау"
+    },
+    "toolbar": {
+        "sendMessage": "Хабарлама жіберу",
+        "importCsv": "CSV импорттау",
+        "exporting": "Экспортталуда…",
+        "export": "Экспорттау"
+    },
+    "search": {
+        "placeholder": "Лидтерді іздеу",
+        "ariaLabel": "Лидтерді іздеу",
+        "loadingResults": "Нәтижелер жүктелуде…",
+        "resultsCount_one": "{{total}} нәтиженің {{shown}}-і көрсетілуде",
+        "resultsCount_other": "{{total}} нәтиженің {{shown}}-і көрсетілуде"
+    },
+    "bulkToolbar": {
+        "selectedCount_one": "{{count}} таңдалды",
+        "selectedCount_other": "{{count}} таңдалды",
+        "selecting": "Таңдалуда…",
+        "selectAll": "Барлық {{count}} таңдау",
+        "clear": "Тазалау",
+        "bulkActions": "Жаппай әрекеттер",
+        "assignLeads": "Лидтерді тағайындау",
+        "unassignLeads": "Лидтерді тағайындаудан алу",
+        "deleteLeads": "Лидтерді жою",
+        "moveLeads": "Басқа тізімге жылжыту",
+        "sendMessage": "Хабарлама жіберу",
+        "changeStatus": "Күйді өзгерту"
+    },
+    "emptyState": {
+        "errorTitle": "Респонденттерді жүктеу мүмкін болмады",
+        "errorDescription": "Науқан пайдаланушыларын алу кезінде қате шықты. Қайталап көріңіз.",
+        "noResultsTitle": "Бұл сүзгілерге сәйкес респонденттер жоқ",
+        "noResultsDescription": "Көбірек нәтиже көру үшін сүзгілерді тазалап көріңіз.",
+        "noDataTitle": "Әзірге респонденттер жоқ",
+        "noDataDescription": "Адамдар осы аудитория формасын толтырғанда, олар осында көрсетіледі."
+    },
+    "exportColumns": {
+        "leadId": "Лид ID",
+        "submittedAt": "Жіберілген уақыты",
+        "name": "Аты",
+        "email": "Email",
+        "mobile": "Мобильді",
+        "leadStatus": "Лид күйі",
+        "counsellor": "Кеңесші",
+        "activityNotes": "Белсенділік және жазбалар",
+        "notesCount": "Жазбалар саны",
+        "leadJourney": "Лид жолы (диспозиция және жазбалар)"
+    },
+    "csv": {
+        "headers": {
+            "leadId": "Лид ID",
+            "submittedAt": "Жіберілген уақыты",
+            "name": "Аты",
+            "email": "Email",
+            "mobile": "Мобильді",
+            "leadStatus": "Лид күйі",
+            "counsellor": "Кеңесші",
+            "activityNotes": "Белсенділік және жазбалар",
+            "notesCount": "Жазбалар саны",
+            "leadJourney": "Лид жолы (диспозиция және жазбалар)"
+        },
+        "noteFallbackLabel": "Жазба",
+        "updatedByLabel": "updatedby",
+        "dateLabel": "date"
+    },
+    "toasts": {
+        "selectAllFailed": "Барлық лидтерді таңдау мүмкін болмады",
+        "noLeadsToExport": "Экспорттайтын лид жоқ",
+        "exportStarting": "Экспорт басталуда…",
+        "noDataToExport": "Экспорттайтын деректер жоқ",
+        "exportSuccess_one": "{{count}} лид экспортталды",
+        "exportSuccess_other": "{{count}} лид экспортталды",
+        "exportFailed": "Лидтерді экспорттау мүмкін болмады"
+    },
+    "campaignFields": {
+        "optedOutFrom": "Бас тартқан"
+    },
+    "dialogs": {
+        "campaignFallbackName": "Науқан"
+    },
+    "detail": {
+        "status": {
+            "ACTIVE": "Белсенді",
+            "DRAFT": "Жоба",
+            "INACTIVE": "Белсенді емес"
+        },
+        "runs": "жүреді {{start}} → {{end}}",
+        "editList": "Тізімді өзгерту",
+        "none": "Қойылмаған",
+        "loadingList": "Тізім мәліметтері жүктелуде…",
+        "pool": {
+            "title": "Осы тізімдегі лидтер \"{{name}}\" пулы арқылы тағайындалады",
+            "members_one": "{{count}} кеңесші",
+            "members_other": "{{count}} кеңесші"
+        },
+        "tabs": {
+            "ariaLabel": "Тізім бөлімдері",
+            "leads": "Лидтер",
+            "history": "Жіберілген хабарламалар",
+            "share": "Бөлісу және форма",
+            "auto": "Автоматтандыру"
+        },
+        "share": {
+            "linkTitle": "Форма сілтемесі",
+            "linkSub": "Кез келген жерде бөлісіңіз — әр жауап осы тізімге түседі",
+            "copy": "Сілтемені көшіру",
+            "copied": "Сілтеме көшірілді",
+            "copyFailed": "Сілтемені көшіру мүмкін болмады",
+            "open": "Ашық форманы алдын ала қарау",
+            "inactive": "Бөлісуге болатын сілтеме алу үшін бұл тізімді Белсенді етіп қойыңыз.",
+            "changeStatus": "Күйді өзгерту",
+            "qrTitle": "QR коды",
+            "qrText": "Плакаттар мен жарнамалық парақтарға — сканерлесе, осы форма ашылады.",
+            "qrOpen": "QR кодын көрсету",
+            "embedTitle": "Сайтыңызға ендіру",
+            "embedText": "Қалқымалы терезесі бар түйме немесе бүкіл форма iFrame ішінде.",
+            "embedOpen": "Ендіру кодын алу",
+            "apiTitle": "API және Zapier",
+            "apiText": "Лидтерді басқа құралдарыңыздан осы тізімге жіберіңіз.",
+            "apiOpen": "API мәліметтері",
+            "fieldsTitle": "Форма өрістері",
+            "fieldsSub_one": "{{count}} өріс",
+            "fieldsSub_other": "{{count}} өріс",
+            "fieldsEmpty": "Өз өрістері жоқ — форма тек стандартты мәліметтерді сұрайды.",
+            "editForm": "Форманы өзгерту",
+            "required": "Міндетті",
+            "optional": "Міндетті емес",
+            "afterTitle": "Жібергеннен кейін және көрінісі",
+            "afterText": "Алғыс беті, қайта бағыттау және ашық форманың көрінісі.",
+            "afterEdit": "Өзгерту",
+            "objective": "Мақсаты",
+            "description": "Сипаттама"
+        },
+        "auto": {
+            "workflowsTitle": "Жұмыс процестері",
+            "workflowsSub_one": "Лид келгенде {{count}} жұмыс процесі іске қосылады",
+            "workflowsSub_other": "Лид келгенде {{count}} жұмыс процесі іске қосылады",
+            "viewAll": "Барлық байланысты жұмыс процестерін көру",
+            "configure": "Жұмыс процесін баптау",
+            "loading": "Жұмыс процестері жүктелуде…",
+            "loadError": "Жұмыс процестерін жүктеу мүмкін болмады.",
+            "workflowsEmpty": "Осы тізімге лид келгенде ешбір жұмыс процесі іске қосылмайды.",
+            "thisList": "Осы тізім",
+            "allLists": "Барлық тізімдер",
+            "workflowsFoot": "Осы тізімнен лидтерді таңдайтын жоспарланған жұмыс процестері Барлық байланысты жұмыс процестерін көру бөлімінде көрсетілген.",
+            "bookingTitle": "Брондау беті",
+            "bookingText": "Лидтерге ашық беттен қоңырау немесе кездесу брондауға мүмкіндік беріңіз.",
+            "bookingOpen": "Брондау баптаулары",
+            "poolTitle": "Кеңесшілер пулы",
+            "poolNone": "Пул байланыстырылмаған",
+            "leadSettings": "Лид баптаулары",
+            "poolEmpty": "Осы тізімдегі лидтер біреу тағайындағанша тағайындалмай тұрады. Тізімді Лид баптауларындағы пулға қосыңыз.",
+            "poolNoMembers": "Бұл пулда белсенді кеңесшілер жоқ.",
+            "counsellorFallback": "Кеңесші",
+            "monthlyTarget_one": "мақсат {{count}} / ай",
+            "monthlyTarget_other": "мақсат {{count}} / ай",
+            "notifyTitle": "Хабарландырулар және бағалау",
+            "edit": "Өзгерту",
+            "teamNotify": "Команда хабарландырулары",
+            "respondentEmail": "Респондентке растау email-і",
+            "on": "Қосулы",
+            "off": "Өшірулі",
+            "initialScore": "Лидтің бастапқы балы"
+        }
+    }
+}

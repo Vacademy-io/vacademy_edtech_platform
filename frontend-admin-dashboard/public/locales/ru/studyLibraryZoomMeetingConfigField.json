@@ -1,0 +1,44 @@
+{
+    "loadingAccounts": "Загрузка аккаунтов Zoom…",
+    "notSetUpMessage": "Интеграция с Zoom для этого института не настроена. Добавьте аккаунт Zoom в разделе <strong>Настройки → Живые занятия → Интеграция Zoom</strong> или вставьте ссылку на встречу в поле «Ссылка на живое занятие» ниже.",
+    "zoomMeetingSettings": "Настройки встречи Zoom",
+    "zoomAccount": "Аккаунт Zoom",
+    "defaultSuffix": "(по умолчанию)",
+    "section": {
+        "entrySecurity": "Вход и безопасность",
+        "audioVideoDefaults": "Аудио и видео по умолчанию",
+        "inMeetingFeatures": "Функции во время встречи"
+    },
+    "field": {
+        "enableWaitingRoom": "Включить зал ожидания",
+        "allowJoinBeforeHost": "Разрешить вход до организатора",
+        "requireZoomLogin": "Требовать вход в Zoom для подключения",
+        "registrationApproval": "Одобрение регистрации",
+        "alternativeHosts": "Альтернативные организаторы (эл. адреса через запятую)",
+        "alternativeHostsPlaceholder": "напр. cohost1@inst.edu, cohost2@inst.edu",
+        "muteOnEntry": "Отключать звук участников при входе",
+        "startHostVideoOn": "Включать видео организатора при старте",
+        "startParticipantVideoOn": "Включать видео участников при старте",
+        "audio": "Аудио",
+        "enableBreakoutRooms": "Включить сессионные залы",
+        "startInFocusMode": "Начинать в режиме концентрации",
+        "allowMultipleDevices": "Разрешить вход с нескольких устройств",
+        "addIdentityWatermark": "Добавить водяной знак с данными участника",
+        "automaticRecording": "Автоматическая запись"
+    },
+    "approval": {
+        "noneRequired": "Регистрация не требуется",
+        "automatic": "Одобрять автоматически",
+        "manual": "Одобрять вручную"
+    },
+    "audio": {
+        "computerAndTelephony": "Компьютер + телефон",
+        "computerOnly": "Только звук компьютера",
+        "telephonyOnly": "Только телефон"
+    },
+    "recording": {
+        "cloud": "Записывать в облако Zoom",
+        "local": "Локальная запись (на компьютере организатора)",
+        "none": "Не записывать"
+    }
+}

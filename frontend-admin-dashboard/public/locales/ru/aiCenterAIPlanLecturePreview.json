@@ -1,0 +1,10 @@
+{
+    "failedDialog": {
+        "title": "Не удалось загрузить вопросы",
+        "message": "Нажмите <retryLink>здесь</retryLink> для повторной попытки"
+    },
+    "retryButton": "Повторить",
+    "viewPlanButton": "Смотреть план",
+    "loading": "Загрузка…",
+    "noDataToast": "Данных нет!"
+}

@@ -1,0 +1,49 @@
+{
+    "groups": {
+        "earnings": "Начисления",
+        "deductions": "Удержания",
+        "employerContributions": "Взносы работодателя"
+    },
+    "table": {
+        "columns": {
+            "component": "Компонент",
+            "calculation": "Расчёт",
+            "monthly": "В месяц",
+            "annual": "В год"
+        },
+        "overridden": "Переопределено для этого сотрудника"
+    },
+    "errors": {
+        "loadFailed": "Не удалось загрузить структуру зарплаты сотрудника."
+    },
+    "empty": {
+        "noStructure": {
+            "title": "Структура зарплаты ещё не назначена",
+            "description": "Назначьте её в разделе ERP → Зарплата. Пока этого не сделано, сотрудник пропускается при расчёте зарплаты."
+        },
+        "noComponents": {
+            "title": "В этой структуре нет компонентов",
+            "description": "Добавьте компоненты в шаблон зарплаты, чтобы можно было рассчитать расчётный листок."
+        }
+    },
+    "card": {
+        "defaultStructureName": "Текущая структура зарплаты",
+        "defaultRevisionName": "Структура зарплаты",
+        "componentBreakdown": "Состав компонентов",
+        "revisionHistory": "История изменений",
+        "noEarlierStructures": "Более ранних структур нет — это первая назначенная."
+    },
+    "fields": {
+        "ctcAnnual": "CTC (в год)",
+        "ctcMonthly": "CTC (в месяц)",
+        "grossMonthly": "Брутто (в месяц)",
+        "netMonthly": "Нетто (в месяц)",
+        "effectiveFrom": "Действует с",
+        "currency": "Валюта",
+        "status": "Статус",
+        "revisionReason": "Причина изменения"
+    },
+    "history": {
+        "open": "открыта"
+    }
+}

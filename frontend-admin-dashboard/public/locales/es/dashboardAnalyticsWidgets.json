@@ -1,0 +1,10 @@
+{
+    "header": {
+        "title": "Actividad de estudiantes",
+        "subtitle": "Información en tiempo real y tendencias de actividad"
+    },
+    "actions": {
+        "viewFullInsights": "Ver análisis completo"
+    },
+    "loading": "Cargando analítica..."
+}

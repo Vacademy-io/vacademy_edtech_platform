@@ -1,0 +1,66 @@
+{
+    "defaultTitle": "Evaluación",
+    "errors": {
+        "couldNotGeneratePdf": "No se pudo generar el PDF"
+    },
+    "header": {
+        "instituteLogoAlt": "Logotipo del instituto",
+        "instituteFallback": "Instituto",
+        "answerKey": "Clave de respuestas",
+        "questionPaper": "Hoja de preguntas",
+        "questionsCount_one": "{{count}} pregunta",
+        "questionsCount_other": "{{count}} preguntas",
+        "questionsCount_many": "{{count}} preguntas",
+        "marksCount_one": "{{count}} punto",
+        "marksCount_other": "{{count}} puntos",
+        "marksCount_many": "{{count}} puntos"
+    },
+    "studentDetails": {
+        "ariaLabel": "Datos del estudiante",
+        "fields": {
+            "name": "Nombre",
+            "rollNo": "N.º de lista",
+            "classBatch": "Clase / Lote",
+            "date": "Fecha"
+        }
+    },
+    "footer": {
+        "confidential": "Confidencial"
+    },
+    "actions": {
+        "exportPdf": "Exportar PDF"
+    },
+    "dropdown": {
+        "chooseVersion": "Elige una versión",
+        "studentVersion": "Versión del estudiante",
+        "answerKey": "Clave de respuestas"
+    },
+    "dialog": {
+        "exportStudentPdf": "Exportar PDF del estudiante",
+        "exportAnswerKeyPdf": "Exportar PDF de la clave de respuestas",
+        "cancel": "Cancelar",
+        "tickSectionsHint": "Marca las secciones que quieres en el PDF exportado.",
+        "rows": {
+            "includeStudentDetails": {
+                "label": "Incluir campos de datos del estudiante",
+                "description": "Añade una franja para rellenar en la página 1: Nombre, N.º de lista, Clase / Lote, Fecha. Desactívalo para una hoja de práctica más limpia."
+            },
+            "showTitle": {
+                "label": "Mostrar el título de la evaluación",
+                "description": "Oculta el título grande centrado (actualmente \"{{title}}\") en cada página. El membrete y la insignia de variante se mantienen."
+            },
+            "showHeaderInfo": {
+                "label": "Mostrar franja de información del encabezado"
+            },
+            "showFooterDate": {
+                "label": "Mostrar la fecha en el pie de página",
+                "description": "Imprime la fecha de exportación junto al nombre del instituto en el pie de página."
+            },
+            "showFooterConfidential": {
+                "label": "Mostrar \"Confidencial\" en el pie de página",
+                "descriptionLong": "Añade una etiqueta Confidencial al pie de página. Útil para exámenes; quítala en hojas de práctica informales.",
+                "descriptionShort": "Añade una etiqueta Confidencial al pie de página."
+            }
+        }
+    }
+}

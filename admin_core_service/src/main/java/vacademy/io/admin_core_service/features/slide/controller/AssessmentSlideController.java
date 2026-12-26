@@ -3,6 +3,8 @@ package vacademy.io.admin_core_service.features.slide.controller;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.core.security.ReadRule;
+import vacademy.io.admin_core_service.core.security.ReadTestsCourseContent;
 import vacademy.io.admin_core_service.features.slide.dto.LinkedAssessmentSlideDTO;
 import vacademy.io.admin_core_service.features.slide.dto.SlideDTO;
 import vacademy.io.admin_core_service.features.slide.service.AssessmentSlideService;
@@ -16,6 +18,12 @@ public class AssessmentSlideController {
 
     @Autowired
     private AssessmentSlideService assessmentSlideService;
+
+    @Autowired
+    private ReadRule readRule;
+
+    @Autowired
+    private ReadTestsCourseContent readTests;
 
     @PostMapping("/add-or-update")
     public String addOrUpdateAssessmentSlide(@RequestBody SlideDTO slideDTO,
@@ -38,7 +46,14 @@ public class AssessmentSlideController {
     public ResponseEntity<List<LinkedAssessmentSlideDTO>> getLinkedSlides(
             @RequestParam String assessmentId,
             @RequestAttribute("user") CustomUserDetails userDetails) {
-        return ResponseEntity.ok(assessmentSlideService.getSlidesForAssessment(assessmentId));
+        List<LinkedAssessmentSlideDTO> slides = assessmentSlideService.getSlidesForAssessment(assessmentId);
+        // An assessment that no slide shows answers with an empty list; who is calling matters once
+        // there are slides to name.
+        if (!slides.isEmpty()) {
+            readRule.require("slide.linkedToAssessment", "not_staff", userDetails,
+                    () -> readTests.worksWhereAssessmentIsShown(userDetails, assessmentId));
+        }
+        return ResponseEntity.ok(slides);
     }
 
     /**
@@ -52,6 +67,6 @@ public class AssessmentSlideController {
     public ResponseEntity<Integer> deleteLinkedSlides(
             @RequestParam String assessmentId,
             @RequestAttribute("user") CustomUserDetails userDetails) {
-        return ResponseEntity.ok(assessmentSlideService.deleteSlidesForAssessment(assessmentId));
+        return ResponseEntity.ok(assessmentSlideService.deleteSlidesForAssessment(assessmentId, userDetails));
     }
 }

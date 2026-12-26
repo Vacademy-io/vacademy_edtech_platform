@@ -1,0 +1,21 @@
+{
+    "title": "Detalles de acceso",
+    "description": "Consulte las asignaciones de acceso y los permisos de {{userName}}.",
+    "noAccess": "No hay acceso especial asignado a este usuario.",
+    "columns": {
+        "type": "Tipo",
+        "name": "Nombre",
+        "permissions": "Permisos",
+        "linkage": "Vínculo"
+    },
+    "accessType": {
+        "course": "Curso",
+        "session": "Sesión",
+        "invite": "Invitación",
+        "global": "Global"
+    },
+    "linkageType": {
+        "direct": "DIRECTO"
+    },
+    "notAvailable": "N/D"
+}

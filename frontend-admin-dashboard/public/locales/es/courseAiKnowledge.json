@@ -1,0 +1,261 @@
+{
+    "hero": {
+        "title": "Permita que la IA del estudiante responda con base en este curso",
+        "body": "La IA del estudiante lee sus lecciones y responde a los estudiantes con enlaces a la página o el minuto exactos. Las lecciones bloqueadas siguen bloqueadas: la IA solo informa a los estudiantes cuando se desbloquean.",
+        "turnOn": "Activar el conocimiento del curso",
+        "turningOn": "Activando…",
+        "askAdmin": "Pida a un administrador que lo active.",
+        "turnedOn": "El conocimiento del curso está activado",
+        "turnOnFailed": "No se pudo activar el conocimiento del curso. Intente de nuevo."
+    },
+    "states": {
+        "READY": "Listo para la IA",
+        "NEEDS_PROCESSING": "Requiere procesamiento",
+        "PROCESSING": "Procesando",
+        "NOT_SCANNED": "Sin escanear",
+        "CANT_READ": "No se puede leer",
+        "FAILED": "Fallido",
+        "EXCLUDED": "Evaluación (nunca se usa)"
+    },
+    "summary": {
+        "title": "Conocimiento de la IA",
+        "subtitle": "Lo que la IA del estudiante puede leer en este curso.",
+        "ready_one": "La IA puede responder con base en {{ready}} de {{count}} lección.",
+        "ready_many": "La IA puede responder con base en {{ready}} de {{count}} lecciones.",
+        "ready_other": "La IA puede responder con base en {{ready}} de {{count}} lecciones.",
+        "needProcessing_one": "{{count}} requiere procesamiento (≈ {{credits}} créditos).",
+        "needProcessing_many": "{{count}} requieren procesamiento (≈ {{credits}} créditos).",
+        "needProcessing_other": "{{count}} requieren procesamiento (≈ {{credits}} créditos).",
+        "cantRead_one": "{{count}} no se puede leer.",
+        "cantRead_many": "{{count}} no se pueden leer.",
+        "cantRead_other": "{{count}} no se pueden leer.",
+        "failed_one": "{{count}} falló: reintente abajo.",
+        "failed_many": "{{count}} fallaron: reintente abajo.",
+        "failed_other": "{{count}} fallaron: reintente abajo.",
+        "makeReady": "Preparar el curso para la IA",
+        "allSet": "Todo listo",
+        "refresh": "Actualizar"
+    },
+    "run": {
+        "scanning": "Leyendo lecciones: {{done}} de {{total}}",
+        "processing": "Procesando escaneos y videos: {{done}} de {{total}}",
+        "credits": "{{charged}} de {{quoted}} créditos usados",
+        "progressAria": "Progreso de esta ejecución",
+        "stop": "Detener",
+        "stopped": "Detenido. Los créditos no gastados se liberan.",
+        "stopFailed": "No se pudo detener. Intente de nuevo.",
+        "scanFinished": "Se terminó de leer las lecciones de este curso.",
+        "processFinished": "Procesamiento terminado. El conocimiento de la IA de este curso está actualizado."
+    },
+    "empty": {
+        "title": "Aún no hay lecciones publicadas.",
+        "body": "Publique lecciones en este curso y aparecerán aquí."
+    },
+    "errors": {
+        "load": "No se pudo cargar el conocimiento de la IA de este curso.",
+        "retry": "Intentar de nuevo",
+        "generic": "Algo salió mal. Intente de nuevo.",
+        "limit": "Alcanzó un límite de uso de la IA. Intente de nuevo más tarde.",
+        "notEnabled": "El conocimiento del curso está desactivado para su instituto."
+    },
+    "dialog": {
+        "title": "Preparar el curso para la IA",
+        "close": "Cerrar",
+        "step1": {
+            "title": "Paso 1 · Leer sus lecciones",
+            "body": "Se está leyendo el texto de sus lecciones. Es gratis.",
+            "progress": "{{done}} de {{total}} lecciones",
+            "starting": "Iniciando…",
+            "start": "Iniciar lectura",
+            "done": "Sus lecciones han sido leídas.",
+            "nothing": "Aún no se puede leer ninguna lección de este curso.",
+            "rateLimited": "Las lecciones se leyeron hace unos minutos. Intente de nuevo en breve."
+        },
+        "step2": {
+            "title": "Paso 2 · Procesar escaneos y videos",
+            "waiting": "El costo se muestra aquí cuando termine la lectura.",
+            "nothing": "Nada requiere procesamiento de pago. La IA puede usar todo el texto gratuito de este curso.",
+            "items": {
+                "ocr_pages": "PDF escaneados: {{units}} páginas · {{credits}} créditos",
+                "transcribe_minutes": "Videos y audio: {{duration}} · {{credits}} créditos",
+                "deck_images": "Imágenes de diapositivas: {{units}} diapositivas · {{credits}} créditos"
+            },
+            "lessons_one": "{{count}} lección",
+            "lessons_many": "{{count}} lecciones",
+            "lessons_other": "{{count}} lecciones",
+            "approx": "Algunas duraciones de video son estimadas hasta que se lean los archivos.",
+            "total": "Total",
+            "totalCredits": "{{credits}} créditos",
+            "balance": "Saldo {{before}} → {{after}} después",
+            "promise": "Nunca se le cobrará más de {{credits}} créditos. Los archivos ya procesados en otro lugar son gratuitos.",
+            "paidUnavailable": "El procesamiento de pago aún no está disponible para su instituto.",
+            "askAdmin": "Pida a un administrador que lo apruebe.",
+            "quoteChanged": "El monto cambió a {{credits}} créditos.",
+            "insufficientTitle": "Créditos insuficientes",
+            "insufficient": "Esto requiere {{credits}} créditos. Recargue para continuar.",
+            "process": "Procesar por {{credits}} créditos",
+            "starting": "Iniciando…",
+            "keepFree": "Conservar solo el contenido gratuito",
+            "started": "Procesamiento iniciado. Puede cerrar esta ventana.",
+            "running": "Procesando: {{done}} de {{total}} lecciones"
+        },
+        "duration": {
+            "minutes": "{{minutes}} min",
+            "hours": "{{hours}} h",
+            "hoursMinutes": "{{hours}} h {{minutes}} min"
+        }
+    },
+    "table": {
+        "title": "Lecciones",
+        "filterAria": "Filtrar lecciones por estado",
+        "all": "Todas ({{count}})",
+        "stateWithCount": "{{label}} ({{count}})",
+        "columns": {
+            "lesson": "Lección",
+            "chapter": "Capítulo",
+            "type": "Tipo",
+            "state": "Estado",
+            "reason": "Motivo",
+            "credits": "Créditos",
+            "action": "Acción"
+        },
+        "untitled": "Lección sin título",
+        "creditsUsed": "{{credits}} usados",
+        "creditsQuoted": "≈ {{credits}}",
+        "retry": "Reintentar",
+        "retryQueued": "En cola para leer de nuevo",
+        "retryFailed": "No se pudo reintentar. Intente de nuevo.",
+        "noneInState": "No hay lecciones en este estado.",
+        "types": {
+            "pdf": "PDF",
+            "word": "Archivo de Word",
+            "slides": "Diapositivas",
+            "text": "Texto",
+            "code": "Código",
+            "document": "Documento",
+            "video": "Video",
+            "audio": "Audio",
+            "quiz": "Cuestionario",
+            "question": "Pregunta",
+            "assignment": "Tarea",
+            "scorm": "Paquete interactivo",
+            "aiVideo": "Video con IA",
+            "assessment": "Evaluación",
+            "other": "Otro"
+        }
+    },
+    "search": {
+        "title": "Probar lo que encuentra la IA",
+        "label": "Probar lo que encuentra la IA",
+        "placeholder": "Pregunte algo que un estudiante podría preguntar",
+        "submit": "Buscar",
+        "searching": "Buscando…",
+        "note": "La vista previa busca en todas las lecciones publicadas e ignora los bloqueos por goteo.",
+        "empty": "Aún nada en este curso coincide. Las lecciones que no están listas para la IA no se pueden encontrar.",
+        "error": "No se pudo buscar. Intente de nuevo.",
+        "required": "Escriba una pregunta para buscar.",
+        "tooLong": "Mantenga la pregunta por debajo de {{max}} caracteres.",
+        "untitled": "Lección sin título",
+        "page": "p. {{page}}",
+        "results_one": "{{count}} pasaje encontrado",
+        "results_many": "{{count}} pasajes encontrados",
+        "results_other": "{{count}} pasajes encontrados"
+    },
+    "links": {
+        "title": "Conocimiento vinculado",
+        "subtitle": "Bases de conocimiento que el tutor y la IA del estudiante usan con este curso.",
+        "add": "Vincular una base de conocimiento",
+        "edit": "Editar",
+        "remove": "Quitar",
+        "removing": "Quitando…",
+        "removeTitle": "¿Quitar este vínculo?",
+        "removeBody": "El tutor y la IA del estudiante dejarán de usar {{name}} para este curso. La base de conocimiento no se modifica.",
+        "removed": "Vínculo quitado",
+        "added": "Base de conocimiento vinculada",
+        "updated": "Vínculo actualizado",
+        "keep": "Conservar como vínculo",
+        "keeping": "Guardando…",
+        "kept": "Guardado como vínculo",
+        "legacyNote": "Definido en la configuración del Modo tutor de este curso. Consérvelo como vínculo para que la IA del estudiante también pueda usarlo.",
+        "empty": "Aún no hay ninguna base de conocimiento vinculada a este curso.",
+        "unnamed": "Base de conocimiento no disponible",
+        "topics_one": "{{count}} tema",
+        "topics_many": "{{count}} temas",
+        "topics_other": "{{count}} temas",
+        "allTopics": "Todos los temas",
+        "chapters_one": "{{count}} capítulo asignado",
+        "chapters_many": "{{count}} capítulos asignados",
+        "chapters_other": "{{count}} capítulos asignados",
+        "usedBy": "Usado por: {{list}}",
+        "useIn": {
+            "tutor": "Tutor en vivo",
+            "chatbot": "IA del estudiante"
+        },
+        "provenance": {
+            "AI_COURSE_CREATOR": "Agregado por el creador de cursos con IA",
+            "ADMIN": "Agregado por un administrador",
+            "LEGACY_TUTOR_SETTING": "Desde la configuración del Modo tutor"
+        },
+        "roles": {
+            "GROUNDING": {
+                "label": "Fundamento",
+                "help": "El curso se creó a partir de este material. El tutor enseña con base en él."
+            },
+            "REFERENCE": {
+                "label": "Referencia",
+                "help": "Lectura adicional que la IA del estudiante puede citar junto con las lecciones."
+            }
+        },
+        "modes": {
+            "STRICT": {
+                "label": "Estricto",
+                "help": "Las respuestas se mantienen dentro de este material."
+            },
+            "BLENDED": {
+                "label": "Combinado",
+                "help": "Este material va primero y el conocimiento general completa los vacíos."
+            }
+        },
+        "form": {
+            "addTitle": "Vincular una base de conocimiento",
+            "editTitle": "Editar vínculo",
+            "kb": "Base de conocimiento",
+            "kbPlaceholder": "Elija una base de conocimiento",
+            "kbRequired": "Elija una base de conocimiento.",
+            "noKbs": "Todas las bases de conocimiento ya están vinculadas o aún no existe ninguna. Cree una en Base de conocimiento.",
+            "role": "Rol",
+            "mode": "Qué tan estrictamente seguirla",
+            "useIn": "Usar en",
+            "useInRequired": "Elija al menos un lugar donde usarla.",
+            "cancel": "Cancelar",
+            "save": "Guardar",
+            "saving": "Guardando…"
+        },
+        "errors": {
+            "load": "No se pudieron cargar las bases de conocimiento vinculadas.",
+            "save": "No se pudo guardar el vínculo. Intente de nuevo.",
+            "locked": "Esta base de conocimiento está bloqueada para su instituto. Desbloquéela antes de vincularla.",
+            "kbNotFound": "Esta base de conocimiento ya no existe.",
+            "linkNotFound": "Este vínculo ya fue quitado.",
+            "conflict": "Esta base de conocimiento ya está vinculada al curso.",
+            "notEnabled": "Los vínculos de bases de conocimiento aún no están disponibles."
+        }
+    },
+    "kept": {
+        "action": "Usar transcripción",
+        "title": "¿Usar la transcripción de todos modos?",
+        "body": "Transcribimos “{{title}}”, pero parecía música o silencio, por lo que la IA no la está usando y no se cobró nada. Si la grabación sí tiene voz (cantos, una charla sobre música), lea el inicio a continuación y úsela.",
+        "loading": "Cargando la transcripción…",
+        "failed": "No se pudo usar la transcripción. Intente de nuevo.",
+        "minutes_one": "{{count}} minuto",
+        "minutes_many": "{{count}} minutos",
+        "minutes_other": "{{count}} minutos",
+        "words_one": "{{count}} palabra",
+        "words_many": "{{count}} palabras",
+        "words_other": "{{count}} palabras",
+        "price": "Paga el precio habitual de transcripción una sola vez. La lección no se transcribe de nuevo.",
+        "use": "Usarla · {{credits}} créditos",
+        "using": "Usando…",
+        "queued": "La IA leerá esta lección en un minuto"
+    }
+}

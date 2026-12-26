@@ -1,0 +1,38 @@
+{
+    "dialog": {
+        "heading": "Пригласить учащегося"
+    },
+    "inviteLink": {
+        "label": "Название ссылки-приглашения",
+        "placeholder": "Введите название ссылки-приглашения"
+    },
+    "activeStatus": {
+        "label": "Статус активности"
+    },
+    "batchSelection": {
+        "label": "Выбор потока",
+        "createBatch": "Создать поток",
+        "assignBatches": "Я хочу назначить потоки",
+        "learnersChooseBatches": "{{term}} выбирают потоки самостоятельно",
+        "maxBatchesLabel": "Введите максимальное число потоков, которые может выбрать учащийся"
+    },
+    "linkExpiration": {
+        "label": "Срок действия ссылки в днях",
+        "days": "дней"
+    },
+    "inviteeEmail": {
+        "label": "Введите эл. почту приглашаемого",
+        "placeholder": "you@email.com",
+        "addButton": "Добавить"
+    },
+    "validation": {
+        "invalidEmail": "Введите действительный адрес эл. почты",
+        "duplicateEmail": "Этот адрес уже добавлен"
+    },
+    "toast": {
+        "batchCreateSuccess": "Поток создан",
+        "batchCreateError": "Не удалось создать поток",
+        "inviteError": "Ошибка при обновлении или создании приглашения",
+        "formErrors": "Исправьте ошибки в форме перед отправкой"
+    }
+}

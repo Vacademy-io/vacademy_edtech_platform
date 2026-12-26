@@ -1,0 +1,27 @@
+{
+    "fields": {
+        "homeworkName": {
+            "label": "Nombre de la tarea:"
+        },
+        "subject": {
+            "label": "Asignatura:"
+        },
+        "assessmentInstructions": {
+            "sectionTitle": "Instrucciones de la evaluación:"
+        },
+        "liveDateRange": {
+            "sectionTitle": "Rango de fechas en vivo",
+            "startDateLabel": "Fecha y hora de inicio:",
+            "endDateLabel": "Fecha y hora de finalización:"
+        },
+        "attemptSettings": {
+            "sectionTitle": "Configuración de intentos",
+            "reattemptCountLabel": "Número de reintentos de la tarea:",
+            "durationSettingsLabel": "Configuración de duración de la tarea:",
+            "entireDurationLabel": "Duración total de la tarea",
+            "minuteValue": "{{count}} min",
+            "previewLabel": "Vista previa de la tarea:",
+            "switchSectionsLabel": "Permitir a los participantes cambiar entre secciones"
+        }
+    }
+}

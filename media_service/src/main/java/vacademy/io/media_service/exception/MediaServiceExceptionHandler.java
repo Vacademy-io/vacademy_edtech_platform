@@ -19,6 +19,10 @@ import java.util.UUID;
 /**
  * Exception handler for the media service.
  * Provides consistent error responses across all endpoints.
+ * Messages written for people reach the caller as they are. Error text that
+ * carries a mark of the database, the JVM, the framework's own classes or the
+ * storage client stays in the log and the caller gets a plain message
+ * ({@link MediaErrorText}); text without such a mark is passed on as before.
  * 
  * Named differently from common_service's GlobalExceptionHandler to avoid bean
  * conflicts.
@@ -38,14 +42,15 @@ public class MediaServiceExceptionHandler {
             VacademyException ex, HttpServletRequest request) {
 
         String traceId = generateTraceId();
-        log.error("[{}] Vacademy Exception: {}", traceId, ex.getMessage(), ex);
+        log.error("[{}] Vacademy Exception on {}: {}", traceId, request.getRequestURI(), ex.getMessage(), ex);
 
         HttpStatus status = ex.getStatus() != null ? ex.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
+        String message = MediaErrorText.of(ex.getMessage());
 
         ApiErrorResponse response = ApiErrorResponse.builder()
                 .errorCode("VACADEMY_ERROR")
-                .message(ex.getMessage())
-                .details(isDevProfile() ? ex.getMessage() : null)
+                .message(message)
+                .details(isDevProfile() ? message : null)
                 .status(status.value())
                 .timestamp(LocalDateTime.now())
                 .path(request.getRequestURI())
@@ -71,11 +76,11 @@ public class MediaServiceExceptionHandler {
                 .append(error.getDefaultMessage())
                 .append("; "));
 
-        log.warn("[{}] Validation Error: {}", traceId, message);
+        log.warn("[{}] Validation Error on {}: {}", traceId, request.getRequestURI(), message);
 
         ApiErrorResponse response = ApiErrorResponse.builder()
                 .errorCode("VALIDATION_ERROR")
-                .message(message.toString())
+                .message(MediaErrorText.of(message.toString()))
                 .status(HttpStatus.BAD_REQUEST.value())
                 .timestamp(LocalDateTime.now())
                 .path(request.getRequestURI())
@@ -143,12 +148,12 @@ public class MediaServiceExceptionHandler {
             Exception ex, HttpServletRequest request) {
 
         String traceId = generateTraceId();
-        log.error("[{}] Unexpected Error: {}", traceId, ex.getMessage(), ex);
+        log.error("[{}] Unexpected Error on {}: {}", traceId, request.getRequestURI(), ex.getMessage(), ex);
 
         ApiErrorResponse response = ApiErrorResponse.builder()
                 .errorCode("INTERNAL_ERROR")
                 .message("An unexpected error occurred. Please try again later.")
-                .details(isDevProfile() ? ex.getMessage() : null)
+                .details(isDevProfile() ? MediaErrorText.ofUnexpected(ex) : null)
                 .status(HttpStatus.INTERNAL_SERVER_ERROR.value())
                 .timestamp(LocalDateTime.now())
                 .path(request.getRequestURI())

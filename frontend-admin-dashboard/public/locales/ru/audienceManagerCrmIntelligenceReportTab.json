@@ -1,0 +1,20 @@
+{
+    "coachingDrillIn": {
+        "loading": "Загрузка рекомендаций…",
+        "noAnalyzedCalls": "Проанализированных звонков пока нет — рекомендаций для этого сотрудника нет.",
+        "weakestLabel": "Слабое место:",
+        "scoreOutOfTen": "{{score}}/10"
+    },
+    "workPatterns": {
+        "sectionTitle": "Рабочие паттерны консультантов",
+        "emptyMessage": "В этом периоде нет активности консультантов.",
+        "columns": {
+            "counsellor": "Консультант",
+            "leadsDispositioned": "Лидов с итогом",
+            "calls": "Звонки",
+            "connected": "Дозвонились",
+            "reach": "Охват"
+        },
+        "improveHeading": "Что можно улучшить"
+    }
+}

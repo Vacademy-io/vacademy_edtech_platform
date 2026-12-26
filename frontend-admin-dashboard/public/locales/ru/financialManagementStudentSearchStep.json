@@ -1,0 +1,25 @@
+{
+    "searchPlaceholder": "Поиск по имени или телефону студента...",
+    "table": {
+        "coursePackage": "Курс / Пакет",
+        "due": "К оплате",
+        "overdue": "Просрочено",
+        "status": "Статус"
+    },
+    "errors": {
+        "unableToLoad": "Не удалось загрузить студентов",
+        "tryAgain": "Попробуйте ещё раз."
+    },
+    "empty": {
+        "noStudentsFound": "Студенты не найдены.",
+        "trySearching": "Попробуйте поиск по имени или номеру телефона."
+    },
+    "pagination": {
+        "showing": "Показано",
+        "of": "из"
+    },
+    "redesign": {
+        "findTitle": "Найдите: {{learner}}",
+        "findHint": "нажмите на {{learner}}, чтобы увидеть взносы"
+    }
+}

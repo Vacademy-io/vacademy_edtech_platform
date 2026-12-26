@@ -1,6 +1,9 @@
 package vacademy.io.notification_service.features.chatbot_flow.engine;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import vacademy.io.notification_service.features.announcements.client.AdminCoreServiceClient;
+import vacademy.io.notification_service.features.chatbot_flow.service.EnrollmentCredentialsClient;
 
 import java.util.List;
 import java.util.Map;
@@ -14,7 +17,9 @@ import java.util.regex.Pattern;
  * Resolution precedence:
  *   1. Node-config `variables` array — explicit typed mapping with fallback default.
  *      Each entry: { name, source, field, defaultValue }
- *      Sources: SYSTEM_FIELD, CUSTOM_FIELD, SESSION, CONTEXT, FIXED
+ *      Sources: SYSTEM_FIELD, CUSTOM_FIELD, SESSION, CONTEXT, FIXED,
+ *               ENROLLMENT_CREDENTIALS (login-details text from admin_core),
+ *               REFERRAL (the callers own referral code or share link from admin_core)
  *   2. Built-in placeholders (backwards compatible):
  *        {{fixed:literal}}         -> literal
  *        {{session.key}}           -> sessionVariables[key]
@@ -24,7 +29,11 @@ import java.util.regex.Pattern;
  *        (unqualified names)       -> sessionVariables[name]
  */
 @Component
+@RequiredArgsConstructor
 public class VariableResolver {
+
+    private final EnrollmentCredentialsClient enrollmentCredentialsClient;
+    private final AdminCoreServiceClient adminCoreServiceClient;
 
     private static final Pattern VARIABLE_PATTERN = Pattern.compile("\\{\\{(.+?)}}");
 
@@ -71,6 +80,20 @@ public class VariableResolver {
     @SuppressWarnings("unchecked")
     private String resolveFromSource(Map<String, Object> var, FlowExecutionContext ctx) {
         String source = var.get("source") != null ? var.get("source").toString() : "SYSTEM_FIELD";
+
+        // Checked before the `field` guard below: this source takes no field, it is keyed
+        // purely on the caller's phone number.
+        //
+        // Credentials cannot travel in a WhatsApp template body — Meta classifies any such
+        // body as AUTHENTICATION, which is fixed-format, so the template hard-rejects with
+        // INCORRECT_CATEGORY in every category. They are fetched here instead and emitted
+        // as a free-text session message. admin_core returns the fully composed text; null
+        // means "no in-scope enrollment for this number", and SEND_MESSAGE refuses a blank
+        // body, so an unknown number yields no message rather than a half-filled one.
+        if ("ENROLLMENT_CREDENTIALS".equals(source)) {
+            return enrollmentCredentialsClient.fetchCredentialsText(ctx.getPhoneNumber());
+        }
+
         Object fieldObj = var.get("field");
         String field = fieldObj != null ? fieldObj.toString() : null;
         if (field == null || field.isBlank()) return null;
@@ -104,6 +127,42 @@ public class VariableResolver {
                 return resolveBuiltin(field, ctx);
             case "FIXED":
                 return field;
+            case "REFERRAL": {
+                // field is one of referral_code, short_referral_link, referral_link -- the keys
+                // admin_core returns per member. Keyed on the caller, so a member who taps the
+                // referral button in a campaign gets their OWN code back.
+                //
+                // Keyed on the PHONE, not the user id, and deliberately so. The chatbot session
+                // has a user_id column but it is almost never filled -- 3 of 6859 rows platform
+                // wide when this was written, and 0 of 78 at the institute this was built for --
+                // so a lookup keyed on it resolves to nothing and the template would go out with
+                // an empty code. The phone is what an inbound WhatsApp message actually carries,
+                // and it is the real identity where the phone IS the member. Same shape as
+                // ENROLLMENT_CREDENTIALS above, which keys on the phone for the same reason.
+                //
+                // admin_core mints on demand: ReferralLinkService.codeFor does get-or-create, so
+                // the first tap creates the members code and later taps return the same one. That
+                // is why this flow needs no prior backfill, and why codes exist only for members
+                // who actually asked.
+                //
+                // One internal call per REFERRAL placeholder in a node. Placeholders resolve
+                // sequentially on one thread, so the get-or-create cannot race itself and a
+                // template using both the code and the link still ends up with one code.
+                //
+                // Null when the number matches no ACTIVE member, the member has no usable enroll
+                // invite, or the call fails -- admin_core answers 204 and the client returns an
+                // empty map rather than a blank link. resolveOne then falls back to defaultValue,
+                // so a template never goes out with an empty code silently substituted.
+                if (ctx.getPhoneNumber() == null || ctx.getPhoneNumber().isBlank()
+                        || ctx.getInstituteId() == null || ctx.getInstituteId().isBlank()) {
+                    return null;
+                }
+                Object inviteObj = var.get("enrollInviteId");
+                String enrollInviteId = inviteObj != null ? inviteObj.toString() : null;
+                Map<String, String> mine = adminCoreServiceClient.getReferralLinksByPhone(
+                        ctx.getInstituteId(), ctx.getPhoneNumber(), enrollInviteId);
+                return mine != null ? mine.get(field) : null;
+            }
             default:
                 return null;
         }

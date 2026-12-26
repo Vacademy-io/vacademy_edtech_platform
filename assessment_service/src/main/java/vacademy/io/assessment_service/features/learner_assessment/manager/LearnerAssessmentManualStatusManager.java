@@ -23,6 +23,7 @@ import vacademy.io.assessment_service.features.learner_assessment.dto.status_jso
 import vacademy.io.assessment_service.features.learner_assessment.entity.QuestionWiseMarks;
 import vacademy.io.assessment_service.features.learner_assessment.enums.AssessmentAttemptEnum;
 import vacademy.io.assessment_service.features.learner_assessment.enums.AssessmentAttemptResultEnum;
+import vacademy.io.assessment_service.features.learner_assessment.service.AttemptOwnerRule;
 import vacademy.io.assessment_service.features.learner_assessment.service.QuestionWiseMarksService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.core.utils.DateUtil;
@@ -72,6 +73,9 @@ public class LearnerAssessmentManualStatusManager {
             String attemptId,
             AssessmentAttemptUpdateRequest request,
             String instituteId) {
+        // Outside the try below, so a refusal keeps its own status.
+        studentAttemptService.getStudentAttemptById(attemptId).ifPresent(attempt ->
+                LearnerAssessmentAttemptStatusManager.assertOwnershipOrStaff(attempt, userDetails, "submitManualAssessment"));
         try {
             // Fetch student attempt from the database
             Optional<StudentAttempt> attemptOptional = studentAttemptService.getStudentAttemptById(attemptId);
@@ -88,8 +92,15 @@ public class LearnerAssessmentManualStatusManager {
                 throw new VacademyException("Attempt is in Preview");
             }
 
+            // A repeat submit is not a failure. The learner's paper is already stored,
+            // so tapping Submit twice — or the app retrying — must not greet them with
+            // an error at the end of their exam. 87 of 271 submissions on 2026-08-29
+            // hit this path and were shown "Failed to Submit: Attempt already Ended"
+            // despite having submitted successfully. Answer idempotently instead.
             if (attemptOptional.get().getStatus().equals("ENDED")) {
-                throw new VacademyException("Attempt already Ended");
+                log.info("[SUBMIT-MANUAL] Repeat submit on an already-ended attempt, treating as done: attemptId={}",
+                        attemptId);
+                return ResponseEntity.ok("Already submitted");
             }
 
             // Process and update the attempt for manual submission
@@ -151,9 +162,12 @@ public class LearnerAssessmentManualStatusManager {
         studentAttempt.setReportReleaseStatus(ReleaseResultStatusEnum.PENDING.name());
         studentAttempt.setClientLastSync(DateUtil.convertStringToUTCDate(clientSyncTime));
         studentAttempt.setTotalTimeInSeconds(assessmentAttemptDto.getTimeElapsedInSeconds());
-        setMapping.ifPresent(studentAttempt::setAssessmentSetMapping);
+        // AttemptOwnerRule, by its mode: a set of another test is not linked, and the evaluators come
+        // from the test's mapping to the institute of the attempt's registration where it has one.
+        setMapping.filter(set -> AttemptOwnerRule.current().linksSet(studentAttempt, assessment, set))
+                .ifPresent(studentAttempt::setAssessmentSetMapping);
         studentAttempt.setCommaSeparatedEvaluatorUserIds(
-                convertListToCommaSeparatedString(getEvaluatorsForAttempt(assessment.getId(), instituteId)));
+                convertListToCommaSeparatedString(getEvaluatorsForAttempt(studentAttempt, assessment.getId(), instituteId)));
 
         // Save the updated attempt
         studentAttemptService.updateStudentAttempt(studentAttempt);
@@ -166,10 +180,14 @@ public class LearnerAssessmentManualStatusManager {
         }
     }
 
-    private List<String> getEvaluatorsForAttempt(String assessmentId, String instituteId) {
+    private List<String> getEvaluatorsForAttempt(StudentAttempt studentAttempt, String assessmentId, String instituteId) {
         try {
-            Optional<AssessmentInstituteMapping> assessmentInstituteMapping = assessmentInstituteMappingRepository
-                    .findByAssessmentIdAndInstituteId(assessmentId, instituteId);
+            Optional<AssessmentInstituteMapping> assessmentInstituteMapping = AttemptOwnerRule.current()
+                    .mappingForManualSubmit(studentAttempt, instituteId,
+                            institute -> assessmentInstituteMappingRepository
+                                    .findByAssessmentIdAndInstituteId(assessmentId, institute),
+                            () -> assessmentInstituteMappingRepository
+                                    .findByAssessmentIdOrderByCreatedAtAscIdAsc(assessmentId));
             if (assessmentInstituteMapping.isEmpty())
                 throw new VacademyException("Institute Mapping not Found");
 

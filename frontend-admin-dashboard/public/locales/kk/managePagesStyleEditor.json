@@ -1,0 +1,371 @@
+{
+    "design": {
+        "heading": "Дизайн"
+    },
+    "sections": {
+        "spacing": "Аралықтар",
+        "layoutWidth": "Макет және ені",
+        "background": "Фон",
+        "buttons": "Батырмалар",
+        "borderShadow": "Жиек және көлеңке",
+        "premiumEffects": "Премиум эффектілер",
+        "decorations": "Безендіру",
+        "effects": "Эффектілер",
+        "typography": "Типографика",
+        "animation": "Анимация",
+        "visibility": "Көріну"
+    },
+    "buttons": {
+        "hint": "Осы бөлімнің негізгі батырмаларының түсі (hero батырмалары, курс карталары, Жүктеу, Sing Along…). Орнатылмаса: сайттың негізгі түсі.",
+        "color": {
+            "label": "Батырма түсі"
+        },
+        "textColor": {
+            "label": "Батырма мәтінінің түсі"
+        }
+    },
+    "presetRow": {
+        "custom": "Реттелетін ({{value}})"
+    },
+    "spacing": {
+        "paddingTop": "Жоғарғы ішкі аралық",
+        "paddingBottom": "Төменгі ішкі аралық",
+        "paddingLeft": "Сол жақ ішкі аралық",
+        "paddingRight": "Оң жақ ішкі аралық",
+        "marginTop": "Жоғарғы сыртқы аралық",
+        "marginBottom": "Төменгі сыртқы аралық"
+    },
+    "layoutWidth": {
+        "description": "Бөлім қабығы: фон беттің толық еніне созылады, ал мазмұн ортадағы бағанда қалады. Классикалық бір блок макеті үшін барлығын өшіріп қойыңыз.",
+        "contentWidth": {
+            "label": "Мазмұн ені",
+            "options": {
+                "off": "Өшірулі",
+                "text": "Мәтін",
+                "narrow": "Тар",
+                "default": "Әдепкі",
+                "wide": "Кең",
+                "full": "Толық"
+            }
+        },
+        "customMaxWidth": {
+            "label": "Реттелетін ең үлкен ен",
+            "placeholder": "мыс. 820px (дайын нұсқаны ауыстырады)"
+        },
+        "overlapTop": {
+            "label": "Алдыңғы бөлімді жабу",
+            "options": {
+                "none": "Жоқ"
+            }
+        },
+        "overlapHint": "Жабылу мобильді құрылғыда автоматты түрде тегістеледі.",
+        "zIndex": {
+            "label": "Қабаттасу реті (z-index)",
+            "options": {
+                "auto": "Авто"
+            }
+        },
+        "minHeight": {
+            "label": "Ең аз биіктік",
+            "options": {
+                "off": "Өшірулі",
+                "fullScreen": "Толық экран"
+            }
+        },
+        "verticalAlign": {
+            "label": "Тік туралау (ең аз биіктік ішінде)",
+            "options": {
+                "top": "Жоғарыда",
+                "center": "Ортада",
+                "bottom": "Төменде"
+            }
+        },
+        "sticky": {
+            "label": "Айналдыру кезінде бекіту (sticky)",
+            "options": {
+                "off": "Өшірулі",
+                "top80": "Жоғарыдан 80",
+                "top96": "Жоғарыдан 96",
+                "top120": "Жоғарыдан 120"
+            },
+            "hint": "Бұл блокты баған макетінің ішінде бекітеді — оның қозғалатын орны болуы үшін макеттің тік туралауын «Созу» етіп қойыңыз."
+        }
+    },
+    "background": {
+        "color": {
+            "label": "Фон түсі",
+            "sectionHint": "Бұл бөлімнің өз түсі — осы жерден таңдасаңыз, ол да өзгереді."
+        },
+        "image": {
+            "label": "Фон суреті",
+            "placeholder": "Сурет URL-ы немесе жүктеу"
+        },
+        "size": {
+            "label": "Фон өлшемі",
+            "options": {
+                "cover": "Толтыру",
+                "contain": "Сыйғызу",
+                "auto": "Авто"
+            }
+        },
+        "overlayColor": {
+            "label": "Жабын түсі"
+        },
+        "gradient": {
+            "label": "Градиент",
+            "enabled": "Қосулы",
+            "off": "Өшірулі",
+            "type": {
+                "label": "Түрі",
+                "options": {
+                    "linear": "Сызықтық",
+                    "radial": "Радиалды"
+                }
+            },
+            "angle": {
+                "label": "Бұрыш ({{angle}}°)"
+            },
+            "stop": {
+                "label": "Тірек {{index}}"
+            },
+            "addStop": "+ Тірек қосу"
+        }
+    },
+    "borderShadow": {
+        "borderWidth": {
+            "label": "Жиек қалыңдығы"
+        },
+        "borderColor": {
+            "label": "Жиек түсі"
+        },
+        "borderStyle": {
+            "label": "Жиек стилі",
+            "options": {
+                "solid": "Тұтас",
+                "dashed": "Үзік",
+                "dotted": "Нүктелі"
+            }
+        },
+        "borderRadius": {
+            "label": "Жиек дөңгелектігі",
+            "options": {
+                "none": "Жоқ",
+                "full": "Толық"
+            }
+        },
+        "boxShadow": {
+            "label": "Блок көлеңкесі",
+            "options": {
+                "none": "Жоқ",
+                "sm": "SM",
+                "md": "MD",
+                "lg": "LG",
+                "xl": "XL",
+                "xxl": "2XL"
+            }
+        }
+    },
+    "premiumEffects": {
+        "glassSurface": {
+            "label": "Шыны беткей",
+            "options": {
+                "off": "Өшірулі",
+                "subtle": "Әлсіз",
+                "medium": "Орташа",
+                "strong": "Күшті"
+            }
+        },
+        "glow": {
+            "label": "Жарқыл",
+            "options": {
+                "off": "Өшірулі",
+                "soft": "Жұмсақ",
+                "medium": "Орташа",
+                "bold": "Қарқынды"
+            }
+        },
+        "borderGradient": {
+            "label": "Жиек градиенті",
+            "options": {
+                "off": "Өшірулі",
+                "primary": "Негізгі",
+                "bold": "Қарқынды",
+                "aurora": "Аврора"
+            },
+            "hint": "Градиентті жиек беткейді басқарады — ол қосулы кезде фон қабаттары мен суреттер еленбейді."
+        },
+        "meshBackground": {
+            "label": "Тор фон",
+            "options": {
+                "off": "Өшірулі",
+                "soft": "Жұмсақ",
+                "bold": "Қарқынды",
+                "aurora": "Аврора"
+            }
+        },
+        "imageOverlay": {
+            "label": "Сурет жабыны",
+            "options": {
+                "off": "Өшірулі",
+                "scrim": "Күңгірттеу",
+                "bottom": "Төменгі",
+                "light": "Ашық",
+                "brand": "Бренд"
+            }
+        }
+    },
+    "decorations": {
+        "ornaments": {
+            "label": "Әшекейлер",
+            "off": "Өшірулі"
+        },
+        "ornamentsHint": "Мазмұнның артына салынған фондық пішіндер, белсенді тақырып түсімен боялады. Әдейі байқалмайтындай жасалған.",
+        "divider": {
+            "labelTop": "Бөлгіш · Жоғарғы жиек",
+            "labelBottom": "Бөлгіш · Төменгі жиек",
+            "options": {
+                "off": "Өшірулі",
+                "wave": "Толқын",
+                "angle": "Бұрыш",
+                "curve": "Қисық"
+            }
+        },
+        "dividerHeight": {
+            "label": "Бөлгіш биіктігі",
+            "options": {
+                "s": "S",
+                "m": "M",
+                "l": "L"
+            },
+            "hint": "Бөлгіш бет фонының түсімен кесіледі, бұл бөлімді көрші бөлімдермен үйлестіреді. Пішін көрінуі үшін бөлімге өз фонын беріңіз."
+        }
+    },
+    "effects": {
+        "opacity": {
+            "label": "Мөлдірсіздік ({{percent}}%)"
+        },
+        "maxWidth": {
+            "label": "Ең үлкен ен",
+            "layoutHint": "Бөлім қабығы қосулы кезде ен «Макет және ен» арқылы басқарылады (сондағы «Реттелетін ең үлкен ен» опциясын қолданыңыз).",
+            "options": {
+                "none": "Жоқ"
+            }
+        },
+        "minHeight": {
+            "label": "Ең аз биіктік (реттелетін — дайын нұсқалар «Макет және ен» ішінде)",
+            "placeholder": "мыс. 400px"
+        },
+        "customClass": {
+            "label": "Реттелетін CSS класы",
+            "placeholder": "мыс. my-hero-section"
+        }
+    },
+    "typography": {
+        "fontFamily": {
+            "label": "Қаріп тобы",
+            "default": "Әдепкі",
+            "serifSuffix": "{{label}} (serif)"
+        },
+        "fontSize": {
+            "label": "Қаріп өлшемі"
+        },
+        "fontWeight": {
+            "label": "Қаріп қалыңдығы",
+            "options": {
+                "regular": "Қалыпты",
+                "medium": "Орташа",
+                "semi": "Жартылай қалың",
+                "bold": "Қалың",
+                "extra": "Өте қалың"
+            }
+        },
+        "lineHeight": {
+            "label": "Жол биіктігі ({{value}})"
+        },
+        "letterSpacing": {
+            "label": "Әріп аралығы",
+            "options": {
+                "tight": "Тығыз",
+                "normal": "Қалыпты",
+                "wide": "Кең",
+                "wider": "Өте кең"
+            }
+        },
+        "textColor": {
+            "label": "Мәтін түсі"
+        },
+        "textAlign": {
+            "label": "Мәтінді туралау",
+            "options": {
+                "left": "Солға",
+                "center": "Ортаға",
+                "right": "Оңға"
+            }
+        },
+        "textTransform": {
+            "label": "Мәтін регистрі",
+            "options": {
+                "none": "Жоқ",
+                "upper": "БАС ӘРІПТЕР",
+                "lower": "кіші әріптер",
+                "title": "Тақырып Түрі"
+            }
+        }
+    },
+    "animation": {
+        "entrance": {
+            "label": "Пайда болу анимациясы",
+            "options": {
+                "none": "Жоқ",
+                "fadeIn": "Бірте-бірте пайда болу",
+                "fadeUp": "Төменнен көтеріле пайда болу",
+                "fadeDown": "Жоғарыдан түсе пайда болу",
+                "fadeLeft": "Солдан пайда болу",
+                "fadeRight": "Оңнан пайда болу",
+                "scaleUp": "Үлкейе пайда болу",
+                "slideUp": "Жоғары сырғу"
+            }
+        },
+        "stagger": {
+            "label": "Ішкі элементтерді кезекпен көрсету (карталар/элементтер кезекпен шығады)",
+            "options": {
+                "off": "Өшірулі",
+                "fast": "Жылдам",
+                "normal": "Қалыпты",
+                "slow": "Баяу"
+            }
+        },
+        "duration": {
+            "label": "Ұзақтығы ({{ms}}мс)"
+        },
+        "delay": {
+            "label": "Кідіріс ({{ms}}мс)"
+        },
+        "easing": {
+            "label": "Жылдамдық қисығы",
+            "options": {
+                "ease": "Ease",
+                "easeIn": "Ease In",
+                "easeOut": "Ease Out",
+                "easeInOut": "Ease In-Out"
+            }
+        },
+        "hover": {
+            "label": "Меңзер үстіндегі эффект",
+            "options": {
+                "none": "Жоқ",
+                "lift": "Көтеру",
+                "glow": "Жарқырату",
+                "scale": "Үлкейту",
+                "brighten": "Ашықтау"
+            }
+        }
+    },
+    "visibility": {
+        "viewports": {
+            "desktop": "Компьютер",
+            "tablet": "Планшет",
+            "mobile": "Мобильді"
+        }
+    }
+}

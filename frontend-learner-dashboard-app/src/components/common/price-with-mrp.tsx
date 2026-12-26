@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { formatCurrency, getCurrencySymbol } from "@/utils/currency";
 import { cn } from "@/lib/utils";
 import { Sparkle } from "@phosphor-icons/react";
@@ -21,6 +22,8 @@ export interface PriceWithMrpProps {
   hideBadge?: boolean;
   /** When actual is 0, render "Free" instead of a zero amount. Defaults to true. */
   freeForZero?: boolean;
+  /** Whole amounts without decimals, grouped for the locale ("₹1,095", not "₹1095.00"). Defaults to false. */
+  wholeAmounts?: boolean;
   className?: string;
 }
 
@@ -74,8 +77,24 @@ export const PriceWithMrp = ({
   layout = "stacked",
   hideBadge = false,
   freeForZero = true,
+  wholeAmounts = false,
   className,
 }: PriceWithMrpProps) => {
+  const { t, i18n } = useTranslation("layoutCommonA");
+  const fmt = (amount: number, code?: string | null) => {
+    if (wholeAmounts && Number.isInteger(amount)) {
+      try {
+        return new Intl.NumberFormat(i18n.language || "en-IN", {
+          style: "currency",
+          currency: (code || "INR").toUpperCase(),
+          maximumFractionDigits: 0,
+        }).format(amount);
+      } catch {
+        /* unknown currency code: the default format below */
+      }
+    }
+    return formatPriceAmount(amount, code);
+  };
   // Reader mode (iOS / reader-mode institutes): hide all pricing. This is the
   // global choke point for every price / MRP / "% off" in the app.
   if (shouldHidePaidPurchaseUI()) {
@@ -87,7 +106,11 @@ export const PriceWithMrp = ({
   }
 
   if (freeForZero && actual === 0) {
-    return <span className={cn("text-green-600 font-semibold", className)}>Free</span>;
+    return (
+      <span className={cn("text-green-600 font-semibold", className)}>
+        {t("priceWithMrp.free")}
+      </span>
+    );
   }
 
   const percent = computeMrpPercent(actual, elevated);
@@ -98,16 +121,16 @@ export const PriceWithMrp = ({
     return (
       <span className={cn("inline-flex items-baseline flex-wrap gap-x-2 gap-y-0.5", className)}>
         <span className={cn(sizing.actual, "text-gray-900 tracking-tight")}>
-          {formatPriceAmount(actual, currency)}
+          {fmt(actual, currency)}
         </span>
         {hasMrp && (
           <>
             <span className={cn(sizing.mrp, "text-gray-500 line-through")}>
-              {formatPriceAmount(elevated as number, currency)}
+              {fmt(elevated as number, currency)}
             </span>
             {!hideBadge && (
               <span className="rounded bg-green-100 px-1.5 py-0.5 text-xs font-semibold text-green-700">
-                {percent}% off
+                {t("priceWithMrp.percentOff", { percent })}
               </span>
             )}
           </>
@@ -121,19 +144,19 @@ export const PriceWithMrp = ({
     <span className={cn("inline-flex flex-col items-start gap-0.5", className)}>
       {hasMrp && (
         <span className={cn(sizing.mrp, "text-gray-500")}>
-          M.R.P.{" "}
+          {t("priceWithMrp.mrpLabel")}{" "}
           <span className="line-through">
-            {formatPriceAmount(elevated as number, currency)}
+            {fmt(elevated as number, currency)}
           </span>
         </span>
       )}
       <span className="flex items-baseline flex-wrap gap-x-2 gap-y-0.5">
         <span className={cn(sizing.actual, "text-gray-900 tracking-tight")}>
-          {formatPriceAmount(actual, currency)}
+          {fmt(actual, currency)}
         </span>
         {hasMrp && !hideBadge && (
           <span className="rounded bg-green-100 px-1.5 py-0.5 text-xs font-semibold text-green-700">
-            {percent}% off
+            {t("priceWithMrp.percentOff", { percent })}
           </span>
         )}
       </span>
@@ -152,6 +175,7 @@ export interface OfferBadgeProps {
 }
 
 export const OfferBadge = ({ actual, elevated, className }: OfferBadgeProps) => {
+  const { t } = useTranslation("layoutCommonA");
   // Reader mode: hide all offer/discount/FREE ribbons alongside pricing.
   if (shouldHidePaidPurchaseUI()) {
     return null;
@@ -169,7 +193,7 @@ export const OfferBadge = ({ actual, elevated, className }: OfferBadgeProps) => 
         )}
       >
         <Sparkle weight="fill" className="size-3" />
-        FREE
+        {t("priceWithMrp.freeRibbon")}
       </span>
     );
   }
@@ -182,7 +206,7 @@ export const OfferBadge = ({ actual, elevated, className }: OfferBadgeProps) => 
         className
       )}
     >
-      {percent}% OFF
+      {t("priceWithMrp.percentOffRibbon", { percent })}
     </span>
   );
 };

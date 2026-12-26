@@ -1,0 +1,15 @@
+{
+    "warnings": {
+        "title": "Тапсырар алдында тексеріңіз"
+    },
+    "skipped": {
+        "defaultNoun": "қызметкер",
+        "excludedCount_one": "{{count}} {{noun}} осы файлдан шығарылды",
+        "excludedCount_other": "{{count}} {{noun}} осы файлдан шығарылды",
+        "fixHint": "Төмендегі себепті түзетіп, қайта жасаңыз — қазіргі файлда олар жоқ.",
+        "table": {
+            "employee": "Қызметкер",
+            "reason": "Себебі"
+        }
+    }
+}

@@ -1,0 +1,238 @@
+/**
+ * What an AI class screen is written against: one object with everything to
+ * show and everything a learner can do. The real one comes from the hook
+ * `useAiClass`; a recording can provide another (no room, no network), so
+ * nothing here mentions React, LiveKit or axios.
+ *
+ * Every function is safe to call at any time (it does nothing when it makes no
+ * sense) and keeps its identity between renders.
+ */
+import type { ClassState } from "./class-state";
+import type { ClassDoorState, ClassReaction, ClassRefusalDetail, ClassRole, QuestionNow, ClassSummary } from "./protocol";
+import type { Publishing } from "./room";
+
+/** Where this visit stands. */
+export type ClassStage =
+  /** Asking the server about the class. */
+  | "loading"
+  /** Too early: see `door.opensAtMs`. It moves to `ready` by itself. */
+  | "waiting"
+  /** The doors are open: show "Join class". */
+  | "ready"
+  /** The learner tapped Join and the pass is being fetched. */
+  | "joining"
+  /** In the class: `state` tells the rest, `connection` how the line is. */
+  | "in"
+  /** The class is over: `state.ended`, `state.report` and `reportStatus`. */
+  | "over"
+  /** Not possible for this person or this class: `refusal` says why. */
+  | "refused"
+  /** The server could not be asked: offer `retry`. */
+  | "error"
+  /** This learner left. */
+  | "left";
+
+export type ClassConnection = "idle" | "connecting" | "connected" | "reconnecting" | "lost";
+
+/** Something the learner can act on. Cleared by `join` / `retry`. */
+export type ClassProblem =
+  /** `error`: the class could not be asked for. `ready`: Join did not work. Both: try again. */
+  | "unreachable"
+  /** Gave up reconnecting (`connection` is `lost`): offer `retry`. */
+  | "lost"
+  /** The same person opened this class somewhere else, which took this seat over. `retry` takes it back. */
+  | "elsewhere";
+
+/** The class before and after coming in. Some of it is only known once the class has a lesson. */
+export interface ClassDetails {
+  title: string;
+  teacherName: string | null;
+  /** Picture of the teacher (a media file id). */
+  teacherAvatarFileId: string | null;
+  language: string | null;
+  minutes: number | null;
+  startsAtMs: number | null;
+}
+
+export interface ClassDoor {
+  state: ClassDoorState;
+  /** Server times. */
+  opensAtMs: number | null;
+  startsAtMs: number | null;
+  closesAtMs: number | null;
+}
+
+/**
+ * The report over HTTP (`state.report` / `state.ended` are filled from it).
+ * none = not asked for; missing = this person was not in the class.
+ */
+export type ReportStatus = "none" | "loading" | "ready" | "missing" | "error";
+
+/**
+ * The teacher's drawn face.
+ * none = this class or this device has none; loading = on its way;
+ * drawn = on screen; failed = given up. Show the teacher's PICTURE unless
+ * `drawn` (her voice plays either way).
+ */
+export type ClassFaceStatus = "none" | "loading" | "drawn" | "failed";
+
+export interface ClassFaceView {
+  status: ClassFaceStatus;
+  /**
+   * Put the face into this element, which must have a size (it fills it); null
+   * to take it out. Mount it as soon as `status` is `loading`: the face is only
+   * made once it has a place with a size. It can move to another element at
+   * any time.
+   */
+  mount(container: HTMLElement | null): void;
+}
+
+/** The microphone can be offered: the class has begun (the server takes no recording before) and voice answers are left. */
+export const canSpeak = (controller: Pick<AiClassController, "voiceLeft" | "state">): boolean =>
+  controller.voiceLeft && controller.state.snapshotSeen && controller.state.phase !== "lobby" && controller.state.phase !== "ended";
+
+/** The picture of the assistant who is speaking to the room (`state.speaker`). */
+export interface ClassSpeakerView {
+  /** There is a picture to show right now (they chose to be seen, and it has arrived). */
+  video: boolean;
+  /** Put the picture into this element (it fills it); null to take it out. */
+  mount(container: HTMLElement | null): void;
+  /** They are sharing their screen, and it has arrived. */
+  screen: boolean;
+  /** Put their shared screen into this element (shown whole); null to take it out. */
+  mountScreen(container: HTMLElement | null): void;
+}
+
+/**
+ * What an assistant can do: staff who run the class with the AI teacher
+ * (`state.assistant`). For everyone else every function does nothing.
+ */
+export interface ClassAssist {
+  /** none = the AI teacher has the room; asking = taking it; mine = this person is speaking to the class. */
+  floor: "none" | "asking" | "mine";
+  /** This device's microphone, camera and screen, as they are being sent. `problem`: the browser would not give one. */
+  publishing: Publishing;
+  /**
+   * Why the last try to speak to the class came to nothing, until the next try:
+   * mic = the browser gave no microphone; no_answer = the class did not answer in time.
+   */
+  problem: "mic" | "no_answer" | null;
+  /** Begin the class now (in the lobby). */
+  start(): void;
+  pause(): void;
+  resume(): void;
+  /** End the class for everyone. */
+  end(): void;
+  /** Speak to the class in place of the AI teacher. Call it from a tap (the browser asks for the microphone). */
+  takeFloor(camera: boolean): Promise<void>;
+  /** Switch this person's camera on or off while speaking. */
+  setCamera(on: boolean): Promise<void>;
+  /**
+   * Share this person's screen with the class while speaking, or stop. Call it from a tap (the browser asks
+   * what to share). Everyone sees it in the board's place.
+   */
+  setScreen(on: boolean): Promise<void>;
+  /** Hand the room back to the AI teacher. */
+  giveBack(): void;
+  /** Leave out the rest of the explanation being given (and its question). */
+  skip(): void;
+  /** Have the explanation being given said once more. */
+  repeat(): void;
+  /** The lesson goes on from this topic (its place in `state.desk.outline`): at once, or when this person hands back. */
+  goTo(topic: number): void;
+  /** While speaking to the class: give this learner (`state.roster`, `state.desk.hands`) a turn to speak aloud. */
+  letSpeak(identity: string): void;
+  /** End the turn that is on (`state.guest`). */
+  stopSpeak(): void;
+  /** This doubt was answered aloud by the assistant. */
+  answerDoubt(doubtId: string): void;
+  /** Take a doubt off the room's list. */
+  removeDoubt(doubtId: string): void;
+  /** Put a question to the whole class now. */
+  askNow(question: QuestionNow): void;
+  /** Where this person sees their own camera; null to take it out. */
+  mountOwn(container: HTMLElement | null): void;
+}
+
+/** This learner's own turn to speak aloud to the class, given by the assistant. */
+export interface ClassOwnTurn {
+  /** none; asked = they may turn their microphone on; opening = the browser is asked for it; live = everyone hears them. */
+  status: "none" | "asked" | "opening" | "live";
+  /** The browser gave no microphone. */
+  problem: boolean;
+  /** Turn the microphone on. Call it from a tap. */
+  accept(): Promise<void>;
+  /** Finished, or would rather not. */
+  finish(): void;
+}
+
+const nothing = (): void => undefined;
+export const NO_TURN: ClassOwnTurn = { status: "none", problem: false, accept: async () => undefined, finish: nothing };
+
+/** For a screen with no room behind it (a recording): nobody is speaking, and nothing can be run. */
+export const NO_SPEAKER_VIEW: ClassSpeakerView = { video: false, mount: nothing, screen: false, mountScreen: nothing };
+export const NO_ASSIST: ClassAssist = {
+  floor: "none", publishing: { mic: false, camera: false, screen: false, problem: null }, problem: null,
+  start: nothing, pause: nothing, resume: nothing, end: nothing, takeFloor: async () => undefined,
+  setCamera: async () => undefined, setScreen: async () => undefined, giveBack: nothing, skip: nothing, repeat: nothing, goTo: nothing, letSpeak: nothing, stopSpeak: nothing, answerDoubt: nothing,
+  removeDoubt: nothing, askNow: nothing, mountOwn: nothing,
+};
+
+export interface AiClassController {
+  stage: ClassStage;
+  connection: ClassConnection;
+  problem: ClassProblem | null;
+  /** Why this is not possible; `message` is the server's own sentence, when it sent one. */
+  refusal: ClassRefusalDetail | null;
+  door: ClassDoor | null;
+  details: ClassDetails | null;
+  role: ClassRole | null;
+  /** This person's name as the class knows it. Known after joining. */
+  myName: string | null;
+  /** The class itself, see `class-state.ts`. */
+  state: ClassState;
+  reportStatus: ReportStatus;
+  /** The whole class as it went, once it is over. Only for staff; `missing` when there is nothing to tell. */
+  summary: ClassSummary | null;
+  summaryStatus: ReportStatus;
+  /** The browser will not play sound before a tap: offer `unblockSound`. */
+  soundBlocked: boolean;
+  /**
+   * false once the server has said this learner's voice answers for this class are used up: offer typing
+   * only. (Before the class begins the server takes no recording either: see `canSpeak`.)
+   */
+  voiceLeft: boolean;
+  /** The teacher's voice is heard right now. */
+  teacherSpeaking: boolean;
+  face: ClassFaceView;
+  speakerView: ClassSpeakerView;
+  assist: ClassAssist;
+  ownTurn: ClassOwnTurn;
+
+  /** The server's clock now, for countdowns against any `…Ms` time of the class. Not a render value: read it on a timer. */
+  serverNow(): number;
+
+  /** Come in. Call it straight from the tap: the same tap unlocks sound. */
+  join(): Promise<void>;
+  /** Ask or connect again, after `error`, `refused`, `lost`, or a report that could not be fetched. */
+  retry(): void;
+  /** Answer the open question. Its progress is in `state.question.answer`. */
+  answer(answer: { choice: number } | { text: string; spoken?: boolean }): void;
+  /** Ask the teacher something (up to 240 characters). Its progress is in `state.doubts.outgoing`. */
+  askDoubt(text: string, spoken?: boolean): void;
+  upvote(doubtId: string): void;
+  setHand(up: boolean): void;
+  /** What this learner asks when it is their turn (`state.floor.mine`). Once per turn. */
+  sayOnFloor(text: string): void;
+  /** At most one a second is sent. */
+  react(emoji: ClassReaction): void;
+  /**
+   * A recording (at most 30 seconds) as text. Nothing is sent to the class. Rejects with an Error whose
+   * `sentence` (string | null) is the server's own plain sentence, to be shown as it is: no words were
+   * heard, voice is busy, the voice answers of this class are used up, the class has not begun.
+   */
+  transcribe(recording: Blob): Promise<string>;
+  /** Call it from a tap. */
+  unblockSound(): Promise<void>;
+  leave(): void;
+}

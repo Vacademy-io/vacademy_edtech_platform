@@ -1,0 +1,18 @@
+{
+    "tabs": {
+        "outline": "Plan",
+        "contentStructure": "Structure du contenu",
+        "assessment": "Évaluation",
+        "quizResults": "Résultats du quiz",
+        "pulse": "Pouls",
+        "reports": "Rapports",
+        "certificates": "Certificats",
+        "downloads": "Téléchargements",
+        "settings": "Paramètres",
+        "discussion": "Discussion",
+        "tutorMode": "Mode tuteur",
+        "aiKnowledge": "Connaissances IA",
+        "syllabus": "Programme",
+        "engagement": "Engagement"
+    }
+}

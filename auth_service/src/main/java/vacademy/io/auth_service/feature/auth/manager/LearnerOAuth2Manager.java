@@ -1,5 +1,11 @@
 package vacademy.io.auth_service.feature.auth.manager;
 
+import vacademy.io.auth_service.feature.auth.service.PasswordOnlyAccounts;
+import vacademy.io.auth_service.feature.util.LogMask;
+import vacademy.io.auth_service.feature.second_step.service.SignInContext;
+import vacademy.io.auth_service.feature.second_step.service.SignInRoute;
+import vacademy.io.auth_service.feature.second_step.service.SignInStepDecision;
+import vacademy.io.auth_service.feature.second_step.service.SignInStepGate;
 import vacademy.io.auth_service.feature.institute.service.InstituteSettingsService;
 import vacademy.io.auth_service.feature.user.service.UserSessionService;
 
@@ -63,13 +69,17 @@ public class LearnerOAuth2Manager {
     @Autowired
     private UserSessionService userSessionService;
 
+    /** Optional so unit tests built with @InjectMocks behave as switched off. */
+    @Autowired(required = false)
+    private SignInStepGate signInStepGate;
+
     public JwtResponseDto loginUserByEmail(String fullName, String email, String instituteId) throws Exception {
         return loginUserByEmail(fullName, email, instituteId, null, null);
     }
 
     public JwtResponseDto loginUserByEmail(String fullName, String email, String instituteId, String subjectId,
             String vendorId) throws Exception {
-        log.info("Attempting OAuth2 login for email={} fullName={} instituteId={}", email, fullName, instituteId);
+        log.info("Attempting OAuth2 login for email={} instituteId={}", LogMask.email(email), instituteId);
 
         // Determine the user identifier strategy for the institute
         String userIdentifier = resolveUserIdentifier(instituteId);
@@ -86,15 +96,14 @@ public class LearnerOAuth2Manager {
                     List.of(UserRoleStatus.ACTIVE.name(), UserRoleStatus.INVITED.name()),
                     AuthConstants.VALID_ROLES_FOR_STUDENT_PORTAL);
         }
-        log.info("User lookup result for email {}: {}", email,
+        log.info("User lookup result for email {}: {}", LogMask.email(email),
                 userOptional.isPresent() ? "User found" : "User not found");
 
         if (userOptional.isPresent()) {
             User user = userOptional.get();
-            log.info("User found: id={} username={} email={}", user.getId(), user.getUsername(), user.getEmail());
-
-            log.debug("Deleting all existing refresh tokens for user {}", user.getUsername());
-            refreshTokenService.deleteAllRefreshToken(user);
+            // Refused rather than treated as unknown: an unknown e-mail is signed up below.
+            PasswordOnlyAccounts.refuse(user);
+            log.info("User found: id={}", user.getId());
 
             List<UserRole> userRoles = userRoleRepository.findByUserAndStatusAndRoleName(
                     user,
@@ -119,41 +128,22 @@ public class LearnerOAuth2Manager {
                 }
             }
 
-            // ── SESSION LIMIT CHECK (transparent when no limit configured) ──
-            Optional<java.util.List<vacademy.io.auth_service.feature.auth.dto.ActiveSessionDTO>> sessionCheck = userSessionService
-                    .checkSessionLimit(user.getId(), instituteId);
-            if (sessionCheck.isPresent()) {
-                return JwtResponseDto.builder()
-                        .sessionLimitExceeded(true)
-                        .activeSessions(sessionCheck.get())
-                        .build();
+            // Google and Apple prove the e-mail; GitHub does not, so staff are asked for the second
+            // step before their other logins are touched.
+            String level = SignInStepGate.oneTime(signInStepGate, user);
+            if ("github".equalsIgnoreCase(vendorId)) {
+                SignInStepDecision step = SignInStepGate.decide(signInStepGate, user, SignInRoute.OAUTH_GITHUB,
+                        SignInContext.builder().clientName("oauth2-client").instituteId(instituteId)
+                                .userType("learner").build());
+                if (!step.proceeds()) {
+                    return step.challenge();
+                }
+                level = step.level();
             }
-            // ── END SESSION LIMIT CHECK ──
-
-            log.info("Generating new access & refresh tokens for user {}", user.getUsername());
-            RefreshToken refreshToken = refreshTokenService.createRefreshToken(user.getUsername(), "oauth2-client");
-            List<String> userPermissions = userPermissionRepository.findByUserId(user.getId())
-                    .stream()
-                    .map(UserPermission::getPermissionId)
-                    .toList();
-            log.debug("User permissions for {}: {}", user.getUsername(), userPermissions);
-
-            String accessToken = jwtService.generateToken(user, userRoles, userPermissions);
-
-            // Register the new session (noop for institutes without limit configured)
-            userSessionService.createSession(user.getId(), instituteId, accessToken, "WEB"); // Google login usually
-                                                                                             // from Web
-
-            JwtResponseDto response = JwtResponseDto.builder()
-                    .accessToken(accessToken)
-                    .refreshToken(refreshToken.getToken())
-                    .build();
-
-            log.info("Successfully logged in user {} with new JWT tokens", user.getUsername());
-            return response;
+            return finishLogin(user, instituteId, level);
         }
 
-        log.warn("No user found for email {}. Checking signup policy for institute {}", email, instituteId);
+        log.warn("No user found for email {}. Checking signup policy for institute {}", LogMask.email(email), instituteId);
         InstituteSignupPolicy signupPolicy = institutePolicyService.fetchSignupPolicy(instituteId);
         log.debug("Signup policy fetched for institute {}: {}", instituteId, signupPolicy);
 
@@ -171,6 +161,53 @@ public class LearnerOAuth2Manager {
         return null;
     }
 
+    /**
+     * Issues the session of a learner OAuth sign-in (device limit included).
+     *
+     * @param level how the second step was met; null = not recorded
+     */
+    public JwtResponseDto finishLogin(User user, String instituteId, String level) {
+        refreshTokenService.beforeNewLogin(user);
+        List<UserRole> userRoles = userRoleRepository.findByUserAndStatusAndRoleName(
+                user,
+                UserRoleStatus.ACTIVE.name(),
+                "STUDENT");
+
+        // ── SESSION LIMIT CHECK (transparent when no limit configured) ──
+        Optional<java.util.List<vacademy.io.auth_service.feature.auth.dto.ActiveSessionDTO>> sessionCheck = userSessionService
+                .checkSessionLimit(user.getId(), instituteId);
+        if (sessionCheck.isPresent()) {
+            return JwtResponseDto.builder()
+                    .sessionLimitExceeded(true)
+                    .activeSessions(sessionCheck.get())
+                    .build();
+        }
+        // ── END SESSION LIMIT CHECK ──
+
+        log.info("Generating new access & refresh tokens for user {}", user.getUsername());
+        RefreshToken refreshToken = SignInStepGate.createRefreshToken(refreshTokenService, user.getUsername(),
+                "oauth2-client", level);
+        List<String> userPermissions = userPermissionRepository.findByUserId(user.getId())
+                .stream()
+                .map(UserPermission::getPermissionId)
+                .toList();
+        log.debug("User permissions for {}: {}", user.getUsername(), userPermissions);
+
+        String accessToken = jwtService.generateLearnerPortalToken(user, userRoles, userPermissions, refreshToken.getLoginKey());
+
+        // Register the new session (noop for institutes without limit configured)
+        userSessionService.createSession(user.getId(), instituteId, accessToken, "WEB"); // Google login usually
+                                                                                         // from Web
+
+        JwtResponseDto response = JwtResponseDto.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken.getToken())
+                .build();
+
+        log.info("Successfully logged in user {} with new JWT tokens", user.getUsername());
+        return response;
+    }
+
     // Backward compatibility method
     private void createUserFromPolicy(InstituteSignupPolicy signupPolicy, String fullName, String email,
             String instituteId) throws Exception {
@@ -179,7 +216,7 @@ public class LearnerOAuth2Manager {
 
     private void createUserFromPolicy(InstituteSignupPolicy signupPolicy, String fullName, String email,
             String instituteId, String subjectId, String vendorId) throws Exception {
-        log.info("Creating user from signup policy for instituteId={} email={}", instituteId, email);
+        log.info("Creating user from signup policy for instituteId={} email={}", instituteId, LogMask.email(email));
 
         UserDTO userDTO = new UserDTO();
         userDTO.setEmail(email);
@@ -190,7 +227,7 @@ public class LearnerOAuth2Manager {
 
         if ("email".equalsIgnoreCase(signupPolicy.getUserNameStrategy())) {
             userDTO.setUsername(email);
-            log.debug("Username strategy is 'email', setting username={}", email);
+            log.debug("Username strategy is 'email', using the e-mail as username");
         } else {
             // If username strategy is not email, we might need additional input
             log.debug("Username strategy is not 'email', may need additional details");
@@ -238,7 +275,7 @@ public class LearnerOAuth2Manager {
         // Fallback to legacy method
         log.info("Using legacy authService.createUser method");
         authService.createUser(userDTO, instituteId, isPasswordDeliveryConfigured);
-        log.info("User created successfully via legacy signup policy for email={}", email);
+        log.info("User created successfully via legacy signup policy for email={}", LogMask.email(email));
     }
 
     public void signUpUser(UserDTO userDTO, String instituteId, boolean sendNotification) throws Exception {
@@ -254,7 +291,7 @@ public class LearnerOAuth2Manager {
 
     public JwtResponseDto createUserAndLogin(String fullName, String email, String instituteId, String subjectId,
             String vendorId) throws Exception {
-        log.info("Creating new user and logging in via OAuth2 for email={} instituteId={}", email, instituteId);
+        log.info("Creating new user and logging in via OAuth2 for email={} instituteId={}", LogMask.email(email), instituteId);
 
         InstituteSignupPolicy signupPolicy = institutePolicyService.fetchSignupPolicy(instituteId);
         log.debug("Signup policy fetched for institute {}: {}", instituteId, signupPolicy);

@@ -21,12 +21,43 @@ import {
     START_PROCESSING_FILE_AI_URL,
 } from '@/constants/urls';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
-import axios from 'axios';
+import type {
+    AIPaperMarking,
+    AIPaperSection,
+} from '@/types/ai/generate-assessment/generate-complete-assessment';
 
-export const handleStartProcessUploadedFile = async (fileId: string) => {
-    const response = await axios({
+/**
+ * Get an uploaded file ready for question work.
+ *
+ * `mode: 'extract'` (Vsmart Extract) reads a digital PDF on the server for
+ * free and sends only scans to MathPix — the response says which (`ocr`).
+ * Without it every file goes to MathPix, as the generate tools always have.
+ */
+export interface StartProcessResponse {
+    pdf_id: string;
+    /** extract mode: was OCR needed, page counts, the paper's question count and the credits it will cost */
+    ocr?: boolean | null;
+    pages?: number | null;
+    ocr_pages?: number | null;
+    question_count?: number | null;
+    estimated_credits?: number | null;
+    /** the paper's own sections (2+) and marking scheme, when it prints them */
+    sections?: AIPaperSection[] | null;
+    marking?: AIPaperMarking | null;
+    duration_minutes?: number | null;
+}
+
+export const handleStartProcessUploadedFile = async (
+    fileId: string,
+    mode?: 'extract',
+    options?: { fileName?: string }
+): Promise<StartProcessResponse> => {
+    const response = await authenticatedAxiosInstance({
         method: 'POST',
         url: START_PROCESSING_FILE_AI_URL,
+        params: mode
+            ? { mode, instituteId: getInstituteId(), fileName: options?.fileName }
+            : undefined,
         data: {
             file_id: fileId,
         },
@@ -35,7 +66,7 @@ export const handleStartProcessUploadedFile = async (fileId: string) => {
 };
 
 export const handleRetryAITask = async (taskId: string) => {
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'POST',
         url: RETRY_AI_URL,
         params: {
@@ -50,7 +81,7 @@ export const handleGetListIndividualTopics = async (taskType?: string) => {
 
     // All AI task types now live in ai_service — a single source for the
     // history list (the phased media merge + per-type routing has been removed).
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: LIST_INDIVIDUAL_AI_TASKS_URL_AI_SERVICE,
         params: {
@@ -73,7 +104,7 @@ export const handleGetQuestionsInvidualTask = async (taskId: string) => {
     // Every question task type lives in ai_service now — single call, no
     // media fallback. get-result converts the stored LLM JSON to
     // AutoQuestionPaperResponse (empty while the task isn't done yet).
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: GET_INDIVIDUAL_AI_TASK_QUESTIONS_AI_SERVICE,
         params: { taskId },
@@ -82,7 +113,7 @@ export const handleGetQuestionsInvidualTask = async (taskId: string) => {
 };
 
 export const handleGetChatWithPDFInvidualTask = async (parentId: string) => {
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: GET_INDIVIDUAL_CHAT_WITH_PDF_AI_TASK_QUESTIONS,
         params: {
@@ -93,7 +124,7 @@ export const handleGetChatWithPDFInvidualTask = async (parentId: string) => {
 };
 
 export const handleGetLecturePlan = async (taskId: string) => {
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: GET_LECTURE_PLAN_PREVIEW_URL,
         params: {
@@ -104,7 +135,7 @@ export const handleGetLecturePlan = async (taskId: string) => {
 };
 
 export const handleGetEvaluateLecture = async (taskId: string) => {
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: GET_LECTURE_FEEDBACK_PREVIEW_URL,
         params: {
@@ -121,7 +152,7 @@ export const handleSortSplitPDF = async (
     taskId: string
 ) => {
     const instituteId = getInstituteId();
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: SORT_SPLIT_FILE_AI_URL,
         params: {
@@ -141,7 +172,7 @@ export const handleSortQuestionsPDF = async (
     taskName: string
 ) => {
     const instituteId = getInstituteId();
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: SORT_QUESTIONS_FILE_AI_URL,
         params: {
@@ -154,14 +185,27 @@ export const handleSortQuestionsPDF = async (
     return response?.data;
 };
 
+/**
+ * Start a PDF → questions task.
+ *
+ * `mode: 'extract'` digitises the paper's OWN questions verbatim (every
+ * question, options, passages, marks, printed answer key and solutions) —
+ * what Vsmart Extract promises. Without it the server GENERATES questions
+ * from the material, which is Vsmart Upload's job.
+ */
+export type SectionMode = 'split' | 'single';
+
 export const handleGenerateAssessmentQuestions = async (
     pdfId: string,
     userPrompt: string,
     taskName: string,
-    taskId: string
+    taskId: string,
+    mode?: 'extract',
+    /** extract only: one assessment section per paper section, or everything in one */
+    sectionMode?: SectionMode
 ) => {
     const instituteId = getInstituteId();
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: GENERATE_QUESTIONS_FROM_FILE_AI_URL,
         params: {
@@ -170,6 +214,8 @@ export const handleGenerateAssessmentQuestions = async (
             taskName,
             instituteId,
             taskId,
+            ...(mode ? { mode } : {}),
+            ...(mode && sectionMode ? { sectionMode } : {}),
         },
     });
     return response?.data;
@@ -181,7 +227,7 @@ export const handleGenerateAssessmentImage = async (
     taskId: string
 ) => {
     const instituteId = getInstituteId();
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: GENERATE_QUESTIONS_FROM_IMAGE_AI_URL,
         params: {
@@ -203,7 +249,7 @@ export const handleEvaluateLecture = async (
     const instituteId = getInstituteId();
     // Migrated to ai_service: pass the uploaded audio fileId directly; ai_service
     // resolves it, transcribes in-house, and generates the feedback (single step).
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: GENERATE_FEEDBACK_FROM_FILE_AI_URL,
         params: {
@@ -222,7 +268,7 @@ export const handleGenerateAssessmentQuestionsPageWise = async (
     taskId: string
 ) => {
     const instituteId = getInstituteId();
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'POST',
         url: HTML_TO_QUESTIONS_FROM_FILE_AI_URL,
         params: {
@@ -236,7 +282,7 @@ export const handleGenerateAssessmentQuestionsPageWise = async (
 
 export const handleConvertPDFToHTML = async (pdfId: string, taskName: string) => {
     const instituteId = getInstituteId();
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: CONVERT_PDF_TO_HTML_AI_URL,
         params: {
@@ -250,7 +296,7 @@ export const handleConvertPDFToHTML = async (pdfId: string, taskName: string) =>
 
 export const handleGetQuestionsFromHTMLUrl = async (html: string, userPrompt: string) => {
     const instituteId = getInstituteId();
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'POST',
         params: {
             userPrompt,
@@ -275,7 +321,7 @@ export const handleGetQuestionsFromAudio = async (
     const instituteId = getInstituteId();
     // Migrated to ai_service: pass the uploaded audio fileId directly; ai_service
     // resolves it, transcribes in-house, and generates questions (single step).
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: GET_QUESTIONS_FROM_AUDIO,
         params: {
@@ -341,7 +387,7 @@ export const handleGetPlanLecture = async (
     const instituteId = getInstituteId();
     const totalMinutes =
         Number(lectureDuration.hrs || '0') * 60 + Number(lectureDuration.min || '0');
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: GET_LECTURE_PLAN_URL,
         params: {
@@ -367,7 +413,7 @@ export const handleChatWithPDF = async (
     parentId: string
 ) => {
     const instituteId = getInstituteId();
-    const response = await axios({
+    const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: CHAT_WITH_PDF_AI_URL,
         params: {

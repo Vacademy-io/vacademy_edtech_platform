@@ -19,11 +19,19 @@ public class InstituteGetStudentController {
     @Autowired
     private StudentListManager studentListManager;
 
+    @Autowired
+    private vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
+
+    private void staffOnly(CustomUserDetails user, StudentListFilter filter) {
+        filter.setInstituteIds(staffRouteGuard.staffOfListedInstitutes(user, filter.getInstituteIds()));
+    }
+
     @PostMapping("/all")
     public ResponseEntity<AllStudentResponse> getLinkedStudents(@RequestAttribute(name = "user") CustomUserDetails user,
             @RequestBody StudentListFilter studentListFilter,
             @RequestParam(value = "pageNo", defaultValue = DEFAULT_PAGE_NUMBER, required = false) int pageNo,
             @RequestParam(value = "pageSize", defaultValue = PageConstants.DEFAULT_PAGE_SIZE, required = false) int pageSize) {
+        staffOnly(user, studentListFilter);
         return studentListManager.getLinkedStudents(user, studentListFilter, pageNo, pageSize);
     }
 
@@ -32,6 +40,7 @@ public class InstituteGetStudentController {
             @RequestBody StudentListFilter studentListFilter,
             @RequestParam(value = "pageNo", defaultValue = DEFAULT_PAGE_NUMBER, required = false) int pageNo,
             @RequestParam(value = "pageSize", defaultValue = PageConstants.DEFAULT_PAGE_SIZE, required = false) int pageSize) {
+        staffOnly(user, studentListFilter);
         return studentListManager.getStudentsCsvExport(user, studentListFilter, pageNo, pageSize);
     }
 
@@ -41,6 +50,7 @@ public class InstituteGetStudentController {
             @RequestBody StudentListFilter studentListFilter,
             @RequestParam(value = "pageNo", defaultValue = DEFAULT_PAGE_NUMBER, required = false) int pageNo,
             @RequestParam(value = "pageSize", defaultValue = PageConstants.DEFAULT_PAGE_SIZE, required = false) int pageSize) {
+        staffOnly(user, studentListFilter);
         return studentListManager.getStudentsBasicDetailsCsv(user, studentListFilter, pageNo, pageSize);
     }
 }

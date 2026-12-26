@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- Mandatory for the Mac App Store. Also what confines the OTA web bundle to
+       the app's own container (see electron/src/ota.ts) — no extra entitlement is
+       needed to write there, and nothing outside it is reachable. -->
+  <key>com.apple.security.app-sandbox</key>
+  <true/>
+  <!-- The app is a web client: it talks to backend-stage.vacademy.io and S3/CloudFront. -->
+  <key>com.apple.security.network.client</key>
+  <true/>
+  <!-- Learners save/open course material through the system open/save panel. -->
+  <key>com.apple.security.files.user-selected.read-write</key>
+  <true/>
+  <!-- Microphone: the AI study assistant's voice input (src/hooks/useVoiceRecorder.ts).
+       e-CBSPD is books only: no live classes on the Mac. Camera, network.server and
+       files.downloads are left out on purpose, App Review rejected build 2 for having
+       them without matching functionality (Guideline 2.4.5(i), 2026-12-18). -->
+  <key>com.apple.security.device.audio-input</key>
+  <true/>
+  <!-- Bundle id com.cbspd.app on team 569Q6SBYDJ. Same bundle id as the iOS app, so the
+       Mac build joins that app record as its macOS platform. -->
+  <key>com.apple.application-identifier</key>
+  <string>569Q6SBYDJ.com.cbspd.app</string>
+  <key>com.apple.developer.team-identifier</key>
+  <string>569Q6SBYDJ</string>
+</dict>
+</plist>

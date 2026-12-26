@@ -1,0 +1,21 @@
+{
+    "today": "Hoy",
+    "intro": "Su asistencia de hoy. Al registrar la entrada se marca la hora en su registro; su equipo de RR. HH. ve la misma.",
+    "checkedIn": "Entrada registrada",
+    "checkedOut": "Salida registrada",
+    "hours": "Horas",
+    "checkIn": "Registrar entrada",
+    "checkOut": "Registrar salida",
+    "checkingYouIn": "Registrando su entrada…",
+    "checkingYouOut": "Registrando su salida…",
+    "locationNotice": "Si su navegador ofrece compartir su ubicación, permitirlo permite que su instituto confirme que registró la entrada en el lugar. Puede rechazarlo: enviamos el registro de todos modos y aquí se le avisará si su instituto necesita la ubicación.",
+    "closedDaySummary": "Salida registrada a las {{time}}. Su día quedó registrado: no hay nada más que hacer.",
+    "toasts": {
+        "checkedIn": "Entrada registrada",
+        "checkedOut": "Salida registrada"
+    },
+    "errors": {
+        "checkInFailed": "No se pudo registrar su entrada.",
+        "checkOutFailed": "No se pudo registrar su salida."
+    }
+}

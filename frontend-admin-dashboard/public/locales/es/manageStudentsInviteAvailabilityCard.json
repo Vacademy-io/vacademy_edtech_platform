@@ -1,0 +1,14 @@
+{
+    "title": "Ventana de disponibilidad",
+    "description": "Opcionalmente, limita cuándo este enlace acepta inscripciones. Fuera de la ventana (o cuando el enlace esté desactivado), los estudiantes verán el mensaje de abajo en lugar del formulario de inscripción.",
+    "startDate": {
+        "label": "Fecha de inicio (opcional)"
+    },
+    "endDate": {
+        "label": "Fecha de fin (opcional)"
+    },
+    "unavailableMessage": {
+        "label": "Mensaje mostrado cuando no está disponible",
+        "placeholder": "p. ej., Las inscripciones para este lote están cerradas. Escríbenos para conocer el próximo."
+    }
+}

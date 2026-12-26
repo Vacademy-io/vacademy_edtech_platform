@@ -1,5 +1,6 @@
 package vacademy.io.auth_service.feature.user.controller;
 
+import vacademy.io.auth_service.feature.util.LogMask;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -34,7 +35,7 @@ public class WordpressWebhookReceiverController {
 
         try {
             wordPressWebhookService.processUserLoginWebhook(body, instituteId, webhookSecret);
-            log.info("Webhook processed successfully for user: {}", body.getEmail());
+            log.info("Webhook processed successfully for user: {}", LogMask.email(body.getEmail()));
             return ResponseEntity.ok("Webhook processed successfully.");
         } catch (Exception e) {
             log.error("Error processing webhook: {}", e.getMessage());

@@ -1,0 +1,24 @@
+{
+    "sessionSelector": {
+        "allOption": "Все: {{term}}"
+    },
+    "filterOptions": {
+        "sessionExpiryDays_one": "{{count}} день",
+        "sessionExpiryDays_few": "{{count}} дня",
+        "sessionExpiryDays_many": "{{count}} дней",
+        "sessionExpiryDays_other": "{{count}} дня",
+        "paymentStatus": {
+            "paid": "Оплачено",
+            "failed": "Ошибка",
+            "pending": "Ожидает"
+        },
+        "approvalStatus": {
+            "pending": "Ожидает одобрения",
+            "invited": "Приглашён"
+        },
+        "learnerType": {
+            "abandonedCart": "Брошенная корзина",
+            "paymentFailed": "Ошибка оплаты"
+        }
+    }
+}

@@ -1,0 +1,28 @@
+{
+    "channelSelect": {
+        "metaDirect": "Meta Direct",
+        "allProviders": "Барлық провайдерлер"
+    },
+    "settingsButton": {
+        "title": "Ағын баптаулары — бот әңгімені тапсырғанда кімге хабарланатынын қоса",
+        "label": "Баптаулар"
+    },
+    "saveButton": {
+        "saving": "Сақталуда...",
+        "dirty": "Сақтау *",
+        "default": "Сақтау"
+    },
+    "activateButton": {
+        "deactivate": "Өшіру",
+        "activate": "Іске қосу"
+    },
+    "toast": {
+        "saveSuccess": "Ағын сәтті сақталды",
+        "activeSaveBlocked": "Белсенді ағынды сақтау мүмкін емес. Алдымен оны өшіріп, содан кейін сақтаңыз.",
+        "saveFailed": "Ағынды сақтау сәтсіз аяқталды",
+        "saveFlowFirst": "Алдымен ағынды сақтаңыз",
+        "deactivated": "Ағын өшірілді",
+        "activated": "Ағын іске қосылды",
+        "validationFailed": "Тексеру сәтсіз аяқталды"
+    }
+}

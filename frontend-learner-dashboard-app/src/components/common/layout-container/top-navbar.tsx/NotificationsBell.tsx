@@ -1,5 +1,6 @@
 import React from 'react';
 import { useNavigate } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 import { Bell, CaretRight } from '@phosphor-icons/react';
 import {
   Popover,
@@ -29,6 +30,7 @@ const MAX_ROWS = 5;
 export const NotificationsBell: React.FC<{ className?: string }> = ({
   className,
 }) => {
+  const { t } = useTranslation('layoutCommonA');
   const navigate = useNavigate();
   const { alerts, loading, error, isEnabled, isLoadingSettings } =
     useSystemAlerts({
@@ -79,8 +81,8 @@ export const NotificationsBell: React.FC<{ className?: string }> = ({
           type="button"
           aria-label={
             unseenCount > 0
-              ? `Notifications, ${unseenCount} new`
-              : 'Notifications'
+              ? t('notificationsBell.ariaLabelWithCount', { count: unseenCount })
+              : t('common.notifications')
           }
           className={cn(
             // Default / vibrant: quiet ghost icon button matching navbar icon sizing
@@ -88,8 +90,9 @@ export const NotificationsBell: React.FC<{ className?: string }> = ({
             'text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-neutral-700',
             'hover:text-primary-700 dark:hover:text-primary-300 transition-colors duration-200',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
-            // Play: slightly chunkier rounded-full button
-            '[.ui-play_&]:rounded-full [.ui-play_&]:bg-primary/10 [.ui-play_&]:border [.ui-play_&]:border-border',
+            // Play: the round white hairline button every top-bar control shares
+            '[.ui-play_&]:rounded-full [.ui-play_&]:border [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:text-play-ink/70',
+            '[.ui-play_&]:hover:bg-play-brand-soft [.ui-play_&]:hover:text-play-brand-ink',
             className,
           )}
         >
@@ -100,7 +103,7 @@ export const NotificationsBell: React.FC<{ className?: string }> = ({
           {unseenCount > 0 && (
             <span
               aria-hidden="true"
-              className="absolute -top-0.5 -end-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-500 px-1 text-caption font-semibold leading-none text-white tabular-nums"
+              className="absolute -top-0.5 -end-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-500 px-1 text-caption font-semibold leading-none text-white tabular-nums [.ui-play_&]:-end-1 [.ui-play_&]:-top-1 [.ui-play_&]:h-5 [.ui-play_&]:min-w-5 [.ui-play_&]:bg-play-brand [.ui-play_&]:text-3xs [.ui-play_&]:font-black [.ui-play_&]:text-play-brand-fg [.ui-play_&]:ring-2 [.ui-play_&]:ring-white"
             >
               {unseenCount > 9 ? '9+' : unseenCount}
             </span>
@@ -111,11 +114,11 @@ export const NotificationsBell: React.FC<{ className?: string }> = ({
       <PopoverContent
         align="end"
         sideOffset={8}
-        className="w-80 p-0 [.ui-play_&]:rounded-2xl [.ui-play_&]:border [.ui-play_&]:border-border"
+        className="w-80 p-0 [.ui-play_&]:rounded-2xl [.ui-play_&]:border [.ui-play_&]:border-play-line"
       >
         <div className="border-b border-border px-4 py-3">
           <h3 className="text-sm font-semibold text-foreground">
-            Notifications
+            {t('common.notifications')}
           </h3>
         </div>
 
@@ -125,7 +128,7 @@ export const NotificationsBell: React.FC<{ className?: string }> = ({
 
         {loading && latest.length === 0 ? (
           <div
-            className="flex flex-col gap-3 px-4 py-3"
+            className="flex flex-col gap-stack px-4 py-3"
             role="status"
             aria-live="polite"
           >
@@ -139,8 +142,8 @@ export const NotificationsBell: React.FC<{ className?: string }> = ({
         ) : latest.length === 0 ? (
           <EmptyState
             icon={Bell}
-            title="All caught up"
-            description="New notifications will show up here."
+            title={t('notificationsBell.allCaughtUpTitle')}
+            description={t('notificationsBell.allCaughtUpDescription')}
             compact
             className="px-4"
           />
@@ -162,7 +165,7 @@ export const NotificationsBell: React.FC<{ className?: string }> = ({
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5">
                       <span className="truncate text-sm font-medium text-foreground">
-                        {alert.title || 'Notification'}
+                        {alert.title || t('notificationsBell.fallbackNotificationTitle')}
                       </span>
                       {count > 1 && (
                         <span className="shrink-0 rounded-full bg-secondary px-1.5 text-caption text-secondary-foreground tabular-nums">
@@ -186,7 +189,7 @@ export const NotificationsBell: React.FC<{ className?: string }> = ({
             onClick={goToInbox}
             className="flex w-full items-center justify-center gap-1 rounded-md px-3 py-2 text-sm font-medium text-primary-600 transition-colors hover:bg-primary-50 dark:text-primary-400 dark:hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [.ui-play_&]:rounded-xl [.ui-play_&]:font-bold"
           >
-            All notifications
+            {t('notificationsBell.viewAll')}
             <CaretRight className="h-3.5 w-3.5" />
           </button>
         </div>

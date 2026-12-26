@@ -1,0 +1,121 @@
+{
+    "status": {
+        "pending": "Тексеру әлі басталған жоқ",
+        "inProgress": "Тексеру жүріп жатыр",
+        "initiated": "Тексеру басталды",
+        "processing": "Студенттің жауап парағы өңделуде",
+        "extracting": "Студент жауаптары шығарылуда",
+        "evaluating": "Студент жауаптары тексерілуде",
+        "grading": "Тексерілген жауаптар бағалануда",
+        "completed": "Тексеру аяқталды",
+        "failed": "Тексеру сәтсіз аяқталды",
+        "cancelled": "Тексеру тоқтатылды",
+        "unknown": "Белгісіз"
+    },
+    "common": {
+        "loading": "Жүктелуде..."
+    },
+    "nav": {
+        "heading": "AI тексеру"
+    },
+    "error": {
+        "title": "Барысты жүктеу қатесі",
+        "loadFailed": "Тексеру барысын жүктеу мүмкін болмады",
+        "goBack": "Артқа"
+    },
+    "toasts": {
+        "evaluationStopped": "Тексеру сәтті тоқтатылды!",
+        "stopFailed": "Тексеруді тоқтату мүмкін болмады",
+        "answerSheetUnavailable": "Жауап парағы қолжетімсіз",
+        "answerSheetLoadFailed": "Жауап парағын жүктеу мүмкін болмады",
+        "evaluationCompleted": "Тексеру сәтті аяқталды!",
+        "evaluationFailedRetry": "Тексеру сәтсіз аяқталды. Қайталап көріңіз.",
+        "marksUpdated": "Баллдар жаңартылды",
+        "marksUpdateFailed": "Баллдарды жаңарту мүмкін болмады. Қайталап көріңіз."
+    },
+    "header": {
+        "participant": "Қатысушы",
+        "assessment": "Бағалау",
+        "status": "Күйі",
+        "duration": "Ұзақтығы",
+        "progress": "Барысы",
+        "stop": "Тоқтату",
+        "stopping": "Тоқтатылуда..."
+    },
+    "summary": {
+        "totalScore": "Жалпы балл",
+        "percentage": "Пайыз",
+        "completed": "Аяқталған",
+        "pending": "Күтілуде"
+    },
+    "filters": {
+        "all": "Барлығы",
+        "completed": "Аяқталған",
+        "pending": "Күтілуде",
+        "ariaLabel": "Сұрақтарды сүзу"
+    },
+    "answerSheet": {
+        "loading": "Жүктелуде...",
+        "button": "Жауап парағы",
+        "panelTitle": "Студенттің жауап парағы",
+        "close": "Жабу"
+    },
+    "banners": {
+        "aiDrafted": "AI бұл тексеруді дайындады. Әр сұрақты қарап шығыңыз, қажет болса баллдар мен пікірді түзетіңіз, содан кейін нәтижені жариялаңыз.",
+        "needsReview_one": "{{count}} сұрақты автоматты түрде бағалау мүмкін болмады, оны сіз тексеруіңіз керек. Нәтижені жарияламас бұрын баллдарды енгізу үшін оны төменнен ашыңыз.",
+        "needsReview_other": "{{count}} сұрақты автоматты түрде бағалау мүмкін болмады, оларды сіз тексеруіңіз керек. Нәтижені жарияламас бұрын баллдарды енгізу үшін оларды төменнен ашыңыз."
+    },
+    "emptyState": {
+        "all": "Көрсетілетін сұрақтар жоқ",
+        "completed": "Көрсетілетін аяқталған сұрақтар жоқ",
+        "pending": "Көрсетілетін күтіп тұрған сұрақтар жоқ"
+    },
+    "question": {
+        "qLabel": "С{{number}}",
+        "title": "{{number}}-сұрақ",
+        "reviewedPrefix": "Сіз тексердіңіз · ",
+        "completedAt": "Аяқталды {{time}}",
+        "pendingStatus": "Күтілуде",
+        "failedGradeMessage": "AI мұны бағалай алмады — сіздің тексеруіңізді қажет етеді",
+        "editedBadge": "Өзгертілген",
+        "needsReviewBadge": "Тексеруді қажет етеді",
+        "reviewMeta": {
+            "reviewedViaApiBy": "API арқылы тексерген: {{reviewer}}",
+            "reviewedViaApi": "API арқылы тексерілген",
+            "reviewedBy": "Тексерген: {{reviewer}}",
+            "reviewed": "Тексерілген",
+            "approvedViaApiBy": "API арқылы бекіткен: {{reviewer}}",
+            "approvedViaApi": "API арқылы бекітілген",
+            "approvedBy": "Бекіткен: {{reviewer}}",
+            "approved": "Бекітілген"
+        }
+    },
+    "teacherReview": {
+        "failedTitle": "Бұл сұрақ автоматты түрде бағаланбады.",
+        "aiDraftedTitle": "AI ұсынған баллдар",
+        "failedHint": "Өзіңіз бағалау үшін баллдар мен пікірді енгізіңіз.",
+        "aiDraftedHint": "AI-мен келіспесеңіз, баллдарды немесе пікірді түзетіңіз.",
+        "gradeManually": "Қолмен бағалау",
+        "edit": "Өзгерту",
+        "marksLabel": "Баллдар",
+        "feedbackLabel": "Пікір",
+        "feedbackPlaceholder": "Осы сұраққа пікір",
+        "cancel": "Бас тарту",
+        "save": "Баллдарды сақтау",
+        "saving": "Сақталуда..."
+    },
+    "details": {
+        "questionHeading": "Сұрақ",
+        "correctAnswerHeading": "Дұрыс жауап",
+        "studentAnswerHeading": "Студенттің жауабы",
+        "feedbackHeading": "Пікір",
+        "gradingBreakdownHeading": "Бағалау бөлінісі",
+        "scenarioHeading": "Сценарий"
+    },
+    "table": {
+        "criteria": "Критерийлер",
+        "reason": "Себебі",
+        "marks": "Баллдар",
+        "totalMarksAwarded": "Берілген жалпы балл:"
+    }
+}

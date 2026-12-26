@@ -1,0 +1,23 @@
+{
+    "pageTitle": "Курс материалдары өңделуде",
+    "pageDescription": "AI курс контентін жасап жатыр.",
+    "heading": "Курс материалдарыңыз жасалуда",
+    "generatingSubtitle": "Курсыңыз үшін нақты суреттер мен бейнелер жасап жатырмыз!",
+    "images": "Суреттер",
+    "videos": "Бейнелер",
+    "processingStatus": "Курс материалдары өңделуде...",
+    "estimatedTimeRemaining": "Қалған болжамды уақыт:",
+    "minutesShort_one": "{{count}} мин",
+    "minutesShort_other": "{{count}} мин",
+    "secondsShort_one": "{{count}} с",
+    "secondsShort_other": "{{count}} с",
+    "processDurationNote": "Бұл процесс әдетте 2-5 минут алады. Осында күте аласыз немесе кейінірек қайта орала аласыз.",
+    "backToCourseLibrary": "Курс кітапханасына оралу",
+    "dialog": {
+        "title": "Курс кітапханасына оралу керек пе?",
+        "description": "Курс кітапханасына оралғыңыз келетініне сенімдісіз бе? Ағымдағы курсты не жоя аласыз, не жобаларға сақтай аласыз.",
+        "cancel": "Бас тарту",
+        "discardCourse": "Курсты жою",
+        "saveToDrafts": "Жобаларға сақтау"
+    }
+}

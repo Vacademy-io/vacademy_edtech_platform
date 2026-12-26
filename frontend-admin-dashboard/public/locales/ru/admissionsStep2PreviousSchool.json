@@ -1,0 +1,71 @@
+{
+    "previousSchool": {
+        "heading": "Данные о предыдущей школе",
+        "schoolName": {
+            "label": "Название школы",
+            "placeholder": "Введите название предыдущей школы"
+        },
+        "previousClass": {
+            "label": "Предыдущий класс",
+            "placeholder": "Выберите класс"
+        },
+        "board": {
+            "label": "Программа (board)",
+            "placeholder": "Выберите программу"
+        },
+        "yearOfPassing": {
+            "label": "Год окончания",
+            "placeholder": "ГГГГ"
+        },
+        "percentage": {
+            "label": "Процент",
+            "placeholder": "%"
+        },
+        "percentageScience": {
+            "label": "Процент по естественным наукам",
+            "placeholder": "%"
+        },
+        "percentageMaths": {
+            "label": "Процент по математике",
+            "placeholder": "%"
+        },
+        "previousAdmissionNo": {
+            "label": "Предыдущий номер зачисления",
+            "placeholder": "Введите номер"
+        }
+    },
+    "otherDetails": {
+        "heading": "Другие данные",
+        "religion": {
+            "label": "Религия",
+            "placeholder": "Введите религию"
+        },
+        "caste": {
+            "label": "Каста",
+            "placeholder": "Введите касту"
+        },
+        "motherTongue": {
+            "label": "Родной язык",
+            "placeholder": "Введите родной язык"
+        },
+        "bloodGroup": {
+            "label": "Группа крови",
+            "placeholder": "Выберите группу"
+        },
+        "nationality": {
+            "label": "Гражданство",
+            "placeholder": "напр., индийское"
+        },
+        "howDidYouKnow": {
+            "label": "Как вы узнали о нас",
+            "placeholder": "Выберите вариант",
+            "options": {
+                "socialMedia": "Социальные сети",
+                "friendsFamily": "Друзья/семья",
+                "advertisement": "Реклама",
+                "website": "Веб-сайт",
+                "other": "Другое"
+            }
+        }
+    }
+}

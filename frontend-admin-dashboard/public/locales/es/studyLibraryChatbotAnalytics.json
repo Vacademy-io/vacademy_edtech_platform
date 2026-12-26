@@ -1,0 +1,19 @@
+{
+    "sessionMode": {
+        "textChat": "Chat de texto",
+        "mockInterview": "Entrevista simulada",
+        "voiceDoubt": "Duda por voz",
+        "oralTest": "Prueba oral"
+    },
+    "contextType": {
+        "studyMaterial": "Material de estudio",
+        "coursePage": "Página del curso",
+        "general": "General"
+    },
+    "dayRange": {
+        "last7": "Últimos 7 días",
+        "last30": "Últimos 30 días",
+        "last90": "Últimos 90 días",
+        "last365": "Últimos 365 días"
+    }
+}

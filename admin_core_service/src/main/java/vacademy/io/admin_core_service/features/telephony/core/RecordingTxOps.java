@@ -16,7 +16,6 @@ import vacademy.io.admin_core_service.features.timeline.service.TimelineEventSer
 import vacademy.io.common.media.dto.FileDetailsDTO;
 
 import java.io.InputStream;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -42,7 +41,7 @@ public class RecordingTxOps {
     @Autowired private TelephonyProviderRegistry registry;
     @Autowired private MediaService mediaService;
     @Autowired private TimelineEventService timelineEventService;
-    @Autowired private UserMobileResolver userMobileResolver;
+    @Autowired private CallTimelineWriter callTimelineWriter;
     @Autowired private vacademy.io.admin_core_service.features.call_intelligence.core.CallIntelligenceEnqueueService callIntelligenceEnqueueService;
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -82,14 +81,17 @@ public class RecordingTxOps {
             return;
         }
 
-        // Sanity-check the bytes look like an mp3 before we upload to S3 via
+        // Sanity-check the bytes look like audio before we upload to S3 via
         // media_service. Common failure modes when Exotel's CDN hasn't
         // finished publishing the recording yet:
         //   - 200 OK with an HTML error page in the body
         //   - 200 OK with a tiny placeholder body
-        // Either of those uploaded as "audio/mpeg" gives us an unplayable
+        // Either of those uploaded as audio gives us an unplayable
         // S3 object. Fail loudly so the retry path can pick it up next time.
-        if (!looksLikeMp3(bytes)) {
+        // mp3 is the norm, but MCUBE serves WAV — both are accepted and stored
+        // under their real extension / content type.
+        boolean wav = looksLikeWav(bytes);
+        if (!wav && !looksLikeMp3(bytes)) {
             String preview = new String(bytes, 0, Math.min(bytes.length, 64),
                     java.nio.charset.StandardCharsets.US_ASCII)
                     .replaceAll("[^\\p{Print}]", ".");
@@ -99,12 +101,12 @@ public class RecordingTxOps {
             throw new IllegalStateException(
                     "Recording bytes do not look like a valid mp3 — likely Exotel CDN not ready yet");
         }
-        log.info("recording fetch for call {} → {} bytes, mp3 OK", callLogId, bytes.length);
+        log.info("recording fetch for call {} → {} bytes, {} OK", callLogId, bytes.length, wav ? "wav" : "mp3");
 
         TelephonyMultipartBytes multipart = new TelephonyMultipartBytes(
                 "file",
-                "call-recording-" + callLogId + ".mp3",
-                "audio/mpeg",
+                "call-recording-" + callLogId + (wav ? ".wav" : ".mp3"),
+                wav ? "audio/wav" : "audio/mpeg",
                 bytes);
         // Vacademy Voice (Plivo) + Vacademy AI recordings are PII (parents/minors) →
         // store in the private, SSE-encrypted bucket; playback presigns via the
@@ -127,11 +129,24 @@ public class RecordingTxOps {
         row.setRecordingLogged(true);
         callLogRepo.save(row);
 
-        writeTimelineEvent(row);
+        // Same CALL_MADE row the call-ended path wrote — now carrying the recording key.
+        callTimelineWriter.write(row);
 
         // Recording is now in our storage — kick off transcription + analysis if the
         // institute has call intelligence on. Best-effort, never throws.
         callIntelligenceEnqueueService.enqueueIfEligible(row);
+    }
+
+    /** Failed fetch rounds (each = the full 3-try ladder) after which we stop and alert once. */
+    public static final int MAX_FETCH_ROUNDS = 5;
+
+    /** True once a call's recording is saved or has used up all its fetch rounds. */
+    @Transactional(readOnly = true)
+    public boolean isDoneOrExhausted(String callLogId) {
+        TelephonyCallLog row = callLogRepo.findById(callLogId).orElse(null);
+        if (row == null || Boolean.TRUE.equals(row.getRecordingLogged())) return true;
+        Integer attempts = row.getRecordingFetchAttempts();
+        return attempts != null && attempts >= MAX_FETCH_ROUNDS;
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -141,7 +156,8 @@ public class RecordingTxOps {
         int attempts = (row.getRecordingFetchAttempts() == null ? 0 : row.getRecordingFetchAttempts()) + 1;
         row.setRecordingFetchAttempts(attempts);
         callLogRepo.save(row);
-        if (attempts >= 5) {
+        // == not >=: one journey entry per call, not one per extra retry.
+        if (attempts == MAX_FETCH_ROUNDS) {
             try {
                 timelineEventService.logJourneyEvent(
                         "LEAD",
@@ -149,80 +165,19 @@ public class RecordingTxOps {
                         LeadJourneyActionType.REACHOUT,
                         "SYSTEM", null, "Vacademy",
                         "Call recording fetch failed",
-                        "Tried 5 times — recording not available.",
+                        "Tried " + MAX_FETCH_ROUNDS + " times — recording not available.",
                         Map.of("call_log_id", row.getId(), "status", row.getStatus()),
-                        null);
+                        // Link to the lead so this counts as a response for TAT.
+                        row.getUserId());
             } catch (Exception ignored) { /* never block on a logging side-effect */ }
         }
     }
 
-    private void writeTimelineEvent(TelephonyCallLog row) {
-        boolean isInbound = "INBOUND".equalsIgnoreCase(row.getDirection());
-
-        Map<String, Object> meta = new HashMap<>();
-        meta.put("provider_call_id", row.getProviderCallId());
-        meta.put("recording_storage_key", row.getRecordingStorageKey());
-        meta.put("status", row.getStatus());
-        meta.put("duration_seconds", row.getDurationSeconds());
-        meta.put("call_log_id", row.getId());
-        meta.put("caller_id", row.getCallerId());
-        // Direction is the source of truth for "did the lead call us or did we
-        // call the lead?" — frontend renderers (icon, accent colour, label)
-        // read this off the metadata so a single timeline-event renderer can
-        // handle both directions without duplicating logic.
-        meta.put("direction", row.getDirection());
-
-        // Actor: for OUTBOUND the counsellor placed the call → show their name.
-        // For INBOUND the LEAD initiated; the counsellor still answered, so
-        // we keep their name on the "by" line so it's clear who picked up.
-        String actorName = userMobileResolver
-                .findDisplayName(row.getCounsellorUserId())
-                .orElse(null);
-
-        // Title needs to reflect direction so the timeline doesn't mislabel
-        // inbound callbacks as outbound calls. action_type stays as CALL_MADE
-        // for both — the existing timeline renderer keys on this and we don't
-        // want to break it. Direction-specific styling reads `meta.direction`.
-        String title = isInbound ? "Inbound call from lead" : "Outbound call";
-
-        try {
-            // Use the 10-arg overload so the event row carries student_user_id
-            // — some timeline queries filter by it (and the side-view also
-            // groups events under the lead's user for cross-response views).
-            timelineEventService.logEvent(
-                    "LEAD",
-                    row.getResponseId() != null ? row.getResponseId() : row.getUserId(),
-                    "CALL_MADE",
-                    "USER",
-                    row.getCounsellorUserId(),
-                    actorName,
-                    title,
-                    describeOutcome(row),
-                    meta,
-                    row.getUserId());
-        } catch (Exception e) {
-            log.warn("timeline event write failed for call {}", row.getId(), e);
-        }
-    }
-
-    private String describeOutcome(TelephonyCallLog row) {
-        Integer d = row.getDurationSeconds();
-        String pretty = d == null ? "" : formatDuration(d);
-        String label = switch (row.getStatus()) {
-            case "COMPLETED" -> "Connected";
-            case "NO_ANSWER" -> "No answer";
-            case "BUSY"      -> "Busy";
-            case "CANCELLED" -> "Cancelled";
-            case "FAILED"    -> "Failed";
-            default          -> row.getStatus();
-        };
-        return d == null || d == 0 ? label : pretty + " · " + label;
-    }
-
-    private String formatDuration(int seconds) {
-        int m = seconds / 60;
-        int s = seconds % 60;
-        return m + "m " + s + "s";
+    /** WAV container: "RIFF" + 4 size bytes + "WAVE". */
+    private static boolean looksLikeWav(byte[] b) {
+        return b != null && b.length >= 12
+                && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F'
+                && b[8] == 'W' && b[9] == 'A' && b[10] == 'V' && b[11] == 'E';
     }
 
     /**

@@ -6,12 +6,15 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import vacademy.io.admin_core_service.features.learner_tracking.service.LearnerTrackingAsyncService;
 import vacademy.io.admin_core_service.features.slide.dto.ScormTrackingDTO;
 import vacademy.io.admin_core_service.features.slide.entity.ScormLearnerProgress;
 import vacademy.io.admin_core_service.features.slide.repository.ScormLearnerProgressRepository;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.Optional;
@@ -24,6 +27,64 @@ public class ScormTrackingService {
     private final ScormLearnerProgressRepository scormLearnerProgressRepository;
     private final ObjectMapper objectMapper;
     private final LearnerTrackingAsyncService learnerTrackingAsyncService;
+
+    /**
+     * "Replace file" on a SCORM slide. Progress is keyed by the slide, not the package, so without
+     * this each learner's next launch would hand the OLD package's saved place, answers and score to
+     * the new package. Every learner with saved state gets a fresh attempt: launches resume from, and
+     * commits write to, the latest attempt. Earlier attempts stay, so View Activity still lists them.
+     *
+     * @return how many learners start again
+     */
+    @Transactional
+    public int startNewAttemptsForReplacedPackage(String slideId) {
+        Map<String, ScormLearnerProgress> latestByUser = new HashMap<>();
+        for (ScormLearnerProgress p : scormLearnerProgressRepository.findBySlideId(slideId)) {
+            latestByUser.merge(p.getUserId(), p, (a, b) -> attemptOf(a) >= attemptOf(b) ? a : b);
+        }
+        List<ScormLearnerProgress> fresh = new ArrayList<>();
+        Map<String, java.sql.Timestamp> lastActiveById = new HashMap<>();
+        for (ScormLearnerProgress latest : latestByUser.values()) {
+            if (!hasSavedState(latest)) {
+                continue;
+            }
+            ScormLearnerProgress next = new ScormLearnerProgress();
+            next.setId(UUID.randomUUID().toString());
+            next.setUserId(latest.getUserId());
+            next.setSlideId(slideId);
+            next.setAttemptNumber(attemptOf(latest) + 1);
+            next.setCompletionStatus("not attempted");
+            next.setSuccessStatus("unknown");
+            fresh.add(next);
+            java.sql.Timestamp lastActive = latest.getUpdatedAt() != null ? latest.getUpdatedAt() : latest.getCreatedAt();
+            if (lastActive != null) {
+                lastActiveById.put(next.getId(), lastActive);
+            }
+        }
+        if (!fresh.isEmpty()) {
+            scormLearnerProgressRepository.saveAllAndFlush(fresh);
+            // Activity Stats takes "last active" from updated_at, which the insert set to now.
+            lastActiveById.forEach(scormLearnerProgressRepository::setUpdatedAt);
+        }
+        log.info("[SCORM] Package replaced on slide {}: {} learner(s) start a new attempt", slideId, fresh.size());
+        return fresh.size();
+    }
+
+    private static int attemptOf(ScormLearnerProgress p) {
+        return p.getAttemptNumber() == null ? 0 : p.getAttemptNumber();
+    }
+
+    /** False for an attempt that was opened but never saved anything: it already starts clean. */
+    static boolean hasSavedState(ScormLearnerProgress p) {
+        String completion = p.getCompletionStatus();
+        return StringUtils.hasText(p.getCmiSuspendData())
+                || StringUtils.hasText(p.getCmiLocation())
+                || StringUtils.hasText(p.getCmiJson())
+                || p.getScoreRaw() != null
+                || p.getScoreScaled() != null
+                || p.getProgressMeasure() != null
+                || (StringUtils.hasText(completion) && !"not attempted".equalsIgnoreCase(completion));
+    }
 
     @Transactional
     public ScormTrackingDTO initializeSession(String userId, String slideId) {
@@ -73,6 +134,11 @@ public class ScormTrackingService {
                 ? new HashMap<>(dto.getCmiJson())
                 : new HashMap<>();
         cmi.put("cmi.entry", isResume ? "resume" : "ab-initio");
+        // Learner identity (1.2 and 2004 spellings). Packages that keep their
+        // own browser-storage copy of progress key it on this; without it every
+        // account opened in the same browser reads the same copy.
+        cmi.put("cmi.core.student_id", userId);
+        cmi.put("cmi.learner_id", userId);
         dto.setCmiJson(cmi);
         return dto;
     }
@@ -89,6 +155,8 @@ public class ScormTrackingService {
         ScormLearnerProgress progress = progressOpt.get();
         updateProgressFromDTO(progress, trackingDTO);
         scormLearnerProgressRepository.save(progress);
+        // Last-active time for the Activity Stats list.
+        scormLearnerProgressRepository.touchUpdatedAt(progress.getId());
 
         // Compute percentage and trigger the learner_operation cascade so the
         // slide / chapter / module / subject / package_session rollups stay in
@@ -134,7 +202,7 @@ public class ScormTrackingService {
      * Returns null when the package hasn't reported enough to derive any
      * percentage yet — caller should skip the cascade rather than write 0.
      */
-    Double computeScormCompletionPercentage(ScormLearnerProgress progress) {
+    public static Double computeScormCompletionPercentage(ScormLearnerProgress progress) {
         String completion = progress.getCompletionStatus();
         boolean lockedComplete = "completed".equalsIgnoreCase(completion)
                 || "passed".equalsIgnoreCase(completion);

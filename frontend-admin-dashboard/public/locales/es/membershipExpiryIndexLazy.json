@@ -1,0 +1,11 @@
+{
+    "title": "Vencimiento de membresías",
+    "subtitle": "Supervisa y gestiona los vencimientos de las membresías de los estudiantes.",
+    "exportCsv": "Exportar CSV",
+    "exporting": "Exportando...",
+    "exportSuccess_one": "Se exportó {{count}} membresía",
+    "exportSuccess_many": "Se exportaron {{count}} membresías",
+    "exportSuccess_other": "Se exportaron {{count}} membresías",
+    "exportEmpty": "Ninguna membresía coincide con los filtros seleccionados",
+    "exportFailed": "No se pudieron exportar las membresías"
+}

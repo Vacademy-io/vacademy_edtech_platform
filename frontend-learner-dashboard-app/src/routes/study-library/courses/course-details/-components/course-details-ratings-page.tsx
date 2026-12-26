@@ -3,8 +3,12 @@ import {
     ChatCircle,
     TrendUp,
 } from "@phosphor-icons/react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
+import { useFunTheme } from "@/hooks/use-fun-theme";
 import { useState, useEffect, useRef, useCallback } from "react";
+import { getTerminology } from "@/components/common/layout-container/sidebar/utils";
+import { ContentTerms, SystemTerms } from "@/types/naming-settings";
 import { MyPagination } from "@/components/design-system/pagination";
 import { AxiosError } from "axios";
 import { toast } from "sonner";
@@ -68,7 +72,9 @@ const transformRatingToReview = (rating: Rating): Review => {
         },
         createdAt: rating.created_at,
         rating: rating.points,
-        description: rating.text || "No review text provided",
+        // Keep the real text (empty when none). A placeholder here would be written back
+        // to the review by the like / dislike / delete handlers.
+        description: rating.text || "",
         likes: rating.likes,
         dislikes: rating.dislikes,
     };
@@ -83,6 +89,12 @@ export function CourseDetailsRatingsComponent({
     packageSessionId: string | null;
     onLoadingChange?: (loading: boolean) => void;
 }) {
+    const { t } = useTranslation("courseDetailsA");
+    // Fun restyles this block from styles/fun/course.css (".fun-rate"); the class is
+    // added only under that skin, so every other skin's markup is unchanged.
+    const isFun = useFunTheme();
+    const RatingsHeading = isFun ? "h2" : "h1";
+    const course = getTerminology(ContentTerms.Course, SystemTerms.Course);
     const router = useRouter();
     const searchParams = router.state.location.search;
     const queryClient = useQueryClient();
@@ -250,14 +262,14 @@ export function CourseDetailsRatingsComponent({
 
             if (error instanceof AxiosError) {
                 toast.error(
-                    error?.response?.data?.ex || "Failed to submit rating",
+                    error?.response?.data?.ex || t("ratings.toast.submitFailed"),
                     {
                         className: "error-toast",
                         duration: 2000,
                     }
                 );
             } else {
-                toast.error("An unexpected error occurred", {
+                toast.error(t("ratings.toast.unexpectedError"), {
                     className: "error-toast",
                     duration: 2000,
                 });
@@ -377,7 +389,7 @@ export function CourseDetailsRatingsComponent({
             return handleSubmitRating(rating, desc, source_id);
         },
         onSuccess: () => {
-            toast.success("Thank you for your feedback!", {
+            toast.success(t("ratings.toast.thankYou"), {
                 className: "success-toast",
                 duration: 2000,
             });
@@ -395,14 +407,14 @@ export function CourseDetailsRatingsComponent({
         onError: (error: unknown) => {
             if (error instanceof AxiosError) {
                 toast.error(
-                    error?.response?.data?.ex || "Failed to submit rating",
+                    error?.response?.data?.ex || t("ratings.toast.submitFailed"),
                     {
                         className: "error-toast",
                         duration: 2000,
                     }
                 );
             } else {
-                toast.error("An unexpected error occurred", {
+                toast.error(t("ratings.toast.unexpectedError"), {
                     className: "error-toast",
                     duration: 2000,
                 });
@@ -417,7 +429,7 @@ export function CourseDetailsRatingsComponent({
 
         // Ensure rating is selected
         if (!selectedRating) {
-            toast.error("Please select a rating before submitting", {
+            toast.error(t("ratings.toast.selectRatingFirst"), {
                 className: "error-toast",
                 duration: 2000,
             });
@@ -435,15 +447,16 @@ export function CourseDetailsRatingsComponent({
     // if (isRatingLoading || !packageSessionId) return <DashboardLoader />;
 
     return (
-        <div className={cn(
+        <div data-dflt-card="" className={cn(
             "relative bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-md shadow-sm hover:shadow-md transition-all duration-200 p-3 group overflow-hidden",
             // Vibrant — white card with a tenant top-rail
             "[.ui-vibrant_&]:border-t-4 [.ui-vibrant_&]:border-t-primary-300",
             "[.ui-vibrant_&]:border-primary/20 [.ui-vibrant_&]:shadow-md",
             // Play Styles — quiet white rail card (one rail language)
-            "[.ui-play_&]:bg-white [.ui-play_&]:border-2 [.ui-play_&]:border-play-surface",
-            "[.ui-play_&]:rounded-play-card-sm [.ui-play_&]:text-play-ink",
-            "[.ui-play_&]:shadow-none [.ui-play_&]:hover:shadow-none"
+            "[.ui-play_&]:bg-white [.ui-play_&]:border-play-line [.ui-play_&]:p-4",
+            "[.ui-play_&]:rounded-play-card [.ui-play_&]:text-play-ink",
+            "[.ui-play_&]:shadow-play-card [.ui-play_&]:hover:shadow-play-card",
+            isFun && "fun-rate"
         )}>
             {/* Background gradient overlay */}
             <div className={cn(
@@ -463,29 +476,30 @@ export function CourseDetailsRatingsComponent({
 
             <div className="relative space-y-3">
                 {/* Enhanced Header */}
-                <div className="flex items-center space-x-2 animate-fade-in-down">
+                <div className="flex items-center space-x-2 animate-fade-in-down [.ui-play_&]:space-x-2.5">
                     <div className={cn(
-                        "p-1 bg-gradient-to-br from-yellow-100 to-yellow-200 rounded-md shadow-sm",
-                        // Play Styles
-                        "[.ui-play_&]:bg-play-gold-soft [.ui-play_&]:rounded-xl"
+                        "p-1 bg-gradient-to-br from-warning-100 to-warning-200 rounded-md shadow-sm",
+                        // Play Styles — flat gold tile, same size as the other card icons
+                        "[.ui-play_&]:rounded-lg [.ui-play_&]:bg-play-gold-soft [.ui-play_&]:bg-none [.ui-play_&]:p-1.5 [.ui-play_&]:shadow-none"
                     )}>
                         <Star
                             size={14}
                             className={cn(
                                 "text-yellow-600",
-                                // Play — ink on the bright gold chip, never white/dim
-                                "[.ui-play_&]:text-play-ink"
+                                // Play — gold ink on the pale gold tile
+                                "[.ui-play_&]:text-play-gold-soft-ink"
                             )}
                             weight="duotone"
                         />
                     </div>
                     <div className="min-w-0">
-                        <h1 className={cn(
+                        {/* Fun: the course band's title is the page's one h1. */}
+                        <RatingsHeading className={cn(
                             "text-sm font-bold text-gray-900 tracking-tight leading-tight",
-                            "[.ui-play_&]:text-play-ink"
+                            "[.ui-play_&]:text-body [.ui-play_&]:font-black [.ui-play_&]:uppercase [.ui-play_&]:tracking-wide [.ui-play_&]:text-play-ink"
                         )}>
-                            Ratings & Reviews
-                        </h1>
+                            {t("ratings.heading")}
+                        </RatingsHeading>
                         <p className={cn(
                             "text-caption text-gray-600 flex items-center gap-1",
                             "[.ui-play_&]:text-play-muted-deep"
@@ -498,33 +512,33 @@ export function CourseDetailsRatingsComponent({
                                 )}
                                 weight="duotone"
                             />
-                            <span>Community feedback and ratings</span>
+                            <span>{t("ratings.subheading")}</span>
                         </p>
                     </div>
                 </div>
 
                 <form className={cn(
                     "flex flex-col gap-2 rounded-md border bg-gray-50 dark:bg-neutral-900 p-2.5",
-                    "[.ui-play_&]:rounded-xl [.ui-play_&]:border-2 [.ui-play_&]:border-play-surface [.ui-play_&]:bg-white"
+                    "[.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-0 [.ui-play_&]:!bg-play-brand-soft [.ui-play_&]:p-3"
                 )}>
                     <label className={cn(
                         "text-xs font-semibold text-neutral-700 dark:text-neutral-300",
                         "[.ui-play_&]:text-play-ink [.ui-play_&]:font-bold"
                     )}>
-                        Your Feedback
+                        {t("ratings.form.feedbackLabel")}
                     </label>
                     <Textarea
                         value={feedbackText}
                         onChange={(e) => setFeedbackText(e.target.value)}
-                        placeholder="Write your feedback..."
+                        placeholder={t("ratings.form.feedbackPlaceholder")}
                         rows={2}
-                        className="resize-none text-xs"
+                        className="resize-none text-xs [.ui-play_&]:bg-white"
                     />
                     <label className={cn(
                         "text-xs font-semibold text-neutral-700 dark:text-neutral-300",
                         "[.ui-play_&]:text-play-ink [.ui-play_&]:font-bold"
                     )}>
-                        Rating <span className="text-red-500">*</span>
+                        {t("ratings.form.ratingLabel")} <span className="text-red-500">*</span>
                     </label>
                     <div className="flex items-center gap-1.5">
                         {[1, 2, 3, 4, 5].map((star) => (
@@ -554,7 +568,7 @@ export function CourseDetailsRatingsComponent({
                             "[.ui-play_&]:text-play-muted-deep [.ui-play_&]:font-bold"
                         )}>
                             {selectedRating
-                                ? `${selectedRating} Star${selectedRating > 1 ? "s" : ""}`
+                                ? t("ratings.form.starCount", { count: selectedRating })
                                 : ""}
                         </span>
                     </div>
@@ -569,16 +583,16 @@ export function CourseDetailsRatingsComponent({
                         className={cn(
                             "w-fit",
                             // Play — Duolingo press grammar when enabled
-                            "[.ui-play_&]:rounded-xl [.ui-play_&]:font-black [.ui-play_&]:uppercase [.ui-play_&]:tracking-wide",
-                            "[.ui-play_&]:enabled:bg-play-success [.ui-play_&]:enabled:hover:bg-play-success-deep",
-                            "[.ui-play_&]:enabled:!text-white [.ui-play_&]:enabled:shadow-play-2d-success",
+                            "[.ui-play_&]:rounded-play-btn [.ui-play_&]:font-black [.ui-play_&]:uppercase [.ui-play_&]:tracking-wide",
+                            "[.ui-play_&]:enabled:bg-play-brand [.ui-play_&]:enabled:hover:bg-play-brand",
+                            "[.ui-play_&]:enabled:!text-play-brand-fg [.ui-play_&]:enabled:shadow-play-2d-brand",
                             "[.ui-play_&]:enabled:active:translate-y-0.5 [.ui-play_&]:enabled:active:shadow-none",
                             // Play — clearly disabled, never pale-on-white
-                            "[.ui-play_&]:disabled:bg-play-surface [.ui-play_&]:disabled:!text-play-muted-deep [.ui-play_&]:disabled:shadow-none"
+                            "[.ui-play_&]:disabled:bg-white [.ui-play_&]:disabled:!text-play-ink/50 [.ui-play_&]:disabled:shadow-none"
                         )}
                         onClick={handleSubmit}
                     >
-                        {submitting ? "Submitting..." : "Submit Feedback"}
+                        {submitting ? t("ratings.form.submitting") : t("ratings.form.submit")}
                     </MyButton>
                 </form>
 
@@ -589,22 +603,21 @@ export function CourseDetailsRatingsComponent({
                     >
                         {/* Enhanced Overall Rating Section */}
                         <div className={cn(
-                            "relative bg-gradient-to-br from-yellow-50/80 to-orange-50/80 border border-yellow-200/60 rounded-md p-2.5 overflow-hidden group/rating",
+                            "relative bg-gradient-to-br from-warning-50/80 to-primary-50/80 border border-yellow-200/60 rounded-md p-2.5 overflow-hidden group/rating",
                             // Vibrant — flat primary-50 wash (tenant family)
                             "[.ui-vibrant_&]:bg-none [.ui-vibrant_&]:bg-primary-50/50 dark:[.ui-vibrant_&]:bg-primary-500/10",
                             "[.ui-vibrant_&]:border-primary-100 dark:[.ui-vibrant_&]:border-primary-500/30",
                             // Play Styles — solid, bold, Duolingo-style
-                            "[.ui-play_&]:bg-play-gold-soft [.ui-play_&]:border-border [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:text-play-ink [.ui-play_&]:font-bold",
-                            "[.ui-play_&]:shadow-play-soft-card"
+                            "[.ui-play_&]:bg-none [.ui-play_&]:bg-play-gold-soft [.ui-play_&]:border-transparent [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:text-play-ink [.ui-play_&]:font-bold"
                         )}>
                             {/* Background pattern */}
                             <div className={cn(
-                                "absolute inset-0 bg-gradient-to-br from-yellow-100/20 via-transparent to-orange-100/20 opacity-0 group-hover/rating:opacity-100 transition-opacity duration-500",
+                                "absolute inset-0 bg-gradient-to-br from-warning-100/20 via-transparent to-primary-100/20 opacity-0 group-hover/rating:opacity-100 transition-opacity duration-500",
                                 "[.ui-vibrant_&]:hidden",
                                 "[.ui-play_&]:hidden"
                             )}></div>
 
-                            <div className="relative grid grid-cols-1 lg:grid-cols-5 gap-3">
+                            <div className="relative grid grid-cols-1 lg:grid-cols-5 gap-stack">
                                 {/* Rating Score */}
                                 <div className="lg:col-span-2 text-center lg:text-start space-y-1.5">
                                     <div className="inline-flex flex-col items-center lg:items-start space-y-1">
@@ -647,13 +660,15 @@ export function CourseDetailsRatingsComponent({
                                                 weight="duotone"
                                             />
                                             <span className="text-xs font-medium">
-                                                {overallRatingData?.total_reviews !==
-                                                    null &&
-                                                    overallRatingData?.total_reviews !==
-                                                    undefined
-                                                    ? overallRatingData.total_reviews
-                                                    : 0}{" "}
-                                                reviews
+                                                {t("ratings.reviewsCount", {
+                                                    count:
+                                                        overallRatingData?.total_reviews !==
+                                                            null &&
+                                                            overallRatingData?.total_reviews !==
+                                                            undefined
+                                                            ? overallRatingData.total_reviews
+                                                            : 0,
+                                                })}
                                             </span>
                                         </div>
                                     </div>
@@ -721,9 +736,9 @@ export function CourseDetailsRatingsComponent({
                             {[1, 2, 3].map((i) => (
                                 <div
                                     key={i}
-                                    className="bg-white/60 rounded-md p-2.5 animate-pulse"
+                                    className="bg-white/60 rounded-md p-2.5 animate-pulse space-y-2"
                                 >
-                                    <div className="flex items-center space-x-2 mb-2">
+                                    <div className="flex items-center gap-x-2">
                                         <div className="w-8 h-8 bg-gray-200 rounded-full"></div>
                                         <div className="flex-1 space-y-1">
                                             <div className="h-2.5 bg-gray-200 rounded w-1/4"></div>
@@ -738,24 +753,23 @@ export function CourseDetailsRatingsComponent({
                             ))}
                         </div>
                     ) : reviews.length === 0 ? (
-                        <div className="relative bg-white/60 border border-gray-200/60 rounded-md p-4 text-center overflow-hidden">
+                        <div className="relative bg-white/60 border border-gray-200/60 rounded-md p-4 text-center overflow-hidden [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:border-0 [.ui-play_&]:bg-transparent [.ui-play_&]:px-2 [.ui-play_&]:py-3">
                             {/* Background pattern */}
-                            <div className="absolute inset-0 bg-gradient-to-br from-gray-50/30 via-transparent to-primary-50/20 pointer-events-none"></div>
+                            <div className="absolute inset-0 bg-gradient-to-br from-gray-50/30 via-transparent to-primary-50/20 pointer-events-none [.ui-play_&]:hidden"></div>
 
                             <div className="relative">
-                                <div className="w-10 h-10 bg-gradient-to-br from-gray-100 to-gray-200 rounded-md mx-auto mb-2 flex items-center justify-center">
+                                <div className="w-10 h-10 bg-gradient-to-br from-gray-100 to-gray-200 rounded-md mx-auto mb-2 flex items-center justify-center [.ui-play_&]:rounded-play-card-sm [.ui-play_&]:bg-play-brand-soft [.ui-play_&]:bg-none">
                                     <ChatCircle
                                         size={18}
-                                        className="text-gray-500"
+                                        className="text-gray-500 [.ui-play_&]:text-play-brand-ink"
                                         weight="duotone"
                                     />
                                 </div>
-                                <h3 className="text-sm font-bold text-gray-900 mb-0.5">
-                                    No reviews yet
+                                <h3 className="text-sm font-bold text-gray-900 mb-0.5 [.ui-play_&]:text-play-ink">
+                                    {t("ratings.empty.title")}
                                 </h3>
                                 <p className="text-gray-600 text-caption">
-                                    Be the first to share your experience with
-                                    this course
+                                    {t("ratings.empty.description", { course })}
                                 </p>
                             </div>
                         </div>

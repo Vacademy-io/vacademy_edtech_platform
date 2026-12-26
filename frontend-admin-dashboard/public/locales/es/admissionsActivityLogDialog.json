@@ -1,0 +1,19 @@
+{
+    "dialogTitle": "Agregar registro de actividad",
+    "dialogDescription": "Registre una actividad o nota para esta consulta",
+    "actionTypes": {
+        "note": "Nota",
+        "phoneCall": "Llamada telefónica",
+        "emailSent": "Correo enviado",
+        "campusVisit": "Visita al campus"
+    },
+    "notePlaceholder": "Escriba su nota aquí…",
+    "cancel": "Cancelar",
+    "submit": "Agregar actividad",
+    "submitting": "Guardando…",
+    "toast": {
+        "success": "Actividad registrada correctamente",
+        "error": "No se pudo agregar la actividad. Inténtelo de nuevo.",
+        "emptyWarning": "Ingrese una nota"
+    }
+}

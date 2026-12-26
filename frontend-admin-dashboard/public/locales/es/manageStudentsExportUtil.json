@@ -1,0 +1,35 @@
+{
+    "columns": {
+        "learnerName": "Nombre de {{term}}",
+        "enrollmentNumber": "Número de inscripción",
+        "username": "Nombre de usuario",
+        "email": "Correo electrónico",
+        "mobileNumber": "Número de móvil",
+        "gender": "Género",
+        "dateOfBirth": "Fecha de nacimiento",
+        "status": "Estado",
+        "sessionExpiryDate": "Fecha de vencimiento de {{term}}",
+        "address": "Dirección",
+        "city": "Ciudad",
+        "state": "Estado/Provincia",
+        "country": "País",
+        "pinCode": "Código postal",
+        "collegeSchool": "Universidad / Escuela",
+        "fatherName": "Nombre del padre / tutor masculino",
+        "fatherMobile": "Móvil del padre / tutor masculino",
+        "fatherEmail": "Correo del padre / tutor masculino",
+        "motherName": "Nombre de la madre / tutora femenina",
+        "motherMobile": "Móvil de la madre / tutora femenina",
+        "motherEmail": "Correo de la madre / tutora femenina",
+        "attendancePercent": "Asistencia %",
+        "referralsCount": "Número de referidos",
+        "createdAt": "Creado el"
+    },
+    "groups": {
+        "identity": "Identidad",
+        "contactAddress": "Contacto y dirección",
+        "guardian": "Tutor",
+        "other": "Otros",
+        "customFields": "Campos personalizados"
+    }
+}

@@ -1,0 +1,7 @@
+{
+    "enterName": "Введите название ({{label}})",
+    "durationDays": "Длительность (дни)",
+    "enterDurationInDays": "Введите длительность в днях",
+    "sessions": "Сессии",
+    "startDate": "Дата начала: {{date}}"
+}

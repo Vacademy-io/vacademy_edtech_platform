@@ -1,0 +1,59 @@
+{
+    "header": {
+        "title": "Añadir preguntas",
+        "subtitle": "Añade secciones y preguntas a tu evaluación. Sube un examen, créalas manualmente o genéralas con IA.",
+        "update": "Actualizar",
+        "next": "Siguiente"
+    },
+    "sectionDefaultName": "Sección {{number}}",
+    "missing": {
+        "heading": "Para continuar:",
+        "duration": "Define la duración total de la prueba",
+        "questions": "Añade preguntas a {{section}}",
+        "marks": "Define los puntos por pregunta en {{section}}",
+        "sectionDuration": "Define la duración de {{section}}",
+        "questionDuration": "Define el tiempo por pregunta en {{section}}"
+    },
+    "omrWarning": {
+        "title": "El modo de hoja OMR está activado",
+        "body_one": "{{count}} pregunta no es de opción múltiple con una única respuesta correcta. Se rechazará la publicación hasta que todas las preguntas sean de opción múltiple con una única respuesta correcta y 2–5 opciones.",
+        "body_many": "{{count}} preguntas no son de opción múltiple con una única respuesta correcta. Se rechazará la publicación hasta que todas las preguntas sean de opción múltiple con una única respuesta correcta y 2–5 opciones.",
+        "body_other": "{{count}} preguntas no son de opción múltiple con una única respuesta correcta. Se rechazará la publicación hasta que todas las preguntas sean de opción múltiple con una única respuesta correcta y 2–5 opciones."
+    },
+    "durationSettings": {
+        "title": "Ajustes de duración",
+        "description": "Elige cómo se distribuye el tiempo en tu evaluación.",
+        "options": {
+            "entireSurvey": "Toda la encuesta",
+            "entireAssessment": "Toda la evaluación",
+            "sectionWise": "Por sección",
+            "questionWise": "Por pregunta"
+        },
+        "info": {
+            "entireTestSurvey": "Define un único límite de tiempo para toda la encuesta.",
+            "entireTestAssessment": "Define un único límite de tiempo para toda la evaluación.",
+            "sectionWise": "Asigna un tiempo específico a cada sección. La duración total de la evaluación será la suma de los tiempos de todas las secciones.",
+            "questionWise": "Define límites de tiempo individuales para cada pregunta en la pestaña Secciones."
+        },
+        "entireTestDuration": {
+            "label": "Duración total de la prueba",
+            "placeholderZero": "00",
+            "hrsUnit": "h",
+            "minUnit": "min"
+        }
+    },
+    "addSectionButton": "Añadir sección",
+    "toasts": {
+        "updateSuccess": "¡Los datos del paso 2 se actualizaron correctamente!",
+        "saveSuccess": "¡Los datos del paso 2 se guardaron correctamente!"
+    },
+    "errors": {
+        "saveFailed": "No se pudieron guardar las preguntas."
+    },
+    "cbeAiNotice": {
+        "title_one": "{{count}} pregunta de hoja de cálculo y de redacción es calificada por IA",
+        "title_many": "{{count}} preguntas de hoja de cálculo y de redacción son calificadas por IA",
+        "title_other": "{{count}} preguntas de hoja de cálculo y de redacción son calificadas por IA",
+        "body": "Estas respuestas se envían a la calificación con IA cuando el estudiante envía, incluso con 'Evaluar envíos con IA' desactivado en Información básica, y usan los créditos de IA de tu instituto. Un profesor revisa las notas y publica el resultado. 'Evaluar con IA' en el menú de la fila de un estudiante lo vuelve a ejecutar."
+    }
+}

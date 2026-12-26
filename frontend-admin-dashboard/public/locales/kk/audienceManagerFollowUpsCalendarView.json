@@ -1,0 +1,44 @@
+{
+    "dayLabels": {
+        "sun": "Жс",
+        "mon": "Дс",
+        "tue": "Сс",
+        "wed": "Ср",
+        "thu": "Бс",
+        "fri": "Жм",
+        "sat": "Сн"
+    },
+    "nav": {
+        "previousMonth": "Алдыңғы ай",
+        "nextMonth": "Келесі ай",
+        "today": "Бүгін"
+    },
+    "error": {
+        "title": "Қайта байланыстарды жүктеу мүмкін болмады",
+        "description": "Күнтізбені жүктеу кезінде бірдеңе дұрыс болмады. Қайта көріңіз."
+    },
+    "overflowMore_one": "+{{count}} тағы",
+    "overflowMore_other": "+{{count}} тағы",
+    "agenda": {
+        "emptyTitle": "Осы айда қайта байланыстар жоқ",
+        "emptyDescription": "Жоғарыдағы көрсеткілермен айды ауыстырыңыз немесе кеңесшіні таңдаңыз.",
+        "tasks_one": "{{count}} тапсырма",
+        "tasks_other": "{{count}} тапсырма"
+    },
+    "dayCounts": {
+        "overdue_one": "{{count}} мерзімі өткен",
+        "overdue_other": "{{count}} мерзімі өткен",
+        "today_one": "{{count}} бүгін",
+        "today_other": "{{count}} бүгін",
+        "upcoming_one": "{{count}} алдағы",
+        "upcoming_other": "{{count}} алдағы",
+        "none": "Қайта байланыстар жоқ"
+    },
+    "dayPanel": {
+        "emptyTitle": "Бұл күні ештеңе жоқ",
+        "emptyDescription": "Жоғарыдағы күнтізбеден басқа күнді таңдаңыз."
+    },
+    "pill": {
+        "openTooltip": "{{name}} ашу"
+    }
+}

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Vacademy Meet screen share: the app hands the teacher's class session to its broadcast
+	     extension (ScreenShare.appex) through this App Group (MEET_APP_GROUP build setting). -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>$(MEET_APP_GROUP)</string>
+	</array>
+</dict>
+</plist>

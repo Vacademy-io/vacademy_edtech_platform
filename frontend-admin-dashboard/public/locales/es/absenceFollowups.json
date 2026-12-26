@@ -1,0 +1,103 @@
+{
+    "title": "Seguimiento de ausencias",
+    "subtitle": "Estudiantes que faltaron a clases seguidas sin avisar. Llámalos antes de su próxima clase.",
+    "refresh": "Actualizar",
+    "export": {
+        "button": "Exportar CSV",
+        "none": "No hay nada que exportar.",
+        "done_one": "Se exportó {{count}} seguimiento.",
+        "done_other": "Se exportaron {{count}} seguimientos."
+    },
+    "loadFailed": "No se pudieron cargar los seguimientos.",
+    "retry": "Reintentar",
+    "off": {
+        "title": "El seguimiento de ausencias está desactivado",
+        "text": "Actívalo en Ajustes → Seguimiento de ausencias para ver a los estudiantes que faltan a clase sin avisar.",
+        "open": "Abrir ajustes"
+    },
+    "countingFrom": "Contando clases perdidas desde el {{date}}.",
+    "tab": {
+        "OPEN": "Por llamar · {{count}}",
+        "DONE": "Hechos · {{count}}",
+        "CLOSED": "Cerrados · {{count}}"
+    },
+    "status": {
+        "OPEN": "Por llamar",
+        "DONE": "Hecho",
+        "CLOSED": "Cerrado"
+    },
+    "search": "Buscar nombre, móvil, grupo o profesor",
+    "stageFilter": "Filtrar por etapa",
+    "allStages": "Todas las etapas",
+    "stageLegend": "UL1, UL2… = clases seguidas perdidas sin avisar. F1, F2… = no ha asistido desde la primera clase.",
+    "noMatch": "Ningún seguimiento coincide con tu búsqueda.",
+    "empty": {
+        "OPEN": "No hay nadie a quien llamar ahora.",
+        "DONE": "Aún no hay seguimientos marcados como hechos.",
+        "CLOSED": "No hay seguimientos cerrados. Un seguimiento se cierra cuando el estudiante vuelve a asistir."
+    },
+    "col": {
+        "student": "Estudiante",
+        "missed": "Ausencias",
+        "batch": "Grupo y profesor",
+        "nextClass": "Próxima clase",
+        "lastFeedback": "Última llamada"
+    },
+    "riskFlagged": "Sigue faltando",
+    "missedCount_one": "{{count}} clase seguida",
+    "missedCount_other": "{{count}} clases seguidas",
+    "since_one": "desde el {{date}} · {{count}} día",
+    "since_other": "desde el {{date}} · {{count}} días",
+    "onLeave": "De permiso ese día",
+    "noNextClass": "Sin clase programada",
+    "closedReason": {
+        "ATTENDED": "Volvió a asistir",
+        "NO_CLASS": "No hay más clases"
+    },
+    "history": "Historial",
+    "logCall": "Registrar llamada",
+    "stage": {
+        "ulTitle_one": "Faltó a {{count}} clase sin avisar",
+        "ulTitle_other": "Faltó a {{count}} clases seguidas sin avisar",
+        "firstTitle_one": "No ha asistido desde que se inscribió: {{count}} clase perdida",
+        "firstTitle_other": "No ha asistido desde que se inscribió: {{count}} clases perdidas"
+    },
+    "log": {
+        "title": "Llamar a {{name}}",
+        "missed": "Faltó: {{dates}}",
+        "label": "¿Qué dijo el estudiante?",
+        "placeholder": "p. ej. Estaba enfermo, vendrá el jueves",
+        "done": "Marcar como hecho",
+        "doneHint": "Lo pasa a Hechos. Si el estudiante también falta a la próxima clase, se abre de nuevo en la siguiente etapa.",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "cancel": "Cancelar",
+        "close": "Cerrar",
+        "saved": "Llamada guardada.",
+        "savedDone": "Llamada guardada y marcada como hecha.",
+        "failed": "No se pudo guardar la llamada.",
+        "closedNote": "Este seguimiento está cerrado, así que no se pueden registrar más llamadas.",
+        "history": "Llamadas anteriores",
+        "noHistory": "Aún no hay llamadas registradas.",
+        "markedDone": "Marcado como hecho"
+    },
+    "csv": {
+        "student": "Estudiante",
+        "mobile": "Móvil",
+        "email": "Correo",
+        "stage": "Etapa",
+        "missedCount": "Clases seguidas perdidas",
+        "missedDates": "Fechas perdidas",
+        "startedOn": "Primera ausencia",
+        "days": "Días",
+        "batch": "Grupo",
+        "teachers": "Profesores",
+        "nextClass": "Próxima clase",
+        "onLeave": "De permiso",
+        "yes": "Sí",
+        "status": "Estado",
+        "lastFeedback": "Notas de la última llamada",
+        "lastFeedbackBy": "Llamado por",
+        "lastFeedbackAt": "Llamado el"
+    }
+}

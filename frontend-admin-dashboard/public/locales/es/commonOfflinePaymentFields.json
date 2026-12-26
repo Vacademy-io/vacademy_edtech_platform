@@ -1,0 +1,35 @@
+{
+    "loading": "Cargando modos de pago…",
+    "modeLabel": "¿Cómo se pagó?",
+    "subModeLabel": "Mediante",
+    "referenceLabel": "Referencia",
+    "referencePlaceholder": "p. ej., referencia UPI, UTR, número de cheque",
+    "dateLabel": "Fecha de pago",
+    "notesLabel": "Notas",
+    "extra": {
+        "cheque_date": "Fecha del cheque",
+        "bank_name": "Banco",
+        "payer_name": "Pagado por"
+    },
+    "proof": {
+        "attach": "Adjuntar comprobante",
+        "replace": "Reemplazar comprobante",
+        "uploading": "Subiendo…",
+        "attached": "Comprobante adjunto",
+        "remove": "Quitar"
+    },
+    "errors": {
+        "modeRequired": "Elija cómo se realizó el pago.",
+        "referenceRequired": "Ingrese la referencia de este modo de pago.",
+        "proofRequired": "Adjunte el comprobante de pago para este modo.",
+        "subModeRequired": "Elija una opción para este modo de pago.",
+        "fieldRequired": "Complete todos los campos marcados con *.",
+        "numberingRequired": "Elija {{label}}."
+    },
+    "modePlaceholder": "Seleccionar modo de pago",
+    "subModePlaceholder": "Seleccionar",
+    "selectPlaceholder": "Seleccionar",
+    "notSpecified": "No especificado",
+    "numberingLabel": "Serie de recibos",
+    "numberingHint": "Elige la serie de numeración de recibos. Se pregunta una vez por curso; las cuotas posteriores usan la misma."
+}

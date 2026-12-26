@@ -1,0 +1,63 @@
+{
+    "form": {
+        "studentRequired": "El estudiante es obligatorio",
+        "startDateRequired": "La fecha de inicio es obligatoria",
+        "endDateRequired": "La fecha de fin es obligatoria",
+        "dateRangeTooLong": "La diferencia entre la fecha de inicio y la de fin debe ser inferior a un mes.",
+        "selectStudent": "Seleccionar estudiante",
+        "searchStudent": "Buscar estudiante...",
+        "noStudentsFound": "No se encontraron estudiantes",
+        "errorsHeading": "Corrige los siguientes errores:",
+        "batchRequired": "Selecciona al menos un lote",
+        "loadingStudents": "Cargando…",
+        "learnerHint": "{{count}} disponibles",
+        "pickBatchFirst": "Elige primero un/a {{batch}}."
+    },
+    "actions": {
+        "generateReport": "Generar informe",
+        "exporting": "Exportando…",
+        "exportPdf": "Exportar PDF",
+        "exportCsv": "Exportar CSV"
+    },
+    "toast": {
+        "exportSuccess": "Informe del estudiante exportado",
+        "exportFailed": "Error al exportar el PDF",
+        "csvExportSuccess": "CSV exportado",
+        "csvExportFailed": "Error al exportar el CSV",
+        "learnerNotInBatches": "Este estudiante no está inscrito en ninguno de los lotes seleccionados."
+    },
+    "report": {
+        "duration": "Duración:",
+        "courseCompletedLabel": "{{term}} completado",
+        "dailyTimeSpentAvg": "Tiempo diario dedicado (prom.)",
+        "concentrationScoreAvg": "Puntuación de concentración (prom.)",
+        "dailyLearningPerformance": "Rendimiento diario de aprendizaje",
+        "trackDailyProgress": "Sigue el progreso diario y los patrones de actividad",
+        "activitySummary": "Resumen de actividad",
+        "learningTimeline": "Cronología de aprendizaje",
+        "dateLabel": "Fecha:",
+        "batchCount": "{{term}} · {{count}} seleccionados",
+        "batchLoadFailed": "No se pudo cargar el informe de {{name}}.",
+        "loadFailed": "Algo salió mal al cargar el informe. Inténtalo de nuevo."
+    },
+    "csv": {
+        "fileStem": "cronologia-estudiante",
+        "summaryTitle": "Resumen",
+        "startDate": "Fecha de inicio",
+        "endDate": "Fecha de fin",
+        "learnerCourseCompleted": "{{term}} completado (%)",
+        "batchCourseCompleted": "{{batch}} {{term}} completado (%)",
+        "learnerDailyTimeMin": "Tiempo diario dedicado prom. (min)",
+        "batchDailyTimeMin": "{{batch}} tiempo diario dedicado prom. (min)",
+        "learnerConcentration": "Puntuación de concentración (%)",
+        "batchConcentration": "{{batch}} puntuación de concentración (%)",
+        "dailyTitle": "Tiempo diario dedicado",
+        "date": "Fecha",
+        "learnerTimeMin": "Tiempo dedicado (min)",
+        "batchAvgTimeMin": "{{batch}} tiempo dedicado prom. (min)",
+        "slidesTitle": "Cronología de aprendizaje",
+        "slide": "Estudiar {{term}}",
+        "concentration": "Puntuación de concentración (%)",
+        "timeSpentMin": "Tiempo dedicado (min)"
+    }
+}

@@ -1,0 +1,26 @@
+{
+    "sessionsAndAnalytics": "Sesiones y analítica",
+    "statusFilter": {
+        "all": "Todos los estados",
+        "active": "Activa",
+        "completed": "Completada",
+        "error": "Error",
+        "timedOut": "Tiempo agotado"
+    },
+    "refresh": "Actualizar",
+    "stats": {
+        "total": "Total",
+        "active": "Activas",
+        "completed": "Completadas",
+        "errors": "Errores",
+        "timedOut": "Tiempo agotado"
+    },
+    "loadingSessions": "Cargando sesiones...",
+    "noSessionsFound": "No se encontraron sesiones",
+    "userId": "ID: {{id}}",
+    "nodeLabel": "Nodo:",
+    "noMessages": "No hay mensajes registrados para esta sesión",
+    "selectSessionPrompt": "Seleccione una sesión para ver la conversación",
+    "bot": "Bot",
+    "user": "Usuario"
+}

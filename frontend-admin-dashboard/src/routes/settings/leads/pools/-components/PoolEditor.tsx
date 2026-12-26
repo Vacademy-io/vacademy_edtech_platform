@@ -6,6 +6,7 @@
  *   - Counselors  add/remove + status + backup
  *   - Order       rotation order editor       (ROUND_ROBIN and TIME_BASED)
  *   - Schedule    weekly shift editor         (only when mode = TIME_BASED)
+ *   - Notifications  email / WhatsApp to the counsellor on assignment
  *
  * Order is shown for both rotation modes because the routing engine sorts
  * candidate counsellors by display_order in both: for ROUND_ROBIN it drives
@@ -23,8 +24,15 @@ import AudiencesTab from './AudiencesTab';
 import CounselorsTab from './CounselorsTab';
 import OrderTab from './OrderTab';
 import ScheduleTab from './ScheduleTab';
+import NotificationsTab from './NotificationsTab';
 
-type EditorTab = 'overview' | 'audiences' | 'counselors' | 'order' | 'schedule';
+type EditorTab =
+    | 'overview'
+    | 'audiences'
+    | 'counselors'
+    | 'order'
+    | 'schedule'
+    | 'notifications';
 
 interface PoolEditorProps {
     /** null when creating a new pool. */
@@ -90,6 +98,9 @@ export default function PoolEditor({ poolId, initialTab }: PoolEditorProps) {
                     {!isCreating && scheduleVisible && (
                         <TabsTrigger value="schedule">Schedule</TabsTrigger>
                     )}
+                    <TabsTrigger value="notifications" disabled={isCreating}>
+                        Notifications
+                    </TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="overview">
@@ -114,6 +125,9 @@ export default function PoolEditor({ poolId, initialTab }: PoolEditorProps) {
                                 <ScheduleTab pool={pool} />
                             </TabsContent>
                         )}
+                        <TabsContent value="notifications">
+                            <NotificationsTab pool={pool} />
+                        </TabsContent>
                     </>
                 )}
             </Tabs>

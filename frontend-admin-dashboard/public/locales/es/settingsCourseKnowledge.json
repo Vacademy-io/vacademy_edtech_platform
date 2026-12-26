@@ -1,0 +1,56 @@
+{
+    "title": "Conocimiento del curso",
+    "intro": "Permite que la IA del estudiante responda a partir de tus lecciones, con enlaces a la página o el minuto exactos. Las lecciones bloqueadas siguen bloqueadas: la IA solo informa a los estudiantes cuando se desbloquean.",
+    "readOnlyNotice": "Solo los administradores pueden cambiar esta configuración.",
+    "enabled": {
+        "label": "Preparar para la IA las lecciones nuevas y editadas",
+        "hint": "Gratis para texto, PDF con texto, cuestionarios, SCORM, código, videos de IA y subtítulos de YouTube."
+    },
+    "learnerAnswers": {
+        "label": "Responder a los estudiantes con el contenido del curso",
+        "hint": "La IA del estudiante busca en las lecciones que cada estudiante puede abrir y enlaza a la página o el minuto exactos.",
+        "needsEnabled": "Primero activa \"Preparar para la IA las lecciones nuevas y editadas\"."
+    },
+    "autoPaid": {
+        "label": "Procesar automáticamente escaneos y videos",
+        "hint": "Usa créditos de IA para páginas escaneadas, imágenes de diapositivas y videos subidos, dentro del límite mensual indicado abajo.",
+        "capPrefix": "Hasta",
+        "capSuffix": "créditos al mes",
+        "capAria": "Límite mensual de créditos para el procesamiento automático",
+        "capHint": "El procesamiento automático se pausa durante el mes al alcanzar este límite. Máximo {{max}}.",
+        "allowOcr": "Leer páginas escaneadas e imágenes de diapositivas (0,5 créditos por página)",
+        "allowTranscription": "Transcribir videos y audio subidos (0,5 créditos por minuto)",
+        "meter": "Usado este mes: {{used}} de {{cap}} créditos",
+        "meterAria": "Créditos usados este mes en el procesamiento automático",
+        "capReached": "Límite mensual alcanzado"
+    },
+    "footer": "Los cursos existentes no se procesan automáticamente. Abre un curso › Conocimiento de IA › Preparar curso para la IA.",
+    "validation": {
+        "capWholeNumber": "Introduce un número entero de créditos (0 o más)",
+        "capMax": "El límite puede ser como máximo de {{max}} créditos"
+    },
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "discard": "Descartar cambios",
+    "toasts": {
+        "saved": "Configuración del conocimiento del curso guardada",
+        "deleted": "Datos de IA del curso eliminados"
+    },
+    "errors": {
+        "saveFailed": "No se pudo guardar la configuración del conocimiento del curso. Inténtalo de nuevo.",
+        "deleteFailed": "No se pudieron eliminar los datos de IA del curso. Inténtalo de nuevo."
+    },
+    "danger": {
+        "title": "Zona de peligro",
+        "description": "Elimina todo lo que la IA ha leído de tus lecciones y desactiva el conocimiento del curso.",
+        "button": "Eliminar datos de IA del curso",
+        "dialogTitle": "¿Eliminar los datos de IA del curso?",
+        "dialogBody": "Esta acción no se puede deshacer. Tus lecciones no se modifican.",
+        "dialogPointIndex": "Se elimina todo lo que la IA ha leído de tus lecciones.",
+        "dialogPointOff": "El conocimiento del curso se desactiva, por lo que los estudiantes dejan de recibir respuestas basadas en el contenido del curso.",
+        "dialogPointCredits": "Se detiene el procesamiento en curso. Los créditos ya gastados no se reembolsan.",
+        "cancel": "Cancelar",
+        "confirm": "Eliminar datos",
+        "deleting": "Eliminando…"
+    }
+}

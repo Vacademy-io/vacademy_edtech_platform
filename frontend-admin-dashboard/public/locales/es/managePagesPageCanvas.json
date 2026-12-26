@@ -1,0 +1,42 @@
+{
+    "view": {
+        "website": "Sitio web",
+        "websiteTitle": "Exactamente lo que verán los visitantes, con sus cambios sin guardar",
+        "structure": "Estructura",
+        "structureTitle": "Cada bloque de esta página como una lista: reordénelos o elija uno para editar"
+    },
+    "toolbar": {
+        "desktop": "Escritorio",
+        "tablet": "Tableta (768px)",
+        "mobile": "Móvil (375px)",
+        "untitled": "Sin título",
+        "viewLive": "Ver en vivo",
+        "viewLiveDraft": "Ver en vivo (borrador)",
+        "viewLiveTitle": "Ver la página en vivo",
+        "unpublishedTitle": "Esta página no está publicada: los visitantes aún no la verán"
+    },
+    "structure": {
+        "intro": "Los bloques de esta página, de arriba hacia abajo. Haga clic en un bloque para editarlo; arrástrelo por su control para moverlo. Cambie a Sitio web para ver la página como la ven los visitantes.",
+        "noPage": "Seleccione una página en la barra inferior para comenzar a editar",
+        "empty": "Esta página está vacía. Arrastre un bloque desde la izquierda o haga clic en uno para agregarlo.",
+        "blockCount_one": "{{count}} bloque",
+        "blockCount_many": "{{count}} de bloques",
+        "blockCount_other": "{{count}} bloques",
+        "header": "Encabezado del sitio",
+        "footer": "Pie de página del sitio",
+        "everyPage": "En todas las páginas",
+        "hidden": "Oculto",
+        "hiddenTitle": "Los visitantes no ven este bloque. Vuelva a mostrarlo desde Capas o su configuración.",
+        "noHeading": "Sin encabezado",
+        "dragHandle": "Mover {{name}}: arrastre o presione las flechas arriba y abajo",
+        "columns_one": "{{count}} columna",
+        "columns_many": "{{count}} de columnas",
+        "columns_other": "{{count}} columnas",
+        "column": "Columna {{index}}",
+        "emptyColumn": "Vacía: arrastre un bloque aquí",
+        "dropHere": "Suelte aquí para agregar el bloque al final de la página",
+        "showPreviews": "Mostrar vistas previas",
+        "showPreviewsTitle": "Dibuja una imagen simple de cada bloque en su fila. La vista Sitio web muestra la página real.",
+        "previewsAuto": "La vista Sitio web no puede cargarse para este sitio aquí, por lo que cada bloque muestra una vista previa simple. Es parecida, pero no idéntica, a lo que ven los visitantes."
+    }
+}

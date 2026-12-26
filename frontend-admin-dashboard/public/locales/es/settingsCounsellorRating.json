@@ -1,0 +1,84 @@
+{
+    "header": {
+        "title": "Cómo se puntúa a los orientadores",
+        "subtitle": "La puntuación es la que aparece en cada tarjeta y lista desplegable de orientadores. Elige un ajuste predefinido o usa Avanzado para configurarlo tú mismo."
+    },
+    "loading": "Cargando…",
+    "actions": {
+        "refreshScores": "Actualizar puntuaciones",
+        "refreshing": "Actualizando…",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "showAdvanced": "Mostrar valores avanzados",
+        "hideAdvanced": "Ocultar valores avanzados"
+    },
+    "toasts": {
+        "saved": "Guardado",
+        "saveFailed": "Error al guardar",
+        "recomputed_one": "Puntuaciones actualizadas para {{count}} orientador",
+        "recomputed_many": "Puntuaciones actualizadas para {{count}} orientadores",
+        "recomputed_other": "Puntuaciones actualizadas para {{count}} orientadores",
+        "recomputeFailed": "Error al recalcular"
+    },
+    "strategy": {
+        "automatic": {
+            "title": "Puntuarlos automáticamente según su rendimiento",
+            "description": "El sistema analiza cuántos leads cierran y con qué rapidez, y les da una puntuación de 0 a 100. Se recalcula cada noche y después de cada conversión."
+        },
+        "manual": {
+            "title": "Mantener fija la puntuación de cada orientador",
+            "description": "Sin cálculo automático. Cada orientador conserva su puntuación actual y sus resultados no la modifican."
+        }
+    },
+    "presets": {
+        "heading": "Ajustes rápidos",
+        "balanced": {
+            "label": "Equilibrado",
+            "description": "La tasa de cierre y la rapidez tienen el mismo peso."
+        },
+        "closers": {
+            "label": "Premiar a quienes cierran",
+            "description": "La tasa de cierre importa más que la rapidez."
+        },
+        "fast": {
+            "label": "Premiar a quienes llaman rápido",
+            "description": "La rapidez de cierre importa más que la tasa de cierre."
+        }
+    },
+    "fields": {
+        "startingScore": {
+            "label": "Todos empiezan con una puntuación de"
+        },
+        "windowDays": {
+            "label": "Considerar los últimos",
+            "suffix": "días de trabajo"
+        },
+        "minSample": {
+            "label": "Un orientador necesita al menos",
+            "suffix": "leads asignados antes de recibir una puntuación real"
+        },
+        "fastHeading": "¿Qué se considera «rápido» en tu equipo?",
+        "idealVelocity": {
+            "label": "Cierra en menos de",
+            "suffix": "horas = crédito completo de rapidez"
+        },
+        "worstVelocity": {
+            "label": "Más lento que",
+            "suffix": "días = sin crédito de rapidez"
+        }
+    },
+    "balance": {
+        "heading": "¿Qué es más importante para tu equipo?",
+        "closing": "Cierre",
+        "speed": "Rapidez",
+        "ariaLabel": "Equilibrio entre cierre y rapidez",
+        "closingLower": "cierre",
+        "speedLower": "rapidez"
+    },
+    "advanced": {
+        "wConversion": "w_conversion (0–1)",
+        "wVelocity": "w_velocity (0–1)",
+        "idealVelocityHours": "ideal_velocity_hours",
+        "worstVelocityHours": "worst_velocity_hours"
+    }
+}

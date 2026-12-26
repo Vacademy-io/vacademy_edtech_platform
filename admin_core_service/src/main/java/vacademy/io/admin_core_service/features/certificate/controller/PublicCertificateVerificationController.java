@@ -1,6 +1,7 @@
 package vacademy.io.admin_core_service.features.certificate.controller;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -8,6 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import vacademy.io.admin_core_service.core.security.OpenExtraFieldsAnswer;
 import vacademy.io.admin_core_service.features.certificate.dto.CertificateVerificationDto;
 import vacademy.io.admin_core_service.features.certificate.service.CertificateVerificationService;
 
@@ -37,6 +39,10 @@ public class PublicCertificateVerificationController {
 
     private final CertificateVerificationService verificationService;
 
+    /** {@code open.extra-fields.answer}: {@code full} unless the deployment says {@code minimal}. */
+    @Autowired
+    OpenExtraFieldsAnswer extraFields = new OpenExtraFieldsAnswer();
+
     /**
      * The document is <b>admin-authored HTML served on this API's own origin</b> —
      * the only place in this service that returns HTML to a browser at all.
@@ -53,6 +59,14 @@ public class PublicCertificateVerificationController {
      * styles and images stay, because they are the entire design — a certificate
      * document is inline CSS plus artwork, and blocking those would render a
      * blank page.
+     *
+     * <p>Framing is allowed from anywhere. The learner portal that shows this
+     * document in an iframe is the institute's own domain — never this API's
+     * origin, and there is no fixed list of them — so {@code 'self'} made every
+     * browser refuse the frame. There is nothing on the page to click (no script,
+     * no form, no link target), so being framed cannot be turned into a
+     * clickjack. The matching X-Frame-Options exemption is in
+     * ApplicationSecurityConfig.
      */
     private static final String DOCUMENT_CSP = String.join("; ",
             "default-src 'none'",
@@ -61,7 +75,7 @@ public class PublicCertificateVerificationController {
             "font-src 'self' data: https:",
             "form-action 'none'",
             "base-uri 'none'",
-            "frame-ancestors 'self'");
+            "frame-ancestors *");
 
     /**
      * @param certificateId the human-readable number from the certificate
@@ -79,6 +93,7 @@ public class PublicCertificateVerificationController {
         String credential = t != null && !t.isBlank() ? t : c;
 
         return verificationService.verify(certificateId, credential)
+                .map(this::answer)
                 .map(ResponseEntity::ok)
                 // Same response for a wrong token and an unknown number — an
                 // attacker must not be able to confirm a number exists.
@@ -100,9 +115,27 @@ public class PublicCertificateVerificationController {
             @RequestParam(name = "q", required = false) String q) {
 
         return verificationService.verifyScanned(q)
+                .map(this::answer)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body(CertificateVerificationDto.builder().valid(false).build()));
+    }
+
+    /**
+     * A verified certificate as the two JSON routes answer it. With {@code minimal} the learner's
+     * username, first name, last name and e-mail address are left the way they look for an
+     * institute that never turned full details on (null): the verification page prints
+     * {@code learner_name} and reads none of the four. {@code learner_name} and the document
+     * route are not touched.
+     */
+    private CertificateVerificationDto answer(CertificateVerificationDto verified) {
+        if (verified != null && extraFields.isMinimal()) {
+            verified.setLearnerUsername(null);
+            verified.setLearnerFirstName(null);
+            verified.setLearnerLastName(null);
+            verified.setLearnerEmail(null);
+        }
+        return verified;
     }
 
     /**

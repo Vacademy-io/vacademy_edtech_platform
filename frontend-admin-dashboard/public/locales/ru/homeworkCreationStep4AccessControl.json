@@ -1,0 +1,40 @@
+{
+    "page": {
+        "title": "Управление доступом",
+        "updateButton": "Обновить",
+        "saveButton": "Сохранить",
+        "publishButton": "Опубликовать"
+    },
+    "sections": {
+        "creationAccess": "Доступ к созданию задания",
+        "liveAssessmentNotification": "Уведомление о запуске задания",
+        "submissionAndReportAccess": "Доступ к отправке работ и отчётам",
+        "evaluationProcess": "Процесс проверки"
+    },
+    "toast": {
+        "updateSuccess": "Ваше задание успешно обновлено!",
+        "saveSuccess": "Ваше задание успешно сохранено!",
+        "updateAndPublishSuccess": "Ваше задание успешно обновлено и опубликовано!",
+        "publishSuccess": "Ваше задание успешно опубликовано!",
+        "cancelInvitationSuccess": "Приглашение для этого пользователя успешно отменено!"
+    },
+    "errors": {
+        "saveFailed": "Не удалось сохранить настройки доступа.",
+        "publishFailed": "Не удалось опубликовать задание."
+    },
+    "addUserDialog": {
+        "addButton": "Добавить",
+        "title": "Добавить пользователя",
+        "roleTypeFilterLabel": "Тип роли",
+        "selectAllLabel": "Выбрать все",
+        "doneButton": "Готово"
+    },
+    "cancelInvitationDialog": {
+        "trigger": "Отменить приглашение",
+        "title": "Отмена приглашения",
+        "attention": "Внимание",
+        "confirmMessagePrefix": "Вы уверены, что хотите отменить приглашение для",
+        "confirmMessageSuffix": "?",
+        "confirmButton": "Да"
+    }
+}

@@ -2,10 +2,10 @@
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { ENROLL_STUDENT_MANUALLY } from '@/constants/urls';
 import { EnrollStudentRequest } from '@/types/students/type-enroll-student-manually';
-import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
-import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { getCustomFieldSettingsFromCache } from '@/services/custom-field-settings';
 import { getSelectedSubOrgId } from '@/lib/auth/facultyAccessUtils';
+import { toAdminDiscountPayload } from '@/services/admin-discounts';
 
 type EnrollStudentResponse = string;
 
@@ -13,23 +13,18 @@ export const enrollStudent = async ({
     formData,
 }: EnrollStudentRequest): Promise<EnrollStudentResponse> => {
     try {
-        const accessToken = getTokenFromCookie(TokenKey.accessToken);
-        const tokenData = getTokenDecodedData(accessToken);
-
-        if (!tokenData || !tokenData.authorities) {
-            throw new Error('Invalid token: Missing authorities');
-        }
-
-        const instituteIds = Object.keys(tokenData.authorities);
-        if (instituteIds.length === 0) {
+        const INSTITUTE_ID = getCurrentInstituteId();
+        if (!INSTITUTE_ID) {
             throw new Error('No institute ID found in token');
         }
 
-        const INSTITUTE_ID = instituteIds[0];
-
         // Get custom field IDs from cache to distinguish system vs custom fields
         const customFieldSettings = getCustomFieldSettingsFromCache();
-        const customFieldIds = new Set(customFieldSettings?.customFields?.map((cf) => cf.id) || []);
+        // Fixed fields too: with split names, First Name / Last Name live there.
+        const customFieldIds = new Set([
+            ...(customFieldSettings?.customFields?.map((cf) => cf.id) || []),
+            ...(customFieldSettings?.fixedFields?.map((cf) => cf.id) || []),
+        ]);
 
         // Build custom_field_values array (ONLY custom fields, NOT system fields)
         const customFieldValues = formData.stepTwoData?.custom_fields
@@ -82,6 +77,13 @@ export const enrollStudent = async ({
                 payment_option_id: formData.stepThreeData?.invite?.payment_option_id || '',
                 plan_id: formData.stepFourData?.plan_id || undefined,
                 payment_initiation_request: paymentInitiationRequest,
+                // Admin-granted discount (ONE_TIME / SUBSCRIPTION only). Omitted when "No
+                // discount" — the backend then charges the plan price as before.
+                admin_discount: toAdminDiscountPayload(formData.stepFourData?.admin_discount, {
+                    includeCycles:
+                        (formData.stepThreeData?.invite?.payment_option_type || '').toUpperCase() ===
+                        'SUBSCRIPTION',
+                }),
                 custom_field_values: customFieldValues,
                 start_date: formData.stepThreeData?.start_date || new Date().toISOString(),
                 // Admin-entered override. Sent only when it is a real positive number, so

@@ -1,0 +1,35 @@
+{
+    "header": {
+        "title": "Үлгіні сәйкестендіру",
+        "templateBody": "Үлгі мәтіні",
+        "noBodyContent": "Мәтін мазмұны жоқ"
+    },
+    "errors": {
+        "loadFields": "Қолжетімді өрістерді жүктеу мүмкін болмады",
+        "saveMapping": "Үлгі сәйкестігін сақтау мүмкін болмады. Қайталап көріңіз."
+    },
+    "mappings": {
+        "sectionTitle": "Динамикалық мәндерді сәйкестендіру",
+        "vacademyDataField": "Vacademy деректер өрісі",
+        "dataCategory": "Деректер санаты",
+        "selectCategoryPlaceholder": "Деректер санатын таңдаңыз...",
+        "field": "Өріс",
+        "selectFieldPlaceholder": "Өрісті таңдаңыз...",
+        "mappedTo": "Сәйкестендірілген:"
+    },
+    "preview": {
+        "title": "WhatsApp хабарламасын алдын ала қарау",
+        "completeAllToSeePreview": "Толық алдын ала қарауды көру үшін барлық сәйкестіктерді аяқтаңыз"
+    },
+    "completionStatus": {
+        "title": "Аяқталу күйі",
+        "mapped": "сәйкестендірілді",
+        "pending": "күтуде",
+        "allComplete": "Барлық сәйкестіктер аяқталды!"
+    },
+    "footer": {
+        "cancel": "Бас тарту",
+        "saving": "Сақталуда...",
+        "saveMapping": "Сәйкестікті сақтау"
+    }
+}

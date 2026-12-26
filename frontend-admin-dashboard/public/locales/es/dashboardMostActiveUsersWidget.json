@@ -1,0 +1,33 @@
+{
+    "header": {
+        "title": "Usuarios más activos",
+        "subtitle": "Mejores usuarios por actividad y participación"
+    },
+    "error": {
+        "message": "No se pudieron cargar los usuarios activos"
+    },
+    "empty": {
+        "message": "No hay datos de actividad de usuarios disponibles"
+    },
+    "status": {
+        "online": "En línea",
+        "recent": "Reciente",
+        "offline": "Desconectado",
+        "unknown": "Desconocido"
+    },
+    "device": {
+        "desktop": "Escritorio",
+        "mobile": "Móvil",
+        "tablet": "Tableta"
+    },
+    "stats": {
+        "sessions_one": "{{count}} sesión",
+        "sessions_many": "{{count}} sesiones",
+        "sessions_other": "{{count}} sesiones",
+        "calls_one": "{{count}} llamada",
+        "calls_many": "{{count}} llamadas",
+        "calls_other": "{{count}} llamadas",
+        "totalTime": "Tiempo total",
+        "last": "Última: {{date}}"
+    }
+}

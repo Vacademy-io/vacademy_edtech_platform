@@ -1,9 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useInstituteQuery } from '@/services/student-list-section/getInstituteDetails';
 import { GetFilterData } from '@/routes/manage-students/students-list/-constants/all-filters';
 import { MyTable, TableData } from '@/components/design-system/table';
 import { MyPagination } from '@/components/design-system/pagination';
 import { useStudentFilters } from '@/routes/manage-students/students-list/-hooks/useStudentFilters';
+import {
+    useLearnerLocationFilters,
+    withLocationFiltersAfterGender,
+} from '@/routes/manage-students/students-list/-hooks/useLearnerLocationFilters';
+import { getActiveRoleDisplaySettingsKey } from '@/lib/auth/instituteUtils';
+import { getDisplaySettingsFromCache } from '@/services/display-settings';
 import { useStudentTable } from '@/routes/manage-students/students-list/-hooks/useStudentTable';
 import { StudentTable } from '@/types/student-table-types';
 import { myColumns } from '@/components/design-system/utils/constants/table-column-data';
@@ -18,19 +25,36 @@ import { SmartErrorPage } from '@/components/core/SmartErrorPage';
 import { StudentListHeader } from '@/routes/manage-students/students-list/-components/students-list/student-list-section/student-list-header';
 import { StudentFilters } from '@/routes/manage-students/students-list/-components/students-list/student-list-section/student-filters';
 import { BulkActions } from '@/routes/manage-students/students-list/-components/students-list/bulk-actions';
-import { myAssessmentColumns } from './assessment-columns';
+import { buildAssessmentColumns } from './assessment-columns';
 import { UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
 import testAccessSchema from '../-utils/add-participants-schema';
 import { useTestAccessStore } from '../-utils/zustand-global-states/step3-adding-participants';
-import { Route } from '..';
+import { useParams } from '@tanstack/react-router';
 import { Step3ParticipantsListIndiviudalStudentInterface } from '@/types/assessments/student-questionwise-status';
 import { getInstituteId } from '@/constants/helper';
 import { handleGetIndividualStudentList } from '@/routes/assessment/assessment-list/assessment-details/$assessmentId/$examType/$assesssmentType/$assessmentTab/-services/assessment-details-services';
 import { FilterConfig } from '@/routes/manage-students/students-list/-types/students-list-types';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
+import { MyButton } from '@/components/design-system/button';
+import { reportApiError } from '@/lib/report-api-error';
 
 type TestAccessFormType = z.infer<typeof testAccessSchema>;
+type PickedStudent = NonNullable<
+    NonNullable<TestAccessFormType['select_individually']>['student_details']
+>[number];
+
+const toPickedStudent = (student: StudentTable): PickedStudent => ({
+    username: student.username || '',
+    user_id: student.user_id,
+    email: student.email,
+    full_name: student.full_name,
+    mobile_number: student.mobile_number || '',
+    guardian_email: student.parents_email || '',
+    guardian_mobile_number: student.parents_mobile_number || '',
+    file_id: '',
+    reattempt_count: 0,
+});
 
 export const getCurrentSession = (): string => {
     const currentDate = new Date();
@@ -38,14 +62,31 @@ export const getCurrentSession = (): string => {
     return `${currentYear}-${currentYear + 1}`;
 };
 
-export const StudentListTab = ({ form }: { form: UseFormReturn<TestAccessFormType> }) => {
-    const { assessmentId } = Route.useParams();
+/**
+ * The student picker: filters, table and checkboxes. The assessment wizard passes `form`.
+ * Another screen (the survey builder) passes `selection` instead: the chosen user ids are then
+ * held by the caller and survive paging, searching and filtering.
+ */
+export const StudentListTab = ({
+    form,
+    selection,
+}: {
+    form?: UseFormReturn<TestAccessFormType>;
+    selection?: { ids: string[]; onChange: (ids: string[]) => void };
+}) => {
+    const { t } = useTranslation('assessmentColumns');
+    const { t: tBulk, i18n } = useTranslation('manageStudentsBulkActionsTopLevel');
+    const assessmentColumns = useMemo(() => buildAssessmentColumns(t), [t]);
+    const { assessmentId = '' } = useParams({ strict: false }) as { assessmentId?: string };
     const storeDataStep3 = useTestAccessStore((state) => state);
     const instituteId = getInstituteId();
     const { data: studentList } = useSuspenseQuery(
-        handleGetIndividualStudentList({ instituteId, assessmentId })
+        selection
+            ? { queryKey: ['student-picker-none'], queryFn: async () => [] }
+            : handleGetIndividualStudentList({ instituteId, assessmentId })
     );
     const preExistingStudentIds = useMemo(() => {
+        if (selection) return [];
         if (assessmentId !== 'defaultId')
             return studentList
                 .filter(
@@ -65,9 +106,9 @@ export const StudentListTab = ({ form }: { form: UseFormReturn<TestAccessFormTyp
             id: session.id,
             name: session.session_name,
         })) || [];
-    const filters: FilterConfig[] = GetFilterData(instituteDetails, getCurrentSession());
+    const { t: tAllFilters } = useTranslation('manageStudentsAllFilters');
     const [isAssessment] = useState(true);
-    const { setValue } = form;
+    const setValue = form?.setValue;
 
     const {
         columnFilters,
@@ -86,7 +127,25 @@ export const StudentListTab = ({ form }: { form: UseFormReturn<TestAccessFormTyp
         setAppliedFilters,
         handleSessionChange,
         sessionList,
+        setColumnFilters,
     } = useStudentFilters();
+
+    // City / Region chips, the same ones (and the same "Manage filters" switches) as the
+    // Learner List page. A role whose City / Region column is hidden there gets no chip here.
+    const roleHiddenColumns = useMemo(() => {
+        const cached = getDisplaySettingsFromCache(getActiveRoleDisplaySettingsKey());
+        return new Set(cached?.learnerListColumns?.hiddenColumns ?? []);
+    }, []);
+    const locationFilters = useLearnerLocationFilters({
+        instituteId,
+        appliedFilters,
+        setColumnFilters,
+        setAppliedFilters,
+    }).filter((f) => !roleHiddenColumns.has(f.id === 'cities' ? 'city' : 'region'));
+    const filters: FilterConfig[] = withLocationFiltersAfterGender(
+        GetFilterData(tAllFilters, instituteDetails, getCurrentSession()),
+        locationFilters
+    );
 
     const {
         studentTableData,
@@ -95,6 +154,8 @@ export const StudentListTab = ({ form }: { form: UseFormReturn<TestAccessFormTyp
         page,
         handleSort,
         handlePageChange,
+        totalElements,
+        fetchAllMatching,
     } = useStudentTable(appliedFilters, setAppliedFilters);
 
     const studentTableFilteredData = useMemo(() => {
@@ -121,159 +182,166 @@ export const StudentListTab = ({ form }: { form: UseFormReturn<TestAccessFormTyp
             : studentTableData;
     }, [isAssessment, studentTableData]);
 
-    const [allPagesData, setAllPagesData] = useState<Record<number, StudentTable[]>>({});
-    const [rowSelections, setRowSelections] = useState<Record<number, Record<string, boolean>>>({});
+    // Everyone ticked so far, by user id, so picks survive paging, searching and filtering.
+    // Starts from what the form already holds: the Individually tab unmounts when the admin
+    // switches to Batch, and coming back must not drop everyone picked on other pages.
+    const [selectedById, setSelectedById] = useState<Record<string, PickedStudent>>(() =>
+        Object.fromEntries(
+            (form?.getValues('select_individually.student_details') ?? []).map((student) => [
+                student.user_id,
+                student,
+            ])
+        )
+    );
+    const [isSelectingAll, setIsSelectingAll] = useState(false);
+    const [selectAllProgress, setSelectAllProgress] = useState<{
+        loaded: number;
+        total: number;
+    } | null>(null);
+    // What the last "Select all" picked, and under which filters, so the button can tell
+    // "everyone matching is picked" apart from "some are picked".
+    const [lastSelectAll, setLastSelectAll] = useState<{ key: string; ids: string[] } | null>(null);
+    const filtersKey = JSON.stringify(appliedFilters);
+
+    // The table shows a trimmed copy of each row; this finds the full row for a shown one.
+    const rawRowByUserId = useMemo(() => {
+        const map = new Map<string, StudentTable>();
+        (studentTableData?.content ?? []).forEach((row) => {
+            if (row.user_id) map.set(row.user_id, row);
+        });
+        return map;
+    }, [studentTableData?.content]);
+
+    const selectedIdSet = useMemo(
+        () => new Set(selection ? selection.ids : Object.keys(selectedById)),
+        [selection, selectedById]
+    );
 
     const handleRowSelectionChange: OnChangeFn<RowSelectionState> = (updaterOrValue) => {
-        // Get current page data
         const currentPageData = studentTableFilteredData?.content || [];
+        const next =
+            typeof updaterOrValue === 'function'
+                ? updaterOrValue(mapSelectionsToRowIndices())
+                : updaterOrValue;
 
-        // If we receive a function updater
-        if (typeof updaterOrValue === 'function') {
-            setRowSelections((prev) => {
-                // Get current page selections
-                const currentPageSelections = prev[page] || {};
-
-                // Call the updater function with current selections
-                const newIndexSelections = updaterOrValue(currentPageSelections);
-
-                // Map row indexes to user_ids
-                const newUserIdSelections: Record<string, boolean> = {};
-
-                // Convert index-based selection to user_id-based selection
-                Object.entries(newIndexSelections).forEach(([index, isSelected]) => {
-                    const rowIndex = parseInt(index);
-                    const student = currentPageData[rowIndex];
-                    if (student && student.user_id) {
-                        newUserIdSelections[student.user_id] = isSelected;
-                    }
-                });
-
-                return {
-                    ...prev,
-                    [page]: newUserIdSelections,
-                };
+        if (selection) {
+            // Only the rows on screen change; everyone picked elsewhere stays picked.
+            const ids = new Set(selection.ids);
+            currentPageData.forEach((student, index) => {
+                if (!student.user_id) return;
+                if (next[index]) ids.add(student.user_id);
+                else ids.delete(student.user_id);
             });
-        } else {
-            // If we receive a direct value (object)
-            const newIndexSelections = updaterOrValue;
-            const newUserIdSelections: Record<string, boolean> = {};
+            selection.onChange([...ids]);
+            return;
+        }
 
-            // Convert index-based selection to user_id-based selection
-            Object.entries(newIndexSelections).forEach(([index, isSelected]) => {
-                const rowIndex = parseInt(index);
-                const student = currentPageData[rowIndex];
-                if (student && student.user_id) {
-                    newUserIdSelections[student.user_id] = isSelected;
+        setSelectedById((prev) => {
+            const updated = { ...prev };
+            currentPageData.forEach((student, index) => {
+                if (!student.user_id) return;
+                if (next[index]) {
+                    // The row on screen always comes from rawRowByUserId; prev covers the rest.
+                    const raw = rawRowByUserId.get(student.user_id);
+                    const picked = raw ? toPickedStudent(raw) : prev[student.user_id];
+                    if (picked) updated[student.user_id] = picked;
+                } else {
+                    delete updated[student.user_id];
                 }
             });
-
-            setRowSelections((prev) => ({
-                ...prev,
-                [page]: newUserIdSelections,
-            }));
-        }
+            return updated;
+        });
     };
 
     const handleResetSelections = () => {
-        setRowSelections({});
+        setSelectedById({});
+        setLastSelectAll(null);
+        selection?.onChange([]);
     };
 
     const mapSelectionsToRowIndices = (): RowSelectionState => {
         const currentPageData = studentTableFilteredData?.content || [];
-        const currentPageUserIdSelections = rowSelections[page] || {};
         const indexBasedSelections: RowSelectionState = {};
-
-        // Map user_id selections back to row indexes for the table
         currentPageData.forEach((student, index) => {
-            if (student.user_id && currentPageUserIdSelections[student.user_id]) {
+            if (student.user_id && selectedIdSet.has(student.user_id)) {
                 indexBasedSelections[index] = true;
             }
         });
-
         return indexBasedSelections;
     };
 
-    const getSelectedStudents = (): StudentTable[] => {
-        return Object.entries(rowSelections).flatMap(([pageNum, selections]) => {
-            const pageData = allPagesData[parseInt(pageNum)];
+    const getSelectedStudentIds = (): string[] => [...selectedIdSet];
 
-            if (!pageData) return [];
-            const selectedStudents = Object.entries(selections).filter(
-                ([, isSelected]) => isSelected
+    const totalSelectedCount = selectedIdSet.size;
+
+    // "Select all": every active learner matching the filters on screen, not just this page.
+    // Added to whoever is already picked, so nothing picked earlier is lost.
+    const handleSelectAll = async () => {
+        setIsSelectingAll(true);
+        setSelectAllProgress({ loaded: 0, total: totalElements });
+        try {
+            const rows = await fetchAllMatching((loaded, total) =>
+                setSelectAllProgress({ loaded, total })
             );
-
-            const filteredStudents = pageData.filter((student) =>
-                selectedStudents.some(([id]) => id === student.user_id)
-            );
-
-            return filteredStudents;
-        });
-    };
-
-    const getSelectedStudentIds = (): string[] => {
-        return getSelectedStudents().map((student) => student.user_id);
-    };
-
-    const totalSelectedCount = Object.values(rowSelections).reduce(
-        (count, pageSelection) => count + Object.keys(pageSelection).length,
-        0
-    );
-
-    // Update form state when row selections change
-    useEffect(() => {
-        const selectedStudents = getSelectedStudents();
-
-        const studentDetails = selectedStudents.map((student) => ({
-            username: student.username || '',
-            user_id: student.user_id,
-            email: student.email,
-            full_name: student.full_name,
-            mobile_number: student.mobile_number || '',
-            guardian_email: student.parents_email || '',
-            guardian_mobile_number: student.parents_mobile_number || '',
-            file_id: '',
-            reattempt_count: 0,
-        }));
-
-        setValue('select_individually.student_details', studentDetails);
-    }, [rowSelections, allPagesData, setValue]);
-
-    useEffect(() => {
-        if (studentTableData?.content) {
-            setAllPagesData((prev) => ({
-                ...prev,
-                [page]: studentTableData.content,
-            }));
-        }
-    }, [studentTableData?.content, page]);
-
-    useEffect(() => {
-        if (preExistingStudentIds.length > 0 && studentTableData?.content) {
-            // Create a new selections object based on pre-existing IDs
-            const initialSelections: Record<number, Record<string, boolean>> = {};
-
-            // First, initialize current page
-            const currentPageData = studentTableFilteredData?.content || [];
-            const currentPageSelections: Record<string, boolean> = {};
-
-            currentPageData.forEach((student) => {
-                if (student.user_id && preExistingStudentIds.includes(student.user_id)) {
-                    currentPageSelections[student.user_id] = true;
-                }
+            const active = new Map<string, StudentTable>();
+            rows.forEach((row) => {
+                if (row.status === 'ACTIVE' && row.user_id) active.set(row.user_id, row);
             });
-
-            if (Object.keys(currentPageSelections).length > 0) {
-                initialSelections[page] = currentPageSelections;
+            if (selection) {
+                selection.onChange([...new Set([...selection.ids, ...active.keys()])]);
+            } else {
+                setSelectedById((prev) => {
+                    const updated = { ...prev };
+                    active.forEach((row, id) => {
+                        updated[id] = prev[id] ?? toPickedStudent(row);
+                    });
+                    return updated;
+                });
             }
-
-            // Update with initial selections for current page
-            setRowSelections((prev) => ({
-                ...prev,
-                ...initialSelections,
-            }));
+            setLastSelectAll({ key: filtersKey, ids: [...active.keys()] });
+        } catch (error) {
+            reportApiError(error, {
+                feature: 'assessment-students-select-all',
+                fallbackMessage: tBulk('selectAllError'),
+            });
+        } finally {
+            setIsSelectingAll(false);
+            setSelectAllProgress(null);
         }
-    }, [studentTableData?.content, page, preExistingStudentIds, studentTableFilteredData?.content]);
+    };
+
+    const everyoneMatchingSelected =
+        lastSelectAll !== null &&
+        lastSelectAll.key === filtersKey &&
+        lastSelectAll.ids.every((id) => selectedIdSet.has(id));
+
+    // Update form state when the picked students change
+    useEffect(() => {
+        if (!setValue) return;
+        setValue('select_individually.student_details', Object.values(selectedById));
+    }, [selectedById, setValue]);
+
+    // Students already on the assessment (or kept in the wizard) start ticked when their row
+    // is first seen. Done once per student: unticking one and paging back must not re-tick it.
+    const seededIds = useRef(new Set<string>());
+    useEffect(() => {
+        if (preExistingStudentIds.length === 0 || !studentTableData?.content) return;
+        const toSeed = studentTableData.content.filter(
+            (student) =>
+                student.user_id &&
+                preExistingStudentIds.includes(student.user_id) &&
+                !seededIds.current.has(student.user_id)
+        );
+        if (toSeed.length === 0) return;
+        toSeed.forEach((student) => seededIds.current.add(student.user_id));
+        setSelectedById((prev) => {
+            const updated = { ...prev };
+            toSeed.forEach((student) => {
+                updated[student.user_id] = prev[student.user_id] ?? toPickedStudent(student);
+            });
+            return updated;
+        });
+    }, [studentTableData?.content, preExistingStudentIds]);
 
     if (isLoading) return <DashboardLoader />;
     if (isError) return <SmartErrorPage />;
@@ -304,10 +372,44 @@ export const StudentListTab = ({ form }: { form: UseFormReturn<TestAccessFormTyp
                     isAssessment={isAssessment}
                     sessionList={sessionList}
                 />
+                {totalElements > 0 && (
+                    <div className="flex items-center gap-3">
+                        {everyoneMatchingSelected ? (
+                            <span className="text-caption text-neutral-500">
+                                {tBulk('allSelected', {
+                                    count: lastSelectAll?.ids.length ?? 0,
+                                })}
+                            </span>
+                        ) : (
+                            <MyButton
+                                type="button"
+                                buttonType="secondary"
+                                scale="medium"
+                                disable={isSelectingAll}
+                                onClick={handleSelectAll}
+                            >
+                                {isSelectingAll
+                                    ? selectAllProgress && selectAllProgress.loaded > 0
+                                        ? tBulk('selectingProgress', {
+                                              loaded: selectAllProgress.loaded.toLocaleString(
+                                                  i18n.language
+                                              ),
+                                              total: selectAllProgress.total.toLocaleString(
+                                                  i18n.language
+                                              ),
+                                          })
+                                        : tBulk('selecting')
+                                    : tBulk('selectAllMatching', {
+                                          count: totalElements,
+                                      })}
+                            </MyButton>
+                        )}
+                    </div>
+                )}
                 <div className="max-w-full">
                     <MyTable<StudentTable>
                         data={studentTableFilteredData as TableData<StudentTable>}
-                        columns={isAssessment ? myAssessmentColumns : myColumns}
+                        columns={isAssessment ? assessmentColumns : myColumns}
                         isLoading={loadingData}
                         error={loadingError}
                         onSort={handleSort}
@@ -325,7 +427,7 @@ export const StudentListTab = ({ form }: { form: UseFormReturn<TestAccessFormTyp
                     <BulkActions
                         selectedCount={totalSelectedCount}
                         selectedStudentIds={getSelectedStudentIds()}
-                        selectedStudents={getSelectedStudents()}
+                        selectedStudents={[]}
                         onReset={handleResetSelections}
                         isAssessment={isAssessment}
                     />

@@ -1,0 +1,50 @@
+{
+    "toast": {
+        "allAlreadySelected": "Осы сүзгіге сәйкес келетіндердің бәрі бұрыннан таңдалған",
+        "selectedMore_one": "Тағы {{count}} студент таңдалды",
+        "selectedMore_other": "Тағы {{count}} студент таңдалды",
+        "selectAllFailed": "Сәйкес келетін барлық студентті жүктеу мүмкін болмады"
+    },
+    "searchPlaceholder": "Аты бойынша іздеу",
+    "batchFilter": {
+        "label": "Топ",
+        "placeholder": "Топтарды іздеу…"
+    },
+    "selectedSummary": {
+        "count_one": "{{count}} студент таңдалды",
+        "count_other": "{{count}} студент таңдалды",
+        "clearAll": "Барлығын тазалау",
+        "removeAria": "Алып тастау: {{name}}",
+        "more_one": "тағы +{{count}}",
+        "more_other": "тағы +{{count}}"
+    },
+    "pageSelection": {
+        "selectAllAria": "Осы беттегі барлық студентті таңдау",
+        "selectAll": "Осы беттегінің бәрін таңдау",
+        "deselectAll": "Осы беттегінің бәрін таңдаудан алу",
+        "selectAllCount": "Осы беттегінің бәрін таңдау ({{count}})",
+        "deselectAllCount": "Осы беттегінің бәрін таңдаудан алу ({{count}})"
+    },
+    "selectAllMatching": {
+        "selecting": "Таңдалуда…",
+        "button_one": "Сәйкес келетін {{count}} студенттің бәрін таңдау",
+        "button_other": "Сәйкес келетін {{count}} студенттің бәрін таңдау",
+        "blocked_one": "{{count}} сәйкестік — бәрін бірден таңдау үшін топ бойынша сүзіңіз (ең көбі {{max}})",
+        "blocked_other": "{{count}} сәйкестік — бәрін бірден таңдау үшін топ бойынша сүзіңіз (ең көбі {{max}})"
+    },
+    "results": {
+        "loading": "Студенттер жүктелуде…",
+        "loadError": "Студенттерді жүктеу мүмкін болмады.",
+        "retry": "Қайталау",
+        "emptyFiltered": "Бұл сүзгіге сәйкес тіркелген студенттер жоқ",
+        "emptyAll": "Әзірге тіркелген студенттер жоқ",
+        "selectRowAria": "Таңдау: {{name}}"
+    },
+    "pagination": {
+        "range": "{{start}}–{{end}}, барлығы {{total}}",
+        "updating": "жаңартылуда…",
+        "previousAria": "Алдыңғы бет",
+        "nextAria": "Келесі бет",
+        "pageOf": "{{page}} / {{total}}"
+    }
+}

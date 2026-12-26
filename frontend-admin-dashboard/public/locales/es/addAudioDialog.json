@@ -1,0 +1,29 @@
+{
+    "dropzone": {
+        "title": "Importar archivo de audio",
+        "hint": "Arrastre o haga clic para subir",
+        "formats": "Compatible con MP3, WAV, OGG, AAC, M4A",
+        "selected": "Seleccionado: {{fileName}}",
+        "duration": "Duración: {{minutes}}:{{seconds}}"
+    },
+    "fields": {
+        "title": "Título",
+        "titlePlaceholder": "Ingrese el título del audio",
+        "description": "Descripción (opcional)",
+        "descriptionPlaceholder": "Ingrese una descripción para este audio...",
+        "coverImage": "Imagen de portada (opcional)",
+        "changeImage": "Cambiar imagen",
+        "uploadImage": "Subir imagen",
+        "transcript": "Transcripción (opcional)",
+        "transcriptPlaceholder": "Pegue o escriba aquí la transcripción del audio..."
+    },
+    "toasts": {
+        "reorderFailed": "Diapositiva creada, pero falló la reordenación",
+        "createSuccess": "¡Diapositiva de audio creada correctamente!",
+        "createFailed": "No se pudo crear la diapositiva de audio"
+    },
+    "actions": {
+        "uploading": "Subiendo...",
+        "submit": "Crear diapositiva de audio"
+    }
+}

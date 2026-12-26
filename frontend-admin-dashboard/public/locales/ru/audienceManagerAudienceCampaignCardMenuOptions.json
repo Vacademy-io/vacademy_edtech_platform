@@ -1,0 +1,37 @@
+{
+    "menu": {
+        "openMenu": "Открыть меню",
+        "edit": "Редактировать",
+        "addResponse": "Добавить ответ",
+        "bulkImportCsv": "Массовый импорт CSV",
+        "sendMessage": "Отправить сообщение",
+        "configureWorkflow": "Настроить рабочий процесс",
+        "viewLinkedWorkflows": "Показать связанные рабочие процессы",
+        "bookingSettings": "Настройки бронирования",
+        "shareQrCode": "Поделиться QR-кодом",
+        "copyShortLink": "Копировать короткую ссылку",
+        "apiIntegration": "API-интеграция",
+        "getEmbedCode": "Получить код для встраивания",
+        "delete": "Удалить"
+    },
+    "deleteDialog": {
+        "title": "Удалить: {{term}}",
+        "description": "Вы уверены, что хотите удалить кампанию \"{{campaignName}}\"? Это действие нельзя отменить.",
+        "cancel": "Отмена",
+        "deleting": "Удаление...",
+        "confirm": "Удалить"
+    },
+    "toast": {
+        "deleteSuccess": "Кампания успешно удалена",
+        "deleteError": "Не удалось удалить кампанию",
+        "editComingSoon": "Редактирование кампании скоро появится",
+        "campaignIdMissing": "Отсутствует ID кампании",
+        "shortLinkCopied": "Короткая ссылка скопирована",
+        "shortLinkCopyFailed": "Короткая ссылка создана, но скопировать её не удалось",
+        "shortLinkFailed": "Не удалось создать короткую ссылку"
+    },
+    "defaults": {
+        "campaignName": "Кампания",
+        "thisCampaign": "эту кампанию"
+    }
+}

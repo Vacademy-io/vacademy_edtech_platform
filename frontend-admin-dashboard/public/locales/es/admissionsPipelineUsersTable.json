@@ -1,0 +1,23 @@
+{
+    "title": "Estudiantes por etapa",
+    "stages": {
+        "ENQUIRY": "Consulta",
+        "APPLICATION": "Solicitud",
+        "ADMITTED": "Admitido"
+    },
+    "emptyState": "No hay estudiantes en la etapa {{stage}}",
+    "columns": {
+        "index": "#",
+        "studentName": "Nombre del estudiante",
+        "parentName": "Nombre del padre/madre",
+        "source": "Origen",
+        "date": "Fecha",
+        "stage": "Etapa"
+    },
+    "pagination": {
+        "showing": "Mostrando {{from}}–{{to}} de {{total}}",
+        "pageOf": "Página {{current}} de {{total}}",
+        "previous": "Anterior",
+        "next": "Siguiente"
+    }
+}

@@ -1,0 +1,10 @@
+{
+    "heading": "Сыныптар бойынша көрсеткіштер",
+    "columns": {
+        "className": "Сынып атауы",
+        "projected": "Болжанған",
+        "expected": "Күтілетін",
+        "collected": "Жиналған",
+        "collectionRate": "Жинау көрсеткіші"
+    }
+}

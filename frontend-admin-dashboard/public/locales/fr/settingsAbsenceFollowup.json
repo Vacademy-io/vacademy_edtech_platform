@@ -1,0 +1,171 @@
+{
+    "saved": "Paramètres du suivi des absences enregistrés.",
+    "saveFailed": "Impossible d'enregistrer les paramètres.",
+    "loadFailed": "Impossible de charger ces paramètres.",
+    "retry": "Réessayer",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "main": {
+        "title": "Suivi des absences",
+        "description": "Repérez les élèves qui manquent des cours en direct sans prévenir, rappelez-les et demandez à votre équipe de les appeler avant leur prochain cours.",
+        "toggle": "Suivre les élèves qui manquent des cours",
+        "countingFrom": "Décompte depuis le {{date}}",
+        "countingFromUnset": "Le décompte commence le jour où vous activez cette option.",
+        "change": "Modifier",
+        "countingFromHint": "Les cours avant ce jour ne comptent jamais, pour que les anciennes absences ne submergent pas votre équipe dès le premier jour."
+    },
+    "how": {
+        "title": "Comment ça marche",
+        "ul": "Chaque élève a un décompte des cours manqués d'affilée dans chaque groupe : UL1 est le premier cours manqué, UL2 le deuxième d'affilée, etc. (UL = absence sans prévenir). Assister à un cours remet le décompte à zéro.",
+        "first": "Un élève qui n'a assisté à aucun cours depuis son inscription reçoit F1, F2… à la place. Ces cas demandent toujours un appel.",
+        "informed": "Un élève avec une pause des rappels ou une pause couvrant la date du cours a prévenu à l'avance, donc ce cours ne compte pas. Les pauses se règlent dans",
+        "breaksLink": "Pauses et suspensions",
+        "student": "Aux étapes choisies, l'élève reçoit un message « vous avez manqué le cours » juste après l'absence et un rappel avant son prochain cours.",
+        "staff": "Aux étapes choisies, votre équipe reçoit une alerte avant le prochain cours de l'élève. Elle appelle, note ce que l'élève a dit et marque le suivi comme fait sur la page Suivi des absences (dans Cours en direct).",
+        "risk": "Si l'élève manque encore des cours quelques jours après la première absence, votre équipe est de nouveau prévenue, ou l'élève passe en À risque.",
+        "automation": "Rien n'est envoyé aux élèves tant que l'automatisation n'est pas activée (voir plus bas)."
+    },
+    "stages": {
+        "title": "Ce qui se passe à chaque étape",
+        "description": "Cochez ce qui est envoyé selon le nombre de cours manqués d'affilée.",
+        "max": "Dernière étape",
+        "maxHint": "{{stage}} couvre aussi toutes les absences suivantes.",
+        "what": "Envoyé",
+        "rows": {
+            "student_message_stages": "Message à l'élève après l'absence",
+            "student_reminder_stages": "Rappel à l'élève avant le prochain cours",
+            "staff_alert_stages": "Alerte à l'équipe avant le prochain cours"
+        },
+        "rowHints": {
+            "student_message_stages": "« Vous n'avez pas rejoint le cours. Puis-je en connaître la raison ? »",
+            "student_reminder_stages": "« Merci de rejoindre le cours d'aujourd'hui. »",
+            "staff_alert_stages": "Qui appeler, avec les dates manquées et les notes du dernier appel."
+        },
+        "firstClass": "Toujours alerter l'équipe quand un élève a manqué ses premiers cours (F1, F2…)"
+    },
+    "timing": {
+        "label": "Minutes avant le prochain cours",
+        "hint": "Moment d'envoi du rappel et de l'alerte à l'équipe. De 5 à 240 minutes."
+    },
+    "risk": {
+        "title": "Toujours absent après quelques jours",
+        "description": "Quand un élève continue de manquer des cours ce nombre de jours après la première absence.",
+        "days": "Jours après le premier cours manqué",
+        "daysHint": "0 désactive cette règle.",
+        "actions": {
+            "ALERT": "Alerter l'équipe",
+            "AUTO": "Passer l'élève en À risque"
+        },
+        "actionHints": {
+            "ALERT": "Votre équipe reçoit une alerte de plus pour vérifier la situation de l'élève.",
+            "AUTO": "Met le statut de parcours de l'élève à À risque dans ce groupe."
+        },
+        "journeyOff": "Le statut de parcours est désactivé : personne ne peut passer en À risque. Activez-le ou choisissez Alerter l'équipe.",
+        "journeyLink": "Ouvrir le statut de parcours"
+    },
+    "staff": {
+        "title": "Qui reçoit les alertes de l'équipe",
+        "description": "Chaque personne choisie ici reçoit chaque alerte sur un élève dont elle s'occupe.",
+        "batchTeachers": "Enseignants du groupe de l'élève",
+        "people": "Aussi ces personnes",
+        "peoplePlaceholder": "Choisir des membres de l'équipe",
+        "roles": "Aussi tous ceux qui ont ces rôles",
+        "rolesPlaceholder": "Choisir des rôles",
+        "rolesHint": "Par exemple Administrateur, ou un rôle créé pour l'accueil.",
+        "loading": "Chargement…",
+        "nobody": "Personne n'est choisi : les alertes de l'équipe ne partent vers personne.",
+        "notInTeam": "Quelqu'un hors de votre liste d'équipe"
+    },
+    "channels": {
+        "label": "Envoyer les alertes de l'équipe par",
+        "bell": "Notification dans l'app",
+        "push": "Notification push",
+        "email": "E-mail",
+        "none": "Aucun canal coché : l'équipe ne voit les alertes que sur la page Suivi des absences.",
+        "whatsappNote": "Le WhatsApp à l'équipe et tous les messages aux élèves passent par les Automatisations (plus bas)."
+    },
+    "wording": {
+        "title": "Texte des messages",
+        "description": "Ce que dit chaque message. Laissez un message tel quel pour utiliser le texte par défaut ; vos modifications sont enregistrées avec les paramètres ci-dessous.",
+        "loadFailed": "Impossible de charger le texte des messages.",
+        "placeholdersTitle": "Les mots entre doubles accolades sont remplis pour chaque élève :",
+        "boldHint": "Le texte entre *étoiles* s'affiche en gras sur WhatsApp et dans l'e-mail.",
+        "groups": {
+            "student": "À l'élève",
+            "staff": "À l'équipe"
+        },
+        "edited": "Modifié",
+        "reset": "Rétablir par défaut",
+        "emptyUsesDefault": "Vide : le texte par défaut sera utilisé."
+    },
+    "messages": {
+        "STUDENT_MISSED": "Après un cours manqué",
+        "STUDENT_REMINDER": "Avant le prochain cours",
+        "STAFF_ALERT": "Alerte de suivi",
+        "STAFF_RISK": "Toujours absent"
+    },
+    "whatsapp": {
+        "title": "Modèles WhatsApp",
+        "description": "WhatsApp n'envoie que des messages issus de modèles approuvés par Meta. Enregistrez ces quatre modèles une fois dans votre compte WhatsApp Business.",
+        "stepRegister": "Créez chaque modèle ci-dessous dans votre compte WhatsApp Business (Meta les examine et les approuve, généralement en un jour).",
+        "stepExactName": "Utilisez exactement le nom affiché. Les messages choisissent le modèle par son nom.",
+        "stepCategory": "Choisissez la catégorie Utility et la langue English.",
+        "stepReregister": "Les modèles suivent votre texte enregistré. Si vous modifiez le texte, enregistrez de nouveau les modèles modifiés.",
+        "unsaved": "Vous avez modifié le texte. Enregistrez d'abord ; les modèles ci-dessous montrent encore le texte enregistré.",
+        "name": "Nom",
+        "body": "Message",
+        "params": "Signification de chaque numéro",
+        "copyName": "Copier le nom",
+        "copyBody": "Copier le message",
+        "copied": "Copié.",
+        "copyFailed": "Copie impossible. Sélectionnez le texte et copiez-le vous-même."
+    },
+    "automation": {
+        "note": "Les élèves ne reçoivent des messages que via l'automatisation « Message students who miss class » (Paramètres → Automatisations → Attendance & Engagement). L'équipe ne reçoit WhatsApp que via « WhatsApp staff about absent students ».",
+        "open": "Ouvrir les Automatisations",
+        "studentOn": "Messages aux élèves : l'automatisation est activée",
+        "studentOff": "Messages aux élèves : l'automatisation est désactivée, rien n'est envoyé aux élèves",
+        "staffOn": "WhatsApp à l'équipe : l'automatisation est activée",
+        "staffOff": "WhatsApp à l'équipe : l'automatisation est désactivée (les alertes dans l'app, push et e-mail partent quand même)"
+    },
+    "preview": {
+        "title": "Aperçu",
+        "description": "Voyez ce que trouverait le décompte à partir du jour choisi. Rien n'est enregistré ni envoyé.",
+        "from": "Compter à partir du",
+        "run": "Aperçu",
+        "running": "Décompte…",
+        "savedOnly": "L'aperçu utilise vos paramètres enregistrés. Enregistrez d'abord pour voir vos modifications.",
+        "failed": "Impossible de lancer l'aperçu.",
+        "found_one": "{{count}} élève aurait besoin d'un suivi",
+        "found_many": "{{count}} élèves auraient besoin d'un suivi",
+        "found_other": "{{count}} élèves auraient besoin d'un suivi",
+        "learners_one": "{{count}} élève",
+        "learners_many": "{{count}} élèves",
+        "learners_other": "{{count}} élèves",
+        "none": "Personne n'a manqué de cours d'affilée sur cette période.",
+        "messages_one": "{{count}} message à un élève",
+        "messages_many": "{{count}} messages aux élèves",
+        "messages_other": "{{count}} messages aux élèves",
+        "risk_one": "{{count}} toujours absent après les jours fixés",
+        "risk_many": "{{count}} toujours absents après les jours fixés",
+        "risk_other": "{{count}} toujours absents après les jours fixés",
+        "closed_one": "{{count}} suivi ouvert serait clos (retour en cours)",
+        "closed_many": "{{count}} suivis ouverts seraient clos (retour en cours)",
+        "closed_other": "{{count}} suivis ouverts seraient clos (retour en cours)",
+        "nothingSent": "Ce n'était qu'un aperçu : rien n'a été enregistré ni envoyé."
+    },
+    "placeholders": {
+        "name": "Nom de l'élève",
+        "mobile": "Mobile de l'élève",
+        "stage": "Étape, ex. UL2 ou F1",
+        "missed_count": "Cours manqués d'affilée",
+        "missed_date": "Date du dernier cours manqué",
+        "missed_dates": "Dates des cours manqués",
+        "first_missed_date": "Date du premier cours manqué",
+        "batch": "Groupe",
+        "teacher": "Enseignant du prochain cours",
+        "next_class_time": "Heure du prochain cours",
+        "last_feedback": "Notes du dernier appel",
+        "days": "Jours depuis le premier cours manqué"
+    }
+}

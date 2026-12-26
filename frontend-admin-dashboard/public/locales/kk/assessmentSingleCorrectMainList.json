@@ -1,0 +1,14 @@
+{
+    "questionsSettings": "Сұрақ параметрлері",
+    "questionType": "Сұрақ түрі",
+    "comprehensionText": "Түсіну мәтіні",
+    "comprehensionTextPlaceholder": "Түсіну мәтіні",
+    "questionNumber": "{{number}}-сұрақ",
+    "writeTheQuestion": "Сұрақты жазыңыз",
+    "answer": "Жауап:",
+    "optionPlaceholder": "{{letter}} нұсқасы",
+    "removeOption": "Нұсқаны жою",
+    "addOption": "Нұсқа қосу",
+    "explanation": "Түсініктеме:",
+    "explanationPlaceholder": "Түсініктеме"
+}

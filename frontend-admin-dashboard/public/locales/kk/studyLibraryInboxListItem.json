@@ -1,0 +1,16 @@
+{
+    "anonymous": "Анонимді",
+    "resolved": "Шешілді",
+    "unresolved": "Шешілмеген",
+    "guest": "Қонақ",
+    "noDescription": "Сипаттама жоқ",
+    "now": "қазір",
+    "minutesAgo_one": "{{count}} мин",
+    "minutesAgo_other": "{{count}} мин",
+    "hoursAgo_one": "{{count}} сағ",
+    "hoursAgo_other": "{{count}} сағ",
+    "daysAgo_one": "{{count}} күн",
+    "daysAgo_other": "{{count}} күн",
+    "weeksAgo_one": "{{count}} апта",
+    "weeksAgo_other": "{{count}} апта"
+}

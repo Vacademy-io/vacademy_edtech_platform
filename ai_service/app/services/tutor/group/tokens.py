@@ -1,0 +1,168 @@
+"""Seats in a class room: who may come in, and what they may do there.
+
+The room server (LiveKit, self-hosted) lets a person in on a signed pass. A
+pass is a plain HS256 token, so this needs no room kit in the main service.
+
+Four kinds of seat:
+  * the teacher   (the conductor's own seat: speaks, sends the timeline)
+  * the face      (the avatar's stream, published on the teacher's behalf)
+  * a learner     (watches and listens, sends taps and short text; can never
+                   publish sound or video, so classmates never see or hear
+                   each other)
+  * an assistant  (a member of staff who runs the class with the AI teacher:
+                   may speak to the room and show their camera, when they
+                   choose to)
+
+A learner's pass carries no name: everyone in a room is told the seat list,
+so a seat is a random id and the name stays on the server.
+
+Env: LIVEKIT_URL (wss://...), LIVEKIT_API_KEY, LIVEKIT_API_SECRET. With any
+of them missing the whole feature stays dark.
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import os
+import secrets
+import time
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional
+
+import jwt
+
+TEACHER_IDENTITY = "teacher"
+AVATAR_IDENTITY = "spatius-avatar-agent"
+LEARNER_PREFIX = "u_"
+CLASS_TOPIC = "class"
+# A pass is good from a little before now (clocks differ) ...
+NOT_BEFORE_SLACK_SECONDS = 10
+# ... and a learner's lasts this long: long enough for the longest class, and
+# a device that reconnects after it expires simply asks for a new one.
+LEARNER_TTL_SECONDS = 4 * 60 * 60
+TEACHER_TTL_SECONDS = 6 * 60 * 60
+# A ticket lets one member of staff run one class from the class screen (it
+# is opened from the admin app, which is signed in; the class screen is not).
+ASSIST_TICKET_TTL_SECONDS = 6 * 60 * 60
+_ASSIST_AUDIENCE = "ai-class-assist"
+
+
+@dataclass(frozen=True)
+class RoomServer:
+    url: str
+    api_key: str
+    api_secret: str
+
+
+def room_server() -> Optional[RoomServer]:
+    url = (os.environ.get("LIVEKIT_URL") or "").strip()
+    key = (os.environ.get("LIVEKIT_API_KEY") or "").strip()
+    secret = (os.environ.get("LIVEKIT_API_SECRET") or "").strip()
+    if not (url and key and secret):
+        return None
+    return RoomServer(url=url, api_key=key, api_secret=secret)
+
+
+def available() -> bool:
+    return room_server() is not None
+
+
+def new_identity() -> str:
+    """A learner's seat id: random, says nothing about who it is."""
+    return LEARNER_PREFIX + secrets.token_hex(8)
+
+
+def is_learner_identity(identity: str) -> bool:
+    return isinstance(identity, str) and identity.startswith(LEARNER_PREFIX) and len(identity) <= 64
+
+
+def _sign(server: RoomServer, *, identity: str, room: str, ttl_seconds: int, grant: Dict[str, Any],
+          kind: Optional[str] = None, attributes: Optional[Dict[str, str]] = None) -> str:
+    now = int(time.time())
+    claims: Dict[str, Any] = {
+        "iss": server.api_key, "sub": identity, "nbf": now - NOT_BEFORE_SLACK_SECONDS,
+        "exp": now + int(ttl_seconds), "video": {"roomJoin": True, "room": room, **grant},
+    }
+    if kind:
+        claims["kind"] = kind
+    if attributes:
+        claims["attributes"] = attributes
+    return jwt.encode(claims, server.api_secret, algorithm="HS256")
+
+
+def teacher_token(server: RoomServer, room: str, *, ttl_seconds: int = TEACHER_TTL_SECONDS) -> str:
+    """The conductor's seat: sends the timeline, and its own voice when
+    there is no face. It listens to no one."""
+    return _sign(server, identity=TEACHER_IDENTITY, room=room, ttl_seconds=ttl_seconds, kind="agent",
+                 grant={"canPublish": True, "canSubscribe": True, "canPublishData": True,
+                        "canPublishSources": ["microphone"]})
+
+
+def avatar_token(server: RoomServer, room: str, *, ttl_seconds: int = TEACHER_TTL_SECONDS) -> str:
+    """The avatar's stream into the room, on the teacher's behalf."""
+    return _sign(server, identity=AVATAR_IDENTITY, room=room, ttl_seconds=ttl_seconds, kind="agent",
+                 attributes={"lk.publish_on_behalf": TEACHER_IDENTITY},
+                 grant={"canPublish": True, "canSubscribe": False, "canPublishData": True,
+                        "canPublishSources": ["camera", "microphone"]})
+
+
+def learner_token(server: RoomServer, room: str, identity: str, *, ttl_seconds: int = LEARNER_TTL_SECONDS) -> str:
+    """A watching seat (learners, and staff looking in): no name, nothing
+    published but small data messages."""
+    if not is_learner_identity(identity):
+        raise ValueError("not a learner seat id")
+    return _sign(server, identity=identity, room=room, ttl_seconds=ttl_seconds,
+                 grant={"canPublish": False, "canSubscribe": True, "canPublishData": True})
+
+
+def assistant_token(server: RoomServer, room: str, identity: str, *, ttl_seconds: int = LEARNER_TTL_SECONDS) -> str:
+    """The seat of a member of staff who runs the class with the AI teacher:
+    it may send a microphone, a camera and their screen (the picture only,
+    no computer sound), which learners' devices play only while the class
+    says this person is speaking to the room."""
+    if not is_learner_identity(identity):
+        raise ValueError("not a seat id")
+    return _sign(server, identity=identity, room=room, ttl_seconds=ttl_seconds,
+                 grant={"canPublish": True, "canSubscribe": True, "canPublishData": True,
+                        "canPublishSources": ["camera", "microphone", "screen_share"]})
+
+
+def _assist_key(platform_secret: bytes) -> bytes:
+    # Its own key, made from the platform's: a ticket can never pass for a sign-in.
+    return hmac.new(platform_secret, _ASSIST_AUDIENCE.encode(), hashlib.sha256).digest()
+
+
+def assist_ticket(platform_secret: bytes, *, schedule_id: str, institute_id: str, user_id: str, name: str,
+                  ttl_seconds: int = ASSIST_TICKET_TTL_SECONDS) -> str:
+    """A ticket for one member of staff to run one scheduled class."""
+    now = int(time.time())
+    return jwt.encode({"aud": _ASSIST_AUDIENCE, "sub": user_id, "cls": schedule_id, "ins": institute_id,
+                       "name": (name or "")[:120], "iat": now, "exp": now + int(ttl_seconds)},
+                      _assist_key(platform_secret), algorithm="HS256")
+
+
+def read_assist_ticket(platform_secret: bytes, ticket: Any) -> Optional[Dict[str, str]]:
+    """Who a ticket is for and which class, or None when it is not a good one."""
+    if not isinstance(ticket, str) or not ticket or len(ticket) > 2000:
+        return None
+    try:
+        got = jwt.decode(ticket, _assist_key(platform_secret), algorithms=["HS256"], audience=_ASSIST_AUDIENCE,
+                         options={"require": ["exp", "sub", "aud"]})
+    except Exception:  # noqa: BLE001 - expired, changed, or not a ticket at all
+        return None
+    user_id, schedule_id, institute_id = got.get("sub"), got.get("cls"), got.get("ins")
+    if not all(isinstance(v, str) and v for v in (user_id, schedule_id, institute_id)):
+        return None
+    return {"user_id": user_id, "schedule_id": schedule_id, "institute_id": institute_id,
+            "name": str(got.get("name") or "")}
+
+
+def room_name(class_id: str) -> str:
+    return f"cls_{class_id}"
+
+
+__all__: List[str] = [
+    "ASSIST_TICKET_TTL_SECONDS", "AVATAR_IDENTITY", "CLASS_TOPIC", "LEARNER_PREFIX", "RoomServer",
+    "TEACHER_IDENTITY", "assist_ticket", "assistant_token", "available", "avatar_token", "read_assist_ticket", "is_learner_identity", "learner_token", "new_identity", "room_name", "room_server",
+    "teacher_token",
+]

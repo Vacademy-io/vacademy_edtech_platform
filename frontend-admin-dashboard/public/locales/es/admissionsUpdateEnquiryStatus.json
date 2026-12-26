@@ -1,0 +1,16 @@
+{
+    "status": {
+        "new": "Nueva",
+        "contacted": "Contactada",
+        "qualified": "Calificada",
+        "notEligible": "No elegible",
+        "followUp": "Seguimiento",
+        "closed": "Cerrada",
+        "converted": "Convertida",
+        "admitted": "Admitida"
+    },
+    "conversion": {
+        "hot": "Caliente",
+        "cold": "Frío"
+    }
+}

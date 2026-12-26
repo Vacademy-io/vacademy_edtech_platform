@@ -1,4 +1,5 @@
-import React, { useMemo, useEffect } from 'react';
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
+import React, { useMemo } from 'react';
 import {
     Dialog,
     DialogContent,
@@ -23,6 +24,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { QuizSlideData } from '../utils/types';
+import { latestResponsePerParticipant, selectedOptionIds } from '../utils/liveSession';
 
 interface ResponseData {
     username: string;
@@ -53,19 +55,6 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
     isMcq,
     addedQuestion,
 }) => {
-    useEffect(() => {
-        if (isOpen) {
-            console.log(
-                '[Leaderboard] Modal opened. Received slideData with options:',
-                JSON.stringify(slideData?.elements?.singleChoiceOptions, null, 2)
-            );
-            console.log(
-                '[Leaderboard] Modal opened. Received responses:',
-                JSON.stringify(responses, null, 2)
-            );
-        }
-    }, [isOpen, slideData, responses]);
-
     const sortedResponses = useMemo(() => {
         if (!responses) return [];
 
@@ -75,7 +64,8 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
             return 0; // false
         };
 
-        return [...responses].sort((a, b) => {
+        // One row per participant: their latest attempt.
+        return latestResponsePerParticipant(responses).sort((a, b) => {
             const scoreA = getCorrectnessScore(a.is_correct);
             const scoreB = getCorrectnessScore(b.is_correct);
 
@@ -92,10 +82,11 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
         return `${(millis / 1000).toFixed(2)}s`;
     };
 
+    // Typed answers are not a race: a plain number, no crown or medals.
     const getRankIcon = (rank: number) => {
-        if (rank === 0) return <Crown className="text-yellow-500" size={20} />;
-        if (rank === 1) return <Medal className="text-gray-400" size={20} />;
-        if (rank === 2) return <Medal className="text-amber-700" size={20} />;
+        if (isMcq && rank === 0) return <Crown className="text-yellow-500" size={20} />;
+        if (isMcq && rank === 1) return <Medal className="text-gray-400" size={20} />;
+        if (isMcq && rank === 2) return <Medal className="text-amber-700" size={20} />;
         return (
             <div className="flex size-6 items-center justify-center rounded-full bg-slate-200">
                 <span className="text-xs font-bold text-slate-600">{rank + 1}</span>
@@ -106,7 +97,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
     const getResponseText = (response: ResponseData) => {
         if (!isMcq) {
             return (
-                <span className="font-normal text-slate-800">
+                <span className="whitespace-pre-wrap break-words font-normal text-slate-800">
                     {response.response_data?.text_answer || (
                         <span className="italic text-slate-500">No answer submitted</span>
                     )}
@@ -114,9 +105,9 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
             );
         }
 
-        const selectedId = response.response_data?.selected_option_ids?.[0];
+        const selectedIds = selectedOptionIds(response);
 
-        if (!selectedId) {
+        if (selectedIds.length === 0) {
             return <span className="italic text-slate-500">No answer submitted</span>;
         }
 
@@ -127,49 +118,41 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
         const slideOptions: Array<{ id: string; name: string }> =
             slideData?.elements?.singleChoiceOptions || [];
 
-        // Try exact UUID match against DB options first
-        const dbOptionIndex = dbOptions.findIndex((opt) => opt.id === selectedId);
-        if (dbOptionIndex >= 0) {
-            const dbOpt = dbOptions[dbOptionIndex];
-            // Use the corresponding slide option for display text (preserves HTML), else DB text
-            const displayName =
-                slideOptions[dbOptionIndex]?.name ||
-                dbOpt?.text?.content ||
-                selectedId;
-            const optionLetter = String.fromCharCode(65 + dbOptionIndex);
-            return (
-                <div className="flex items-start gap-2">
-                    <div className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-blue-500 to-blue-600 text-xs font-bold text-white shadow-sm">
-                        {optionLetter}
-                    </div>
-                    <div
-                        className="prose prose-sm max-w-none flex-1"
-                        dangerouslySetInnerHTML={{ __html: displayName }}
-                    />
-                </div>
-            );
-        }
-
-        // Fall back to exact match against slideOptions (works when IDs already match)
-        const slideOptionIndex = slideOptions.findIndex((opt) => opt.id === selectedId);
-        if (slideOptionIndex >= 0) {
-            const optionLetter = String.fromCharCode(65 + slideOptionIndex);
-            return (
-                <div className="flex items-start gap-2">
-                    <div className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-blue-500 to-blue-600 text-xs font-bold text-white shadow-sm">
-                        {optionLetter}
-                    </div>
-                    <div
-                        className="prose prose-sm max-w-none flex-1"
-                        dangerouslySetInnerHTML={{ __html: slideOptions[slideOptionIndex]?.name || '' }}
-                    />
-                </div>
-            );
-        }
+        const resolved = selectedIds.map((selectedId) => {
+            const dbOptionIndex = dbOptions.findIndex((opt) => opt.id === selectedId);
+            if (dbOptionIndex >= 0) {
+                // Use the corresponding slide option for display text (preserves HTML), else DB text
+                return {
+                    index: dbOptionIndex,
+                    html: slideOptions[dbOptionIndex]?.name || dbOptions[dbOptionIndex]?.text?.content || '',
+                };
+            }
+            const slideOptionIndex = slideOptions.findIndex((opt) => opt.id === selectedId);
+            if (slideOptionIndex >= 0) {
+                return { index: slideOptionIndex, html: slideOptions[slideOptionIndex]?.name || '' };
+            }
+            return null;
+        });
 
         return (
-            <div className="text-sm italic text-red-500">
-                Option not found (ID: {selectedId.substring(0, 8)}...)
+            <div className="flex flex-col gap-1">
+                {resolved.map((option, i) =>
+                    option ? (
+                        <div key={i} className="flex items-start gap-2">
+                            <div className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-blue-500 to-blue-600 text-xs font-bold text-white shadow-sm">
+                                {String.fromCharCode(65 + option.index)}
+                            </div>
+                            <div
+                                className="prose prose-sm max-w-none flex-1"
+                                dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(option.html) }}
+                            />
+                        </div>
+                    ) : (
+                        <div key={i} className="text-sm italic text-slate-500">
+                            An option that is no longer in this question
+                        </div>
+                    )
+                )}
             </div>
         );
     };
@@ -185,18 +168,24 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                 <DialogHeader className="relative z-10 border-b border-slate-200/50 bg-white/80 p-6 pb-4 backdrop-blur-sm">
                     <DialogTitle className="flex items-center text-2xl font-bold text-slate-800 lg:text-3xl">
                         <div className="mr-3 rounded-xl bg-gradient-to-r from-orange-500 to-yellow-500 p-2 shadow-lg">
-                            <Trophy className="text-white" size={24} />
+                            {isMcq ? (
+                                <Trophy className="text-white" size={24} />
+                            ) : (
+                                <MessageSquare className="text-white" size={24} />
+                            )}
                         </div>
                         <span className="bg-gradient-to-r from-orange-600 to-yellow-600 bg-clip-text text-transparent">
-                            Live Leaderboard
+                            {isMcq ? 'Live Leaderboard' : 'Typed answers'}
                         </span>
                     </DialogTitle>
                     <DialogDescription className="mt-2 text-slate-600">
-                        Responses sorted by correctness and speed.
+                        {isMcq
+                            ? 'Responses sorted by correctness and speed.'
+                            : 'What each participant typed.'}
                         <span className="ml-2 inline-flex items-center gap-1 rounded-lg border border-orange-200/50 bg-orange-100/80 px-2 py-1 backdrop-blur-sm">
                             <Target size={14} className="text-orange-600" />
                             <span className="font-semibold text-orange-700">
-                                {responses.length}
+                                {sortedResponses.length}
                             </span>
                             <span className="text-orange-600">participants</span>
                         </span>
@@ -245,6 +234,8 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-4 sm:gap-6">
+                                            {/* Free text has no right answer: no grey "ungraded" mark. */}
+                                            {(isMcq || res.is_correct !== null) && (
                                             <div
                                                 className={cn(
                                                     'rounded-lg border p-2 backdrop-blur-sm',
@@ -269,6 +260,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                                                     />
                                                 )}
                                             </div>
+                                            )}
                                             <div
                                                 className="flex items-center gap-2 rounded-lg border border-slate-200/50 bg-slate-100/80 px-3 py-2 backdrop-blur-sm"
                                                 title="Response Time"
@@ -299,15 +291,20 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                             <div className="py-16 text-center">
                                 <div className="mb-6">
                                     <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-gradient-to-r from-slate-300 to-slate-400 shadow-lg">
-                                        <Trophy className="text-white" size={32} />
+                                        {isMcq ? (
+                                            <Trophy className="text-white" size={32} />
+                                        ) : (
+                                            <MessageSquare className="text-white" size={32} />
+                                        )}
                                     </div>
                                 </div>
                                 <p className="mb-2 text-lg font-medium text-slate-500">
-                                    No responses yet
+                                    {isMcq ? 'No responses yet' : 'No answers yet'}
                                 </p>
                                 <p className="text-sm text-slate-400">
-                                    The leaderboard will update as participants submit their
-                                    answers.
+                                    {isMcq
+                                        ? 'The leaderboard will update as participants submit their answers.'
+                                        : 'Answers show here, with names, as participants submit them.'}
                                 </p>
                             </div>
                         )}

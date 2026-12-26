@@ -3,6 +3,8 @@ package vacademy.io.common.health.controller;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 import vacademy.io.common.health.dto.HealthDbResponse;
 import vacademy.io.common.health.dto.HealthPingResponse;
 import vacademy.io.common.health.service.HealthDiagnosticsService;
@@ -69,6 +71,12 @@ public abstract class BaseHealthController {
     @Autowired
     protected HealthDiagnosticsService healthService;
 
+    /** The public ingress always adds these headers; calls between our services do not have them. */
+    static boolean cameThroughIngress(jakarta.servlet.http.HttpServletRequest request) {
+        return request != null && (org.springframework.util.StringUtils.hasText(request.getHeader("X-Forwarded-For"))
+                || org.springframework.util.StringUtils.hasText(request.getHeader("X-Real-IP")));
+    }
+
     /**
      * Ultra-lightweight ping with JVM metrics snapshot.
      *
@@ -79,8 +87,12 @@ public abstract class BaseHealthController {
      * threads_waiting > 200 → thread pool may be exhausted
      */
     @GetMapping("/ping")
-    public ResponseEntity<HealthPingResponse> ping() {
-        return ResponseEntity.ok(healthService.buildPingResponse());
+    public ResponseEntity<HealthPingResponse> ping(jakarta.servlet.http.HttpServletRequest request) {
+        HealthPingResponse ping = healthService.buildPingResponse();
+        if (cameThroughIngress(request)) {
+            ping.setJvm(null); // memory and threads are for our own services
+        }
+        return ResponseEntity.ok(ping);
     }
 
     /**
@@ -133,10 +145,16 @@ public abstract class BaseHealthController {
      * Same method in top_offenders repeatedly → fix that specific query/method
      * Many different methods in recent (burst) → DB server is overloaded
      * Only sporadic entries → likely transient (lock, cold cache)
+     *
+     * From outside the cluster: platform admins only.
      */
     @GetMapping("/slow-queries")
-    public ResponseEntity<Object> slowQueries(
+    public ResponseEntity<Object> slowQueries(jakarta.servlet.http.HttpServletRequest request,
             @org.springframework.web.bind.annotation.RequestParam(defaultValue = "20") int limit) {
+        if (cameThroughIngress(request)) {
+            SuperAdminAuthUtil.requireSuperAdmin(
+                    request.getAttribute("user") instanceof CustomUserDetails user ? user : null);
+        }
         int capped = Math.min(limit, 100);
         return ResponseEntity.ok(healthService.getSlowQuerySummary(capped));
     }

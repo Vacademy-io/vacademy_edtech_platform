@@ -1,0 +1,11 @@
+{
+    "endOfConversations": "Сөйлесулер соңы",
+    "noConversations": "Эл. пошта сөйлесулері әлі жоқ",
+    "noConversationsHint": "Хат жібергенде немесе алғанда сөйлесулер пайда болады",
+    "yesterday": "Кеше",
+    "you": "Сіз",
+    "deliveryFailed": "Жеткізу сәтсіз",
+    "noSubject": "(тақырыпсыз)",
+    "hasAttachments": "Тіркемелері бар",
+    "noMatches": "Іздеуіңізге сәйкес сөйлесу жоқ"
+}

@@ -1,0 +1,7 @@
+{
+    "placeholder": "Agregar una etiqueta de materia/tema",
+    "removeTag": "Quitar {{tag}}",
+    "noTagsFound": "No se encontraron etiquetas.",
+    "createTag": "Crear “{{value}}”",
+    "existingTags": "Etiquetas existentes"
+}

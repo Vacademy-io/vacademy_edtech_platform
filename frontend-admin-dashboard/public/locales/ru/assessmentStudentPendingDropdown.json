@@ -1,0 +1,16 @@
+{
+    "dialogs": {
+        "attentionLabel": "Внимание",
+        "removeParticipant": {
+            "title": "Удалить участника",
+            "confirmMessagePrefix": "Вы уверены, что хотите удалить",
+            "confirmMessageSuffix": "из этого теста?",
+            "remove": "Удалить"
+        }
+    },
+    "dropdown": {
+        "sendWhatsApp": "Отправить напоминание в WhatsApp",
+        "sendEmail": "Отправить напоминание по эл. почте",
+        "removeParticipants": "Удалить участников"
+    }
+}

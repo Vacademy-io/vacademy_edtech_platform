@@ -1,0 +1,39 @@
+{
+    "unknown": "Белгісіз",
+    "untitledSession": "Атаусыз сессия",
+    "codeLabel": "Код: {{code}}",
+    "typeLabels": {
+        "packageSession": "Топ / Пакет сессиясы",
+        "audience": "Аудитория / Науқан",
+        "liveSession": "Тікелей сабақ",
+        "enrollInvite": "Тіркелуге шақыру",
+        "institute": "Оқу орны",
+        "assessment": "Бағалау",
+        "userPlan": "Мүшелік / Пайдаланушы жоспары",
+        "payment": "Төлем"
+    },
+    "institute": {
+        "appliesToWhole": "Бұл триггер бүкіл оқу орнына қолданылады. Нақты нысанды таңдаудың қажеті жоқ."
+    },
+    "manual": {
+        "restrictLabel": "Нақты {{type}} бойынша шектеу (міндетті емес)",
+        "pickFromList": "Тізімнен таңдау",
+        "placeholder": "{{type}} ID мәндерін үтірмен бөліп енгізіңіз немесе барлығы үшін бос қалдырыңыз",
+        "willFireForAll": "Бос қалдырсаңыз, жұмыс процесі оқу орныңыздағы әрбір {{type}} үшін іске қосылады.",
+        "willFireForSelected_one": "Бұл жұмыс процесі таңдалған {{count}} {{type}} үшін іске қосылады.",
+        "willFireForSelected_other": "Бұл жұмыс процесі таңдалған {{count}} {{type}} үшін іске қосылады."
+    },
+    "checklist": {
+        "selectLabel": "{{type}} таңдаңыз — барлығы үшін белгілемей қалдырыңыз",
+        "enterIdManually": "ID қолмен енгізу",
+        "loading": "Жүктелуде...",
+        "noneFound": "{{type}} табылмады",
+        "summaryNone": "Таңдау жоқ — жұмыс процесі оқу орныңыздағы әрбір {{type}} үшін іске қосылады.",
+        "summarySelected_one": "Жұмыс процесі тек таңдалған {{type}} үшін іске қосылады.",
+        "summarySelected_other": "Жұмыс процесі таңдалған {{count}} {{type}} үшін іске қосылады. Әр таңдауға бір триггер жолы жасалады.",
+        "searchPlaceholder": "{{type}} іздеу...",
+        "noMatches": "«{{search}}» бойынша сәйкестік жоқ.",
+        "hiddenBySearch_one": "Таңдалған {{count}} элемент іздеу салдарынан жасырылған",
+        "hiddenBySearch_other": "Таңдалған {{count}} элемент іздеу салдарынан жасырылған"
+    }
+}

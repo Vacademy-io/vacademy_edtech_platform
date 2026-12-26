@@ -1,0 +1,51 @@
+{
+    "title": "Бөліп төлемді түзету",
+    "summary": {
+        "feeType": "Төлем түрі",
+        "expected": "Күтілетін",
+        "paid": "Төленген",
+        "due": "Төленуге тиіс"
+    },
+    "type": {
+        "concession": "Жеңілдік",
+        "penalty": "Айыппұл"
+    },
+    "current": {
+        "heading": "Ағымдағы түзету"
+    },
+    "reasonPrefix": "Себебі: {{reason}}",
+    "actions": {
+        "retract": "Түзетуді қайтарып алу",
+        "submitPenalty": "Айыппұл қолдану",
+        "submitConcession": "Бекітуге жіберу",
+        "submitting": "Жіберілуде..."
+    },
+    "form": {
+        "concessionHint": "Төленуге тиіс соманы азайтады",
+        "concessionApproval": "Бекіту қажет",
+        "penaltyHint": "Төленуге тиіс соманы арттырады",
+        "penaltyInstant": "Бірден қолданылады",
+        "amountLabel": "Сома",
+        "amountPlaceholder": "Соманы енгізіңіз",
+        "reasonLabel": "Себебі",
+        "reasonPlaceholderConcession": "мысалы, Шәкіртақы, Қаржылық қиындық",
+        "reasonPlaceholderPenalty": "мысалы, Кешіктірілген төлем, Ережені бұзу"
+    },
+    "toast": {
+        "penaltyApplied": "Айыппұл қолданылды",
+        "concessionSubmitted": "Жеңілдік бекітуге жіберілді",
+        "submitFailed": "Түзетуді жіберу сәтсіз аяқталды",
+        "retracted": "Түзету қайтарып алынды",
+        "retractFailed": "Түзетуді қайтарып алу сәтсіз аяқталды",
+        "selectType": "Жеңілдік немесе айыппұлды таңдаңыз",
+        "invalidAmount": "Жарамды соманы енгізіңіз",
+        "exceedsExpected": "Жеңілдік күтілетін соммадан аспауы керек"
+    },
+    "history": {
+        "heading": "Тарих",
+        "loading": "Тарих жүктелуде…",
+        "empty": "Түзету әрекеттері әлі жоқ.",
+        "by": "{{actor}} орындаған",
+        "page": "{{total}} ішінен {{current}}-бет"
+    }
+}

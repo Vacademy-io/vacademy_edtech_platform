@@ -1,0 +1,31 @@
+{
+    "section": {
+        "title": "Análisis de cohortes"
+    },
+    "emptyHint": "No hay cohortes de adquisición en este rango. Pruebe con un rango de fechas más amplio.",
+    "csv": {
+        "headers": {
+            "cohort": "Cohorte",
+            "leads": "Leads",
+            "converted": "Convertidos",
+            "convPct": "% conv.",
+            "revenue": "Ingresos",
+            "avgDealValue": "Valor medio por venta",
+            "revenuePerLead": "Ingresos / lead",
+            "medianDaysToConvert": "Mediana de días para convertir"
+        }
+    },
+    "table": {
+        "headers": {
+            "cohort": "Cohorte",
+            "leads": "Leads",
+            "converted": "Convertidos",
+            "convPct": "% conv.",
+            "revenue": "Ingresos",
+            "avgDeal": "Venta media",
+            "revPerLead": "Ingr. / lead",
+            "medianDays": "Mediana de días"
+        }
+    },
+    "footnote": "Cada cohorte corresponde a los leads adquiridos en ese mes; los ingresos son los ingresos totales cobrados de los que se convirtieron."
+}

@@ -1,5 +1,7 @@
+import { OAUTH_CODE_HANDOFF } from "@/lib/auth/oauth-code-handoff";
 import { motion } from "framer-motion";
 import { FcGoogle } from "react-icons/fc"; // design-lint-ignore: Google brand logo
+import { EnterpriseSsoButton } from "@/components/common/auth/login/enterprise-sso-button";
 import { ArrowRight } from "@phosphor-icons/react";
 import { isIOSNative, shouldHideThirdPartyLogin } from "@/utils/ios-iap-compliance";
 import { LOGIN_URL_GOOGLE_GITHUB } from "@/constants/urls";
@@ -33,6 +35,7 @@ import {
   isNativeOAuthRequired,
   openOAuthInSystemBrowser,
 } from "@/lib/auth/nativeOAuth";
+import { isFromThisSite, pageToOpen } from "@/lib/auth/popup-result";
 
 interface ModularDynamicLoginContainerProps {
   instituteId?: string;
@@ -44,6 +47,8 @@ interface ModularDynamicLoginContainerProps {
   onSwitchToForgotPassword?: () => void;
   onLoginSuccess?: () => void;
   className?: string;
+  /** "Don't have an account? Sign up here" under the form. Off unless the caller offers signup. */
+  showSignupLink?: boolean;
 }
 
 export function ModularDynamicLoginContainer({
@@ -55,7 +60,8 @@ export function ModularDynamicLoginContainer({
   onSwitchToSignup,
   onSwitchToForgotPassword,
   onLoginSuccess,
-  className = ""
+  className = "",
+  showSignupLink = false
 }: ModularDynamicLoginContainerProps) {
   const { t } = useTranslation("auth");
   const navigate = useNavigate();
@@ -244,14 +250,8 @@ export function ModularDynamicLoginContainer({
 
     // Listen for OAuth completion messages from popup
     const messageHandler = async (event: MessageEvent) => {
+      if (!isFromThisSite(event)) return;
       const data = event.data;
-
-      // DEBUG: Log all received messages for debugging
-      console.log('[OAuth Parent][DEBUG] Received message:', {
-        origin: event.origin,
-        data: data,
-        source: event.source
-      });
 
       // Legacy/custom path: action-based message
       if (data && data.action === 'oauth_complete') {
@@ -261,7 +261,7 @@ export function ModularDynamicLoginContainer({
             processed = true;
             if (onLoginSuccess) onLoginSuccess();
             setTimeout(() => {
-              const target = redirectTo && typeof redirectTo === 'string' ? redirectTo : '/dashboard';
+              const target = pageToOpen(redirectTo);
               if (/^https?:\/\//.test(target)) {
                 window.location.assign(target);
               } else {
@@ -320,13 +320,6 @@ export function ModularDynamicLoginContainer({
 
     // Fallback: storage event when COOP blocks postMessage
     const storageHandler = async (e: StorageEvent) => {
-      console.log('[OAuth Parent][DEBUG] Storage event received:', {
-        key: e.key,
-        newValue: e.newValue,
-        oldValue: e.oldValue,
-        url: e.url
-      });
-
       if (!e) return;
       if (e.key === 'OAUTH_RESULT' && e.newValue) {
         try {
@@ -547,6 +540,7 @@ export function ModularDynamicLoginContainer({
       if (isNativeOAuthRequired()) {
         // Native: redirect back to the public learner route (deep link will catch it)
         stateObj.from = `${redirectOrigin}/login/oauth/learner`;
+        Object.assign(stateObj, OAUTH_CODE_HANDOFF);
       } else {
         // Web: redirect back to the static popup handler
         stateObj.from = `${redirectOrigin}/oauth-popup-handler.html?popup=1`;
@@ -728,6 +722,11 @@ export function ModularDynamicLoginContainer({
         </div>
       </motion.div>
 
+      <EnterpriseSsoButton
+        instituteId={instituteId}
+        returnPath={new URLSearchParams(window.location.search).get("redirect")}
+      />
+
       {/* OAuth Providers. On native iOS, Sign in with Apple (below) provides the
           Guideline 4.8 parity that previously required hiding Google/GitHub.
           web / Android / Electron unaffected. */}
@@ -892,6 +891,23 @@ export function ModularDynamicLoginContainer({
           </div>
         </div>
       </motion.div> */}
+
+      {/* Sign up link, the mirror of the signup screen's "Sign in here" */}
+      {showSignupLink && onSwitchToSignup && (
+        <div className="text-center text-xs text-gray-600 p-4">
+          <p>
+            {t("common.dontHaveAccount")}{" "}
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.02 }}
+              onClick={() => onSwitchToSignup()}
+              className="text-gray-800 hover:text-gray-900 font-medium underline cursor-pointer"
+            >
+              {t("common.signUpHere")}
+            </motion.button>
+          </p>
+        </div>
+      )}
 
       {/* Footer Links */}
       <motion.div

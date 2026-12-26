@@ -46,6 +46,9 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class LearnerStudyLibraryService {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private vacademy.io.admin_core_service.features.elective.service.Electives electives;
+
     private final PackageRepository packageRepository;
     private final StudyLibraryService studyLibraryService;
     private final SlideRepository slideRepository;
@@ -58,6 +61,8 @@ public class LearnerStudyLibraryService {
     private final MediaService mediaService;
     private final LearnerCourseStructureCacheService structureCacheService;
     private final LearnerOperationRepository learnerOperationRepository;
+    /** A learner on a pause sees only the materials it leaves them (journey status rules). */
+    private final LearnerContentCutoff contentCutoff;
 
     // Which learner_operation supplies each slide-level progress field, per
     // slide source_type. Mirrors the per-branch LEFT JOINs in
@@ -95,8 +100,23 @@ public class LearnerStudyLibraryService {
         String rawResponse = structureCacheService.getModulesWithChaptersStructureJson(subjectId, packageSessionId);
         List<LearnerModuleDTOWithDetails> modules = mapToLearnerModuleDTOWithDetails(rawResponse);
         overlayModuleChapterProgress(modules, user.getUserId(), packageSessionId);
+        restrictModuleSlides(modules, user.getUserId(), packageSessionId);
         sortChaptersByOrder(modules);
         return modules;
+    }
+
+    /** Drops the slides a learner on a pause may not see from chapter slide lists (no-op for everyone else). */
+    private void restrictModuleSlides(List<LearnerModuleDTOWithDetails> modules, String userId, String packageSessionId) {
+        java.time.LocalDate cutoff = contentCutoff.cutoff(userId, packageSessionId);
+        if (cutoff == null || modules == null) return;
+        for (LearnerModuleDTOWithDetails module : modules) {
+            if (module.getChapters() == null) continue;
+            for (LearnerChapterDetailsDTO chapter : module.getChapters()) {
+                if (chapter.getLearnerSlidesDetails() == null) continue;
+                chapter.setLearnerSlidesDetails(contentCutoff.filter(chapter.getLearnerSlidesDetails(),
+                        List.of(chapter.getId()), cutoff, LearnerSlidesDetailDTO::getId));
+            }
+        }
     }
 
     private void overlayModuleChapterProgress(List<LearnerModuleDTOWithDetails> modules, String userId, String packageSessionId) {
@@ -161,19 +181,25 @@ public class LearnerStudyLibraryService {
         }
     }
     public List<SlideDetailProjection> getSlidesByChapterId(String chapterId, CustomUserDetails user) {
-        return slideRepository.findLearnerSlideDetailsByChapterId(chapterId, List.of(SlideStatus.PUBLISHED.name(), SlideStatus.UNSYNC.name()));
+        List<SlideDetailProjection> slides = slideRepository.findLearnerSlideDetailsByChapterId(chapterId, List.of(SlideStatus.PUBLISHED.name(), SlideStatus.UNSYNC.name()));
+        java.time.LocalDate cutoff = user == null ? null : contentCutoff.cutoffForChapter(user.getUserId(), chapterId);
+        return contentCutoff.filter(slides, List.of(chapterId), cutoff, SlideDetailProjection::getSlideId);
     }
 
     public List<LearnerSubjectProjection> getSubjectsByPackageSessionId(String packageSessionId, CustomUserDetails user) {
         if (Objects.isNull(packageSessionId)) {
             throw new VacademyException("Please provide packageSessionId");
         }
-        return subjectPackageSessionRepository.findLearnerSubjectsWithOperationValue(
+        List<LearnerSubjectProjection> subjects = subjectPackageSessionRepository.findLearnerSubjectsWithOperationValue(
                 packageSessionId,
                 user.getUserId(),
             LearnerOperationEnum.PERCENTAGE_SUBJECT_COMPLETED.name(),
                 List.of(SubjectStatusEnum.ACTIVE.name())
         );
+        // Electives they did not choose are not theirs to study.
+        java.util.Set<String> notTaken = electives == null ? java.util.Set.of()
+                : electives.notTaken(user.getUserId(), List.of(packageSessionId));
+        return notTaken.isEmpty() ? subjects : subjects.stream().filter(s -> !notTaken.contains(s.getId())).toList();
     }
 
     public List<LearnerSlidesDetailDTO> getLearnerSlides(String chapterId, CustomUserDetails user) {
@@ -192,7 +218,9 @@ public class LearnerStudyLibraryService {
         );
 
         // Map the JSON to List<SlideDTO>
-        return mapToSlideDTOList(jsonSlides);
+        List<LearnerSlidesDetailDTO> slides = mapToSlideDTOList(jsonSlides);
+        java.time.LocalDate cutoff = contentCutoff.cutoffForChapter(user.getUserId(), chapterId);
+        return contentCutoff.filter(slides, List.of(chapterId), cutoff, LearnerSlidesDetailDTO::getId);
     }
 
     /**
@@ -219,6 +247,13 @@ public class LearnerStudyLibraryService {
             throw new VacademyException("Unable to map chapter slides list: " + e.getMessage());
         }
         overlaySlideProgress(chapters, user.getUserId(), packageSessionId);
+        java.time.LocalDate cutoff = contentCutoff.cutoff(user.getUserId(), packageSessionId);
+        if (cutoff != null) {
+            List<String> chapterIds = chapters.stream().map(LearnerChapterSlidesDTO::getChapterId).filter(Objects::nonNull).toList();
+            for (LearnerChapterSlidesDTO chapter : chapters) {
+                chapter.setSlides(contentCutoff.filter(chapter.getSlides(), chapterIds, cutoff, LearnerSlidesDetailDTO::getId));
+            }
+        }
         return chapters;
     }
 
@@ -312,6 +347,7 @@ public class LearnerStudyLibraryService {
                 List.of(QuestionStatusEnum.ACTIVE.name())
         );
         List<LearnerModuleDTOWithDetails> modules = mapToLearnerModuleDTOWithDetails(rawResponse);
+        restrictModuleSlides(modules, user.getUserId(), packageSessionId);
         sortChaptersByOrder(modules);
         return modules;
     }

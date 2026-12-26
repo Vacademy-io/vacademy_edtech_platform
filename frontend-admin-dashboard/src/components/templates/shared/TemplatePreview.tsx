@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -183,7 +184,7 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
                   ) : (
                     <div
                       className="prose prose-xs sm:prose-sm max-w-none"
-                      dangerouslySetInnerHTML={{ __html: template.content }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(template.content) }}
                     />
                   )
                 ) : (

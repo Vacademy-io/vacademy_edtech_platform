@@ -1,0 +1,46 @@
+{
+    "sessionLabelDefault": "Predeterminada",
+    "selectedRow": {
+        "loadingInvite": "Cargando invitación…",
+        "selectingInvite": "Seleccionando invitación…",
+        "invitesCount_one": "{{count}} invitación",
+        "invitesCount_many": "{{count}} de invitaciones",
+        "invitesCount_other": "{{count}} invitaciones",
+        "free": "Gratis",
+        "preselected": "Preseleccionada",
+        "noMatchingPaymentOption": "No se encontró una opción de pago que coincida con esta invitación y sesión.",
+        "noActiveInvite": "No se encontró una invitación activa para esta sesión. Cree una invitación primero.",
+        "moveDown": "Mover hacia abajo",
+        "moveUp": "Mover hacia arriba"
+    },
+    "tabs": {
+        "courses": "Cursos",
+        "suggestions": "Sugerencias"
+    },
+    "selectedCourses": {
+        "heading": "Cursos seleccionados",
+        "addMore": "Agregar más",
+        "combinedTotal": "Total combinado:",
+        "newestFirst": "Más recientes primero",
+        "oldestFirst": "Más antiguos primero",
+        "newestFirstHint": "Poner primero el curso subido más recientemente",
+        "oldestFirstHint": "Poner primero el curso subido hace más tiempo",
+        "sortFailed": "No se pudieron ordenar los cursos. Inténtelo de nuevo."
+    },
+    "browser": {
+        "searchPlaceholder": "Buscar cursos o lotes…",
+        "selectAll": "+ Seleccionar todo ({{count}})",
+        "refresh": "Actualizar",
+        "loadingSessions": "Cargando sesiones…",
+        "noSessionsMatch": "Ninguna sesión coincide con \"{{query}}\"",
+        "noActiveSessions": "No se encontraron sesiones activas.",
+        "otherGroup": "Otros",
+        "added": "Agregado",
+        "add": "Agregar",
+        "loadingMore": "Cargando más…",
+        "loadMore_one": "Cargar más ({{count}} restante)",
+        "loadMore_many": "Cargar más ({{count}} restantes)",
+        "loadMore_other": "Cargar más ({{count}} restantes)",
+        "footerHint": "{{loaded}} de {{total}} sesiones cargadas · {{selected}} seleccionadas"
+    }
+}

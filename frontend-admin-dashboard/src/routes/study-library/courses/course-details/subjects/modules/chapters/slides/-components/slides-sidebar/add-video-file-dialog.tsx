@@ -1,10 +1,13 @@
 'use client';
 
 import type React from 'react';
+import { getInstituteId } from '@/constants/helper';
 
 import { MyButton } from '@/components/design-system/button';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import * as z from 'zod';
 import { Form, FormControl, FormField, FormItem } from '@/components/ui/form';
 import { useSlidesMutations } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-hooks/use-slides';
@@ -19,45 +22,22 @@ import {
     buildAppendReorderPayload,
     getNextSlideOrder,
 } from '../../-helper/slide-naming-utils';
+import { readVideoDurationMillis } from '@/lib/video-duration';
 
-const formSchema = z.object({
-    videoName: z.string().min(1, 'File name is required'),
-    videoFile: z.instanceof(File, { message: 'Video file is required' }),
-});
-
-type FormValues = z.infer<typeof formSchema>;
-
-const INSTITUTE_ID = 'your-institute-id'; // Replace this in real usage
-
-// Read the video file's intrinsic duration in milliseconds. Without this,
-// the slide is created with length=0 and the learner-side cascade can never
-// compute PERCENTAGE_VIDEO_WATCHED (the `length > 0` guard in
-// LearnerTrackingAsyncService skips the write), so the slide stays at 0%
-// forever for every learner.
-const readVideoDurationMillis = (file: File): Promise<number> => {
-    return new Promise((resolve, reject) => {
-        const video = document.createElement('video');
-        video.preload = 'metadata';
-        const objectUrl = URL.createObjectURL(file);
-        const cleanup = () => URL.revokeObjectURL(objectUrl);
-        video.onloadedmetadata = () => {
-            cleanup();
-            const seconds = video.duration;
-            if (!Number.isFinite(seconds) || seconds <= 0) {
-                reject(new Error('Could not determine video duration'));
-                return;
-            }
-            resolve(Math.round(seconds * 1000));
-        };
-        video.onerror = () => {
-            cleanup();
-            reject(new Error('Failed to read video metadata'));
-        };
-        video.src = objectUrl;
+const buildFormSchema = (t: TFunction) =>
+    z.object({
+        videoName: z.string().min(1, t('validation.fileNameRequired')),
+        videoFile: z.instanceof(File, { message: t('validation.videoFileRequired') }),
     });
-};
+
+type FormValues = z.infer<ReturnType<typeof buildFormSchema>>;
+
+// Uploads are stored under the institute's own folder, which is how storage is
+// attributed to it; the old placeholder hid every slide video/audio from that.
+const uploadInstituteId = () => getInstituteId() ?? 'your-institute-id';
 
 export const AddVideoFileDialog = ({ openState }: { openState?: (open: boolean) => void }) => {
+    const { t } = useTranslation('studyLibraryAddVideoFileDialog');
     const { getPackageSessionId } = useInstituteDetailsStore();
     const { courseId, levelId, chapterId, moduleId, subjectId, sessionId } = Route.useSearch();
     const { addUpdateVideoSlide, updateSlideOrder } = useSlidesMutations(
@@ -76,7 +56,7 @@ export const AddVideoFileDialog = ({ openState }: { openState?: (open: boolean) 
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
     const form = useForm<FormValues>({
-        resolver: zodResolver(formSchema),
+        resolver: zodResolver(buildFormSchema(t)),
         defaultValues: {
             videoName: '',
         },
@@ -122,7 +102,7 @@ export const AddVideoFileDialog = ({ openState }: { openState?: (open: boolean) 
                 setActiveItem(getSlideById(newSlideId));
             }, 500);
         } catch (error) {
-            toast.error('Slide created but reordering failed');
+            toast.error(t('toast.reorderFailed'));
         }
     };
 
@@ -137,9 +117,7 @@ export const AddVideoFileDialog = ({ openState }: { openState?: (open: boolean) 
             try {
                 durationMillis = await readVideoDurationMillis(data.videoFile);
             } catch {
-                toast.error(
-                    'Could not read video duration. Please try a different file or re-encode it.'
-                );
+                toast.error(t('toast.durationReadFailed'));
                 return;
             }
 
@@ -149,7 +127,7 @@ export const AddVideoFileDialog = ({ openState }: { openState?: (open: boolean) 
 
                 },
                 'your-user-id',
-                INSTITUTE_ID,
+                uploadInstituteId(),
                 'ADMIN',
                 true
             );
@@ -181,13 +159,13 @@ export const AddVideoFileDialog = ({ openState }: { openState?: (open: boolean) 
             if (response) {
                 await reorderSlidesAfterNewSlide(response);
                 openState?.(false);
-                toast.success('Video uploaded successfully!');
+                toast.success(t('toast.uploadSuccess'));
             }
 
             form.reset();
             setSelectedFile(null);
         } catch (error) {
-            toast.error('Failed to upload video');
+            toast.error(t('toast.uploadFailed'));
         } finally {
             setIsUploading(false);
         }
@@ -223,11 +201,13 @@ export const AddVideoFileDialog = ({ openState }: { openState?: (open: boolean) 
                                 />
                             </svg>
                         </div>
-                        <h3 className="text-xl font-medium text-orange-500">Import your file</h3>
-                        <p className="mt-1 text-gray-500">Drag or click to upload</p>
+                        <h3 className="text-xl font-medium text-orange-500">
+                            {t('importYourFile')}
+                        </h3>
+                        <p className="mt-1 text-gray-500">{t('dragOrClickToUpload')}</p>
                         {selectedFile && (
                             <p className="mt-2 text-sm font-medium text-gray-700">
-                                Selected: {selectedFile.name}
+                                {t('selected', { name: selectedFile.name })}
                             </p>
                         )}
                     </div>
@@ -271,10 +251,10 @@ export const AddVideoFileDialog = ({ openState }: { openState?: (open: boolean) 
                     {isUploading ? (
                         <div className="flex items-center justify-center gap-2">
                             <div className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                            Uploading...
+                            {t('uploading')}
                         </div>
                     ) : (
-                        'Upload Video'
+                        t('uploadVideo')
                     )}
                 </MyButton>
             </form>

@@ -1,0 +1,12 @@
+{
+    "menu": {
+        "sendReminder": "Отправить напоминание",
+        "removeParticipants": "Удалить участников"
+    },
+    "actionInfo": {
+        "selectedStudents_one": "{{count}} студент",
+        "selectedStudents_few": "{{count}} студента",
+        "selectedStudents_many": "{{count}} студентов",
+        "selectedStudents_other": "{{count}} студента"
+    }
+}

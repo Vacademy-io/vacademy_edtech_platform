@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import vacademy.io.admin_core_service.core.security.OpenExtraFieldsAnswer;
 import vacademy.io.admin_core_service.features.telephony.spi.dto.NormalizedCallEvent;
 
 import java.io.IOException;
@@ -64,6 +65,10 @@ public class CallEventBus {
 
     @Autowired private ObjectMapper objectMapper;
 
+    /** {@code open.extra-fields.answer}: {@code full} unless the deployment says {@code minimal}. */
+    @Autowired
+    OpenExtraFieldsAnswer extraFields = new OpenExtraFieldsAnswer();
+
     @Value("${telephony.sse.keepalive-seconds:15}")
     private int keepaliveSeconds;
 
@@ -99,7 +104,7 @@ public class CallEventBus {
         NormalizedCallEvent last = lastEventByCallId.get(callLogId);
         if (last != null) {
             try {
-                sendJson(sub, objectMapper.writeValueAsString(last), callLogId);
+                sendJson(sub, toJson(last), callLogId);
             } catch (JsonProcessingException e) {
                 log.warn("subscribe: failed to send last event for {}", callLogId, e);
             }
@@ -121,7 +126,7 @@ public class CallEventBus {
         }
         String json;
         try {
-            json = objectMapper.writeValueAsString(ev);
+            json = toJson(ev);
         } catch (JsonProcessingException e) {
             log.warn("publish: failed to serialise call event for {}", ev.getCorrelationId(), e);
             return;
@@ -150,6 +155,22 @@ public class CallEventBus {
             subsByCallId.remove(callLogId);
             lastEventByCallId.remove(callLogId);
         }
+    }
+
+    /**
+     * One event as the stream sends it, a new one and the one replayed to a late subscriber
+     * alike. With {@code minimal} it carries the status and the duration, which is what the
+     * calling screen reads; every other field is left the way it looks on an event that never
+     * had it (null). The event kept in memory for the replay stays whole.
+     */
+    private String toJson(NormalizedCallEvent ev) throws JsonProcessingException {
+        if (!extraFields.isMinimal()) {
+            return objectMapper.writeValueAsString(ev);
+        }
+        return objectMapper.writeValueAsString(NormalizedCallEvent.builder()
+                .status(ev.getStatus())
+                .durationSeconds(ev.getDurationSeconds())
+                .build());
     }
 
     private void sendJson(Subscription sub, String json, String callLogId) {

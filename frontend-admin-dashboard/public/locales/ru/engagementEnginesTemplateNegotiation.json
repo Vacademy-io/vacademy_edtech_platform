@@ -1,0 +1,65 @@
+{
+    "heading": "Шаблоны WhatsApp",
+    "subheading": "Для инициативных сообщений в WhatsApp нужны шаблоны, одобренные Meta. ИИ предлагает их; вы утверждаете и отправляете; Meta проверяет.",
+    "emptyState": "Шаблонов пока нет. Пусть ИИ предложит несколько на основе брифа этого движка.",
+    "actions": {
+        "checkMeta": "Проверить в Meta",
+        "moreOptions": "Ещё варианты",
+        "thinking": "Думаю…",
+        "proposeTemplates": "Предложить шаблоны",
+        "edit": "Изменить",
+        "approve": "Утвердить",
+        "submitToMeta": "Отправить в Meta",
+        "withdraw": "Отозвать",
+        "cancel": "Отмена"
+    },
+    "errors": {
+        "loadFailed": "Не удалось загрузить шаблоны. Повторите попытку."
+    },
+    "proposalCard": {
+        "round": "раунд {{value}}",
+        "variables": "Переменные: {{list}}",
+        "metaRejected": "Meta: {{reason}}",
+        "metaRecategorised": "Meta одобрила шаблон, но в категории <b>{{metaCategory}}</b> (вы предлагали {{proposedCategory}}). Его можно использовать; запросите альтернативы, если категория важна."
+    },
+    "editDialog": {
+        "heading": "Изменить шаблон",
+        "bodyLabel": "Текст (используйте {{p1}}, {{p2}} … для переменных)",
+        "categoryLabel": "Категория",
+        "variablesLabel": "Переменные (по одной на каждый {{n}}, по порядку) + пример значения, который Meta показывает проверяющему",
+        "namePlaceholder": "имя",
+        "samplePlaceholder": "напр. Аиша",
+        "addVariable": "+ Добавить переменную",
+        "footerLabel": "Подвал (необязательно, ≤60 символов)",
+        "saving": "Сохранение…",
+        "saveChanges": "Сохранить изменения",
+        "errors": {
+            "bodyEmpty": "Текст пуст.",
+            "bodyTooLong": "Текст превышает лимит WhatsApp в 1024 символа.",
+            "placeholderZero": "Плейсхолдеры начинаются с {{p1}} — {{p0}} не допускается.",
+            "placeholderMissing": "Отсутствует плейсхолдер {{placeholder}} — нумерация должна идти подряд с 1.",
+            "variableRowMismatch": "В тексте {{variables}}, а строк: {{rows}}. Они должны совпадать.",
+            "variableCount_one": "{{count}} переменная",
+            "variableCount_few": "{{count}} переменные",
+            "variableCount_many": "{{count}} переменных",
+            "variableCount_other": "{{count}} переменной",
+            "rowCount_one": "{{count}} строка",
+            "rowCount_few": "{{count}} строки",
+            "rowCount_many": "{{count}} строк",
+            "rowCount_other": "{{count}} строки"
+        },
+        "charCount": "{{count}} / 1024 символов",
+        "removeVariable": "Удалить переменную"
+    },
+    "proposalCount_one": "{{count}} предложение",
+    "proposalCount_few": "{{count}} предложения",
+    "proposalCount_many": "{{count}} предложений",
+    "proposalCount_other": "{{count}} предложения",
+    "flow": {
+        "propose": "ИИ предлагает",
+        "approve": "Вы правите и утверждаете",
+        "submit": "Отправка в Meta",
+        "meta": "Meta одобряет",
+        "send": "Движок может отправлять"
+    }
+}

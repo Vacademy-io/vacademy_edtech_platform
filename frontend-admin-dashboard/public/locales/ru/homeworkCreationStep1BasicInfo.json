@@ -1,0 +1,51 @@
+{
+    "heading": {
+        "createHomework": "Создать домашнее задание",
+        "updateHomework": "Обновить домашнее задание"
+    },
+    "page": {
+        "title": "Основные сведения",
+        "nextButton": "Далее",
+        "updateButton": "Обновить"
+    },
+    "toast": {
+        "updateSuccess": "Данные шага 1 успешно обновлены!",
+        "saveSuccess": "Данные шага 1 успешно сохранены!"
+    },
+    "errors": {
+        "saveFailed": "Не удалось сохранить основные сведения."
+    },
+    "fields": {
+        "assessmentName": {
+            "label": "Название теста",
+            "placeholder": "Добавьте название"
+        },
+        "assessmentInstructions": {
+            "sectionTitle": "Инструкции к тесту",
+            "placeholder": "Напишите инструкции к домашнему заданию"
+        },
+        "liveDateRange": {
+            "sectionTitle": "Период проведения",
+            "startDateLabel": "Дата и время начала",
+            "endDateLabel": "Дата и время окончания"
+        },
+        "attemptSettings": {
+            "sectionTitle": "Настройки попыток",
+            "reattemptCountLabel": "Число повторных попыток",
+            "reattemptCountPlaceholder": "Число повторных попыток"
+        },
+        "evaluationType": {
+            "label": "Тип оценивания"
+        },
+        "submissionType": {
+            "label": "Тип сдачи"
+        },
+        "assessmentPreview": {
+            "allowLabel": "Разрешить предпросмотр теста",
+            "previewTimeLimitLabel": "Ограничение времени предпросмотра"
+        },
+        "switchSections": {
+            "label": "Разрешить переключаться между разделами: {{term}}"
+        }
+    }
+}

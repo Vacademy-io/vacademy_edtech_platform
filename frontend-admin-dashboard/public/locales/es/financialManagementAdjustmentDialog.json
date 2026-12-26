@@ -1,0 +1,51 @@
+{
+    "title": "Ajustar cuota",
+    "summary": {
+        "feeType": "Tipo de tarifa",
+        "expected": "Esperado",
+        "paid": "Pagado",
+        "due": "Pendiente"
+    },
+    "type": {
+        "concession": "Concesión",
+        "penalty": "Penalización"
+    },
+    "current": {
+        "heading": "Ajuste actual"
+    },
+    "reasonPrefix": "Motivo: {{reason}}",
+    "actions": {
+        "retract": "Retirar ajuste",
+        "submitPenalty": "Aplicar penalización",
+        "submitConcession": "Enviar para aprobación",
+        "submitting": "Enviando..."
+    },
+    "form": {
+        "concessionHint": "Reduce el monto pendiente",
+        "concessionApproval": "Requiere aprobación",
+        "penaltyHint": "Aumenta el monto pendiente",
+        "penaltyInstant": "Se aplica al instante",
+        "amountLabel": "Monto",
+        "amountPlaceholder": "Ingrese el monto",
+        "reasonLabel": "Motivo",
+        "reasonPlaceholderConcession": "p. ej., Beca, dificultad económica",
+        "reasonPlaceholderPenalty": "p. ej., Pago tardío, incumplimiento de políticas"
+    },
+    "toast": {
+        "penaltyApplied": "Penalización aplicada",
+        "concessionSubmitted": "Concesión enviada para aprobación",
+        "submitFailed": "No se pudo enviar el ajuste",
+        "retracted": "Ajuste retirado",
+        "retractFailed": "No se pudo retirar el ajuste",
+        "selectType": "Seleccione Concesión o Penalización",
+        "invalidAmount": "Ingrese un monto válido",
+        "exceedsExpected": "La concesión no puede superar el monto esperado"
+    },
+    "history": {
+        "heading": "Historial",
+        "loading": "Cargando historial…",
+        "empty": "Aún no hay actividad de ajustes.",
+        "by": "por {{actor}}",
+        "page": "Página {{current}} de {{total}}"
+    }
+}

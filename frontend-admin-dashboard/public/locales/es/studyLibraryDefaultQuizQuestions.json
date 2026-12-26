@@ -1,0 +1,29 @@
+{
+    "q1": {
+        "question": "¿Cuál es el propósito principal del aprendizaje automático?",
+        "options": {
+            "0": "Crear bases de datos",
+            "1": "Permitir que los ordenadores aprendan a partir de datos",
+            "2": "Diseñar interfaces de usuario",
+            "3": "Gestionar la seguridad de redes"
+        }
+    },
+    "q2": {
+        "question": "¿Qué método de conjunto combina varios aprendices débiles de forma secuencial?",
+        "options": {
+            "0": "Bagging",
+            "1": "Boosting",
+            "2": "Stacking",
+            "3": "Random Forest"
+        }
+    },
+    "q3": {
+        "question": "¿Qué significa PCA en la reducción de dimensionalidad?",
+        "options": {
+            "0": "Análisis de Componentes Principales",
+            "1": "Evaluación de Correlación Primaria",
+            "2": "Algoritmo de Componentes Progresivos",
+            "3": "Enfoque de Clasificación Práctica"
+        }
+    }
+}

@@ -1,0 +1,53 @@
+{
+    "header": {
+        "title": "Plantillas de WhatsApp",
+        "subtitle": "Mapea tus plantillas de WhatsApp aprobadas por Meta a campos de datos internos."
+    },
+    "infoBox": {
+        "title": "Gestión de plantillas de WhatsApp",
+        "description": "Las plantillas deben crearse y aprobarse a través de la API de WhatsApp Business de Meta o del Administrador comercial. Usa esta interfaz para sincronizar las plantillas aprobadas y mapear valores dinámicos a los datos de tu CRM."
+    },
+    "search": {
+        "placeholder": "Buscar plantillas..."
+    },
+    "actions": {
+        "syncing": "Sincronizando...",
+        "syncTemplates": "Sincronizar plantillas"
+    },
+    "templateCount": "Plantillas de WhatsApp ({{count}})",
+    "loading": {
+        "templates": "Cargando plantillas de WhatsApp..."
+    },
+    "emptyState": {
+        "title": "Sin plantillas aprobadas",
+        "description": "No se encontraron plantillas de WhatsApp aprobadas. Primero crea plantillas en el Administrador comercial de Meta."
+    },
+    "table": {
+        "headers": {
+            "templateName": "Nombre de la plantilla",
+            "language": "Idioma",
+            "category": "Categoría",
+            "status": "Estado",
+            "mappings": "Mapeos",
+            "lastSynced": "Última sincronización",
+            "actions": "Acciones"
+        },
+        "never": "Nunca",
+        "editMappings": "Editar mapeos",
+        "mapValues": "Mapear valores",
+        "editShort": "Editar",
+        "mapShort": "Mapear"
+    },
+    "mappingStatus": {
+        "configured": "Configurado",
+        "notConfigured": "No configurado"
+    },
+    "errors": {
+        "loadFailed": "Error al cargar las plantillas de WhatsApp.",
+        "syncFailed": "Error al sincronizar las plantillas."
+    },
+    "success": {
+        "synced": "¡Plantillas de WhatsApp sincronizadas correctamente!",
+        "mappingSaved": "¡Mapeo de plantilla guardado correctamente!"
+    }
+}

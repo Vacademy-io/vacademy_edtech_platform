@@ -1,0 +1,17 @@
+{
+    "previewButton": "Шақыруды алдын ала қарау",
+    "instituteLogoAlt": "Институт логотипі",
+    "courseBannerAlt": "Курс баннері",
+    "coursePreviewAlt": "Курстың алдын ала қарау суреті",
+    "levelLabel": "Деңгей",
+    "learnersGainHeading": "Білім алушылар не алады",
+    "aboutCourseHeading": "Курс туралы",
+    "youtubePlayerTitle": "YouTube бейне ойнатқышы",
+    "videoNotSupported": "Браузеріңіз бейне тегін қолдамайды.",
+    "registrationHeading": "Тіркелу мәліметтері",
+    "registrationSubheading": "Курсқа тіркелу үшін мәліметтеріңізді толтырыңыз",
+    "phoneNumberLabel": "Телефон нөмірі",
+    "phoneNumberPlaceholder": "123 456 7890",
+    "registerButton": "Тіркелу",
+    "resetFormButton": "Форманы тазалау"
+}

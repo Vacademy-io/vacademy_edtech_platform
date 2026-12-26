@@ -1,0 +1,105 @@
+{
+    "header": {
+        "title": "Inteligencia de IA",
+        "subtitle": "Calidad de las llamadas y actividad diaria a lo largo del tiempo: primero el equipo y luego cada asesor, con el cambio respecto al período anterior para ver qué mejoró.",
+        "settings": "Configuración de inteligencia"
+    },
+    "loadingInstitute": "Cargando institución…",
+    "emptyState": {
+        "title": "Inteligencia de IA está desactivada",
+        "description": "Active Call Intelligence en Configuración para transcribir y analizar las llamadas; luego esta página mostrará las tendencias del equipo y de cada asesor."
+    },
+    "banner": {
+        "offWithData": "Call Intelligence está desactivada: no se analizan llamadas nuevas. Se muestran los datos analizados anteriormente. Actívela en Configuración para reanudar el análisis."
+    },
+    "comparing": {
+        "label": "Comparando",
+        "against": "con el período anterior"
+    },
+    "period": {
+        "days_one": "{{count}} día",
+        "days_many": "{{count}} de días",
+        "days_other": "{{count}} días",
+        "custom": "Personalizado",
+        "startDateLabel": "Fecha de inicio",
+        "endDateLabel": "Fecha de finalización",
+        "to": "a"
+    },
+    "months": {
+        "jan": "Ene",
+        "feb": "Feb",
+        "mar": "Mar",
+        "apr": "Abr",
+        "may": "May",
+        "jun": "Jun",
+        "jul": "Jul",
+        "aug": "Ago",
+        "sep": "Sep",
+        "oct": "Oct",
+        "nov": "Nov",
+        "dec": "Dic"
+    },
+    "delta": {
+        "noChange": "sin cambios"
+    },
+    "teamInsights": {
+        "heading": "Información del equipo",
+        "groupCallQuality": "Llamadas y calidad de las llamadas",
+        "groupActivity": "Actividad diaria",
+        "metrics": {
+            "callsAnalyzed": "Llamadas analizadas",
+            "avgCallerRating": "Calificación promedio del asesor",
+            "avgCallOutput": "Resultado promedio de la llamada",
+            "positiveSentiment": "Sentimiento positivo",
+            "leadsDispositioned": "Leads clasificados",
+            "callsMade": "Llamadas realizadas",
+            "teamReach": "Alcance del equipo"
+        },
+        "summary": {
+            "noChangeYet": "Aún no hay cambios significativos respecto al período anterior.",
+            "aiSummaryLabel": "Resumen de IA —",
+            "whatImproved": "Lo que mejoró",
+            "needsAttention": "Requiere atención"
+        },
+        "aiSummary": {
+            "improved": "Mejoró: {{list}}.",
+            "watch": "Atención: {{list}}.",
+            "coachingFocus": "Enfoque de coaching de IA: {{tip}}",
+            "mostHitObjection": "Objeción más frecuente: {{objection}}."
+        }
+    },
+    "counsellorBreakdown": {
+        "heading": "Desglose por asesor",
+        "subtitle": "métricas frente al período anterior de igual duración",
+        "columns": {
+            "counsellor": "Asesor",
+            "analyzed": "Analizadas",
+            "avgCaller": "Prom. asesor",
+            "avgOutput": "Prom. resultado",
+            "dispositioned": "Clasificados",
+            "reach": "Alcance"
+        },
+        "noActivity": "No hay actividad de asesores en este período.",
+        "whatTheyCanImprove": "Qué pueden mejorar",
+        "coaching": {
+            "loading": "Cargando coaching…",
+            "noCoaching": "No hay llamadas analizadas en este rango: aún no hay coaching para este representante.",
+            "weakestSkills": "Habilidades más débiles:",
+            "notEnoughSignal": "No hay suficientes datos para el coaching en este rango."
+        },
+        "collapseAll": "Contraer todo",
+        "expandAll": "Expandir todo"
+    },
+    "hero": {
+        "eyebrow": "Calidad de las llamadas · {{range}}",
+        "unit": "/10 calificación promedio del asesor",
+        "analyzed_one": "{{count}} llamada analizada",
+        "analyzed_many": "{{count}} de llamadas analizadas",
+        "analyzed_other": "{{count}} llamadas analizadas",
+        "positive": "{{value}}% de sentimiento positivo",
+        "reach": "{{value}}% de alcance del equipo"
+    },
+    "kpi": {
+        "was": "antes {{value}}"
+    }
+}

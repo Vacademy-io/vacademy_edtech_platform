@@ -1,4 +1,10 @@
 import axios from 'axios';
+import { getBackendErrorBody } from '@/lib/report-api-error';
+import {
+    parseSignInAnswer,
+    signInStepHeaders,
+    type SecondStepChallenge,
+} from '@/lib/auth/sign-in-step';
 import {
     VIMOTION_CONFIG,
     VIMOTION_LOGIN,
@@ -39,9 +45,14 @@ export async function vimotionSignup(payload: VimotionSignupPayload): Promise<Jw
     return data;
 }
 
-export async function vimotionLogin(payload: VimotionLoginPayload): Promise<JwtResponseDto> {
-    const { data } = await axios.post<JwtResponseDto>(VIMOTION_LOGIN, payload);
-    return data;
+/** The tokens, or (when the account needs it) a request for the second sign-in step. */
+export async function vimotionLogin(
+    payload: VimotionLoginPayload
+): Promise<SecondStepChallenge | JwtResponseDto> {
+    const { data } = await axios.post<JwtResponseDto>(VIMOTION_LOGIN, payload, {
+        headers: signInStepHeaders(),
+    });
+    return parseSignInAnswer(data);
 }
 
 export async function validateInviteCode(
@@ -59,4 +70,10 @@ export async function getVimotionConfig(timeoutMs?: number): Promise<VimotionCon
         timeout: timeoutMs,
     });
     return data;
+}
+
+/** What the server said about a failed call ("An account already exists…"), else the fallback. */
+export function vimotionErrorMessage(err: unknown, fallback: string): string {
+    const body = getBackendErrorBody(err);
+    return body?.message || body?.ex || (err instanceof Error ? err.message : fallback);
 }

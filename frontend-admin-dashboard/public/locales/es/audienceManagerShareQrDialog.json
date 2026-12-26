@@ -1,0 +1,48 @@
+{
+    "dialogTitle": "Compartir código QR",
+    "dialogDescription": "Quien lo escanee abre \"{{campaignName}}\" de inmediato: sin aplicación ni inicio de sesión.",
+    "qrTitle": "Código QR de {{campaignName}}",
+    "scanPrompt": "Escanee con la cámara de cualquier teléfono para abrir el formulario",
+    "linkLabel": "Enlace del formulario",
+    "shortLink": {
+        "label": "Enlace corto",
+        "generating": "Creando un enlace corto…",
+        "unavailable": "No hay un enlace corto disponible en este momento. El enlace del formulario de arriba funciona exactamente igual.",
+        "useInQr": "Codificar el enlace corto en el código QR",
+        "useInQrHint": "Menos caracteres significa un patrón más simple que se escanea desde más lejos, pero el código pasa por una redirección que puede desactivarse más adelante."
+    },
+    "missingLink": "Esta lista de audiencia aún no tiene un enlace para compartir. Guarde la campaña e inténtelo de nuevo.",
+    "actions": {
+        "copyLink": "Copiar enlace",
+        "copyShortLink": "Copiar enlace corto",
+        "copied": "Copiado",
+        "downloadPng": "Descargar PNG",
+        "downloadSvg": "Descargar SVG",
+        "print": "Imprimir"
+    },
+    "noExpiry": {
+        "title": "Este código QR nunca caduca",
+        "body": "Codifica la dirección propia del formulario en lugar de un enlace corto, por lo que no hay ninguna redirección intermedia que alguien pueda desactivar. Imprímalo una vez y seguirá funcionando."
+    },
+    "shortLinkInQr": {
+        "title": "Este código QR depende del enlace corto",
+        "body": "Apunta al enlace corto en lugar de al formulario, por lo que desactivar ese enlace más adelante deja de funcionar en todas las copias impresas. Para carteles y exhibidores, deje esto desactivado."
+    },
+    "print": {
+        "eyebrow": "Escanee para registrarse",
+        "cta": "Apunte la cámara del teléfono al código"
+    },
+    "toasts": {
+        "linkCopied": "Enlace del formulario copiado",
+        "copyFailed": "No se pudo copiar el enlace",
+        "downloaded": "Código QR descargado",
+        "downloadFailed": "No se pudo generar la imagen QR",
+        "printFailed": "No se pudo abrir la vista de impresión",
+        "popupBlocked": "Permita las ventanas emergentes de este sitio para imprimir el código QR",
+        "shortLinkCopied": "Enlace corto copiado"
+    },
+    "defaults": {
+        "campaignName": "esta lista de audiencia",
+        "fileSlug": "audience-form"
+    }
+}

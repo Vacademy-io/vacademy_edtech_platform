@@ -1,0 +1,43 @@
+{
+    "loading": "Cargando la configuración de T&C...",
+    "toggle": {
+        "enabled": "Habilitado",
+        "disabled": "Deshabilitado"
+    },
+    "documentCard": {
+        "title": "Términos y condiciones del estudiante",
+        "description": "Habilita los Términos y condiciones para exigir a los estudiantes que firmen digitalmente el acuerdo antes de acceder al contenido de su panel.",
+        "pdfLabel": "PDF de términos y condiciones",
+        "pdfDescription": "Sube el documento PDF base. Cuando un estudiante lo acepta, su nombre y la fecha se agregan como una página nueva.",
+        "currentlyUploaded": "PDF cargado actualmente",
+        "viewDocument": "Ver documento de T&C",
+        "remove": "Quitar",
+        "acceptFormatMsg": "Formato admitido: PDF",
+        "uploading": "Subiendo PDF...",
+        "nameLabel": "Nombre del estudiante en la firma",
+        "nameDescription": "Elige cómo se captura el nombre del estudiante cuando firma los Términos y condiciones.",
+        "prefillLabel": "Rellenar previamente el nombre del estudiante (no editable)",
+        "prefillHintOn": "El nombre registrado del estudiante se completará automáticamente y quedará bloqueado en el campo de firma.",
+        "prefillHintOff": "El estudiante deberá escribir su nombre completo manualmente al firmar."
+    },
+    "notifyCard": {
+        "title": "Notificar al firmar",
+        "description": "Envía una notificación por correo con el enlace del PDF firmado cada vez que un estudiante acepta los Términos y condiciones.",
+        "recipientEmailsLabel": "Correos de los destinatarios",
+        "recipientEmailsPlaceholder": "admin@example.com, hr@example.com",
+        "recipientEmailsHint": "Separa varias direcciones de correo con comas. Cada dirección recibirá el enlace del PDF firmado."
+    },
+    "actions": {
+        "save": "Guardar configuración",
+        "saving": "Guardando..."
+    },
+    "toasts": {
+        "saveSuccess": "Configuración de Términos y condiciones guardada",
+        "saveError": "Error al guardar la configuración de T&C",
+        "missingFile": "Sube un archivo PDF para habilitar los Términos y condiciones",
+        "missingEmails": "Ingresa al menos un correo de destinatario para las notificaciones",
+        "invalidFileType": "Solo se admiten archivos PDF",
+        "uploadSuccess": "PDF subido correctamente",
+        "uploadError": "Error al subir el archivo PDF"
+    }
+}

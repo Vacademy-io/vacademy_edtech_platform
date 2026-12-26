@@ -12,11 +12,12 @@ import org.springframework.web.bind.annotation.RestController;
 import vacademy.io.assessment_service.features.assessment.dto.reattempt.CreateReattemptRequestDto;
 import vacademy.io.assessment_service.features.assessment.dto.reattempt.ReattemptRequestDto;
 import vacademy.io.assessment_service.features.assessment.manager.AssessmentReattemptRequestManager;
+import vacademy.io.assessment_service.features.learner_assessment.scope.ReattemptRequestParticipant;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
 import java.util.List;
 
-/** The learner side of "Request Reattempt" / "Request Time Increase" in the live exam shell. */
+/** The learner side of "Request Reattempt", "Request Time Increase" and "Report a problem" in the live exam shell. */
 @RestController
 @RequestMapping("/assessment-service/learner/reattempt-request/v1")
 public class LearnerReattemptRequestController {
@@ -24,9 +25,13 @@ public class LearnerReattemptRequestController {
     @Autowired
     private AssessmentReattemptRequestManager reattemptRequestManager;
 
+    @Autowired
+    private ReattemptRequestParticipant reattemptRequestParticipant;
+
     @PostMapping
     public ResponseEntity<ReattemptRequestDto> create(@RequestAttribute("user") CustomUserDetails user,
                                                       @RequestBody CreateReattemptRequestDto request) {
+        reattemptRequestParticipant.beforeRequest(user, request);
         return ResponseEntity.ok(reattemptRequestManager.createRequest(user, request));
     }
 

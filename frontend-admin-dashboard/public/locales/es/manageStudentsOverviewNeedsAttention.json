@@ -1,0 +1,25 @@
+{
+    "heading": "Requiere atención",
+    "allClear": "Todo en orden: nada requiere atención ahora mismo.",
+    "items": {
+        "tnc": {
+            "title": "Términos y condiciones sin firmar",
+            "description": "Obligatorio antes de la primera clase"
+        },
+        "outstanding": {
+            "title": "₹{{amount}} pendientes",
+            "description": "Facturas impagadas registradas"
+        },
+        "behind": {
+            "title_one": "Atrasado en {{count}} curso",
+            "title_many": "Atrasado en {{count}} cursos",
+            "title_other": "Atrasado en {{count}} cursos",
+            "description": "Inscripciones activas con menos del 25 % de progreso"
+        }
+    },
+    "actions": {
+        "send": "Enviar",
+        "collect": "Cobrar",
+        "review": "Revisar"
+    }
+}

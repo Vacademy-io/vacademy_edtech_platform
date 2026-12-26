@@ -1,0 +1,15 @@
+{
+    "backButton": "Volver a los modos de clase",
+    "heading": "Después de la clase",
+    "subtitle": "Revisión y análisis",
+    "cards": {
+        "logs": {
+            "title": "Registros de clases anteriores",
+            "description": "Ver el historial de sus sesiones grabadas y transcritas."
+        },
+        "analyse": {
+            "title": "Analizar su clase",
+            "description": "Obtenga información detallada y comentarios sobre su estilo de enseñanza."
+        }
+    }
+}

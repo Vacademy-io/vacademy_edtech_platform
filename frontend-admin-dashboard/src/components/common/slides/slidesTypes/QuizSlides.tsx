@@ -1,5 +1,6 @@
 /* eslint-disable */
 // @ts-nocheck
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import React, { useEffect, useMemo, useRef, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import {
@@ -29,6 +30,10 @@ interface QuizSlideProps {
     className?: string;
     currentSlideId: string;
     isPresentationMode?: boolean;
+    /** MCQM: more than one option can be marked correct. */
+    multipleCorrect?: boolean;
+    /** Shown on a free-text slide whose question type and answer key are kept as loaded. */
+    preservedTypeLabel?: string;
 }
 
 export const QuizSlide: React.FC<QuizSlideProps> = ({
@@ -37,6 +42,8 @@ export const QuizSlide: React.FC<QuizSlideProps> = ({
     className,
     currentSlideId,
     isPresentationMode = false,
+    multipleCorrect = false,
+    preservedTypeLabel,
 }) => {
     const { updateQuizFeedbackSlide } = useSlideStore();
 
@@ -131,7 +138,12 @@ export const QuizSlide: React.FC<QuizSlideProps> = ({
 
         const updatedOptions = currentOptions.map((option: any, index: number) => ({
             ...option,
-            isSelected: index === optionIndex ? !isCurrentlySelected : false,
+            isSelected:
+                index === optionIndex
+                    ? !isCurrentlySelected
+                    : multipleCorrect
+                      ? !!option.isSelected
+                      : false,
         }));
 
         setValue('singleChoiceOptions', updatedOptions, {
@@ -200,7 +212,7 @@ export const QuizSlide: React.FC<QuizSlideProps> = ({
                                 </div>
                                 <h2
                                     className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold leading-tight bg-gradient-to-r from-slate-800 via-slate-700 to-slate-800 bg-clip-text text-transparent"
-                                dangerouslySetInnerHTML={{ __html: displayData.questionName }}
+                                dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(displayData.questionName) }}
                             />
                             </div>
                         )}
@@ -225,7 +237,7 @@ export const QuizSlide: React.FC<QuizSlideProps> = ({
                                                     <span
                                                         className="text-sm lg:text-lg font-medium text-slate-700 group-hover:text-slate-800 transition-colors duration-200 break-words whitespace-normal" // Added break-words whitespace-normal to fix trimming
                                                         dangerouslySetInnerHTML={{
-                                                            __html: option.name || 'Option text missing',
+                                                            __html: sanitizeContentHtml(option.name || 'Option text missing'),
                                                         }}
                                                     />
                                                 </div>
@@ -248,7 +260,7 @@ export const QuizSlide: React.FC<QuizSlideProps> = ({
                                         <p
                                             className="text-sm lg:text-base text-slate-700 leading-relaxed"
                                             dangerouslySetInnerHTML={{
-                                                __html: displayData.feedbackAnswer,
+                                                __html: sanitizeContentHtml(displayData.feedbackAnswer),
                                             }}
                                         />
                                     </div>
@@ -337,8 +349,18 @@ export const QuizSlide: React.FC<QuizSlideProps> = ({
                             <div className="bg-white/80 backdrop-blur-sm rounded-2xl border border-slate-200/50 p-6 shadow-lg space-y-6">
                                 <FormLabel className="mb-4 flex items-center gap-3 text-lg font-semibold text-slate-700">
                                     <CheckCircle className="text-blue-500" size={24} />
-                                Answer Options (Mark the correct one)
+                                {multipleCorrect
+                                    ? 'Answer Options (Mark every correct one)'
+                                    : 'Answer Options (Mark the correct one)'}
                             </FormLabel>
+                            {Array.isArray(currentOptions) &&
+                                currentOptions.length > 0 &&
+                                !currentOptions.some((option: any) => option?.isSelected) && (
+                                    <p className="rounded-lg border border-warning-200 bg-warning-50 px-3 py-2 text-sm font-medium text-warning-700">
+                                        Poll – no correct answer. Responses are not scored; mark an
+                                        option as correct to grade this question.
+                                    </p>
+                                )}
                             {Array.isArray(currentOptions) &&
                                 currentOptions.map((option: any, idx: number) => (
                                     <div
@@ -429,6 +451,12 @@ export const QuizSlide: React.FC<QuizSlideProps> = ({
                                     <MessageCircle className="text-purple-500" size={24} />
                                 Feedback Area Configuration
                             </FormLabel>
+                            {preservedTypeLabel && (
+                                <p className="mb-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
+                                    {preservedTypeLabel} question. Its answer key is kept as saved;
+                                    only the question text can be edited here.
+                                </p>
+                            )}
                             <FormField
                                 control={control}
                                     name="feedbackAnswer"

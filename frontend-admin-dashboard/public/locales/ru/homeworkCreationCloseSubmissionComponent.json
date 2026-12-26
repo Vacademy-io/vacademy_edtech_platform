@@ -1,0 +1,7 @@
+{
+    "dialog": {
+        "heading": "Закрыть приём работ",
+        "confirmMessage": "Вы уверены, что хотите закрыть приём работ для <highlight>{{name}}</highlight>?"
+    },
+    "doneButton": "Готово"
+}

@@ -1,0 +1,104 @@
+{
+    "header": {
+        "title": "Configuración de WhatsApp",
+        "subtitle": "Configura y cambia entre proveedores de WhatsApp para tu instituto"
+    },
+    "loading": "Cargando la configuración de WhatsApp...",
+    "errors": {
+        "loadStatus": "Error al cargar la configuración del proveedor de WhatsApp",
+        "switchProvider": "Error al cambiar de proveedor",
+        "saveCredentials": "Error al guardar las credenciales",
+        "fillAllFields": "Completa todos los campos"
+    },
+    "toasts": {
+        "switchedProvider": "Proveedor activo cambiado a {{provider}}",
+        "credentialsSaved": "Credenciales de {{provider}} guardadas"
+    },
+    "banner": {
+        "activeProviderLabel": "Proveedor activo:",
+        "activeProviderDescription": "Todos los mensajes de WhatsApp salientes se envían a través de este proveedor"
+    },
+    "providers": {
+        "COMBOT": {
+            "name": "Combot",
+            "description": "Proveedor de la API de WhatsApp Business de Com.bot"
+        },
+        "WATI": {
+            "name": "WATI",
+            "description": "Proveedor de la API de WhatsApp Business de WATI"
+        },
+        "META": {
+            "name": "Meta",
+            "description": "API de WhatsApp Cloud directa de Meta"
+        }
+    },
+    "card": {
+        "radio": {
+            "configureFirst": "Configura primero las credenciales",
+            "currentlyActive": "Activo actualmente",
+            "switchTo": "Cambiar a {{provider}}"
+        },
+        "badge": {
+            "active": "Activo",
+            "configured": "Configurado",
+            "notConfigured": "No configurado"
+        },
+        "configure": "Configurar",
+        "credentialsTitle": "Credenciales del proveedor",
+        "edit": "Editar"
+    },
+    "editMode": {
+        "updateDescription": "Actualiza las credenciales de tu proveedor a continuación.",
+        "enterDescription": "Ingresa las credenciales de tu proveedor para configurarlo.",
+        "cancel": "Cancelar",
+        "saveCredentials": "Guardar credenciales",
+        "keepSavedKey": "Guardado. Déjelo en blanco para conservarlo."
+    },
+    "info": {
+        "note": "<0>Nota:</0> Al cambiar el proveedor activo, todos los mensajes de WhatsApp salientes se enrutan al instante a través del proveedor seleccionado. Asegúrate de que las mismas plantillas de mensajes existan en el nuevo proveedor antes de cambiar. Los mensajes entrantes (respuestas de los usuarios) se gestionan automáticamente mediante el sistema de respaldo inteligente."
+    },
+    "setupGuide": {
+        "title": "Guía de configuración para el cliente",
+        "description": "Un PDF de una página que enumera todo lo que un instituto necesita de Meta antes de poder conectar WhatsApp. Míralo en vista previa y luego descárgalo o copia el enlace para compartirlo con el cliente.",
+        "download": "Descargar PDF",
+        "copyLink": "Copiar enlace",
+        "linkCopied": "Enlace de la guía copiado",
+        "copyFailed": "No se pudo copiar el enlace",
+        "preview": "Vista previa"
+    },
+    "accountAlerts": {
+        "title": "Alertas de problemas de la cuenta",
+        "description": "Quién recibe una alerta y un correo cuando Meta rechaza todos los mensajes de WhatsApp de esta institución, por ejemplo por un problema de pago. Hasta que se solucione, los usuarios no reciben los OTP de inicio de sesión por WhatsApp.",
+        "enabledAria": "Enviar alertas de problemas de la cuenta",
+        "offHint": "Las alertas están desactivadas. Nadie recibe aviso cuando Meta rechaza tus mensajes de WhatsApp.",
+        "loadError": "No se pudo cargar la configuración de alertas.",
+        "retry": "Reintentar",
+        "roles": {
+            "label": "Roles",
+            "description": "Todas las personas con estos roles reciben una alerta y un correo.",
+            "placeholder": "Elegir roles"
+        },
+        "members": {
+            "label": "Miembros del equipo",
+            "description": "Personas concretas, además de los roles anteriores. Reciben una alerta y un correo.",
+            "placeholder": "Elegir miembros del equipo",
+            "loading": "Cargando miembros del equipo…",
+            "loadError": "No se pudieron cargar los miembros del equipo."
+        },
+        "emails": {
+            "label": "Otras direcciones de correo",
+            "description": "Personas sin acceso, como quien paga la factura de Meta. Solo reciben el correo.",
+            "placeholder": "nombre@ejemplo.com",
+            "add": "Añadir",
+            "invalid": "Introduce un correo válido.",
+            "limit": "Puedes añadir hasta {{count}} direcciones.",
+            "removeAria": "Quitar {{email}}"
+        },
+        "nobodyWarning": "No hay nadie seleccionado, así que nadie recibirá aviso. Elige un rol, un miembro o un correo, o desactiva las alertas.",
+        "templatesHint": "El texto de la alerta se puede editar en Plantillas: busca \"WhatsApp Account Problem\".",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "saved": "Destinatarios guardados",
+        "saveError": "No se pudo guardar. Inténtalo de nuevo."
+    }
+}

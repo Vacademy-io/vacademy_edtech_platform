@@ -1,0 +1,5 @@
+{
+    "blockedCancelled": "Esta ejecución fue cancelada, por lo que no hay nada para lo que emitir recibos de nómina. Cree una ejecución nueva para este mes.",
+    "blockedNotProcessed": "Los recibos de nómina se generan a partir de entradas calculadas, por lo que primero hay que procesar la ejecución. Procésela desde la barra de acciones superior y vuelva.",
+    "generatedFallback": "Recibos de nómina generados."
+}

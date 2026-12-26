@@ -1,0 +1,277 @@
+import { useEffect, useRef, useState } from "react";
+import { CaretDown, ChatCircleDots, Faders, Ranking, SignOut } from "@phosphor-icons/react";
+import { useTranslation } from "react-i18next";
+
+import { MyButton } from "@/components/design-system/button";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import type { AiClassController } from "@/lib/ai-class/controller";
+import { cn } from "@/lib/utils";
+
+import { AssistantPanel } from "./AssistantPanel";
+import { BarButton } from "./BarButton";
+import { ClassHeader } from "./ClassHeader";
+import { ClassStage } from "./ClassStage";
+import { DoubtsPanel } from "./Doubts";
+import { HandButton } from "./HandButton";
+import { stageMoment, waitingDoubts } from "./moment";
+import { NoticeStrips } from "./Notices";
+import { OwnCameraThumb, OwnCameraTile } from "./OwnCameraTile";
+import { ReactionButtons } from "./Reactions";
+import { Scores } from "./Scores";
+import { screenShared } from "./ScreenStage";
+import { speakerSeen, SpeakerTile, TeacherSpot, useSpeakerName } from "./SpeakerTile";
+import { SpeakingBars } from "./TeacherTile";
+import { useDoubtDraft } from "./use-doubt-draft";
+import { useNumbers } from "./use-numbers";
+import { useOwnCamera } from "./use-own-camera";
+import { useScreenAwake } from "./use-screen-awake";
+
+type SheetTab = "ask" | "scores" | "run";
+
+/** About how fast she speaks: a long line moves up at this pace, so that what is heard stays in sight. */
+const CHARS_A_SECOND = 15;
+
+function useFollowSpeech(text: string) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.scrollTop = 0;
+    const hidden = el.scrollHeight - el.clientHeight;
+    if (hidden <= 0) return;
+    const began = Date.now();
+    let at = 0;
+    const line = parseFloat(window.getComputedStyle(el).lineHeight) || 1;
+    const takes = (text.length / CHARS_A_SECOND) * 1000;
+    const timer = window.setInterval(() => {
+      const heard = Math.min(1, (Date.now() - began) / takes);
+      // What is being said sits in the middle of the box, so nothing moves at the start or the end.
+      const top = Math.floor(Math.max(0, heard * el.scrollHeight - el.clientHeight / 2) / line) * line;
+      if (top !== at) el.scrollTo({ top, behavior: "smooth" });
+      at = top;
+      if (heard >= 1) window.clearInterval(timer);
+    }, 1_000);
+    return () => window.clearInterval(timer);
+  }, [text]);
+  return box;
+}
+
+/** The sentence being said. It keeps its height, so the board above does not jump with every line. */
+const Caption: React.FC<{ controller: AiClassController; teacherName: string; className?: string }> = ({ controller, teacherName, className }) => {
+  const { t } = useTranslation("aiClass");
+  const { state } = controller;
+  const speakerName = useSpeakerName(controller);
+  // While one of the staff speaks to the class, her last sentence is not what is being said.
+  const text = speakerName !== null
+    ? t("speaker.speaking", { name: speakerName })
+    : state.phase === "lobby" && state.snapshotSeen
+      ? t(state.waiting ? "lobby.captionWaiting" : "lobby.caption", { name: teacherName })
+      : (state.caption?.text ?? "");
+  const box = useFollowSpeech(text);
+  return (
+    <div ref={box} aria-label={t("caption")} role="region" tabIndex={0} className={cn("overflow-y-auto text-foreground", className)}>
+      {text}
+    </div>
+  );
+};
+
+/** In the class: a wide screen has everything side by side, a phone keeps doubts and scores in a sheet. */
+export const LiveClass: React.FC<{ controller: AiClassController; onLeave(): void }> = ({ controller, onLeave }) => {
+  const { t } = useTranslation("aiClass");
+  const { number } = useNumbers();
+  const wide = useMediaQuery("(min-width: 1024px)");
+  const camera = useOwnCamera();
+  const [draft, setDraft] = useDoubtDraft();
+  const [sheet, setSheet] = useState<SheetTab | null>(null);
+  useScreenAwake(true);
+
+  const { state, details } = controller;
+  const teacherName = details?.teacherName ?? state.info?.teacher_name ?? t("teacher");
+  const moment = stageMoment(state);
+  const taught = state.snapshotSeen && state.phase !== "lobby";
+  // Staff who run the class: their own panel in place of what a learner has.
+  const runs = state.assistant;
+  const speakerName = useSpeakerName(controller);
+
+  // A question or a turn to speak does not wait behind an open sheet. What was being written is kept.
+  const calls = moment === "question" ? `q-${state.question?.round.round_id}-${state.question?.round.opens_at_ms}` : moment === "my_turn" ? "turn" : null;
+  useEffect(() => {
+    if (calls && !runs) setSheet(null);
+  }, [calls, runs]);
+
+  const doubts = <DoubtsPanel controller={controller} teacherName={teacherName} draft={draft} setDraft={setDraft} />;
+  const scores = <Scores state={state} myName={controller.myName} />;
+
+  if (wide) {
+    return (
+      <div className="flex h-full flex-col bg-canvas">
+        <ClassHeader controller={controller}>
+          <MyButton type="button" buttonType="secondary" onClick={onLeave} className="min-h-11 min-w-0 gap-2">
+            <SignOut size={18} />
+            {t("leave.action")}
+          </MyButton>
+        </ClassHeader>
+        <NoticeStrips controller={controller} />
+        <div className="flex min-h-0 flex-1 gap-5 p-5">
+          <main className="flex min-w-0 flex-1 flex-col gap-4">
+            <ClassStage controller={controller} teacherName={teacherName} camera={null} />
+            <Caption
+              controller={controller}
+              teacherName={teacherName}
+              className="h-28 shrink-0 rounded-2xl border border-border bg-card px-5 py-3 text-title"
+            />
+            {taught && (
+              <div className="flex shrink-0 items-center justify-between gap-4">
+                <ReactionButtons onReact={controller.react} />
+                {!state.staff && <HandButton controller={controller} />}
+              </div>
+            )}
+          </main>
+          <aside className="flex w-80 shrink-0 flex-col gap-4 overflow-y-auto xl:w-96">
+            <TeacherSpot controller={controller} teacherName={teacherName} size="wide" />
+            {runs ? <AssistantPanel controller={controller} camera={camera} /> : <OwnCameraTile camera={camera} quiet={taught} />}
+            {taught && (
+              <section className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3 shadow-sm">
+                <h2 className="px-2 text-subtitle font-semibold text-foreground">{t("scores.title")}</h2>
+                {scores}
+              </section>
+            )}
+            {!runs && (
+              <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
+                <h2 className="text-subtitle font-semibold text-foreground">{t("doubts.title")}</h2>
+                {doubts}
+              </section>
+            )}
+          </aside>
+        </div>
+      </div>
+    );
+  }
+
+  const waiting = runs ? (state.desk?.doubts_open ?? 0) : waitingDoubts(state.doubts).length;
+  const asking = moment === "question";
+  // On a phone the top row is too small for a person's camera: it gets a corner of the stage,
+  // except while a question or a turn to speak needs every bit of it.
+  // A shared screen needs the whole stage too: their camera then stays in the top row.
+  const floating =
+    speakerName !== null && speakerSeen(controller) && moment !== "question" && moment !== "my_turn" && !screenShared(controller);
+  return (
+    <div className="flex h-full flex-col bg-canvas">
+      <ClassHeader controller={controller} />
+      <NoticeStrips controller={controller} />
+      <div className={cn("flex shrink-0 items-center gap-3 border-b border-border bg-card px-3 sm:px-5", asking ? "py-1" : "py-2")}>
+        <TeacherSpot controller={controller} teacherName={teacherName} size={asking ? "tiny" : "small"} picture={!floating} />
+        {asking ? (
+          // Her words are the question below: the room goes to that.
+          <p className="flex min-w-0 flex-1 items-center gap-2 text-body font-semibold text-foreground">
+            <span className="truncate">{speakerName ?? teacherName}</span>
+            <SpeakingBars on={speakerName !== null || controller.teacherSpeaking} />
+          </p>
+        ) : (
+          <>
+            <Caption
+              controller={controller}
+              teacherName={teacherName}
+              // Three whole lines of each size: never the top half of a fourth.
+              className="h-20 min-w-0 flex-1 py-1 text-body sm:py-px sm:text-subtitle"
+            />
+            {!runs && <OwnCameraThumb camera={camera} />}
+          </>
+        )}
+      </div>
+      <main className="relative flex min-h-0 flex-1 flex-col">
+        <ClassStage controller={controller} teacherName={teacherName} camera={runs ? null : camera} edgeToEdge />
+        {floating && (
+          <SpeakerTile
+            controller={controller}
+            label
+            className="absolute bottom-3 end-3 z-20 aspect-video w-40 rounded-xl shadow-md sm:w-56"
+          />
+        )}
+      </main>
+      {taught && moment !== "question" && moment !== "my_turn" && (
+        <ReactionButtons onReact={controller.react} className="shrink-0 justify-center border-t border-border bg-card py-0.5" />
+      )}
+      <nav aria-label={t("header.progress")} className="flex shrink-0 items-stretch gap-1 border-t border-border bg-card px-2 pt-1 pb-safe">
+        {!state.staff && taught && <HandButton controller={controller} compact />}
+        {runs ? (
+          <BarButton
+            icon={<Faders size={24} />}
+            label={t("bar.run")}
+            hint={t("assist.title")}
+            badge={waiting > 0 ? number(waiting) : null}
+            active={controller.assist.floor === "mine"}
+            onClick={() => setSheet("run")}
+          />
+        ) : (
+          <BarButton
+            icon={<ChatCircleDots size={24} />}
+            label={t("bar.ask")}
+            hint={t("doubts.title")}
+            badge={waiting > 0 ? number(waiting) : null}
+            onClick={() => setSheet("ask")}
+          />
+        )}
+        {taught && <BarButton icon={<Ranking size={24} />} label={t("bar.scores")} hint={t("scores.title")} onClick={() => setSheet("scores")} />}
+        <BarButton icon={<SignOut size={24} />} label={t("leave.action")} hint={t("leave.confirm")} onClick={onLeave} />
+      </nav>
+
+      <Sheet open={sheet !== null} onOpenChange={(open) => !open && setSheet(null)}>
+        <SheetContent
+          side="bottom"
+          hideCloseButton
+          aria-describedby={undefined}
+          className="flex max-h-screen-80 flex-col gap-0 rounded-t-2xl p-0 pb-safe"
+        >
+          <SheetTitle className="sr-only">{t(sheet === "scores" ? "scores.title" : runs ? "assist.title" : "doubts.title")}</SheetTitle>
+          <Tabs value={sheet ?? (runs ? "run" : "ask")} onValueChange={(tab) => setSheet(tab as SheetTab)} className="flex min-h-0 flex-1 flex-col">
+            <div className="flex items-center gap-2 border-b border-border p-3">
+              <TabsList className="h-auto flex-1">
+                {runs ? (
+                  <TabsTrigger value="run" className="h-11 flex-1">
+                    {t("assist.title")}
+                  </TabsTrigger>
+                ) : (
+                  <TabsTrigger value="ask" className="h-11 flex-1">
+                    {t("doubts.title")}
+                  </TabsTrigger>
+                )}
+                <TabsTrigger value="scores" className="h-11 flex-1">
+                  {t("scores.title")}
+                </TabsTrigger>
+              </TabsList>
+              <MyButton
+                type="button"
+                buttonType="secondary"
+                layoutVariant="icon"
+                aria-label={t("bar.sheetClose")}
+                title={t("bar.sheetClose")}
+                onClick={() => setSheet(null)}
+                className="size-11 shrink-0"
+              >
+                <CaretDown size={18} />
+              </MyButton>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-4">
+              {runs ? (
+                <TabsContent value="run" className="mt-0">
+                  <AssistantPanel controller={controller} camera={camera} className="border-0 p-0 shadow-none" />
+                </TabsContent>
+              ) : (
+                <TabsContent value="ask" className="mt-0">
+                  {doubts}
+                </TabsContent>
+              )}
+              <TabsContent value="scores" className="mt-0 flex flex-col gap-5">
+                {scores}
+                {!runs && <OwnCameraTile camera={camera} />}
+              </TabsContent>
+            </div>
+          </Tabs>
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+};

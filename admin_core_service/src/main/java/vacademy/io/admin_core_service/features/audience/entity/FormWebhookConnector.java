@@ -146,7 +146,9 @@ public class FormWebhookConnector {
     @Column(name = "status_detail", columnDefinition = "TEXT")
     private String statusDetail;
 
-    /** When the connector health check last ran. */
+    /** When the connector health check last ran. For Google connectors: when Google last
+     *  reached the webhook with a known key (test data or a lead); statusDetail then holds
+     *  why that delivery failed, or null if it was accepted. */
     @Column(name = "last_checked_at")
     private LocalDateTime lastCheckedAt;
 
@@ -188,6 +190,23 @@ public class FormWebhookConnector {
      */
     @Column(name = "default_values_json", columnDefinition = "TEXT")
     private String defaultValuesJson;
+
+    /** Google: give each new campaign its own lead list on its first lead (V564).
+     *  Null/false = unmapped campaigns keep feeding this connector's audience. */
+    @Column(name = "auto_create_campaign_lists")
+    @Builder.Default
+    private Boolean autoCreateCampaignLists = false;
+
+    // ─── Meta Conversions API for CRM (V795) ──────────────────────────────────
+    // The dataset, token and stages are set once per institute (MetaCapiConfig). This
+    // flag only takes one form out. Read-only for JPA: the row is saved whole from about
+    // a dozen places, and each would write back a stale copy. Written only by
+    // FormWebhookConnectorRepository.updateCapiExcluded. A new row gets the DB default.
+
+    /** True when the admin unticked this form in Meta conversion tracking. */
+    @Column(name = "capi_excluded", insertable = false, updatable = false)
+    @Builder.Default
+    private Boolean capiExcluded = false;
     
     @Column(name = "created_at", updatable = false)
     @Temporal(TemporalType.TIMESTAMP)

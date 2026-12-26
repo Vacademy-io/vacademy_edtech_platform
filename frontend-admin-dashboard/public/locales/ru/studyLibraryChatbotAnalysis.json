@@ -1,0 +1,98 @@
+{
+    "description": "Как ученики пользуются ИИ-репетитором и о чём они спрашивают.",
+    "dayRange": {
+        "last7": "Последние 7 дней",
+        "last30": "Последние 30 дней",
+        "last90": "Последние 90 дней",
+        "last365": "Последние 365 дней"
+    },
+    "filters": {
+        "searchPlaceholder": "Поиск по имени или email ученика",
+        "status": {
+            "all": "Все чаты",
+            "active": "Активные",
+            "closed": "Закрытые"
+        },
+        "mode": {
+            "all": "Все режимы",
+            "textChat": "Текстовый чат",
+            "mockInterview": "Пробное собеседование",
+            "voiceDoubt": "Голосовой вопрос",
+            "oralTest": "Устный тест"
+        }
+    },
+    "summary": {
+        "loading": "Загрузка сводки…",
+        "error": "Не удалось загрузить сводку по чат-боту.",
+        "retry": "Повторить",
+        "chats": "Чаты",
+        "allTime": "{{count}} за всё время",
+        "studentsReached": "Охвачено учеников",
+        "studentMessages": "Сообщения учеников",
+        "messagesPerChat_one": "{{count}} сообщение на чат",
+        "messagesPerChat_few": "{{count}} сообщения на чат",
+        "messagesPerChat_many": "{{count}} сообщений на чат",
+        "messagesPerChat_other": "{{count}} сообщений на чат",
+        "doubtsAsked": "Задано вопросов",
+        "practiceQuizzesTaken": "Пройдено тренировочных тестов",
+        "averageScore": "Средний балл {{percent}}%",
+        "noQuizSubmittedYet": "Пока нет сданных тестов",
+        "aiReplies": "Ответы ИИ",
+        "toolLookups_one": "{{count}} обращение к инструментам",
+        "toolLookups_few": "{{count}} обращения к инструментам",
+        "toolLookups_many": "{{count}} обращений к инструментам",
+        "toolLookups_other": "{{count}} обращений к инструментам",
+        "activeChats": "Активные чаты",
+        "notYetClosed": "Ещё не закрыты учеником",
+        "quizzesGenerated": "Создано тестов",
+        "submittedCount_one": "{{count}} сдан",
+        "submittedCount_few": "{{count}} сдано",
+        "submittedCount_many": "{{count}} сдано",
+        "submittedCount_other": "{{count}} сдано",
+        "chatModes": "Режимы чата",
+        "whereStudentsChat": "Где общаются ученики",
+        "mostAskedTopics": "Самые частые темы",
+        "noTopicsYet": "Темы пока не зафиксированы. Они появятся, когда ученики начнут задавать вопросы или проходить тренировочные тесты.",
+        "topicQuiz": "тест",
+        "topicDoubt": "вопрос",
+        "dailyActivity": "Активность по дням",
+        "noChatsYet": "За этот период пока нет чатов."
+    },
+    "activity": {
+        "empty": "За этот период пока нет активности в чатах.",
+        "tooltip": {
+            "studentMessages_one": "{{count}} сообщение ученика",
+            "studentMessages_few": "{{count}} сообщения учеников",
+            "studentMessages_many": "{{count}} сообщений учеников",
+            "studentMessages_other": "{{count}} сообщений учеников",
+            "chats_one": "{{count}} чат",
+            "chats_few": "{{count}} чата",
+            "chats_many": "{{count}} чатов",
+            "chats_other": "{{count}} чатов"
+        },
+        "peak_one": "Пик: {{count}} сообщение в день",
+        "peak_few": "Пик: {{count}} сообщения в день",
+        "peak_many": "Пик: {{count}} сообщений в день",
+        "peak_other": "Пик: {{count}} сообщений в день"
+    },
+    "table": {
+        "student": "Ученик",
+        "chatAbout": "Тема чата",
+        "noStudentMessage": "Нет сообщений от ученика",
+        "mode": "Режим",
+        "messages": "Сообщения",
+        "fromStudent": "{{count}} от ученика",
+        "quizzes": "Тесты",
+        "status": "Статус",
+        "lastActive": "Последняя активность",
+        "viewChat": "Открыть чат"
+    },
+    "recentChats": {
+        "title": "Недавние чаты",
+        "error": "Не удалось загрузить недавние чаты.",
+        "retry": "Повторить",
+        "emptyTitle": "Чаты не найдены",
+        "emptyFiltered": "Попробуйте очистить поиск или фильтры.",
+        "emptyUnfiltered": "Чаты появятся здесь, когда ученики начнут пользоваться ИИ-репетитором."
+    }
+}

@@ -1,0 +1,48 @@
+{
+    "relatedCourses": {
+        "course1": {
+            "name": "Высшая математика",
+            "description": "Углублённое изучение математического анализа и алгебры.",
+            "tags": {
+                "math": "Математика",
+                "advanced": "Продвинутый",
+                "stem": "STEM"
+            }
+        },
+        "course2": {
+            "name": "Физика для инженеров",
+            "description": "Механика, термодинамика и многое другое.",
+            "tags": {
+                "physics": "Физика",
+                "engineering": "Инженерия"
+            }
+        },
+        "course3": {
+            "name": "Литературное творчество",
+            "description": "Раскройте свой талант рассказчика.",
+            "tags": {
+                "writing": "Письмо",
+                "creativity": "Творчество",
+                "arts": "Искусство"
+            }
+        }
+    },
+    "billingContactFields": {
+        "nameLabel": "Полное имя контактного лица по оплате",
+        "emailLabel": "Эл. почта контактного лица по оплате",
+        "roleLabel": "Роль"
+    },
+    "validation": {
+        "planNameRequired": "Укажите название плана",
+        "descriptionRequired": "Укажите описание",
+        "titleRequired": "Укажите заголовок",
+        "codeRequired": "Укажите код",
+        "valueRequired": "Укажите значение",
+        "expiryDateRequired": "Укажите дату окончания",
+        "programNameRequired": "Укажите название программы",
+        "refereeBenefitRequired": "Укажите бонус для приглашённого",
+        "tierRequired": "Укажите уровень",
+        "rewardRequired": "Укажите вознаграждение",
+        "atLeastOneTierRequired": "Нужен хотя бы один уровень"
+    }
+}

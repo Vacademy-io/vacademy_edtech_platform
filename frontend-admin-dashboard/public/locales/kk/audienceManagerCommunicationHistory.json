@@ -1,0 +1,42 @@
+{
+    "loading": "Байланыс тарихы жүктелуде...",
+    "emptyState": "Бұл аудиторияға әлі хабарлама жіберілмеген.",
+    "heading": "Байланыс тарихы",
+    "noValuePlaceholder": "—",
+    "failedCount_one": "{{count}} сәтсіз",
+    "failedCount_other": "{{count}} сәтсіз",
+    "pageOf": "{{total}} беттің {{current}}-беті",
+    "table": {
+        "channel": "Арна",
+        "templateSubject": "Үлгі / Тақырып",
+        "recipients": "Алушылар",
+        "result": "Нәтиже",
+        "status": "Күйі",
+        "sentAt": "Жіберілген уақыты"
+    },
+    "channels": {
+        "whatsapp": "WhatsApp",
+        "email": "Email",
+        "push": "Push",
+        "systemAlert": "Жүйелік ескерту"
+    },
+    "statuses": {
+        "completed": "Аяқталды",
+        "processing": "Өңделуде",
+        "partial": "Ішінара",
+        "failed": "Сәтсіз",
+        "pending": "Күтуде"
+    },
+    "subtitle": "Осы тізімге жіберілген хабарламалар",
+    "sendMessage": "Хабарлама жіберу",
+    "summary": {
+        "sent": "Жіберілген хабарламалар",
+        "sentDetail": "осы тізімге әзірге",
+        "recipients": "Алушылар",
+        "accepted": "Қабылданған",
+        "acceptedDetail": "{{total}} ішінен {{accepted}} қабылданды",
+        "failed": "Сәтсіз",
+        "latest_one": "соңғы {{count}} жіберу бойынша",
+        "latest_other": "соңғы {{count}} жіберу бойынша"
+    }
+}

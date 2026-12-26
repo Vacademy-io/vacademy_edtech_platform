@@ -19,6 +19,8 @@ public class CompOffDTO {
 
     private String id;
     private String employeeId;
+    private String employeeCode;
+    private String employeeName;
     private LocalDate workedOnDate;
     private BigDecimal earnedDays;
     private LocalDate expiryDate;

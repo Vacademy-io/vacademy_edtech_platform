@@ -1,0 +1,51 @@
+{
+    "meta": {
+        "helmetTitle": "Расписание тестов",
+        "helmetDescription": "На этой странице показан список всех запланированных тестов, а также здесь можно запланировать тест."
+    },
+    "header": {
+        "navHeading": "Список тестов"
+    },
+    "tabs": {
+        "liveTests": {
+            "emptyMessage": "Сейчас нет идущих тестов."
+        },
+        "upcomingTests": {
+            "emptyMessage": "Нет запланированных предстоящих тестов."
+        },
+        "previousTests": {
+            "emptyMessage": "Нет прошедших тестов."
+        },
+        "draftTests": {
+            "emptyMessage": "Нет черновиков тестов."
+        }
+    },
+    "filters": {
+        "filterBy": "Фильтр по",
+        "mode": "Режим",
+        "type": "Тип",
+        "evaluation": "Оценивание",
+        "unapplied": {
+            "countLabel_one": "Выбран {{count}} фильтр",
+            "countLabel_few": "Выбрано {{count}} фильтра",
+            "countLabel_many": "Выбрано {{count}} фильтров",
+            "countLabel_other": "Выбрано {{count}} фильтров",
+            "instructionPrefix": "— нажмите",
+            "applyLabel": "Применить",
+            "instructionSuffix": "чтобы обновить список."
+        },
+        "source": {
+            "label": "Источник",
+            "options": {
+                "DASHBOARD": "Панель",
+                "API": "API"
+            },
+            "emptyOnPage": "На этой странице нет тестов из этого источника. Попробуйте другую страницу или сбросьте фильтр «Источник»."
+        }
+    },
+    "dialogs": {
+        "noCourse": {
+            "type": "Создание теста"
+        }
+    }
+}

@@ -1,0 +1,61 @@
+{
+    "backToInstallments": "Volver a las cuotas",
+    "selectedInstallments_one": "Cuota seleccionada ({{count}})",
+    "selectedInstallments_many": "Cuotas seleccionadas ({{count}})",
+    "selectedInstallments_other": "Cuotas seleccionadas ({{count}})",
+    "paymentDetails": "Detalles del pago",
+    "paymentModeLabel": "Modo de pago",
+    "transactionId": "ID de transacción",
+    "optional": "opcional",
+    "amount": "Monto",
+    "amountExceedsDue": "El monto supera el total pendiente. El excedente quedará sin asignar.",
+    "remarksLabel": "Observaciones",
+    "processing": "Procesando...",
+    "submitPayment": "Enviar pago",
+    "paymentMode": {
+        "cash": "Efectivo",
+        "online": "En línea",
+        "upi": "UPI",
+        "card": "Tarjeta",
+        "cheque": "Cheque"
+    },
+    "placeholders": {
+        "transactionId": "p. ej., TXN123456",
+        "remarks": "p. ej., Efectivo cobrado en caja"
+    },
+    "table": {
+        "feeType": "Tipo de tarifa",
+        "cpoPlan": "CPO / Plan",
+        "expected": "Esperado",
+        "adjustment": "Ajuste",
+        "paid": "Pagado",
+        "outstanding": "Saldo pendiente",
+        "dueDate": "Fecha de vencimiento",
+        "status": "Estado"
+    },
+    "adjustmentType": {
+        "concession": "Descuento",
+        "penalty": "Penalización"
+    },
+    "status": {
+        "overdue": "Vencido",
+        "partial": "Parcial",
+        "pending": "Pendiente"
+    },
+    "totals": {
+        "totalConcession": "Descuento total",
+        "totalPenalty": "Penalización total",
+        "totalOutstanding": "Saldo pendiente total:"
+    },
+    "remarks": {
+        "modePrefix": "Modo",
+        "txnIdPrefix": "ID de transacción"
+    },
+    "errors": {
+        "instituteIdNotFound": "No se encontró el ID del instituto"
+    },
+    "toast": {
+        "paymentSubmitted": "Pago enviado correctamente",
+        "paymentFailed": "El pago falló"
+    }
+}

@@ -24,12 +24,25 @@ public class ProductPageEnrollResponse {
     private String paymentUrl;
     private String orderId;
 
+    /**
+     * Cashfree: the payment session the browser opens Cashfree's checkout with (JS SDK), and
+     * the environment ("sandbox" | "production") it was made in, which the SDK mode must match.
+     */
+    private String paymentSessionId;
+    private String gatewayEnvironment;
+
     /** Razorpay: public key ID needed by the JS SDK to open the checkout. */
     private String razorpayKeyId;
 
     /** For auto-login after free or synchronous payment. */
     private String accessToken;
     private String refreshToken;
+
+    /**
+     * One-time code the learner app swaps for the buyer's tokens via /login-code/exchange,
+     * when the page has autoLoginAfterPayment on. Null otherwise.
+     */
+    private String loginCode;
 
     /** For CPO enrollment without payment: the created UserPlan ID used to fetch/pay installments. */
     private String userPlanId;

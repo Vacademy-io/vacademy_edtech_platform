@@ -1,0 +1,23 @@
+{
+    "loading": "Загрузка лидов…",
+    "empty": "Нет открытых лидов.",
+    "table": {
+        "expandRow": "Развернуть строку",
+        "lead": "Лид",
+        "status": "Статус",
+        "score": "Оценка",
+        "campaign": "Кампания",
+        "assigned": "Назначен",
+        "actions": "Действия",
+        "hideTransferHistory": "Скрыть историю передач",
+        "showTransferHistory": "Показать историю передач",
+        "transferHistory": "История передач",
+        "openLead": "Открыть лид",
+        "call": "Позвонить",
+        "reassign": "Переназначить"
+    },
+    "pagination": {
+        "showingRange": "Показано {{from}}–{{to}} из {{total}}",
+        "loadingSuffix": " · загрузка…"
+    }
+}

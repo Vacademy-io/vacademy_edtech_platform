@@ -20,9 +20,13 @@ const STORED_SETTINGS = {
     ],
 };
 
-const axiosGet = vi.fn<unknown[], Promise<{ data: unknown }>>(async () => ({ data: [] }));
-const axiosPost = vi.fn<unknown[], Promise<{ data: unknown }>>(async () => ({ data: {} }));
-const axiosCall = vi.fn<unknown[], Promise<{ data: unknown }>>(async () => ({
+const axiosGet = vi.fn<(...args: unknown[]) => Promise<{ data: unknown }>>(async () => ({
+    data: [],
+}));
+const axiosPost = vi.fn<(...args: unknown[]) => Promise<{ data: unknown }>>(async () => ({
+    data: {},
+}));
+const axiosCall = vi.fn<(...args: unknown[]) => Promise<{ data: unknown }>>(async () => ({
     data: { data: structuredClone(STORED_SETTINGS) },
 }));
 

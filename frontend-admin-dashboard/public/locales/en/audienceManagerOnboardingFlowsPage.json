@@ -1,0 +1,66 @@
+{
+    "navHeading": {
+        "onboarding": "Admissions"
+    },
+    "loading": "Loading…",
+    "notEnabled": {
+        "title": "Onboarding Flows is not enabled",
+        "prefix": "An admin can turn this on under",
+        "settingsPath": "Settings → Onboarding Settings"
+    },
+    "page": {
+        "title": "Admission steps",
+        "subtitle": "Each process is a list of steps a person goes through in order: forms, papers, fees, tests, interviews, the offer and enrolment."
+    },
+    "actions": {
+        "createFlow": "New process",
+        "manage": "Manage",
+        "retry": "Retry",
+        "cancel": "Cancel",
+        "deleting": "Deleting…",
+        "deleteFlow": "Delete process",
+        "settings": "Onboarding settings"
+    },
+    "columns": {
+        "name": "Name",
+        "description": "Description",
+        "status": "Status",
+        "steps": "Steps",
+        "actions": "Actions",
+        "noSteps": "No steps yet",
+        "updated": "Updated"
+    },
+    "statusLabels": {
+        "draft": "Draft",
+        "active": "Active",
+        "archived": "Archived"
+    },
+    "states": {
+        "noInstitute": "Pick an institute to view onboarding flows.",
+        "loadError": "Couldn't load the processes.",
+        "emptyTitle": "No process yet",
+        "emptyDescription": "Create one to set out the steps a person completes on the way to joining."
+    },
+    "deleteDialog": {
+        "heading": "Delete process",
+        "confirmPrefix": "Delete",
+        "confirmSuffix": "? It is archived: nobody new can start it and it leaves this list. People already on it keep going."
+    },
+    "toasts": {
+        "deleted": "Process deleted",
+        "deleteError": "Could not delete the flow. Please try again."
+    },
+    "summary": {
+        "activeFlows": "Live processes",
+        "drafts_one": "{{count}} draft not live yet",
+        "drafts_other": "{{count}} drafts not live yet",
+        "inProgress": "In progress",
+        "inProgressDetail": "People part-way through",
+        "completed": "Completed",
+        "abandoned": "Abandoned"
+    },
+    "table": {
+        "title": "Processes",
+        "subtitle": "Deleting a process archives it. People already on it keep going."
+    }
+}

@@ -7,7 +7,7 @@ export const Route = createFileRoute("/login/forgot-password/")({
 });
 
 
-export function PasswordReset() {
+function PasswordReset() {
   useSyncLanguage();
   return <div className="w-full h-full"><ForgotPassword /></div>;
 }

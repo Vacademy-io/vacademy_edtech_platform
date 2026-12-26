@@ -1,0 +1,78 @@
+{
+    "emptyState": {
+        "title": "Этапов заявки пока нет",
+        "description": "Создайте этапы, чтобы настроить процесс приёма",
+        "addFirstStage": "Добавить первый этап"
+    },
+    "stageCard": {
+        "first": "Первый",
+        "last": "Последний",
+        "paymentOptionIdLabel": "ID варианта оплаты:"
+    },
+    "toast": {
+        "qrUploadSuccess": "QR-код успешно загружен",
+        "qrUploadError": "Не удалось загрузить QR-код",
+        "stageAddedSuccess": "Этап заявки успешно добавлен",
+        "stageAddError": "Не удалось добавить этап",
+        "stageNameRequired": "Введите название этапа",
+        "sequenceInvalid": "Введите корректный порядковый номер",
+        "paymentOptionRequired": "Выберите вариант оплаты"
+    },
+    "dialog": {
+        "heading": "Добавить этап заявки",
+        "cancel": "Отмена",
+        "addStage": "Добавить этап",
+        "adding": "Добавление…",
+        "stageName": {
+            "label": "Название этапа",
+            "placeholder": "например, Форма заявки, Оплата"
+        },
+        "stageType": {
+            "label": "Тип этапа",
+            "placeholder": "Выберите тип",
+            "form": "Форма",
+            "payment": "Оплата"
+        },
+        "sequence": {
+            "label": "Порядковый номер",
+            "placeholder": "1"
+        },
+        "workflowType": {
+            "label": "Тип процесса",
+            "placeholder": "Выберите тип процесса"
+        },
+        "lastStage": "Последний этап",
+        "paymentSection": {
+            "heading": "Настройка оплаты",
+            "paymentOption": {
+                "label": "Вариант оплаты",
+                "loading": "Загрузка вариантов оплаты…",
+                "empty": "Варианты оплаты не найдены. Сначала создайте вариант в настройках платежей.",
+                "placeholder": "Выберите вариант оплаты"
+            },
+            "displayText": {
+                "label": "Отображаемый текст",
+                "placeholder": "Сообщение для заявителей перед оплатой",
+                "defaultValue": "Чтобы продолжить, оплатите регистрационный взнос."
+            },
+            "qrCode": {
+                "label": "QR-код для оплаты",
+                "previewAlt": "Предпросмотр QR",
+                "uploadCta": "Нажмите, чтобы загрузить QR-код",
+                "uploadHint": "PNG, JPG, SVG — не более 5 МБ",
+                "fileId": "ID файла: {{fileId}}"
+            },
+            "upi": {
+                "vpaLabel": "UPI ID (VPA)",
+                "vpaPlaceholder": "например, school@oksbi",
+                "payeeLabel": "Имя получателя",
+                "payeePlaceholder": "например, Vacademy School"
+            }
+        }
+    },
+    "main": {
+        "title": "Настройки заявок",
+        "description": "Настройте этапы, которые проходят заявители в процессе приёма",
+        "addStage": "Добавить этап"
+    }
+}

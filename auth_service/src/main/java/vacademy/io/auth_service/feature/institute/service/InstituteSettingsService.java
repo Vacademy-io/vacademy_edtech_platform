@@ -97,11 +97,14 @@ public class InstituteSettingsService {
 
     /**
      * Writes max_active_sessions into the settings_json for an institute.
-     * Called by the internal sync endpoint from admin_core_service.
+     * Called by the dashboard's endpoint and by the internal sync endpoint.
      * Preserves any other keys already in settings_json.
+     *
+     * @param changedBy id of the signed-in user, null on the internal endpoint
      */
     @Transactional
-    public void updateMaxActiveSessions(String instituteId, int maxSessions) {
+    public void updateMaxActiveSessions(String instituteId, int maxSessions, String changedBy) {
+        int before = getMaxActiveSessions(instituteId);
         InstituteSettings settings = instituteSettingsRepository.findByInstituteId(instituteId)
                 .orElse(InstituteSettings.builder()
                         .instituteId(instituteId)
@@ -116,8 +119,8 @@ public class InstituteSettingsService {
         // Update or insert max_active_sessions key
         String updated;
         if (existing.contains("\"max_active_sessions\"")) {
-            // Handle both number (1) and string ("1") formats
-            updated = existing.replaceAll("\"max_active_sessions\"\\s*:\\s*\"?\\d+\"?",
+            // Handle both number (1) and string ("1") formats, with or without a sign
+            updated = existing.replaceAll("\"max_active_sessions\"\\s*:\\s*\"?-?\\d+\"?",
                     "\"max_active_sessions\": " + maxSessions);
         } else {
             if ("{}".equals(existing.trim())) {
@@ -128,8 +131,12 @@ public class InstituteSettingsService {
                         + ", \"max_active_sessions\": " + maxSessions + "}";
             }
         }
+        boolean changed = !updated.equals(settings.getSettingsJson());
         settings.setSettingsJson(updated);
         instituteSettingsRepository.save(settings);
-        log.info("Updated max_active_sessions to {} for institute {}", maxSessions, instituteId);
+        if (changed) {
+            log.info("Updated max_active_sessions from {} to {} for institute {} by user {}", before, maxSessions,
+                    instituteId, changedBy == null ? "-" : changedBy);
+        }
     }
 }

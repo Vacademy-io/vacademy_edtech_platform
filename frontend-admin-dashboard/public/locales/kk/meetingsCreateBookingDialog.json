@@ -1,0 +1,41 @@
+{
+    "schema": {
+        "titleRequired": "Тақырып міндетті",
+        "dateRequired": "Күні міндетті",
+        "startTimeRequired": "Басталу уақыты міндетті",
+        "durationRequired": "Ұзақтық міндетті",
+        "emailInvalid": "Жарамды email енгізіңіз",
+        "nameLooksLikeEmail": "Бұл email сияқты — оны «Шақырылушының email-і» өрісіне жазыңыз",
+        "inviteeContactRequired": "Шақыруды алуы үшін шақырылушының email-ін немесе телефонын қосыңыз"
+    },
+    "durationOption_one": "{{count}} минут",
+    "durationOption_other": "{{count}} минут",
+    "toast": {
+        "missingInstitute": "Институт контексті жоқ",
+        "scheduled": "Кездесу жоспарланды",
+        "scheduleFailed": "Кездесуді жоспарлау сәтсіз аяқталды. Қайталап көріңіз."
+    },
+    "heading": "Жаңа кездесу",
+    "titleLabel": "Тақырып",
+    "titlePlaceholder": "Кездесу тақырыбы",
+    "dateLabel": "Күні",
+    "startTimeLabel": "Басталу уақыты",
+    "durationLabel": "Ұзақтығы",
+    "participantsLabel": "Қатысушылар",
+    "inviteeFromLead": "Шақырылушы (лидтен)",
+    "inviteeExternal": "Сыртқы шақырылушы (міндетті емес)",
+    "prefilledFromLead": "Лидтен алдын ала толтырылған — деректер қате болса ғана өңдеңіз.",
+    "inviteeNameLabel": "Шақырылушының аты",
+    "inviteeNamePlaceholder": "Толық аты-жөні",
+    "inviteeEmailLabel": "Шақырылушының email-і",
+    "inviteeEmailPlaceholder": "name@example.com",
+    "inviteePhoneLabel": "Шақырылушының телефоны",
+    "inviteePhonePlaceholder": "Телефон нөмірі",
+    "allocateMeetTitle": "Google Meet сілтемесін бөлу",
+    "allocateMeetDescription": "Бұл кездесуге Meet сілтемесін автоматты түрде тіркеу",
+    "actions": {
+        "cancel": "Бас тарту",
+        "scheduling": "Жоспарлануда...",
+        "scheduleMeeting": "Кездесуді жоспарлау"
+    }
+}

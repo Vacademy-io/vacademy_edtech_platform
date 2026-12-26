@@ -1,0 +1,63 @@
+{
+    "questionTypes": {
+        "mcqs": "Opción única",
+        "mcqm": "Opción múltiple",
+        "trueFalse": "Verdadero / Falso",
+        "oneWord": "Una palabra",
+        "longAnswer": "Respuesta larga",
+        "numeric": "Numérica",
+        "cmcqs": "Comprensión (única)",
+        "cmcqm": "Comprensión (múltiple)"
+    },
+    "toasts": {
+        "linkCopied": "Enlace copiado al portapapeles",
+        "copyFailed": "No se pudo copiar el enlace"
+    },
+    "shareAssignment": {
+        "heading": "Compartir tarea",
+        "copyLinkTitle": "Copiar enlace"
+    },
+    "taskDescription": {
+        "heading": "Descripción de la tarea"
+    },
+    "liveDateRange": {
+        "heading": "Rango de fechas activo",
+        "description": "Las horas se interpretan en tu zona horaria local. Las entregas anteriores a la hora de inicio se bloquean; las posteriores a la hora de fin se aceptan, pero se marcan como tardías.",
+        "startDateLabel": "Fecha y hora de inicio",
+        "endDateLabel": "Fecha y hora de fin"
+    },
+    "reattemptCount": {
+        "label": "Número de reintentos"
+    },
+    "allowedFileTypes": {
+        "heading": "Tipos de archivo de entrega permitidos",
+        "description": "Elige qué tipos de archivo pueden subir los estudiantes, o selecciona Todos los archivos para aceptar cualquier archivo (incluidos formatos como proyectos .sb3 de PictoBlox/Scratch)."
+    },
+    "marks": {
+        "heading": "Puntuación",
+        "totalMarksLabel": "Puntuación total",
+        "totalMarksPlaceholder": "p. ej., 100",
+        "passingMarksLabel": "Puntuación mínima para aprobar (opcional)",
+        "passingMarksPlaceholder": "p. ej., 40"
+    },
+    "uploadQuestionPaper": {
+        "heading": "Subir examen",
+        "uploadFromDevice": "Subir desde el dispositivo",
+        "uploadFromDeviceDialogTitle": "Subir examen desde el dispositivo",
+        "createManually": "Crear manualmente",
+        "createManuallyDialogTitle": "Crear examen manualmente",
+        "chooseSavedPaper": "Elegir examen guardado",
+        "chooseSavedPaperDialogTitle": "Elegir un examen guardado de la lista"
+    },
+    "questionsList": {
+        "heading_one": "Preguntas ({{count}})",
+        "heading_many": "Preguntas ({{count}})",
+        "heading_other": "Preguntas ({{count}})"
+    },
+    "responses": {
+        "heading": "Respuestas",
+        "totalParticipants_one": "Total de participantes: {{count}}",
+        "totalParticipants_many": "Total de participantes: {{count}}",
+        "totalParticipants_other": "Total de participantes: {{count}}"
+    }
+}

@@ -1,0 +1,43 @@
+{
+    "statuses": {
+        "title": "Estado"
+    },
+    "gender": {
+        "title": "Género"
+    },
+    "city": {
+        "title": "Ciudad"
+    },
+    "region": {
+        "title": "Región"
+    },
+    "sessionExpiry": {
+        "titleSuffix": "Vencimiento",
+        "optionLabel": "Vence en {{days}} días"
+    },
+    "paymentStatus": {
+        "title": "Estado del pago",
+        "paid": "Pagado",
+        "failed": "Fallido",
+        "pending": "Pendiente"
+    },
+    "approvalStatus": {
+        "title": "Estado de aprobación",
+        "pendingForApproval": "Pendiente de aprobación",
+        "invited": "Invitado"
+    },
+    "cartStatus": {
+        "title": "Estado del carrito",
+        "abandonedCart": "Carrito abandonado",
+        "paymentFailed": "Pago fallido"
+    },
+    "role": {
+        "title": "Rol"
+    },
+    "subOrg": {
+        "title": "Suborganización"
+    },
+    "audience": {
+        "title": "Audiencia"
+    }
+}

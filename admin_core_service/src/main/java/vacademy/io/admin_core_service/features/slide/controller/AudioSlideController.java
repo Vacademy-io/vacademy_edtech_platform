@@ -3,6 +3,8 @@ package vacademy.io.admin_core_service.features.slide.controller;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.core.security.ReadRule;
+import vacademy.io.admin_core_service.core.security.ReadTestsCourseContent;
 import vacademy.io.admin_core_service.features.slide.dto.AddAudioSlideDTO;
 import vacademy.io.admin_core_service.features.slide.dto.AudioSlideDTO;
 import vacademy.io.admin_core_service.features.slide.dto.SlideDTO;
@@ -19,6 +21,8 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 public class AudioSlideController {
 
     private final AudioSlideService audioSlideService;
+    private final ReadRule readRule;
+    private final ReadTestsCourseContent readTests;
 
     /**
      * Add or update an audio slide using the full SlideDTO.
@@ -65,10 +69,11 @@ public class AudioSlideController {
             @RequestParam String moduleId,
             @RequestParam String subjectId,
             @RequestParam String packageSessionId,
-            @RequestParam String instituteId) {
+            @RequestParam String instituteId,
+            @RequestAttribute("user") CustomUserDetails userDetails) {
 
         String slideId = audioSlideService.addOrUpdateAudioSlideSimple(
-                addAudioSlideDTO, chapterId, moduleId, subjectId, packageSessionId, instituteId);
+                addAudioSlideDTO, chapterId, moduleId, subjectId, packageSessionId, instituteId, userDetails);
         return ResponseEntity.ok(slideId);
     }
 
@@ -84,6 +89,8 @@ public class AudioSlideController {
             @PathVariable String slideId,
             @RequestAttribute("user") CustomUserDetails userDetails) {
 
+        readRule.require("slide.audio", "not_staff", userDetails,
+                () -> readTests.authorsSlide(userDetails, slideId));
         AudioSlideDTO audioSlideDTO = audioSlideService.getAudioSlideDTOBySlideId(slideId);
         return ResponseEntity.ok(audioSlideDTO);
     }

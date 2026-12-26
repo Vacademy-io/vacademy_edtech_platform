@@ -1,6 +1,9 @@
 // components/SessionWaitingRoom.tsx
 /* eslint-disable */
 // @ts-nocheck
+import { createPresenterSse } from '../utils/presenterSseCore';
+import { isStreamKeyRefused, presenterStreamUrl } from '../utils/presenterAuth';
+import { isActiveParticipant, sortParticipantsActiveFirst } from '../utils/liveSession';
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import QRCodeStyling from 'qr-code-styling';
 import { Button } from '@/components/ui/button';
@@ -18,7 +21,6 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { BASE_URL } from '@/constants/urls';
 
 interface Participant {
     username: string;
@@ -54,8 +56,6 @@ const qrCodeInstance = new QRCodeStyling({
     cornersDotOptions: { type: 'dot', color: '#EA580C' },
 });
 
-const ADMIN_SSE_URL_BASE_WAITING =
-            `${BASE_URL}/community-service/engage/admin/`;
 
 export const WaitingRoom: React.FC<WaitingRoomProps> = ({
     sessionDetails,
@@ -68,7 +68,6 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
         'connecting'
     );
     const qrRef = useRef<HTMLDivElement>(null);
-    const eventSourceRef = useRef<EventSource | null>(null);
 
     const { session_id: sessionId, invite_code: inviteCode } = sessionDetails;
     const voltTitle =
@@ -85,83 +84,31 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
 
     useEffect(() => {
         if (!sessionId) {
-            if (eventSourceRef.current) {
-                eventSourceRef.current.close();
-                eventSourceRef.current = null;
-            }
             setSseStatus('disconnected');
             return;
         }
-
-        if (eventSourceRef.current) {
-            eventSourceRef.current.close();
-        }
-
-        setSseStatus('connecting');
         setParticipants([]);
-        console.log(`[WaitingRoom] SSE init. Session ID: ${sessionId}`);
-        const sseUrl = `${ADMIN_SSE_URL_BASE_WAITING}${sessionId}`;
-        const newEventSource = new EventSource(sseUrl, { withCredentials: true });
-        eventSourceRef.current = newEventSource;
-
-        newEventSource.onopen = () => {
-            console.log('[WaitingRoom] SSE Connection Established.');
-            setSseStatus('connected');
-        };
-
-        // Listen to the event name 'participants' as seen in your data stream
-        const directParticipantsListener = (event: MessageEvent) => {
-            console.log("[WaitingRoom] Received 'participants' (direct) event data:", event.data);
-            try {
-                const parsedData = JSON.parse(event.data);
-                if (Array.isArray(parsedData)) {
-                    setParticipants(parsedData);
-                } else {
-                    console.warn(
-                        "[WaitingRoom] 'participants' (direct) data is not an array:",
-                        parsedData
-                    );
-                }
-            } catch (error) {
-                console.error("[WaitingRoom] Error parsing 'participants' (direct) JSON:", error);
-            }
-        };
-        newEventSource.addEventListener('participants', directParticipantsListener); // CORRECTED EVENT NAME
-
-        // Keep this listener if your backend ALSO sends a more structured 'session_state_presenter'
-        // which might contain participants among other things.
-        // If 'session_state_presenter' is the primary way participants are updated AFTER initial load,
-        // then this is important. If the 'participants' event is continuous, this might be redundant
-        // for just the participant list but useful for other state.
-        const sessionStateListener = (event: MessageEvent) => {
-            try {
-                const data = JSON.parse(event.data);
-                console.log("[WaitingRoom] SSE: 'session_state_presenter' received", data);
-                if (data.participants && Array.isArray(data.participants)) {
-                    // This ensures that if session_state_presenter also provides participant lists,
-                    // it will also update the state.
-                    setParticipants(data.participants);
-                }
-                // You might also get other state from here relevant to the waiting room.
-            } catch (e) {
-                console.warn("[WaitingRoom] SSE: Error parsing 'session_state_presenter' data:", e);
-            }
-        };
-        newEventSource.addEventListener('session_state_presenter', sessionStateListener);
-
-        newEventSource.onerror = (error) => {
-            console.error('[WaitingRoom] SSE Error:', error);
-            setSseStatus('disconnected');
-        };
-
+        // Presenter stream with the presenter key (?presenter_token=), reconnecting with
+        // backoff. The live view opens its own stream after Start (one at a time).
+        const connection = createPresenterSse(
+            sessionId,
+            {
+                onParticipants: (list) => setParticipants(list as Participant[]),
+                onStatus: (status) =>
+                    setSseStatus(
+                        status === 'connected'
+                            ? 'connected'
+                            : status === 'closed'
+                              ? 'disconnected'
+                              : 'connecting'
+                    ),
+                onRefused: () =>
+                    toast.error('This browser can no longer control that live session.'),
+            },
+            { streamUrl: presenterStreamUrl, isStreamKeyRefused, logTag: '[WaitingRoom]' }
+        );
         return () => {
-            if (newEventSource) {
-                console.log('[WaitingRoom] Closing SSE Connection.');
-                newEventSource.removeEventListener('participants', directParticipantsListener); // Cleanup
-                newEventSource.removeEventListener('session_state_presenter', sessionStateListener);
-                newEventSource.close();
-                eventSourceRef.current = null;
-            }
+            connection.close();
             setSseStatus('disconnected');
         };
     }, [sessionId]);
@@ -285,7 +232,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
                     <div className="flex flex-col space-y-5 rounded-lg border border-slate-200 bg-slate-50 p-5 shadow-lg sm:p-6">
                         <h3 className="flex items-center text-lg font-semibold text-slate-700 sm:text-xl">
                             <Users className="mr-2 size-5 text-orange-500 sm:size-6" /> Joined (
-                            {participants.length}) {/* This should now update */}
+                            {participants.filter(isActiveParticipant).length})
                         </h3>
                         <ScrollArea className="h-48 max-h-60 min-h-48 rounded-md border bg-white shadow-inner">
                             <div className="space-y-1.5 p-2">
@@ -307,10 +254,10 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
                                     </div>
                                 )}
                                 {participants.length > 0 &&
-                                    participants.map((p, index) => (
+                                    sortParticipantsActiveFirst(participants).map((p, index) => (
                                         <li
                                             key={p.user_id || p.username + index}
-                                            className="flex list-none items-center justify-between rounded-md border border-slate-200 bg-slate-100 p-2 text-xs hover:bg-slate-200/70 sm:text-sm"
+                                            className={`flex list-none items-center justify-between rounded-md border border-slate-200 bg-slate-100 p-2 text-xs hover:bg-slate-200/70 sm:text-sm ${isActiveParticipant(p) ? '' : 'opacity-60'}`}
                                         >
                                             <span
                                                 className="truncate font-medium text-slate-700"
@@ -330,9 +277,7 @@ export const WaitingRoom: React.FC<WaitingRoomProps> = ({
                                                           : 'bg-slate-200 text-slate-600'
                                                 }`}
                                             >
-                                                {p.status
-                                                    ? p.status.toLowerCase().replace('_', ' ')
-                                                    : 'Unknown'}
+                                                {isActiveParticipant(p) ? 'Joined' : 'Left'}
                                             </span>
                                         </li>
                                     ))}

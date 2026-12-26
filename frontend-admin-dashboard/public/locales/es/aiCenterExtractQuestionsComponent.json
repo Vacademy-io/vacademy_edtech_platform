@@ -1,0 +1,14 @@
+{
+    "trigger": {
+        "label": "Extraer preguntas"
+    },
+    "dialog": {
+        "title": "Extraer preguntas",
+        "promptLabel": "Notas para el lector (opcional)",
+        "promptPlaceholder": "p. ej., solo la Sección B · las respuestas están en el margen",
+        "extractButton": "Extraer todas las preguntas"
+    },
+    "tasksList": {
+        "heading": "Vsmart Extract"
+    }
+}

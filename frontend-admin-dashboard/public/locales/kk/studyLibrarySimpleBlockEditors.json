@@ -1,0 +1,65 @@
+{
+    "actions": {
+        "save": "Сақтау",
+        "cancel": "Бас тарту",
+        "uploading": "Жүктеп салынуда…",
+        "showPreview": "Алдын ала қарауды көрсету",
+        "hidePreview": "Алдын ала қарауды жасыру"
+    },
+    "fields": {
+        "titleOptional": "Тақырып (міндетті емес)"
+    },
+    "math": {
+        "title": "Математика (LaTeX)",
+        "clickToAdd": "LaTeX қосу үшін басыңыз",
+        "displayModeLabel": "Жеке жол режимі (ортада)"
+    },
+    "mermaid": {
+        "title": "Mermaid диаграммасы",
+        "render": "Салу"
+    },
+    "audio": {
+        "title": "Аудио",
+        "noAudioUploaded": "Аудио жүктеп салынбаған",
+        "upload": "Аудио жүктеп салу",
+        "replace": "Аудионы ауыстыру",
+        "uploadFailed": "Аудионы жүктеп салу сәтсіз аяқталды"
+    },
+    "pdf": {
+        "title": "PDF",
+        "openInNewTab": "PDF файлын жаңа қойындыда ашу",
+        "noPdfUploaded": "PDF жүктеп салынбаған",
+        "upload": "PDF жүктеп салу",
+        "replace": "PDF ауыстыру",
+        "uploadFailed": "PDF жүктеп салу сәтсіз аяқталды"
+    },
+    "fillBlanks": {
+        "title": "Бос орындарды толтырыңыз",
+        "clickToAddSentence": "Сөйлем қосу үшін басыңыз — жауаптарды {blank:answer} түрінде белгілеңіз",
+        "sentencePlaceholder": "Су Цельсий бойынша {blank:100} градуста қайнайды."
+    },
+    "jupyter": {
+        "title": "Jupyter блокноты",
+        "titleWithProject": "Jupyter блокноты: {{projectName}}",
+        "previewTitle": "Jupyter блокнотын алдын ала қарау",
+        "notConfigured": "Блокнот бапталмаған — жоба атауы мен GitHub URL мекенжайы қажет.",
+        "fields": {
+            "projectName": "Жоба атауы",
+            "repositoryUrl": "GitHub репозиторийінің URL мекенжайы",
+            "branch": "Тармақ (main)",
+            "notebookLocation": "Блокноттың орналасуы (root)"
+        }
+    },
+    "scratch": {
+        "title": "Scratch жобасы",
+        "previewTitle": "Scratch жобасы",
+        "notConfigured": "Scratch жобасы бапталмаған — жоба ID-і қажет.",
+        "fields": {
+            "projectId": "Scratch жобасының ID-і"
+        }
+    },
+    "toc": {
+        "title": "Мазмұны",
+        "description": "Құрылым білім алушылар үшін құжат тақырыпшаларынан автоматты түрде жасалады."
+    }
+}

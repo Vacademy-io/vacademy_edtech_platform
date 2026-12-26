@@ -1,0 +1,10 @@
+{
+    "edit": "Изменить",
+    "delete": "Удалить",
+    "save": "Сохранить",
+    "cancel": "Отмена",
+    "pagesCount_one": "{{completed}}/{{count}} страница",
+    "pagesCount_few": "{{completed}}/{{count}} страницы",
+    "pagesCount_many": "{{completed}}/{{count}} страниц",
+    "pagesCount_other": "{{completed}}/{{count}} страницы"
+}

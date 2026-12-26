@@ -1,0 +1,18 @@
+{
+    "mentorFallback": "Наставник",
+    "learnerFallback": "учащийся",
+    "sessionBookedToast": "Сессия забронирована: {{name}}",
+    "scheduleFailedFallback": "Не удалось запланировать сессию.",
+    "dialogHeading": "Запланировать 1:1",
+    "cancelButton": "Отмена",
+    "bookingButton": "Бронирование…",
+    "bookButton": "Забронировать сессию",
+    "introParagraph": "Учащийся получит подтверждение, ссылку на встречу и напоминания — точно так же, как если бы записался сам. От него ничего не требуется.",
+    "mentorLabel": "Наставник",
+    "mentorPlaceholder": "Выберите наставника",
+    "mentorSearchPlaceholder": "Поиск наставников…",
+    "mentorEmptyText": "Подходящих наставников нет",
+    "learnerLabel": "Учащийся",
+    "pickTimeLabel": "Выберите время",
+    "chooseMentorFirst": "Выберите наставника, чтобы увидеть, когда он свободен."
+}

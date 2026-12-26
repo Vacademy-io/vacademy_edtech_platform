@@ -2,12 +2,11 @@
 // @ts-nocheck
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { SlideRenderer } from './SlideRenderer'; // Assuming SlideRenderer is in the same directory
 import { LiveSessionActionBar } from './components/LiveSessionActionBar';
 import { useSlideStore } from '@/stores/Slides/useSlideStore'; // For participants count, total slides (optional)
 import type { Slide as AppSlide } from './utils/types';
-import type { SessionDetails } from './SlideEditorComponent'; // Assuming SessionDetails type is exported or define here
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, Maximize, Minimize, X, Tv2 } from 'lucide-react';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance'; // For API calls
@@ -18,7 +17,17 @@ import { QuickQuestionFAB, type InsertionBehavior } from './components/QuickQues
 import { ResponseOverlay } from './components/ResponseOverlay';
 import { SlideTypeEnum } from './utils/types';
 import { SessionExcalidrawOverlay } from './components/SessionExcalidrawOverlay';
-import { BASE_URL } from '@/constants/urls';
+import { createPresenterSse } from './utils/presenterSseCore';
+import {
+    ENGAGE_ADMIN_URL,
+    engageErrorMessage,
+    isStreamKeyRefused,
+    presenterStreamUrl,
+} from './utils/presenterAuth';
+import { isActiveParticipant } from './utils/liveSession';
+import { GameShowLiveView, type GameShowLiveViewHandle, type GameSyncFact } from './components/GameShowLiveView';
+import type { GameAnswerCount } from './game-show/types';
+import { classicRankingSeconds } from './game-show/gameShowModel';
 
 // Define Participant interface (copied from ParticipantsSidePanel)
 interface Participant {
@@ -37,16 +46,15 @@ interface MinimalSessionDetails {
     // other fields from SlideEditorComponent's sessionDetails state if needed
 }
 
-const BACKEND_URL = BASE_URL;
-const MOVE_SLIDE_API_URL = `${BACKEND_URL}/community-service/engage/admin/move`;
-// Define ADMIN_SSE_URL_BASE (copied from ParticipantsSidePanel)
-const ADMIN_SSE_URL_BASE = `${BACKEND_URL}/community-service/engage/admin/`;
+const MOVE_SLIDE_API_URL = `${ENGAGE_ADMIN_URL}/move`;
+/** Join / leave toasts are grouped over this window instead of one toast per person. */
+const PRESENCE_TOAST_WINDOW_MS = 4000;
 
 interface ActualPresentationDisplayProps {
     slides: AppSlide[];
     initialSlideId?: string;
     liveSessionData: MinimalSessionDetails | null;
-    onVoltExit: () => void;
+    onVoltExit: (options?: { sendResults?: boolean }) => void;
     isAudioRecording?: boolean;
     isAudioPaused?: boolean;
     audioBlobUrl?: string | null;
@@ -54,7 +62,9 @@ interface ActualPresentationDisplayProps {
     onResumeAudio?: () => void;
     onDownloadAudio?: (format?: 'webm' | 'mp3') => void;
     recordingDuration?: number;
-
+    isEndingSession?: boolean;
+    /** The server finished the session (seen on the presenter stream). */
+    onSessionFinished?: () => void;
 
     // Props that will be passed to ParticipantsSidePanel if it's rendered as a child
     // and needs to be controlled from here regarding its visibility.
@@ -62,7 +72,11 @@ interface ActualPresentationDisplayProps {
     onToggleParticipantsPanel?: () => void;
     onAddQuickQuestion?: (slideData: AppSlide, insertionBehavior: InsertionBehavior) => void;
     onGenerateTranscript?: () => void;
+    isTranscribing?: boolean;
+    hasTranscript?: boolean;
 }
+
+const displayName = (p: Participant) => p.name || p.username;
 
 export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps> = ({
     slides,
@@ -76,15 +90,18 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
     onResumeAudio,
     onDownloadAudio,
     recordingDuration,
+    isEndingSession,
+    onSessionFinished,
     // Defaulting these if not provided, though they might be controlled by a parent of ActualPresentationDisplay
     isParticipantsPanelOpen = false,
     onToggleParticipantsPanel,
     onAddQuickQuestion,
     onGenerateTranscript,
+    isTranscribing,
+    hasTranscript,
 }) => {
     const { setCurrentSlideId: setGlobalCurrentSlideId, recommendationBatches } = useSlideStore();
     const [currentSlideId, setCurrentSlideId] = useState<string | undefined>(initialSlideId);
-    // const [participantsCount, setParticipantsCount] = useState(0); // Replaced by participantsList.length
     const [isWhiteboardOpen, setIsWhiteboardOpen] = useState(false);
     const [isRecommendationsPanelOpen, setIsRecommendationsPanelOpen] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
@@ -93,8 +110,17 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
     // State for SSE managed participants and connection status
     const [participantsList, setParticipantsList] = useState<Participant[]>([]);
     const [sseStatus, setSseStatus] = useState<'connecting' | 'connected' | 'disconnected'>('disconnected');
-    const eventSourceRef = useRef<EventSource | null>(null);
-    const previousParticipantsRef = useRef<Participant[]>([]); // Ref to store previous participants
+    // Game Show only (opt-in, game_mode GAME_SHOW): server facts for the stage.
+    const isGameShow = (liveSessionData as any)?.game_mode === 'GAME_SHOW';
+    // Podium "End session" opens the action bar's end confirm (bumped counter).
+    const [endConfirmRequest, setEndConfirmRequest] = useState(0);
+    const [gameSync, setGameSync] = useState<GameSyncFact | null>(null);
+    const [gameAnswerCount, setGameAnswerCount] = useState<GameAnswerCount | null>(null);
+    const gameViewRef = useRef<GameShowLiveViewHandle>(null);
+    /** Game Show: slide of the latest move; an older move's late reply is not timing. */
+    const latestMoveTargetRef = useRef<string | null>(null);
+    const onSessionFinishedRef = useRef(onSessionFinished);
+    onSessionFinishedRef.current = onSessionFinished;
 
     // New useEffect to keep the global state in sync with the presentation view's active slide.
     useEffect(() => {
@@ -108,143 +134,102 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
         liveSessionData?.slide_start_timestamp || null
     );
 
-    // Update local start time when liveSessionData changes (e.g. initial load)
+    // The start (and resume) response carries the server's start time of the first slide.
     useEffect(() => {
         if (liveSessionData?.slide_start_timestamp) {
             setLocalSlideStart(liveSessionData.slide_start_timestamp);
         }
     }, [liveSessionData?.slide_start_timestamp]);
 
-    // SSE Connection useEffect (adapted from ParticipantsSidePanel)
+    // Presenter stream: presenter key in the query (never the sign-in token), reconnect
+    // with backoff and a heartbeat watchdog, and stop when the server says FINISHED.
     useEffect(() => {
-        if (!liveSessionData?.session_id) {
-            if (eventSourceRef.current) {
-                console.log('[ActualPresentationDisplay] Closing SSE: No session_id.');
-                eventSourceRef.current.close();
-                eventSourceRef.current = null;
-            }
+        const sessionId = liveSessionData?.session_id;
+        if (!sessionId) {
             setParticipantsList([]);
             setSseStatus('disconnected');
             return;
         }
 
-        const sessionId = liveSessionData.session_id;
-
-        if (eventSourceRef.current) { // Close existing connection if sessionId changes or on re-connect logic
-            console.log('[ActualPresentationDisplay] Closing existing SSE before new one.');
-            eventSourceRef.current.close();
-        }
-
-        setSseStatus('connecting');
         setParticipantsList([]);
-        console.log(`[ActualPresentationDisplay] SSE init. Session ID: ${sessionId}`);
-        const sseUrl = `${ADMIN_SSE_URL_BASE}${sessionId}`;
-        console.log(`[ActualPresentationDisplay] SSE connecting to: ${sseUrl}`);
-        const newEventSource = new EventSource(sseUrl, { withCredentials: true });
-        eventSourceRef.current = newEventSource;
+        setSseStatus('connecting');
+        let previous: Map<string, Participant> | null = null;
+        let joined: string[] = [];
+        let left: string[] = [];
+        let toastTimer: number | undefined;
 
-        newEventSource.onopen = () => {
-            console.log('[ActualPresentationDisplay] SSE Connection Established.');
-            setSseStatus('connected');
+        const flushPresenceToasts = () => {
+            toastTimer = undefined;
+            if (joined.length === 1) toast.success(`${joined[0]} joined the session.`);
+            else if (joined.length > 1) toast.success(`${joined.length} participants joined the session.`);
+            if (left.length === 1) toast(`${left[0]} left the session.`);
+            else if (left.length > 1) toast(`${left.length} participants left the session.`);
+            joined = [];
+            left = [];
         };
 
-        const directParticipantsListener = (event: MessageEvent) => {
-            console.log("[ActualPresentationDisplay] Received 'participants' event data:", event.data);
-            try {
-                const newParticipants = JSON.parse(event.data) as Participant[];
-                if (Array.isArray(newParticipants)) {
-                    // Compare with previous participants to detect joins/leaves
-                    if (previousParticipantsRef.current && previousParticipantsRef.current.length > 0) {
-                        const currentIds = new Set(newParticipants.map(p => p.user_id || p.username));
-                        const previousIds = new Set(previousParticipantsRef.current.map(p => p.user_id || p.username));
+        const handleParticipants = (list: Participant[]) => {
+            const next = new Map(list.map((p) => [p.user_id || p.username, p]));
+            // The first list after (re)connecting is the baseline: no toasts for it.
+            if (previous) {
+                next.forEach((p, key) => {
+                    const before = previous.get(key);
+                    const activeNow = isActiveParticipant(p);
+                    if (activeNow && (!before || !isActiveParticipant(before))) joined.push(displayName(p));
+                    if (!activeNow && before && isActiveParticipant(before)) left.push(displayName(p));
+                });
+                if ((joined.length || left.length) && toastTimer === undefined) {
+                    toastTimer = window.setTimeout(flushPresenceToasts, PRESENCE_TOAST_WINDOW_MS);
+                }
+            }
+            previous = next;
+            setParticipantsList(list);
+        };
 
-                        // Detect joins
-                        newParticipants.forEach(p => {
-                            const participantKey = p.user_id || p.username;
-                            if (!previousIds.has(participantKey)) {
-                                toast.success(`${p.name || p.username} joined the session.`);
-                            }
-                        });
-
-                        // Detect leaves
-                        previousParticipantsRef.current.forEach(p => {
-                            const participantKey = p.user_id || p.username;
-                            if (!currentIds.has(participantKey)) {
-                                toast.error(`${p.name || p.username} left the session.`);
-                            }
+        const connection = createPresenterSse<Participant>(
+            sessionId,
+            {
+                onParticipants: handleParticipants,
+                onStatus: (status) => {
+                    setSseStatus(
+                        status === 'connected'
+                            ? 'connected'
+                            : status === 'closed'
+                              ? 'disconnected'
+                              : 'connecting'
+                    );
+                    if (status === 'reconnecting') previous = null; // new baseline after reconnect
+                },
+                onState: (state) => {
+                    if (state?.sessionStatus === 'FINISHED') {
+                        onSessionFinishedRef.current?.();
+                    }
+                    // Only Game Show sessions send these keys.
+                    if (state && (state.game_phase !== undefined || state.answer_open_at !== undefined)) {
+                        setGameSync({
+                            currentSlideIndex: state.currentSlideIndex,
+                            answerOpenAt: state.answer_open_at,
+                            slideStartTimestamp: state.slideStartTimestamp,
+                            gamePhase: state.game_phase,
+                            serverTime: state.serverTime,
+                            receivedAt: Date.now(),
                         });
                     }
-                    setParticipantsList(newParticipants);
-                    previousParticipantsRef.current = newParticipants; // Update ref after processing
-                } else {
-                    console.warn("[ActualPresentationDisplay] 'participants' data received is not an array:", newParticipants);
-                     // Still update refs even if data is not an array to prevent stale comparisons on next valid array
-                    previousParticipantsRef.current = Array.isArray(newParticipants) ? newParticipants : [];
-                }
-            } catch (error) {
-                console.error("[ActualPresentationDisplay] Error parsing 'participants' data:", error);
-            }
-        };
-        newEventSource.addEventListener('participants', directParticipantsListener);
-
-        const sessionStateListener = (event: MessageEvent) => {
-            try {
-                const data = JSON.parse(event.data);
-                console.log("[ActualPresentationDisplay] SSE: 'session_state_presenter' received", data);
-                if (data.participants && Array.isArray(data.participants)) {
-                    // Similar join/leave detection for session_state_presenter if it can also change participant list
-                    const newParticipants = data.participants as Participant[];
-                     if (previousParticipantsRef.current && previousParticipantsRef.current.length > 0) {
-                        const currentIds = new Set(newParticipants.map(p => p.user_id || p.username));
-                        const previousIds = new Set(previousParticipantsRef.current.map(p => p.user_id || p.username));
-
-                        newParticipants.forEach(p => {
-                            const participantKey = p.user_id || p.username;
-                            if (!previousIds.has(participantKey)) {
-                                toast.success(`${p.name || p.username} joined the session.`);
-                            }
-                        });
-                        previousParticipantsRef.current.forEach(p => {
-                            const participantKey = p.user_id || p.username;
-                            if (!currentIds.has(participantKey)) {
-                                toast.error(`${p.name || p.username} left the session.`);
-                            }
-                        });
-                    }
-                    setParticipantsList(newParticipants);
-                    previousParticipantsRef.current = newParticipants; // Update ref
-                }
-                // Potentially handle other session state updates here if needed
-            } catch (e) {
-                console.warn("[ActualPresentationDisplay] SSE: Error parsing 'session_state_presenter' data:", e);
-            }
-        };
-        newEventSource.addEventListener('session_state_presenter', sessionStateListener);
-
-        newEventSource.onerror = (error) => {
-            console.error('[ActualPresentationDisplay] SSE Error. Browser will attempt to reconnect.', error);
-            setSseStatus('disconnected');
-            previousParticipantsRef.current = []; // Clear ref on disconnect
-        };
+                },
+                onGameAnswerCount: (count) => setGameAnswerCount(count),
+                onRefused: () => {
+                    toast.error('This browser can no longer control that live session.');
+                },
+            },
+            { streamUrl: presenterStreamUrl, isStreamKeyRefused, logTag: '[ActualPresentationDisplay]' }
+        );
 
         return () => {
-            if (newEventSource) {
-                console.log('[ActualPresentationDisplay] Closing SSE Connection and removing listeners.');
-                newEventSource.removeEventListener('participants', directParticipantsListener);
-                newEventSource.removeEventListener('session_state_presenter', sessionStateListener);
-                newEventSource.close();
-                eventSourceRef.current = null;
-            }
+            window.clearTimeout(toastTimer);
+            connection.close();
             setSseStatus('disconnected');
         };
     }, [liveSessionData?.session_id]); // Effect reruns if session_id changes
-
-    // Effect to initialize previousParticipantsRef on first load to avoid false join notifications
-    useEffect(() => {
-        if (participantsList.length > 0 && previousParticipantsRef.current.length === 0) {
-            previousParticipantsRef.current = participantsList;
-        }
-    }, [participantsList]);
 
     useEffect(() => {
         const isCurrentSlideValid = slides.some(s => s.id === currentSlideId);
@@ -269,72 +254,110 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
         currentSlideData?.type === SlideTypeEnum.Quiz ||
         currentSlideData?.type === SlideTypeEnum.Feedback;
 
+    // The session's own slide list, in the order the server indexes it (move_to).
+    const sessionSlides = React.useMemo(() => {
+        const list = (liveSessionData as any)?.slides?.added_slides;
+        if (!Array.isArray(list)) return [];
+        return [...list].sort((a: any, b: any) => (a.slide_order ?? 0) - (b.slide_order ?? 0));
+    }, [liveSessionData]);
+
     // Extract the added_question for the current slide from the live session data.
     // The session API returns options with real DB UUIDs, which we need for matching
     // participant responses in LeaderboardModal and ResponseDistributionModal.
     const currentAddedQuestion = React.useMemo(() => {
-        const sessionSlides = (liveSessionData as any)?.slides?.added_slides;
-        if (!sessionSlides) return null;
         const sessionSlide = sessionSlides.find((s: any) => s.id === currentSlideId);
         return sessionSlide?.added_question || null;
-    }, [liveSessionData, currentSlideId]);
+    }, [sessionSlides, currentSlideId]);
 
     // Calculate total recommendations count
     const totalRecommendations = recommendationBatches.reduce((sum, batch) => sum + batch.slides.length, 0);
 
-    const goToNextSlide = async () => {
-        if (currentSlideIndex < slides.length - 1) {
-            const nextSlide = slides[currentSlideIndex + 1];
-            if (!nextSlide || typeof nextSlide.slide_order === 'undefined') {
-                console.error('[ActualPresentationDisplay] Next slide is invalid or missing slide_order:', nextSlide);
-                toast.error("Cannot navigate: Next slide data is invalid.");
-                return;
+    const activeParticipantsCount = participantsList.filter(isActiveParticipant).length;
+    const leftParticipantsCount = participantsList.length - activeParticipantsCount;
+
+    /** Index the server uses for a slide; the local position when the list is unknown. */
+    const serverIndexOf = (slideId: string, localIndex: number) => {
+        if (sessionSlides.length > 0) {
+            const index = sessionSlides.findIndex((s: any) => s.id === slideId);
+            if (index >= 0) return index;
+        }
+        return localIndex;
+    };
+
+    const goToSlideAt = async (targetIndex: number) => {
+        if (targetIndex < 0 || targetIndex >= slides.length) return;
+        const target = slides[targetIndex];
+        if (!target) return;
+        setCurrentSlideId(target.id);
+        if (!liveSessionData?.session_id) return;
+        latestMoveTargetRef.current = target.id;
+        const moveTo = serverIndexOf(target.id, targetIndex);
+        try {
+            const res = await authenticatedAxiosInstance.post(MOVE_SLIDE_API_URL, {
+                session_id: liveSessionData.session_id,
+                move_to: moveTo,
+            });
+            if (res.data?.slide_start_timestamp) {
+                setLocalSlideStart(res.data.slide_start_timestamp);
             }
-            setCurrentSlideId(nextSlide.id);
-            if (liveSessionData?.session_id) {
-                try {
-                    const res = await authenticatedAxiosInstance.post(MOVE_SLIDE_API_URL, {
-                        session_id: liveSessionData.session_id,
-                        move_to: nextSlide.slide_order,
-                    });
-                    if (res.data?.slide_start_timestamp) {
-                        setLocalSlideStart(res.data.slide_start_timestamp);
-                    }
-                    // toast.success(`Moved to slide ${nextSlide.slide_order + 1}`);
-                } catch (error) {
-                    console.error('Error moving to next slide (API):', error);
-                    toast.error('Failed to sync slide change with server.');
-                }
+            // Replies can arrive out of order: only the latest move's reply may replace the fact.
+            if (res.data?.game_mode === 'GAME_SHOW' && latestMoveTargetRef.current === target.id) {
+                setGameSync({
+                    currentSlideIndex: res.data.current_slide_index,
+                    answerOpenAt: res.data.answer_open_at,
+                    slideStartTimestamp: res.data.slide_start_timestamp,
+                    gamePhase: res.data.game_phase,
+                    serverTime: res.data.server_time,
+                    receivedAt: Date.now(),
+                });
             }
+        } catch (error) {
+            console.error('Error moving slide (API):', error);
+            toast.error(engageErrorMessage(error, 'Failed to sync slide change with server.'));
         }
     };
 
-    const goToPreviousSlide = async () => {
-        if (currentSlideIndex > 0) {
-            const prevSlide = slides[currentSlideIndex - 1];
-            if (!prevSlide || typeof prevSlide.slide_order === 'undefined') {
-                console.error('[ActualPresentationDisplay] Previous slide is invalid or missing slide_order:', prevSlide);
-                toast.error("Cannot navigate: Previous slide data is invalid.");
-                return;
+    const goToNextSlide = () => goToSlideAt(currentSlideIndex + 1);
+    const goToPreviousSlide = () => goToSlideAt(currentSlideIndex - 1);
+
+    // Keyboard and presentation clickers: arrows, PageUp/PageDown, Space.
+    const navigateRef = useRef({ next: goToNextSlide, prev: goToPreviousSlide });
+    navigateRef.current = { next: goToNextSlide, prev: goToPreviousSlide };
+    if (isGameShow) {
+        // Space / → advance the current game step (End question → reveal → scoreboard → next).
+        navigateRef.current.next = () =>
+            gameViewRef.current ? gameViewRef.current.advance() : goToNextSlide();
+        navigateRef.current.prev = () =>
+            gameViewRef.current ? gameViewRef.current.retreat() : goToPreviousSlide();
+    }
+    const keyboardBlocked = isWhiteboardOpen;
+    useEffect(() => {
+        if (keyboardBlocked) return undefined;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+            const target = event.target as HTMLElement | null;
+            if (
+                target &&
+                (target.isContentEditable ||
+                    ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) ||
+                    target.closest('[role="dialog"], [contenteditable="true"]'))
+            ) {
+                return; // typing, or a dialog is open
             }
-            setCurrentSlideId(prevSlide.id);
-            if (liveSessionData?.session_id) {
-                try {
-                    const res = await authenticatedAxiosInstance.post(MOVE_SLIDE_API_URL, {
-                        session_id: liveSessionData.session_id,
-                        move_to: prevSlide.slide_order,
-                    });
-                    if (res.data?.slide_start_timestamp) {
-                        setLocalSlideStart(res.data.slide_start_timestamp);
-                    }
-                    // toast.success(`Moved to slide ${prevSlide.slide_order + 1}`);
-                } catch (error) {
-                    console.error('Error moving to previous slide (API):', error);
-                    toast.error('Failed to sync slide change with server.');
-                }
+            const isSpace = event.key === ' ' || event.key === 'Spacebar';
+            // Space on a focused button or link activates it, as before.
+            if (isSpace && target?.closest('button, a, [role="button"]')) return;
+            if (['ArrowRight', 'PageDown', ' ', 'Spacebar'].includes(event.key)) {
+                event.preventDefault();
+                if (!event.repeat) void navigateRef.current.next();
+            } else if (['ArrowLeft', 'PageUp'].includes(event.key)) {
+                event.preventDefault();
+                if (!event.repeat) void navigateRef.current.prev();
             }
-        }
-    };
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [keyboardBlocked]);
 
     const handleDownloadAudio = (format: 'webm' | 'mp3' = 'webm') => {
         if (onDownloadAudio) {
@@ -413,7 +436,7 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
                         No slide to display or slide not found. Please check your presentation content.
                     </p>
                     <Button
-                        onClick={onVoltExit}
+                        onClick={() => onVoltExit()}
                         className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 border border-red-400/30 text-white font-semibold backdrop-blur-sm transition-all duration-300 ease-out hover:scale-105 shadow-lg shadow-red-500/25 px-6 py-3 rounded-xl"
                     >
                         <X size={16} className="mr-2" />
@@ -425,22 +448,26 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
     }
 
     return (
-        <div ref={presentationContainerRef} className="flex h-screen w-screen flex-col bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 outline-none relative overflow-hidden">
+        <div data-assistant-fab="avoid" ref={presentationContainerRef} className="flex h-screen w-screen flex-col bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 outline-none relative overflow-hidden">
             {/* Ambient background effects */}
             <div className="absolute inset-0 bg-gradient-to-r from-blue-900/10 via-transparent to-purple-900/10 pointer-events-none" />
             <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500/5 rounded-full blur-3xl animate-pulse" />
             <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-500/5 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }} />
 
             <LiveSessionActionBar
-                inviteCode={liveSessionData?.invite_code || 'N/A'}
+                inviteCode={liveSessionData?.invite_code || ''}
                 currentSlideIndex={currentSlideIndex}
                 totalSlides={slides.length}
-                participantsCount={participantsList.length}
+                participantsCount={activeParticipantsCount}
+                leftParticipantsCount={leftParticipantsCount}
                 onToggleParticipantsView={() => onToggleParticipantsPanel && onToggleParticipantsPanel()}
                 isParticipantsPanelOpen={isParticipantsPanelOpen}
                 onToggleWhiteboard={() => setIsWhiteboardOpen(!isWhiteboardOpen)}
                 isWhiteboardOpen={isWhiteboardOpen}
                 onEndSession={onVoltExit}
+                endConfirmRequest={endConfirmRequest}
+                isLiveSession={!!liveSessionData?.session_id}
+                isEndingSession={isEndingSession}
                 isAudioRecording={isAudioRecording}
                 isAudioPaused={isAudioPaused}
                 onPauseAudio={onPauseAudio}
@@ -450,12 +477,34 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
                 recordingDuration={recordingDuration}
                 sseStatus={sseStatus}
                 onGenerateTranscript={onGenerateTranscript}
+                isTranscribing={isTranscribing}
+                hasTranscript={hasTranscript}
                 onToggleRecommendations={() => setIsRecommendationsPanelOpen(!isRecommendationsPanelOpen)}
                 isRecommendationsPanelOpen={isRecommendationsPanelOpen}
                 recommendationsCount={totalRecommendations}
             />
 
+            {isGameShow && liveSessionData && (
+                <GameShowLiveView
+                    ref={gameViewRef}
+                    liveSessionData={liveSessionData as any}
+                    slideIds={slides.map((s) => s.id)}
+                    currentSlideId={currentSlideId}
+                    gameSync={gameSync}
+                    answerCount={gameAnswerCount}
+                    activePlayers={activeParticipantsCount}
+                    onPrev={goToPreviousSlide}
+                    onNext={goToNextSlide}
+                    // Same confirm as the action bar (End / End and email results / Keep presenting).
+                    onEndSession={() => setEndConfirmRequest((n) => n + 1)}
+                    isEndingSession={isEndingSession}
+                    isFullscreen={isFullscreen}
+                    onToggleFullscreen={toggleFullscreen}
+                />
+            )}
+
             {/* Main content area for the slide */}
+            {!isGameShow && (
             <div className="flex-grow overflow-hidden relative transition-all duration-300 ease-in-out" style={{ paddingTop: '4rem' }}>
                 <div className="h-full w-full relative">
                     {/* Slide container with modern styling */}
@@ -484,12 +533,20 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
                             slideStartTimestamp={localSlideStart}
                             defaultSecondsForQuestion={(liveSessionData as any).default_seconds_for_question || 0}
                             addedQuestion={currentAddedQuestion}
+                            // Quiz slides only: feedback answers are not scored.
+                            classicRankingSeconds={
+                                currentSlideData.type === SlideTypeEnum.Quiz
+                                    ? classicRankingSeconds(liveSessionData as any)
+                                    : null
+                            }
                         />
                     </div>
                 )}
             </div>
+            )}
 
             {/* Modern Bottom Navigation Controls */}
+            {!isGameShow && (
             <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-[1002] transition-all duration-300 ease-in-out">
                 <div className="flex items-center gap-3 bg-black/20 backdrop-blur-xl border border-white/10 rounded-2xl px-4 py-3 shadow-2xl">
                     {/* Previous button */}
@@ -538,6 +595,7 @@ export const ActualPresentationDisplay: React.FC<ActualPresentationDisplayProps>
                 </Button>
                 </div>
             </div>
+            )}
 
             {/* Enhanced Floating Action Button for Quick Questions */}
             {liveSessionData?.session_id && onAddQuickQuestion && (

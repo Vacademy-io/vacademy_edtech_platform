@@ -1,0 +1,65 @@
+{
+    "toolbar": {
+        "title": "Сурет редакторы",
+        "fieldsMapped_one": "{{count}} өріс сәйкестендірілді",
+        "fieldsMapped_other": "{{count}} өріс сәйкестендірілді",
+        "hint": "• Таңдау үшін басыңыз • Өңдеу үшін екі рет басыңыз",
+        "save": "Сақтау",
+        "clearAll": "Барлығын тазалау"
+    },
+    "canvas": {
+        "imageAlt": "Сертификат үлгісі",
+        "editingTitle": "Өңдеуді аяқтау үшін Enter немесе Escape басыңыз",
+        "selectTitle": "Таңдау үшін басыңыз, мәтінді өңдеу үшін екі рет басыңыз",
+        "deleteFieldTitle": "Өрісті жою",
+        "loading": "Үлгі жүктелуде...",
+        "dropHere": "Өрісті осында тастаңыз",
+        "dropHint": "Өрісті сертификат үлгісіне орналастырыңыз"
+    },
+    "summary": {
+        "title": "Өріс сәйкестендірулері ({{count}})",
+        "position": "x:{{x}}, y:{{y}}"
+    },
+    "properties": {
+        "title": "Өріс қасиеттері",
+        "removeButton": "Жою",
+        "closeTitle": "Қасиеттерді жабу",
+        "fontSize": {
+            "label": "Қаріп өлшемі",
+            "pxValue": "{{value}}px"
+        },
+        "fontFamily": {
+            "label": "Қаріп тобы"
+        },
+        "fontWeight": {
+            "label": "Қаріп жуандығы",
+            "normal": "Қалыпты",
+            "bold": "Қалың"
+        },
+        "textColor": {
+            "label": "Мәтін түсі"
+        },
+        "textAlignment": {
+            "label": "Мәтінді туралау",
+            "left": "Солға",
+            "center": "Ортаға",
+            "right": "Оңға"
+        },
+        "backgroundColor": {
+            "label": "Фон түсі",
+            "clear": "Тазалау",
+            "current": "Ағымдағы: {{value}}",
+            "transparent": "мөлдір"
+        },
+        "position": {
+            "label": "Орны",
+            "x": "X орны",
+            "y": "Y орны"
+        },
+        "size": {
+            "label": "Өріс өлшемі",
+            "width": "Ені",
+            "height": "Биіктігі"
+        }
+    }
+}

@@ -1,5 +1,6 @@
 package vacademy.io.auth_service.feature.auth.manager;
 
+import vacademy.io.auth_service.feature.auth.service.LoginMailPrivacy;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -11,17 +12,24 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import vacademy.io.auth_service.feature.auth.constants.AuthConstants;
+import vacademy.io.auth_service.feature.auth.service.PasswordOnlyAccounts;
+import vacademy.io.auth_service.feature.auth.repository.PortalUserLookupRepository;
+import vacademy.io.auth_service.feature.auth.service.LearnerPortalAccessGuard;
+import vacademy.io.auth_service.feature.auth.service.LoginAttemptLimiter;
+import vacademy.io.auth_service.feature.auth.service.UniformAuthResponses;
+import vacademy.io.auth_service.feature.auth.service.TrustedLoginEligibility;
 import vacademy.io.auth_service.feature.auth.dto.ActiveSessionDTO;
 import vacademy.io.auth_service.feature.auth.dto.AuthRequestDto;
 import vacademy.io.auth_service.feature.auth.dto.JwtResponseDto;
 import vacademy.io.auth_service.feature.auth.enums.ClientNameEnum;
 import vacademy.io.auth_service.feature.auth.service.AuthService;
+import vacademy.io.auth_service.feature.auth.service.CheckedLogin;
 import vacademy.io.auth_service.feature.user.service.UserSessionService;
 
 import vacademy.io.auth_service.feature.institute.InstituteInfoDTO;
@@ -29,9 +37,9 @@ import vacademy.io.auth_service.feature.institute.InstituteInternalService;
 import vacademy.io.auth_service.feature.institute.service.InstituteSettingsService;
 import vacademy.io.auth_service.feature.notification.service.NotificationEmailBody;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
-import vacademy.io.auth_service.feature.util.UsernameGenerator;
 import vacademy.io.auth_service.feature.admin_core_service.dto.InstituteSignupPolicy;
 import vacademy.io.auth_service.feature.admin_core_service.service.InstitutePolicyService;
+import vacademy.io.auth_service.feature.login_link.service.LoginCodeService;
 import vacademy.io.common.auth.dto.RefreshTokenRequestDTO;
 import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.institute.InstituteChoice;
@@ -47,13 +55,20 @@ import vacademy.io.common.auth.repository.UserRepository;
 import vacademy.io.common.auth.repository.UserRoleRepository;
 import vacademy.io.common.auth.service.JwtService;
 import vacademy.io.common.auth.service.RefreshTokenService;
-import vacademy.io.common.auth.service.OAuth2VendorToUserDetailService;
+import vacademy.io.common.auth.service.UserRoleService;
+import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.notification.dto.GenericEmailRequest;
 import vacademy.io.common.notification.dto.EmailOTPRequest;
 import vacademy.io.common.exceptions.ExpiredTokenException;
 import vacademy.io.common.core.internal_api_wrapper.InternalClientUtils;
+import vacademy.io.common.common.dto.CustomFieldValueDTO;
 import org.springframework.web.client.RestTemplate;
+
+import vacademy.io.auth_service.feature.second_step.service.SignInContext;
+import vacademy.io.auth_service.feature.second_step.service.SignInRoute;
+import vacademy.io.auth_service.feature.second_step.service.SignInStepDecision;
+import vacademy.io.auth_service.feature.second_step.service.SignInStepGate;
 
 import java.util.*;
 
@@ -61,6 +76,9 @@ import java.util.*;
 public class LearnerAuthManager {
 
         private static final Logger log = LoggerFactory.getLogger(LearnerAuthManager.class);
+
+        @Autowired
+        private LoginAttemptLimiter loginAttemptLimiter;
 
         @Autowired
         UserRepository userRepository;
@@ -90,10 +108,10 @@ public class LearnerAuthManager {
         private InternalClientUtils internalClientUtils;
 
         @Autowired
-        private OAuth2VendorToUserDetailService oAuth2VendorToUserDetailService;
+        private InstitutePolicyService institutePolicyService;
 
         @Autowired
-        private InstitutePolicyService institutePolicyService;
+        private LoginCodeService loginCodeService;
 
         @Value("${admin.core.service.base_url}")
         private String adminCoreServiceBaseUrl;
@@ -119,6 +137,33 @@ public class LearnerAuthManager {
         @Autowired
         private InstituteSettingsService instituteSettingsService;
 
+        @Autowired
+        private LearnerPortalAccessGuard learnerPortalAccessGuard;
+
+        @Autowired
+        private PortalUserLookupRepository portalUserLookupRepository;
+
+        @Autowired
+        private TrustedLoginEligibility trustedLoginEligibility;
+
+        /** Optional so unit tests built with @InjectMocks behave as switched off. */
+        @Autowired(required = false)
+        private UniformAuthResponses uniformAuthResponses;
+
+        /** Optional for the same reason: absent = the second sign-in step is off. */
+        @Autowired(required = false)
+        private SignInStepGate signInStepGate;
+
+        /**
+         * {@code security.register-existing-learner.mode}: what the public register form does when
+         * the e-mail or phone already belongs to a plain learner account. {@code enforce} (default)
+         * enrolls but answers {@code account_exists} with no tokens, so the learner signs in with
+         * their own password or OTP. {@code log} signs in as it once did and writes
+         * {@code REGISTER_EXISTING_LEARNER_SIGNED_IN}.
+         */
+        @Value("${security.register-existing-learner.mode:enforce}")
+        private String registerExistingLearnerMode = "enforce";
+
         public JwtResponseDto registerLearner(LearnerEnrollRequestDTO learnerEnrollRequestDTO) {
                 if (learnerEnrollRequestDTO == null) {
                         throw new VacademyException("Invalid Request");
@@ -136,7 +181,12 @@ public class LearnerAuthManager {
                                 learnerEnrollRequestDTO.getVendorId(),
                                 learnerEnrollRequestDTO.getLearnerPackageSessionEnroll() != null,
                                 userDTO.getEmail() != null);
-                User user;
+                AuthService.AccountResult account;
+                // Custom field values sent with the enrollment, for the username strategy.
+                if (learnerEnrollRequestDTO.getLearnerPackageSessionEnroll() != null) {
+                        userDTO.setUsernameFieldValues(CustomFieldValueDTO.toValueMap(
+                                        learnerEnrollRequestDTO.getLearnerPackageSessionEnroll().getCustomFieldValues()));
+                }
 
                 // Check institute policy if instituteId is provided
                 if (instituteId != null && !instituteId.isBlank()) {
@@ -163,21 +213,24 @@ public class LearnerAuthManager {
                                         isOauth2Signup);
 
                         // user = authService.createUser(userDTO, instituteId, deliverPassword);
-                        user = authService.createUserForLearnerEnrollment(userDTO, instituteId, deliverPassword);
+                        account = authService.createOrGetLearnerForSelfSignup(userDTO, instituteId, deliverPassword);
                         log.debug("User createUser completed: userId={}, username={} (may be null if creation failed)",
-                                        user != null ? user.getId() : null,
-                                        user != null ? user.getUsername() : null);
+                                        account != null && account.user() != null ? account.user().getId() : null,
+                                        account != null && account.user() != null ? account.user().getUsername() : null);
                 } else {
                         log.debug("No instituteId provided. Creating user with notifications enabled by default");
                         // user = authService.createUser(userDTO, null, true);
-                        user = authService.createUserForLearnerEnrollment(userDTO, instituteId, true);
+                        account = authService.createOrGetLearnerForSelfSignup(userDTO, instituteId, true);
                         log.debug("User createUser (no institute) completed: userId={}, username={}",
-                                        user != null ? user.getId() : null,
-                                        user != null ? user.getUsername() : null);
+                                        account != null && account.user() != null ? account.user().getId() : null,
+                                        account != null && account.user() != null ? account.user().getUsername() : null);
                 }
 
+                User user = account != null ? account.user() : null;
+                // The id handed on below is that of the account this call found or created, or none:
+                // never one the request itself carries.
+                userDTO.setId(user != null ? user.getId() : null);
                 if (user != null) {
-                        userDTO.setId(user.getId());
                         userDTO.setUsername(user.getUsername());
                 }
 
@@ -233,17 +286,48 @@ public class LearnerAuthManager {
                         }
                 }
 
-                // Verify email if data is available
-                if (learnerEnrollRequestDTO.getSubjectId() != null &&
-                                learnerEnrollRequestDTO.getVendorId() != null &&
-                                user != null && user.getEmail() != null) {
-                        log.debug("Verifying vendor email mapping for subjectId={}, vendorId={}, emailPresent=true",
-                                        learnerEnrollRequestDTO.getSubjectId(),
-                                        learnerEnrollRequestDTO.getVendorId());
-                        oAuth2VendorToUserDetailService.verifyEmail(
-                                        learnerEnrollRequestDTO.getSubjectId(),
-                                        learnerEnrollRequestDTO.getVendorId(),
-                                        user.getEmail());
+                // An account that already existed and holds staff/admin access (or is a
+                // super-admin) is enrolled above as usual, but is not signed in from this public
+                // form, and its OAuth link is left as it is: it signs in with its own password or
+                // OTP. Checked after the enrollment so a paid enrollment is never lost to it.
+                // No form signs a platform account in: it opens with its password.
+                boolean withholdSession = PasswordOnlyAccounts.includes(user);
+                if (account != null && !account.created() && user != null) {
+                        List<String> nonLearnerAccess;
+                        try {
+                                nonLearnerAccess = trustedLoginEligibility.nonLearnerAccess(user);
+                        } catch (Exception e) {
+                                // Fail open: an infrastructure error must never cost an ordinary
+                                // learner the sign-in this form has always given.
+                                log.error("REGISTER_EXISTING_ACCOUNT_CHECK_FAILED: user={} (treated as a learner account): {}",
+                                                user.getId(), e.getMessage());
+                                nonLearnerAccess = List.of();
+                        }
+                        if (!nonLearnerAccess.isEmpty()) {
+                                withholdSession = true;
+                                log.info("REGISTER_EXISTING_ACCOUNT_NO_SESSION: user={} roles={}", user.getId(),
+                                                nonLearnerAccess);
+                        } else {
+                                // subject_id and vendor_id come from the body, and a provider's id for
+                                // a person is no secret: naming one is counted but proves nothing. A
+                                // learner whose provider really answered is signed in by its callback.
+                                boolean providerClaimed = learnerEnrollRequestDTO.getSubjectId() != null
+                                                && learnerEnrollRequestDTO.getVendorId() != null;
+                                if (isEnforcing(registerExistingLearnerMode)) {
+                                        withholdSession = true;
+                                        log.info("REGISTER_EXISTING_LEARNER_NO_SESSION: user={} institute={} provider_claimed={}",
+                                                        user.getId(), instituteId, providerClaimed);
+                                } else {
+                                        log.info("REGISTER_EXISTING_LEARNER_SIGNED_IN: user={} institute={} provider_claimed={}",
+                                                        user.getId(), instituteId, providerClaimed);
+                                }
+                        }
+                }
+
+                // Which e-mail a provider identity belongs to is not recorded here: only the
+                // provider's own answer may (CustomOAuth2SuccessHandler, AppleNativeAuthController).
+                if (withholdSession) {
+                        return JwtResponseDto.builder().accountExists(true).build();
                 }
 
                 RefreshToken refreshToken = refreshTokenService.createRefreshToken(
@@ -259,30 +343,8 @@ public class LearnerAuthManager {
                 return jwt;
         }
 
-        private User createUser(UserDTO userDTO) {
-                User user = new User();
-
-                user.setUsername(
-                                StringUtils.hasText(userDTO.getUsername())
-                                                ? userDTO.getUsername()
-                                                : UsernameGenerator.generateUsername(userDTO.getFullName()));
-
-                user.setPassword(
-                                StringUtils.hasText(userDTO.getPassword())
-                                                ? userDTO.getPassword()
-                                                : UsernameGenerator.generatePassword(8));
-
-                user.setEmail(userDTO.getEmail());
-                user.setFullName(userDTO.getFullName());
-                user.setAddressLine(userDTO.getAddressLine());
-                user.setCity(userDTO.getCity());
-                user.setPinCode(userDTO.getPinCode());
-                user.setMobileNumber(userDTO.getMobileNumber());
-                user.setDateOfBirth(userDTO.getDateOfBirth());
-                user.setGender(userDTO.getGender());
-                user.setRootUser(userDTO.isRootUser());
-
-                return userRepository.save(user);
+        static boolean isEnforcing(String mode) {
+                return mode != null && "enforce".equalsIgnoreCase(mode.trim());
         }
 
         public void sendWelcomeMailToUser(User user) {
@@ -291,7 +353,7 @@ public class LearnerAuthManager {
                 String instituteId = InstituteChoice.forUser(originInstituteResolver, user);
                 InstituteInfoDTO instituteInfoDTO = null;
                 String instituteName = "Vacademy"; // Default fallback
-                String theme = "#E67E22";
+                String theme = "#333333"; // neutral when the institute has no theme code
                 String learnerLoginUrl = "https://dash.vacademy.io";
                 if (StringUtils.hasText(instituteId)) {
                         instituteInfoDTO = instituteInternalService.getInstituteByInstituteId(instituteId);
@@ -307,8 +369,9 @@ public class LearnerAuthManager {
                 emailRequest.setTo(user.getEmail());
                 emailRequest.setSubject("Welcome to " + instituteName);
                 emailRequest.setBody(NotificationEmailBody.createWelcomeEmailBody(instituteName, user.getFullName(),
-                                user.getUsername(), user.getPassword(), learnerLoginUrl, theme));
-                notificationService.sendGenericHtmlMailViaUnified(emailRequest, instituteId);
+                                user.getUsername(), PasswordOnlyAccounts.passwordForMail(user), learnerLoginUrl, theme));
+                notificationService.sendGenericHtmlMailViaUnified(emailRequest, instituteId,
+                                LoginMailPrivacy.appliesTo(user));
         }
 
         /**
@@ -354,23 +417,61 @@ public class LearnerAuthManager {
                 // Learners frequently type their email into the username field. Username is
                 // unique, so it is tried first; if the input is an email that maps to an
                 // account, resolve it to that account's real username before authenticating.
-                String userName = resolveLoginUsername(authRequestDTO.getUserName(),
+                // Counted against what was typed: the e-mail lookup below also compares passwords.
+                String typedName = authRequestDTO.getUserName();
+                loginAttemptLimiter.checkAllowed(typedName);
+                String userName = resolveLoginUsername(typedName,
                                 authRequestDTO.getPassword(), authRequestDTO.getInstituteId());
                 String password = authRequestDTO.getPassword();
 
-                Authentication authentication = authRequestDTO.getInstituteId() == null
-                                ? authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
-                                                null + "@" + userName, password))
-                                : authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
-                                                authRequestDTO.getInstituteId() + "@" + userName, password));
+                Authentication authentication;
+                try {
+                        authentication = authenticationManager.authenticate(CheckedLogin.request(
+                                        authRequestDTO.getInstituteId(), userName, password));
+                } catch (BadCredentialsException | UsernameNotFoundException e) {
+                        loginAttemptLimiter.recordFailure(typedName);
+                        // Already the same "Bad credentials" for an unknown username and a wrong
+                        // password (DaoAuthenticationProvider hides the difference); only counted here.
+                        logIfUnknownUsername(userName, "learner_password_login");
+                        throw e;
+                }
 
                 if (!authentication.isAuthenticated())
                         throw new UsernameNotFoundException("Invalid user request!");
+                loginAttemptLimiter.recordSuccess(typedName);
 
                 User user = userRepository.findByUsername(userName)
                                 .orElseThrow(() -> new UsernameNotFoundException("Invalid user request!"));
+                CheckedLogin.requireSameAccount(authentication, user);
 
-                refreshTokenService.deleteAllRefreshToken(user);
+                // Checked before the old refresh tokens are wiped: a refused login must not log the
+                // real owner out.
+                learnerPortalAccessGuard.assertUserBelongsToPortal(authRequestDTO.getPortalInstituteId(),
+                                user.getId(), List.of(UserRoleStatus.ACTIVE.name()));
+
+                SignInContext ctx = SignInContext.builder().clientName(authRequestDTO.getClientName())
+                                .instituteId(authRequestDTO.getInstituteId())
+                                .portalInstituteId(authRequestDTO.getPortalInstituteId())
+                                .deviceType(authRequestDTO.getDeviceType()).userName(userName).build();
+                // Staff signing in here are asked for the second step before anything changes:
+                // the other logins stay, and the device limit is checked once it is passed.
+                SignInStepDecision step = SignInStepGate.decide(signInStepGate, user, SignInRoute.LEARNER_PASSWORD,
+                                ctx);
+                if (!step.proceeds()) {
+                        return step.challenge();
+                }
+                return finishPasswordLogin(user, ctx, step.level());
+        }
+
+        /**
+         * Issues the session of a learner password sign-in whose credentials (and second step, when
+         * one was asked) have been checked. Applies the device limit.
+         *
+         * @param level how the second step was met; null when the step is off
+         */
+        public JwtResponseDto finishPasswordLogin(User user, SignInContext ctx, String level) {
+                String userName = ctx.getUserName() != null ? ctx.getUserName() : user.getUsername();
+                refreshTokenService.beforeNewLogin(user);
 
                 List<UserRole> roles = userRoleRepository.findUserRolesByUserIdAndStatusesAndRoleNames(user.getId(),
                                 List.of(UserRoleStatus.ACTIVE.name()), AuthConstants.VALID_ROLES_FOR_STUDENT_PORTAL);
@@ -378,7 +479,7 @@ public class LearnerAuthManager {
                         throw new UsernameNotFoundException("Invalid user request!");
 
                 // Resolve instituteId: use request value, or single-institute fallback
-                String instituteId = authRequestDTO.getInstituteId();
+                String instituteId = ctx.getInstituteId();
                 if (instituteId == null || instituteId.isBlank()) {
                         // Count distinct institutes from user roles
                         java.util.Set<String> instituteIds = roles.stream()
@@ -408,16 +509,17 @@ public class LearnerAuthManager {
                 List<String> permissions = userPermissionRepository.findByUserId(user.getId()).stream()
                                 .map(UserPermission::getPermissionId).toList();
 
-                RefreshToken refreshToken = refreshTokenService.createRefreshToken(userName,
-                                authRequestDTO.getClientName());
+                RefreshToken refreshToken = SignInStepGate.createRefreshToken(refreshTokenService, userName,
+                                ctx.getClientName(), level);
 
-                String accessToken = jwtService.generateToken(user, user.getRoles().stream().toList(), permissions);
+                String accessToken = jwtService.generateLearnerPortalToken(user, user.getRoles().stream().toList(),
+                                permissions, refreshToken.getLoginKey());
 
                 // Register the new session (only for single-institute; multi-institute done at selection)
                 if (instituteId != null) {
                         userSessionService.createSession(
                                         user.getId(), instituteId,
-                                        accessToken, authRequestDTO.getDeviceType());
+                                        accessToken, ctx.getDeviceType());
                 }
 
                 return JwtResponseDto.builder()
@@ -426,7 +528,19 @@ public class LearnerAuthManager {
                                 .build();
         }
 
+        /** Counts unknown usernames on a failed password sign-in; never changes the answer. */
+        private void logIfUnknownUsername(String username, String route) {
+                try {
+                        if (!StringUtils.hasText(username) || userRepository.findByUsername(username).isEmpty()) {
+                                UniformAuthResponses.logUnknownAccount(route);
+                        }
+                } catch (RuntimeException e) {
+                        log.debug("Unknown-account count skipped for {}: {}", route, e.getMessage());
+                }
+        }
+
         public String requestOtp(AuthRequestDto authRequestDTO) {
+                long started = System.nanoTime();
                 Optional<User> user = null;
 
                 // Determine the user identifier strategy for the institute.
@@ -464,12 +578,39 @@ public class LearnerAuthManager {
                         }
                 }
 
-                if (user.isEmpty())
-                        throw new UsernameNotFoundException("User not found!");
-
-                notificationService.sendOtp(makeOtp(authRequestDTO.getEmail()),
-                                resolveInstituteIdForMail(authRequestDTO));
+                user = PasswordOnlyAccounts.exclude(user);
+                boolean uniform = UniformAuthResponses.isOn(uniformAuthResponses);
+                if (user.isEmpty()) {
+                        UniformAuthResponses.logUnknownAccount("learner_request_otp");
+                        if (!uniform)
+                                throw new UsernameNotFoundException("User not found!");
+                } else {
+                        notificationService.sendOtp(makeOtp(authRequestDTO.getEmail()),
+                                        resolveInstituteIdForMail(authRequestDTO));
+                }
+                if (uniform) {
+                        uniformAuthResponses.padSince(started);
+                        return UniformAuthResponses.CODE_SENT;
+                }
                 return "OTP sent to " + authRequestDTO.getEmail();
+        }
+
+        /**
+         * An email can front several accounts, one per institute, and the lookups above take the
+         * newest of them across all institutes. On a white-label portal the learner's own account
+         * is the one in that institute, so prefer it; otherwise keep what the caller found.
+         */
+        private User preferPortalAccount(AuthRequestDto authRequestDTO, User found, String userIdentifier) {
+                String portalInstituteId = authRequestDTO.getPortalInstituteId();
+                if ("PHONE".equalsIgnoreCase(userIdentifier)
+                                || !learnerPortalAccessGuard.appliesTo(portalInstituteId)) {
+                        return found;
+                }
+                return portalUserLookupRepository
+                                .findMostRecentByEmailInInstitute(authRequestDTO.getEmail(), portalInstituteId,
+                                                List.of(UserRoleStatus.ACTIVE.name(), UserRoleStatus.INVITED.name()),
+                                                AuthConstants.VALID_ROLES_FOR_STUDENT_PORTAL)
+                                .orElse(found);
         }
 
         public JwtResponseDto loginViaOtp(AuthRequestDto authRequestDTO) {
@@ -478,7 +619,7 @@ public class LearnerAuthManager {
 
                 boolean isValid = notificationService.verifyOTP(
                                 EmailOTPRequest.builder().otp(authRequestDTO.getOtp()).to(authRequestDTO.getEmail())
-                                                .build());
+                                                .forLogin(true).build());
                 if (!isValid)
                         throw new UsernameNotFoundException("Invalid OTP!");
 
@@ -492,17 +633,20 @@ public class LearnerAuthManager {
                                                         List.of(UserRoleStatus.ACTIVE.name(),
                                                                         UserRoleStatus.INVITED.name()),
                                                         AuthConstants.VALID_ROLES_FOR_STUDENT_PORTAL)
-                                        .orElseThrow(() -> new VacademyException("User not found!!!"));
+                                        .orElseThrow(() -> unknownAfterCode());
                 } else {
                         user = userRepository
                                         .findMostRecentUserByEmailAndRoleStatusAndRoleNames(authRequestDTO.getEmail(),
                                                         List.of(UserRoleStatus.ACTIVE.name(),
                                                                         UserRoleStatus.INVITED.name()),
                                                         AuthConstants.VALID_ROLES_FOR_STUDENT_PORTAL)
-                                        .orElseThrow(() -> new VacademyException("User not found!!!"));
+                                        .orElseThrow(() -> unknownAfterCode());
                 }
 
-                refreshTokenService.deleteAllRefreshToken(user);
+                user = preferPortalAccount(authRequestDTO, user, userIdentifier);
+                PasswordOnlyAccounts.refuse(user);
+                learnerPortalAccessGuard.assertUserBelongsToPortal(authRequestDTO.getPortalInstituteId(),
+                                user.getId(), List.of(UserRoleStatus.ACTIVE.name(), UserRoleStatus.INVITED.name()));
 
                 // Resolve instituteId from request or user's roles
                 String otpInstituteId = authRequestDTO.getInstituteId();
@@ -521,13 +665,18 @@ public class LearnerAuthManager {
                                         .build();
                 }
                 // ── END SESSION LIMIT CHECK ──
+                useCode(authRequestDTO);
+                refreshTokenService.beforeNewLogin(user);
 
                 List<String> permissions = userPermissionRepository.findByUserId(user.getId()).stream()
                                 .map(UserPermission::getPermissionId).toList();
-                RefreshToken refreshToken = refreshTokenService.createRefreshToken(user.getUsername(),
-                                authRequestDTO.getClientName());
+                // An e-mailed code is already a one-time proof: no second step.
+                RefreshToken refreshToken = SignInStepGate.createRefreshToken(refreshTokenService,
+                                user.getUsername(), authRequestDTO.getClientName(),
+                                SignInStepGate.oneTime(signInStepGate, user));
 
-                String accessToken = jwtService.generateToken(user, user.getRoles().stream().toList(), permissions);
+                String accessToken = jwtService.generateLearnerPortalToken(user, user.getRoles().stream().toList(),
+                                permissions, refreshToken.getLoginKey());
 
                 // Register the new session (noop for institutes without limit configured)
                 userSessionService.createSession(
@@ -540,17 +689,45 @@ public class LearnerAuthManager {
                                 .build();
         }
 
+        /**
+         * One code, one sign-in: not reached when the session limit stopped it, so that retry still works.
+         * Comes before the old refresh tokens are dropped, so a form sent twice cannot drop the new one.
+         */
+        private void useCode(AuthRequestDto authRequestDTO) {
+                if (notificationService.emailOtpAlreadyUsed(authRequestDTO.getEmail(), authRequestDTO.getOtp()))
+                        throw new UsernameNotFoundException("Invalid OTP!");
+        }
+
+        /**
+         * Reached only with a valid code for the email, so the answer stays as it is; only counted.
+         */
+        private static VacademyException unknownAfterCode() {
+                UniformAuthResponses.logUnknownAccount("learner_otp_login");
+                return new VacademyException("User not found!!!");
+        }
+
         public JwtResponseDto refreshToken(RefreshTokenRequestDTO refreshTokenRequestDTO) {
                 return refreshTokenService.findByToken(refreshTokenRequestDTO.getToken())
                                 .map(refreshTokenService::verifyExpiration)
-                                .map(RefreshToken::getUserInfo)
-                                .map(user -> {
+                                .map(found -> {
+                                        User user = found.getUserInfo();
+                                        List<UserRole> roles = user.getRoles().stream().toList();
                                         List<String> permissions = userPermissionRepository.findByUserId(user.getId())
                                                         .stream()
                                                         .map(UserPermission::getPermissionId).toList();
+                                        // A login the device limit counts stays that one learner portal login.
+                                        boolean counted = userSessionService.countsTowardsLimit(found.getLoginKey());
+                                        RefreshToken login = refreshTokenRequestDTO.isSeparate() && !counted
+                                                        ? refreshTokenService.branch(found)
+                                                        : refreshTokenService.renew(found, refreshTokenRequestDTO.getToken());
+                                        String accessToken = counted
+                                                        ? jwtService.generateLearnerPortalToken(user, roles, permissions, login.getLoginKey())
+                                                        : jwtService.generateToken(user, roles, permissions, login.getLoginKey());
+                                        // Always send a refresh token: the learner app stores
+                                        // response.refreshToken, and a missing one would wipe its copy.
                                         return JwtResponseDto.builder()
-                                                        .accessToken(jwtService.generateToken(user,
-                                                                        user.getRoles().stream().toList(), permissions))
+                                                        .accessToken(accessToken)
+                                                        .refreshToken(login.getToken())
                                                         .build();
                                 })
                                 .orElseThrow(() -> new ExpiredTokenException(
@@ -589,7 +766,7 @@ public class LearnerAuthManager {
 
                 boolean isValid = notificationService.verifyOTP(
                                 EmailOTPRequest.builder().otp(authRequestDTO.getOtp()).to(authRequestDTO.getEmail())
-                                                .build());
+                                                .forLogin(true).build());
                 if (!isValid)
                         throw new UsernameNotFoundException("Invalid OTP!");
 
@@ -603,17 +780,20 @@ public class LearnerAuthManager {
                                                         List.of(UserRoleStatus.ACTIVE.name(),
                                                                         UserRoleStatus.INVITED.name()),
                                                         AuthConstants.VALID_ROLES_FOR_STUDENT_PORTAL)
-                                        .orElseThrow(() -> new VacademyException("User not found!!!"));
+                                        .orElseThrow(() -> unknownAfterCode());
                 } else {
                         user = userRepository
                                         .findMostRecentUserByEmailAndRoleStatusAndRoleNames(authRequestDTO.getEmail(),
                                                         List.of(UserRoleStatus.ACTIVE.name(),
                                                                         UserRoleStatus.INVITED.name()),
                                                         AuthConstants.VALID_ROLES_FOR_STUDENT_PORTAL)
-                                        .orElseThrow(() -> new VacademyException("User not found!!!"));
+                                        .orElseThrow(() -> unknownAfterCode());
                 }
 
-                refreshTokenService.deleteAllRefreshToken(user);
+                user = preferPortalAccount(authRequestDTO, user, userIdentifier);
+                PasswordOnlyAccounts.refuse(user);
+                learnerPortalAccessGuard.assertUserBelongsToPortal(authRequestDTO.getPortalInstituteId(),
+                                user.getId(), List.of(UserRoleStatus.ACTIVE.name(), UserRoleStatus.INVITED.name()));
 
                 // Resolve instituteId from request or user's roles
                 String tenDayInstituteId = authRequestDTO.getInstituteId();
@@ -632,13 +812,18 @@ public class LearnerAuthManager {
                                         .build();
                 }
                 // ── END SESSION LIMIT CHECK ──
+                useCode(authRequestDTO);
+                refreshTokenService.beforeNewLogin(user);
 
                 List<String> permissions = userPermissionRepository.findByUserId(user.getId()).stream()
                                 .map(UserPermission::getPermissionId).toList();
-                RefreshToken refreshToken = refreshTokenService.createRefreshToken(user.getUsername(),
-                                authRequestDTO.getClientName());
+                // An e-mailed code is already a one-time proof: no second step.
+                RefreshToken refreshToken = SignInStepGate.createRefreshToken(refreshTokenService,
+                                user.getUsername(), authRequestDTO.getClientName(),
+                                SignInStepGate.oneTime(signInStepGate, user));
 
-                String accessToken = jwtService.generateToken(user, user.getRoles().stream().toList(), permissions, 10);
+                String accessToken = jwtService.generateLearnerPortalToken(user, user.getRoles().stream().toList(),
+                                permissions, 10, refreshToken.getLoginKey());
 
                 // Register the new session (noop for institutes without limit configured)
                 userSessionService.createSession(
@@ -655,6 +840,20 @@ public class LearnerAuthManager {
                 User user = userRepository.findById(userId)
                                 .orElseThrow(() -> new UsernameNotFoundException("User not found!"));
 
+                // The minted token carries ALL of the user's roles and passes the super-admin
+                // allowlist, so a platform staff account enrolled as a learner somewhere must
+                // never get one from this path.
+                if (SuperAdminAuthUtil.isSuperAdminUserId(user.getId())) {
+                        throw new VacademyException(HttpStatus.FORBIDDEN,
+                                        "Cannot generate a learner token for a platform staff account");
+                }
+                // The same holds for an institute's staff: staff can open a learner's portal, and must
+                // not get a colleague's or an admin's account that way. They sign in themselves.
+                if (userRoleRepository.findByUser(user).stream().anyMatch(UserRoleService::isLiveStaffRole)) {
+                        throw new VacademyException(HttpStatus.FORBIDDEN,
+                                        "This person is also staff, so they need to sign in themselves");
+                }
+
                 Optional<UserRole> userRole = userRoleRepository.findFirstByUserIdAndInstituteIdAndRoleNamesAndStatuses(
                                 userId,
                                 instituteId,
@@ -666,7 +865,7 @@ public class LearnerAuthManager {
                                         "User does not have active STUDENT role for this institute!");
                 }
 
-                refreshTokenService.deleteAllRefreshToken(user);
+                refreshTokenService.beforeNewLogin(user);
 
                 List<String> permissions = userPermissionRepository.findByUserId(user.getId()).stream()
                                 .map(UserPermission::getPermissionId).toList();
@@ -675,44 +874,94 @@ public class LearnerAuthManager {
 
                 return new UserWithJwtDTO(new UserDTO(user),
                                 jwtService.generateToken(user, user.getRoles().stream().toList(),
-                                                permissions),
+                                                permissions, refreshToken.getLoginKey()),
                                 refreshToken.getToken());
 
         }
 
-        // ============================================================================
-        // TRUSTED LOGIN - EMERGENCY ENDPOINT (TEMPORARY)
-        // ============================================================================
-        // ⚠️ WARNING: This endpoint bypasses OTP verification.
-        // TODO: Remove this endpoint once SES email service is restored.
-        // ============================================================================
+        // Sign-in from a personal link
 
         @Value("${security.trusted-login.enabled:false}")
         private boolean trustedLoginEnabled;
 
+        // Username-only join links: refuse accounts with staff/admin access or super-admins.
+        // On by default; either way TRUSTED_LOGIN_WOULD_BLOCK is logged for such accounts.
+        @Value("${security.trusted-login.block-staff-accounts:true}")
+        private boolean trustedLoginBlockStaffAccounts = true;
+
+        // Links with a login code sign in learner accounts only: the accounts named above are
+        // not signed in by a code. log (default): LINK_CODE_STAFF_ACCOUNT is written and the
+        // sign-in goes on; enforce: they get the answer of a code that no longer works. Env
+        // SECURITY_LINK_CODE_STAFF_MODE.
+        @Value("${security.link-code-staff.mode:log}")
+        private String linkCodeStaffMode = "log";
+
+        // Last day (UTC, yyyy-MM-dd) on which a link without a login code still signs a learner
+        // in. Blank = no end (links without a code keep working). Each such sign-in is logged as
+        // TRUSTED_LOGIN_CODELESS. Env TRUSTED_LOGIN_CODELESS_UNTIL.
+        @Value("${security.trusted-login.codeless-until:}")
+        private String trustedLoginCodelessUntil;
+
+        java.time.Clock trustedLoginClock = java.time.Clock.systemUTC();
+
         /**
-         * Emergency login by username without OTP verification.
-         * 
-         * ⚠️ TEMPORARY: This is an emergency endpoint for when email service (SES) is
-         * down
-         * and users cannot receive OTP codes.
-         * 
-         * Security measures:
-         * - Feature flag controlled (must be explicitly enabled)
-         * - All requests are logged for audit purposes
-         * - Only works for users with STUDENT role in the specified institute (if
-         * provided)
-         * 
-         * @param username    The user's username (required)
+         * Signs a learner in from a personal link. Learner accounts only; every attempt is logged.
+         *
+         * <p>Login codes ({@code ?lc=} on the link, see LoginCodeService): a code we issued
+         * decides alone, for every institute: valid = signed in, anything else = 401, and the
+         * enabled flag is not consulted. The username and institute, when sent, must match
+         * the code's. An account that also has staff/admin access, or a super-admin, is not
+         * signed in by a code when security.link-code-staff.mode is enforce (the same 401); in
+         * log mode it is recorded as LINK_CODE_STAFF_ACCOUNT.
+         *
+         * <p>Without a code: a user who belongs to an institute that requires codes gets 401;
+         * after the last day in security.trusted-login.codeless-until everyone does. Otherwise
+         * the original username-only behaviour applies, logged as TRUSTED_LOGIN_CODELESS.
+         *
+         * @param username    The user's username (required unless a code is sent)
          * @param instituteId The institute ID (optional - if null, looks up by username
          *                    only)
+         * @param code        Login code from the link (optional)
          * @param requestIP   The request IP address for logging
          * @return JwtResponseDto with access and refresh tokens
          */
-        public JwtResponseDto loginByUsernameTrusted(String username, String instituteId, String requestIP) {
+        public JwtResponseDto loginByUsernameTrusted(String username, String instituteId, String code,
+                        String requestIP) {
+                return loginByUsernameTrusted(username, instituteId, code, null, requestIP);
+        }
+
+        /**
+         * @param route the landing route the learner app reports (LoginLinkRoute name, optional).
+         *              An institute requiring codes may exempt it; see institute_login_link_policy.
+         */
+        public JwtResponseDto loginByUsernameTrusted(String username, String instituteId, String code,
+                        String route, String requestIP) {
                 // Log all attempts for security audit
-                log.warn("TRUSTED_LOGIN_ATTEMPT: username={}, instituteId={}, IP={}",
-                                username, instituteId, requestIP);
+                log.warn("TRUSTED_LOGIN_ATTEMPT: username={}, instituteId={}, withCode={}, route={}, IP={}",
+                                username, instituteId, code != null && !code.isBlank(), route, requestIP);
+
+                // A code we issued is honoured for every institute: it signs in only the learner it
+                // was made for, so it is never weaker than the username alone. A code we do not
+                // know falls through to the username path below, as before.
+                boolean codeHonoured = code != null && !code.isBlank()
+                                && loginCodeService.instituteOf(code).isPresent();
+                if (codeHonoured) {
+                        User codeUser = loginCodeService.redeem(code, username, instituteId, requestIP)
+                                        .orElseThrow(() -> {
+                                                log.warn("TRUSTED_LOGIN_DENIED: invalid login code. username={}, instituteId={}, IP={}",
+                                                                username, instituteId, requestIP);
+                                                return new VacademyException(HttpStatus.UNAUTHORIZED,
+                                                                "This login link is invalid or has expired.");
+                                        });
+                        String codeInstituteId = loginCodeService.instituteOf(code).orElse(instituteId);
+                        if (refuseNonLearnerOnLoginCode(codeUser, codeInstituteId)) {
+                                throw new VacademyException(HttpStatus.UNAUTHORIZED,
+                                                "This login link is invalid or has expired.");
+                        }
+                        log.warn("TRUSTED_LOGIN_SUCCESS: User {} (id={}) logged in via login code from IP {}",
+                                        codeUser.getUsername(), codeUser.getId(), requestIP);
+                        return trustedSignIn(codeUser, codeInstituteId);
+                }
 
                 // Check if feature is enabled
                 if (!trustedLoginEnabled) {
@@ -727,6 +976,13 @@ public class LearnerAuthManager {
                                         "Username is required");
                 }
 
+                if (codelessWindowClosed()) {
+                        log.warn("TRUSTED_LOGIN_CODELESS: allowed=false username={} instituteId={} route={} until={} IP={}",
+                                        username, instituteId, route, trustedLoginCodelessUntil, requestIP);
+                        throw new VacademyException(HttpStatus.UNAUTHORIZED,
+                                        "This login link is invalid or has expired.");
+                }
+
                 // Find user - use institute-specific query if provided, otherwise just by
                 // username
                 User user;
@@ -736,7 +992,7 @@ public class LearnerAuthManager {
                                         .orElseThrow(() -> {
                                                 log.warn("TRUSTED_LOGIN_FAILED: User not found. username={}, instituteId={}, IP={}",
                                                                 username, instituteId, requestIP);
-                                                return new VacademyException(HttpStatus.NOT_FOUND, "User not found");
+                                                return trustedLoginUnknownUser();
                                         });
                 } else {
                         // Find by username only (username is unique)
@@ -744,33 +1000,179 @@ public class LearnerAuthManager {
                                         .orElseThrow(() -> {
                                                 log.warn("TRUSTED_LOGIN_FAILED: User not found. username={}, IP={}",
                                                                 username, requestIP);
-                                                return new VacademyException(HttpStatus.NOT_FOUND, "User not found");
+                                                return trustedLoginUnknownUser();
                                         });
                 }
+
+                if (loginCodeService.anyInstituteRequiresCode(user.getId(), instituteId,
+                                vacademy.io.auth_service.feature.login_link.enums.LoginLinkRoute.parse(route).orElse(null))) {
+                        log.warn("TRUSTED_LOGIN_DENIED: login code required. username={}, instituteId={}, route={}, IP={}",
+                                        username, instituteId, route, requestIP);
+                        throw new VacademyException(HttpStatus.UNAUTHORIZED,
+                                        "This login link is invalid or has expired.");
+                }
+
+                if (refuseNonLearnerOnTrustedLogin(user)) {
+                        throw new VacademyException(HttpStatus.UNAUTHORIZED,
+                                        "This login link is invalid or has expired.");
+                }
+
+                // Counted before links without a code are switched off (see codeless-until).
+                log.info("TRUSTED_LOGIN_CODELESS: allowed=true user={} instituteId={} route={} until={}",
+                                user.getId(), instituteId, route,
+                                trustedLoginCodelessUntil == null || trustedLoginCodelessUntil.isBlank() ? "-"
+                                                : trustedLoginCodelessUntil.trim());
 
                 // Log successful login for audit
                 log.warn("TRUSTED_LOGIN_SUCCESS: User {} (id={}) logged in via trusted endpoint from IP {}",
                                 username, user.getId(), requestIP);
 
+                return trustedSignIn(user, instituteId);
+        }
+
+        /**
+         * True once the last day set in security.trusted-login.codeless-until (UTC) has passed:
+         * from then on only links with a login code sign in. Blank = never. A value that is not
+         * a date is logged and ignored (links without a code keep working).
+         */
+        boolean codelessWindowClosed() {
+                String until = trustedLoginCodelessUntil == null ? "" : trustedLoginCodelessUntil.trim();
+                if (until.isEmpty()) {
+                        return false;
+                }
+                java.time.LocalDate lastDay;
+                try {
+                        lastDay = java.time.LocalDate.parse(until);
+                } catch (java.time.format.DateTimeParseException e) {
+                        log.error("security.trusted-login.codeless-until={} is not a date (yyyy-MM-dd); ignored.", until);
+                        return false;
+                }
+                return java.time.LocalDate.now(trustedLoginClock).isAfter(lastDay);
+        }
+
+        /**
+         * Unknown username on the join-link sign-in. Switched off: 404 "User not found", as before.
+         * Switched on: the same 401 a refused known account gets, so the two cannot be told apart.
+         */
+        private VacademyException trustedLoginUnknownUser() {
+                UniformAuthResponses.logUnknownAccount("learner_trusted_login");
+                if (UniformAuthResponses.isOn(uniformAuthResponses)) {
+                        return new VacademyException(HttpStatus.UNAUTHORIZED,
+                                        "This login link is invalid or has expired.");
+                }
+                return new VacademyException(HttpStatus.NOT_FOUND, "User not found");
+        }
+
+        /**
+         * True when the username-only path must refuse this account: it has staff/admin access
+         * or is a super-admin, and the block is switched on. Such accounts are logged in both
+         * modes, so the effect can be measured before the switch is turned on. A failed lookup
+         * never refuses (logged at ERROR), with the switch on or off.
+         */
+        private boolean refuseNonLearnerOnTrustedLogin(User user) {
+                List<String> nonLearnerAccess;
+                try {
+                        nonLearnerAccess = trustedLoginEligibility.nonLearnerAccess(user);
+                } catch (Exception e) {
+                        log.error("TRUSTED_LOGIN_ELIGIBILITY_CHECK_FAILED: user={} enforced={} (allowed): {}",
+                                        user.getId(), trustedLoginBlockStaffAccounts, e.getMessage());
+                        return false;
+                }
+                if (nonLearnerAccess.isEmpty()) {
+                        return false;
+                }
+                log.info("TRUSTED_LOGIN_WOULD_BLOCK: user={} roles={} enforced={}", user.getId(), nonLearnerAccess,
+                                trustedLoginBlockStaffAccounts);
+                return trustedLoginBlockStaffAccounts;
+        }
+
+        /**
+         * True when a login code must not sign this account in: it has staff/admin access or is a
+         * super-admin, and security.link-code-staff.mode is enforce. Such accounts are logged in
+         * both modes as LINK_CODE_STAFF_ACCOUNT (user id, the code's institute, role names), so
+         * the effect can be measured before the mode is changed. A failed lookup never refuses
+         * (logged at ERROR), in either mode.
+         */
+        private boolean refuseNonLearnerOnLoginCode(User user, String instituteId) {
+                boolean enforce = isEnforcing(linkCodeStaffMode);
+                List<String> nonLearnerAccess;
+                try {
+                        nonLearnerAccess = trustedLoginEligibility.nonLearnerAccess(user);
+                } catch (Exception e) {
+                        log.error("LINK_CODE_ELIGIBILITY_CHECK_FAILED: user={} enforced={} (allowed): {}",
+                                        user.getId(), enforce, e.getMessage());
+                        return false;
+                }
+                if (nonLearnerAccess.isEmpty()) {
+                        return false;
+                }
+                log.info("LINK_CODE_STAFF_ACCOUNT: user={} institute={} roles={} enforced={}", user.getId(),
+                                instituteId, nonLearnerAccess, enforce);
+                return enforce;
+        }
+
+        /**
+         * Signs in the learner a link names: no device limit, so a class link goes straight on.
+         * For callers that have already checked the link, its code or an emailed code.
+         */
+        public JwtResponseDto issueTrustedLoginTokens(User user, String instituteId) {
+                // Its callers checked a one-time code (link OTP), so there is no second step.
+                return issueTrustedLoginTokens(user, instituteId, SignInStepGate.oneTime(signInStepGate, user));
+        }
+
+        /**
+         * A personal link or login code: a user who is also staff is asked for the second step first,
+         * before their other logins are touched.
+         */
+        private JwtResponseDto trustedSignIn(User user, String instituteId) {
+                PasswordOnlyAccounts.refuse(user);
+                SignInContext ctx = SignInContext.builder().clientName("VACADEMY-WEB-TRUSTED")
+                                .instituteId(instituteId).tokenDays(10).build();
+                SignInStepDecision step = SignInStepGate.decide(signInStepGate, user, SignInRoute.TRUSTED_LINK, ctx);
+                if (!step.proceeds()) {
+                        return step.challenge();
+                }
+                return issueTrustedLoginTokens(user, instituteId, step.level());
+        }
+
+        /** @param level how the second step was met (see RefreshToken.secondStep); null = not recorded */
+        public JwtResponseDto issueTrustedLoginTokens(User user, String instituteId, String level) {
                 // Delete existing refresh tokens (same as regular login)
-                refreshTokenService.deleteAllRefreshToken(user);
+                refreshTokenService.beforeNewLogin(user);
 
                 // Get user permissions
                 List<String> permissions = userPermissionRepository.findByUserId(user.getId()).stream()
                                 .map(UserPermission::getPermissionId).toList();
 
                 // Create refresh token
-                RefreshToken refreshToken = refreshTokenService.createRefreshToken(
+                RefreshToken refreshToken = SignInStepGate.createRefreshToken(refreshTokenService,
                                 user.getUsername(),
-                                "VACADEMY-WEB-TRUSTED" // Mark the client name for audit purposes
-                );
+                                "VACADEMY-WEB-TRUSTED", // Mark the client name for audit purposes
+                                level);
 
                 // Generate JWT with 10-day expiry (same as login-otp-ten-days)
+                String accessToken = jwtService.generateToken(user, user.getRoles().stream().toList(),
+                                permissions, 10, refreshToken.getLoginKey());
+                // Where the institute has a device limit, a login without a session row counts as ended.
+                String sessionInstitute = instituteId == null || instituteId.isBlank() ? learnerInstituteOf(user)
+                                : instituteId;
+                if (sessionInstitute != null) {
+                        userSessionService.createSession(user.getId(), sessionInstitute, accessToken, "WEB");
+                }
                 return JwtResponseDto.builder()
-                                .accessToken(jwtService.generateToken(user, user.getRoles().stream().toList(),
-                                                permissions, 10))
+                                .accessToken(accessToken)
                                 .refreshToken(refreshToken.getToken())
                                 .build();
+        }
+
+        /** The institute a learner belongs to when the link names none; null when there is no such role. */
+        private static String learnerInstituteOf(User user) {
+                return user.getRoles().stream()
+                                .filter(r -> r.getRole() != null && "STUDENT".equalsIgnoreCase(r.getRole().getName()))
+                                .filter(r -> "ACTIVE".equalsIgnoreCase(r.getStatus()))
+                                .map(vacademy.io.common.auth.entity.UserRole::getInstituteId)
+                                .filter(id -> id != null && !id.isBlank())
+                                .findFirst().orElse(null);
         }
 
         /**

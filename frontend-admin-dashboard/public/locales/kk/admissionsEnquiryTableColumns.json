@@ -1,0 +1,45 @@
+{
+    "aria": {
+        "selectAll": "Барлығын таңдау",
+        "selectRow": "Жолды таңдау",
+        "openMenu": "Мәзірді ашу"
+    },
+    "columns": {
+        "serialNumber": "№",
+        "class": "Сынып",
+        "studentName": "{{learnerLabel}} аты",
+        "gender": "Жынысы",
+        "dateOfBirth": "Туған күні",
+        "parentName": "Ата-ананың аты",
+        "parentEmail": "Ата-ананың электрондық поштасы",
+        "parentMobile": "Ата-ананың телефоны",
+        "trackingId": "Бақылау ID",
+        "status": "Күйі",
+        "source": "Дереккөз",
+        "counsellor": "Кеңесші",
+        "leadInterestScore": "Лидтің қызығушылық балы",
+        "actions": "Әрекеттер"
+    },
+    "status": {
+        "new": "Жаңа",
+        "contacted": "Байланысқан",
+        "qualified": "Сәйкес",
+        "notEligible": "Сәйкес емес",
+        "followUp": "Қайта байланысу",
+        "closed": "Жабылған",
+        "converted": "Түрлендірілген",
+        "admitted": "Қабылданған"
+    },
+    "source": {
+        "website": "Веб-сайт",
+        "googleAds": "Google Ads",
+        "facebook": "Facebook",
+        "instagram": "Instagram",
+        "referral": "Ұсыныс",
+        "other": "Басқа"
+    },
+    "actionsMenu": {
+        "viewDetails": "Мәліметтерді көру",
+        "activityLog": "Әрекеттер журналы"
+    }
+}

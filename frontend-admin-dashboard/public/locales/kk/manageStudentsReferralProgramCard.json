@@ -1,0 +1,33 @@
+{
+    "header": {
+        "title": "Жолдама параметрлері",
+        "description": "Жолдама кодтары пайдаланылғанда шақырушы мен шақырылғанға берілетін сыйақыларды баптаңыз"
+    },
+    "card": {
+        "defaultBadge": "Әдепкі",
+        "changeSettings": "Жолдама параметрлерін өзгерту"
+    },
+    "refereeBenefit": {
+        "label": "Шақырылғанның артықшылығы",
+        "freeDays": "{{value}} тегін күн",
+        "bonusContent": "Бонустық контент",
+        "discountOff": "{{value}} жеңілдік"
+    },
+    "referrerTiers": {
+        "label": "Шақырушы деңгейлері"
+    },
+    "programSettings": {
+        "label": "Бағдарлама параметрлері",
+        "vestingPeriod": "Күту мерзімі",
+        "combineOffers": "Ұсыныстарды біріктіру",
+        "yes": "Иә",
+        "no": "Жоқ"
+    },
+    "types": {
+        "discountPercentage": "Пайыздық жеңілдік",
+        "discountFixed": "Тұрақты жеңілдік",
+        "bonusContent": "Бонустық контент",
+        "freeDays": "Тегін күндер",
+        "pointsSystem": "Ұпай жүйесі"
+    }
+}

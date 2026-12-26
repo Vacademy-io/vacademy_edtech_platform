@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vacademy.io.notification_service.features.email_tracking.dto.UserEmailTrackingRequest;
 import vacademy.io.notification_service.features.email_tracking.dto.UserEmailTrackingResponse;
+import vacademy.io.notification_service.config.MessageHistoryInstituteFilter;
 import vacademy.io.notification_service.features.notification_log.entity.NotificationLog;
 import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
 
@@ -17,6 +18,7 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -51,12 +53,13 @@ public class EmailTrackingService {
             );
             
             // Fetch emails based on userId or email
-            Page<NotificationLog> emailLogs;
-            if (request.getUserId() != null && !request.getUserId().isBlank()) {
-                emailLogs = notificationLogRepository.findEmailsByUserId(request.getUserId(), pageable);
-            } else {
-                emailLogs = notificationLogRepository.findEmailsByChannelId(request.getEmail(), pageable);
-            }
+            boolean byUser = request.getUserId() != null && !request.getUserId().isBlank();
+            Page<NotificationLog> emailLogs = MessageHistoryInstituteFilter.page("email-tracking", notificationLogRepository,
+                byUser ? MessageHistoryInstituteFilter.Lookup.ofUser(request.getUserId(), List.of("EMAIL"), null, null)
+                       : MessageHistoryInstituteFilter.Lookup.ofChannels(Map.of(request.getEmail(), List.of("EMAIL")), null, null),
+                request.getRestrictToInstituteId(), pageable,
+                () -> byUser ? notificationLogRepository.findEmailsByUserId(request.getUserId(), pageable)
+                             : notificationLogRepository.findEmailsByChannelId(request.getEmail(), pageable));
             
             log.info("Found {} emails for the request", emailLogs.getTotalElements());
             
@@ -258,6 +261,12 @@ public class EmailTrackingService {
      */
     @Transactional(readOnly = true)
     public UserEmailTrackingResponse getEmailTracking(String emailId) {
+        return getEmailTracking(emailId, null);
+    }
+
+    /** @param restrictToInstituteId when set, another institute's message is answered as not found */
+    @Transactional(readOnly = true)
+    public UserEmailTrackingResponse getEmailTracking(String emailId, String restrictToInstituteId) {
         log.info("Fetching tracking details for email: {}", emailId);
         
         try {
@@ -266,6 +275,10 @@ public class EmailTrackingService {
             
             if (!"EMAIL".equals(emailLog.getNotificationType())) {
                 throw new IllegalArgumentException("Invalid email ID - not an EMAIL type log");
+            }
+            if (MessageHistoryInstituteFilter
+                    .hideSingle("email-tracking/id", notificationLogRepository, emailLog, restrictToInstituteId)) {
+                throw new IllegalArgumentException("Email not found with ID: " + emailId);
             }
             
             return mapToTrackingResponse(emailLog);
@@ -281,6 +294,12 @@ public class EmailTrackingService {
      */
     @Transactional(readOnly = true)
     public List<UserEmailTrackingResponse.EmailTrackingStatus> getEmailEventHistory(String emailId) {
+        return getEmailEventHistory(emailId, null);
+    }
+
+    /** @param restrictToInstituteId when set, another institute's message is answered as not found */
+    @Transactional(readOnly = true)
+    public List<UserEmailTrackingResponse.EmailTrackingStatus> getEmailEventHistory(String emailId, String restrictToInstituteId) {
         log.info("Fetching full event history for email: {}", emailId);
         
         try {
@@ -290,6 +309,10 @@ public class EmailTrackingService {
             
             if (!"EMAIL".equals(emailLog.getNotificationType())) {
                 throw new IllegalArgumentException("Invalid email ID - not an EMAIL type log");
+            }
+            if (MessageHistoryInstituteFilter
+                    .hideSingle("email-tracking/id", notificationLogRepository, emailLog, restrictToInstituteId)) {
+                throw new IllegalArgumentException("Email not found with ID: " + emailId);
             }
             
             // Get all events for this email (not just the latest)

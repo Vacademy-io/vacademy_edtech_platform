@@ -1,0 +1,34 @@
+{
+    "header": {
+        "title": "Revisar preguntas subidas",
+        "summary_one": "{{grouped}} de {{count}} pregunta requiere atención",
+        "summary_many": "{{grouped}} de {{count}} de preguntas requieren atención",
+        "summary_other": "{{grouped}} de {{count}} preguntas requieren atención",
+        "errorsCount_one": "— {{count}} con errores",
+        "errorsCount_many": "— {{count}} con errores",
+        "errorsCount_other": "— {{count}} con errores",
+        "warningsCount_one": ", {{count}} con advertencias",
+        "warningsCount_many": ", {{count}} con advertencias",
+        "warningsCount_other": ", {{count}} con advertencias"
+    },
+    "actionsBar": {
+        "summary": "{{skipCount}} marcadas para omitir · {{proceedCount}} se agregarán al formulario",
+        "skipAll": "Omitir todas",
+        "skipNone": "No omitir ninguna"
+    },
+    "listItem": {
+        "questionNumber": "P{{number}}",
+        "errorBadge": "Error",
+        "warningBadge": "Advertencia"
+    },
+    "footer": {
+        "copyDiagnostics": "Copiar JSON de diagnóstico",
+        "cancel": "Cancelar",
+        "keepAllAndEdit": "Conservar todas y editar",
+        "skipAndProceed": "Omitir y continuar ({{count}})"
+    },
+    "toasts": {
+        "copySuccess": "Información de diagnóstico copiada al portapapeles",
+        "copyFailed": "No se pudo copiar al portapapeles"
+    }
+}

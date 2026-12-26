@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { EditorContent, useEditor, Editor } from '@tiptap/react';
 import { Node, mergeAttributes } from '@tiptap/core';
@@ -217,7 +218,7 @@ const PreviewModal = ({
               {value ? (
                 <div
                   className="prose prose-sm max-w-none"
-                  dangerouslySetInnerHTML={{ __html: value }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(value) }}
                 />
               ) : (
                 <div className="flex items-center justify-center h-32 text-gray-500 text-sm">

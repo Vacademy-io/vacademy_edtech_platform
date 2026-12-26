@@ -1,0 +1,84 @@
+{
+  "launcher": {
+    "open": "Chatear con {{name}}",
+    "defaultName": "Pregúntenos"
+  },
+  "greeting": {
+    "default": "¡Hola! ¿En qué puedo ayudarle hoy?"
+  },
+  "panel": {
+    "close": "Cerrar chat",
+    "aiNotice": "Asistente de IA · las respuestas pueden ser imperfectas",
+    "conversation": "Conversación",
+    "suggestions": "Preguntas sugeridas"
+  },
+  "composer": {
+    "label": "Su mensaje",
+    "placeholder": "Escriba su pregunta…",
+    "send": "Enviar",
+    "remaining": "{{count}} caracteres restantes"
+  },
+  "status": {
+    "thinking": "Pensando…",
+    "connecting": "Conectando…",
+    "connectFailed": "No pudimos iniciar el chat. Inténtelo de nuevo.",
+    "retry": "Reintentar"
+  },
+  "errors": {
+    "rate_limited": "Ha hecho muchas preguntas en poco tiempo. Espere un momento o comuníquese directamente con nuestro equipo.",
+    "daily_cap": "Nuestro asistente ya respondió muchas preguntas hoy. Nuestro equipo con gusto le ayudará directamente.",
+    "no_credits": "Nuestro asistente está descansando en este momento. Nuestro equipo con gusto le ayudará directamente.",
+    "disabled": "El asistente no está disponible en este momento.",
+    "invalid": "Lo sentimos, no pudimos procesar esa pregunta. Reformúlela.",
+    "internal": "Algo salió mal de nuestro lado. Inténtelo de nuevo.",
+    "network": "Se perdió la conexión. Inténtelo de nuevo.",
+    "unauthorized": "Este chat ha caducado. Inténtelo de nuevo.",
+    "not_allowed": "Este asistente no está configurado para este sitio web.",
+    "closed": "Este chat ha finalizado. Inicie uno nuevo."
+  },
+  "feedback": {
+    "helpful": "Útil",
+    "notHelpful": "No útil",
+    "thanks": "Gracias por sus comentarios"
+  },
+  "cards": {
+    "viewCourse": "Ver curso",
+    "seeAll": "Ver todo",
+    "takeMeThere": "Llévame allí",
+    "register": "Registrarse",
+    "free": "Gratis",
+    "paid": "De pago",
+    "until": "Hasta el {{date}}",
+    "compare": "Comparación",
+    "step": "Paso {{n}}",
+    "liveClasses": "Próximas clases en vivo",
+    "contactTitle": "Comuníquese con nuestro equipo",
+    "email": "Correo electrónico",
+    "phone": "Teléfono",
+    "whatsapp": "WhatsApp",
+    "address": "Dirección",
+    "login": "Iniciar sesión"
+  },
+  "contact": {
+    "titleSales": "Hable con nuestro equipo",
+    "titleSupport": "Reciba ayuda de nuestro equipo",
+    "name": "Nombre completo",
+    "email": "Correo electrónico",
+    "phone": "Número de teléfono",
+    "select": "Seleccionar…",
+    "submit": "Enviar mis datos",
+    "sending": "Enviando…",
+    "success": "¡Gracias! Nuestro equipo se pondrá en contacto con usted pronto.",
+    "failed": "No pudimos enviar sus datos. Inténtelo de nuevo.",
+    "consentDefault": "Acepto que se me contacte sobre mi consulta.",
+    "required": "{{label}} es obligatorio",
+    "invalidEmail": "Ingrese un correo electrónico válido",
+    "invalidPhone": "Ingrese un número de teléfono válido",
+    "oneOf": "Ingrese un número de teléfono o un correo electrónico",
+    "consentRequired": "Acepte para que podamos contactarle",
+    "tooLong": "Es demasiado largo"
+  },
+  "a11y": {
+    "you": "Usted"
+  }
+}

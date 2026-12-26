@@ -1,0 +1,95 @@
+{
+    "filters": {
+        "searchPlaceholder": "Сілтеме атауы бойынша іздеу",
+        "allStatuses": "Барлық күйлер",
+        "allTypes": "Барлық түрлер",
+        "active": "Белсенді",
+        "inactive": "Белсенді емес",
+        "paid": "Ақылы",
+        "free": "Тегін"
+    },
+    "actions": {
+        "createLink": "Тіркеу сілтемесін жасау",
+        "edit": "Өңдеу",
+        "view": "Көру"
+    },
+    "table": {
+        "name": "Атауы",
+        "link": "Сілтеме",
+        "status": "Күйі",
+        "registrations": "Тіркеулер",
+        "created": "Жасалған",
+        "actions": "Әрекеттер",
+        "attemptsSuffix_one": "{{count}} әрекет",
+        "attemptsSuffix_other": "{{count}} әрекет"
+    },
+    "empty": {
+        "noMatchFilters": "Сүзгілерге сәйкес тіркеу сілтемелері жоқ.",
+        "noLinksYet": "Тіркеу сілтемелері әлі жоқ.",
+        "createOneHint": "Ұйымдардың өздерін {{term}} ретінде тіркеуі үшін біреуін жасаңыз."
+    },
+    "badge": {
+        "kyc": "KYC"
+    },
+    "link": {
+        "copyTitle": "Тіркеу сілтемесін көшіру",
+        "toggleStatusAria": "{{name}} күйін ауыстыру"
+    },
+    "toast": {
+        "linkActivated": "Тіркеу сілтемесі іске қосылды",
+        "linkDeactivated": "Тіркеу сілтемесі өшірілді",
+        "updateStatusFailed": "Күйді жаңарту сәтсіз аяқталды",
+        "loadDetailFailed": "Тіркеу сілтемесінің мәліметтерін жүктеу сәтсіз аяқталды",
+        "linkCopied": "Тіркеу сілтемесі көшірілді",
+        "noRegistrationsToExport": "Экспорттайтын тіркеулер жоқ.",
+        "exportedCount_one": "{{count}} тіркеу экспортталды.",
+        "exportedCount_other": "{{count}} тіркеу экспортталды.",
+        "exportFailed": "Тіркеулерді экспорттау сәтсіз аяқталды."
+    },
+    "dialog": {
+        "heading": "Тіркеулер — {{name}}",
+        "headingDefault": "Тіркеулер",
+        "searchPlaceholder": "Ұйым, әкімші немесе электрондық пошта бойынша іздеу",
+        "cityLabel": "Қала",
+        "stateLabel": "Штат",
+        "pincodeLabel": "Пошта индексі",
+        "searchCityPlaceholder": "Қаланы іздеу…",
+        "searchStatePlaceholder": "Штатты іздеу…",
+        "searchPincodePlaceholder": "Пошта индексін іздеу…",
+        "searchFieldPlaceholder": "{{field}} іздеу…",
+        "registrationCount_one": "{{count}} тіркеу",
+        "registrationCount_other": "{{count}} тіркеу",
+        "filteredSuffix": " · сүзілген",
+        "clear": "Тазалау",
+        "exportCsv": "CSV экспорттау",
+        "noMatchFilters": "Бұл сүзгілерге сәйкес тіркеулер жоқ.",
+        "noRegistrationsYet": "Бұл сілтеме арқылы әлі тіркеулер жоқ.",
+        "table": {
+            "organization": "Ұйым",
+            "admin": "Әкімші",
+            "email": "Электрондық пошта",
+            "phone": "Телефон",
+            "city": "Қала",
+            "state": "Штат",
+            "pincode": "Пошта индексі",
+            "seats": "Орындар",
+            "status": "Күйі",
+            "kyc": "KYC",
+            "date": "Күні"
+        }
+    },
+    "csv": {
+        "organization": "Ұйым",
+        "admin": "Әкімші",
+        "email": "Электрондық пошта",
+        "phone": "Телефон",
+        "city": "Қала",
+        "state": "Штат",
+        "pincode": "Пошта индексі",
+        "seatsUsed": "Пайдаланылған орындар",
+        "seatsTotal": "Барлық орындар",
+        "status": "Күйі",
+        "kyc": "KYC",
+        "registeredOn": "Тіркелген күні"
+    }
+}

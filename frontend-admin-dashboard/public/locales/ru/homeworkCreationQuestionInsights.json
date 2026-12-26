@@ -1,0 +1,33 @@
+{
+    "question": {
+        "label": "Вопрос ({{number}}.) ",
+        "correctAnswer": "Правильный ответ:",
+        "explanation": "Пояснение:",
+        "topCorrectResponses": "3 самых быстрых верных ответа",
+        "responseTime_one": "{{count}} сек",
+        "responseTime_few": "{{count}} сек",
+        "responseTime_many": "{{count}} сек",
+        "responseTime_other": "{{count}} сек"
+    },
+    "stats": {
+        "totalAttempts_one": "Всего попыток: {{count}} студент",
+        "totalAttempts_few": "Всего попыток: {{count}} студента",
+        "totalAttempts_many": "Всего попыток: {{count}} студентов",
+        "totalAttempts_other": "Всего попыток: {{count}} студента",
+        "correctRespondents": "Ответили верно: ",
+        "partiallyCorrectRespondents": "Ответили частично верно: ",
+        "wrongRespondents": "Ответили неверно: ",
+        "skipped": "Пропустили: ",
+        "notAvailable": "Н/Д",
+        "viewList": "Показать список"
+    },
+    "dialog": {
+        "correctRespondents": "Ответили верно",
+        "partiallyCorrectRespondents": "Ответили частично верно",
+        "wrongRespondents": "Ответили неверно",
+        "skippedRespondents": "Пропустили"
+    },
+    "toasts": {
+        "exportPdfSuccess": "Данные аналитики по вопросам успешно экспортированы в PDF"
+    }
+}

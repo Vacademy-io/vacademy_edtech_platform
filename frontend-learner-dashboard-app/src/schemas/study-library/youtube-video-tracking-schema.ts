@@ -7,6 +7,8 @@ export const TimestampSchema = z.object({
     end_time: z.string().regex(/^\d{1,2}:\d{2}(:\d{2})?$/),
     start: z.number(),
     end: z.number(),
+    // Set on the copy of a segment that was still being watched when it was synced.
+    is_open: z.boolean().optional(),
 });
 
 // Real concentration metrics computed by the players. Optional because older
@@ -36,6 +38,10 @@ export const ActivitySchema = z.object({
     sync_status: z.enum(['SYNCED', 'STALE']),
     current_start_time: z.string().optional(),
     current_start_time_in_epoch: z.number(),
+    // Reported by players that know the segment in progress; null when paused.
+    open_segment: TimestampSchema.nullable().optional(),
+    // Full length of the video, when the player knows it.
+    video_duration_ms: z.number().optional(),
     concentration_score: VideoConcentrationSchema.optional(),
     new_activity: z.boolean()
 });

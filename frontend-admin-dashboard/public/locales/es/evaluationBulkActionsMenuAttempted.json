@@ -1,0 +1,10 @@
+{
+    "provideReattempt": "Otorgar nuevo intento",
+    "revaluate": "Reevaluar",
+    "questionWise": "Por pregunta",
+    "entireAssessment": "Evaluación completa",
+    "releaseResult": "Publicar resultado",
+    "studentsCount_one": "{{count}} estudiante",
+    "studentsCount_many": "{{count}} de estudiantes",
+    "studentsCount_other": "{{count}} estudiantes"
+}

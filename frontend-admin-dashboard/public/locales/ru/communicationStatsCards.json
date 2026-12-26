@@ -1,0 +1,46 @@
+{
+    "couldNotLoad": "Не удалось загрузить статистику уведомлений.",
+    "emailStats": {
+        "sent": "Отправлено писем",
+        "delivered": "Доставлено",
+        "opened": "Открыто",
+        "clicked": "Клики",
+        "bounced": "Возвращено",
+        "inbound": "Входящие ответы",
+        "complaints": "Жалобы"
+    },
+    "waStats": {
+        "out": "WhatsApp исходящие",
+        "in": "WhatsApp входящие"
+    },
+    "sections": {
+        "email": "Эл. почта",
+        "whatsapp": "WhatsApp"
+    },
+    "emailSubtitle": {
+        "notConfigured": "Для этого института не настроен адрес отправителя.",
+        "fullyConfigured": "Отправитель и входящий ящик настроены.",
+        "senderOnly": "Отправитель настроен. Входящие ответы ещё не включены."
+    },
+    "waSubtitle": {
+        "connected": "Бизнес-канал WhatsApp подключён.",
+        "notConfigured": "Для этого института не привязан канал WhatsApp."
+    },
+    "activeBatches": "Активные группы",
+    "batchesCompleted_one": "Завершено групп ({{count}} д)",
+    "batchesCompleted_few": "Завершено групп ({{count}} д)",
+    "batchesCompleted_many": "Завершено групп ({{count}} д)",
+    "batchesCompleted_other": "Завершено групп ({{count}} д)",
+    "viewStat": "Показать: {{label}}",
+    "rates": {
+        "ofSent": "{{rate}} от отправленных",
+        "open": "{{rate}} открытий",
+        "click": "{{rate}} кликов",
+        "bounce": "{{rate}} возвратов",
+        "complaints": "Помечено как спам"
+    },
+    "windowLabel_one": "Последние 24 часа",
+    "windowLabel_few": "Последние {{count}} дня",
+    "windowLabel_many": "Последние {{count}} дней",
+    "windowLabel_other": "Последние {{count}} дня"
+}

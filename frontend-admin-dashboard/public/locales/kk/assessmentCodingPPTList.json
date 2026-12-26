@@ -1,0 +1,12 @@
+{
+    "noProblemStatement": "(Есеп шарты жоқ)",
+    "languagesLabel": "Тілдер: {{languages}}",
+    "maxPointsLabel": "Ең жоғары балл: {{points}}",
+    "testsLabel": "Тесттер: {{count}}",
+    "sampleTestCasesHeading": "Үлгі тест жағдайлары",
+    "sampleLabel": "Үлгі {{number}}",
+    "inputLabel": "Кіріс",
+    "expectedLabel": "Күтілетін",
+    "moreAccepted_one": "+{{count}} қабылданған тағы",
+    "moreAccepted_other": "+{{count}} қабылданған тағы"
+}

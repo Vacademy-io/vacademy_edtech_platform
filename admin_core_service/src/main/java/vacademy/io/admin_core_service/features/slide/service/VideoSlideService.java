@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.slide.service;
 
+import vacademy.io.admin_core_service.features.content_scope.service.ContentScopeGuard;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,11 +50,15 @@ public class VideoSlideService {
     private LearnerTrackingAsyncService learnerTrackingAsyncService;
 
 
+    @Autowired
+    private ContentScopeGuard contentScopeGuard;
+
     @Transactional
     public String addOrUpdateVideoSlide(SlideDTO slideDTO, String chapterId,
                                         String packageSessionId,
                                         String moduleId,String subjectId,
                                         CustomUserDetails userDetails) {
+        contentScopeGuard.requireSlideEdit(userDetails, chapterId, slideDTO);
         String slideId = slideDTO.getId();
         if (slideDTO.isNewSlide()) {
             return addVideoSlide(slideDTO, chapterId);
@@ -434,12 +439,24 @@ public class VideoSlideService {
 
         switch (slideStatus) {
             case PUBLISHED -> {
+                String previousPublishedUrl = videoSlide.getPublishedUrl();
                 if (StringUtils.hasText(dto.getPublishedUrl())) {
                     videoSlide.setPublishedUrl(dto.getPublishedUrl());
                     videoSlide.setPublishedVideoLengthInMillis(dto.getPublishedVideoLengthInMillis());
                 } else {
                     videoSlide.setPublishedUrl(dto.getUrl());
                     videoSlide.setPublishedVideoLengthInMillis(dto.getVideoLengthInMillis());
+                }
+                // A different video went live (Replace file, Edit Link): the draft follows it.
+                // Left behind, the old draft url is what the editor's next save (video
+                // questions, Publish) sends as the published url, putting the old video back.
+                String nowPublishedUrl = videoSlide.getPublishedUrl();
+                if (StringUtils.hasText(nowPublishedUrl) && !nowPublishedUrl.equals(previousPublishedUrl)) {
+                    videoSlide.setUrl(nowPublishedUrl);
+                    Long publishedLength = videoSlide.getPublishedVideoLengthInMillis();
+                    if (publishedLength != null && publishedLength > 0) {
+                        videoSlide.setVideoLengthInMillis(publishedLength);
+                    }
                 }
             }
             case DRAFT, UNSYNC -> {

@@ -66,7 +66,7 @@
 
 ### 2.1 Documented APIs ✅
 Base: `https://webapi.aavtaar.ai/api/v1/partner/<CompanyCode>/` (e.g.
-`partner/shikshanation/`). Headers on all: `Content-Type: application/json`,
+`partner/one client/`). Headers on all: `Content-Type: application/json`,
 `Authorization: Bearer <token>`, `CampaignId: <id>`.
 
 | API | Method / path | Notes |
@@ -78,7 +78,7 @@ Base: `https://webapi.aavtaar.ai/api/v1/partner/<CompanyCode>/` (e.g.
 ### 2.2 Auth & creds ✅/🟡
 - Bearer token is per-environment, long-lived JWT (HS256). `CompanyCode` is in the
   URL path; `CampaignId` selects the AI script/persona.
-- ⚠️ A **live production Bearer JWT for Shiksha Nation was shared in a doc/chat** —
+- ⚠️ A **live production Bearer JWT for one client was shared in a doc/chat** —
   it must be **rotated** before go-live and stored encrypted (never in the repo).
 
 ### 2.3 The webhook — call status + inbound metadata 🟡
@@ -255,7 +255,7 @@ at runtime by the `EVALUATE` node. New/unknown dispositions fall to `defaultBuck
 ### 5.2 JSON schema (stored in the institute setting envelope) 🟡
 ```jsonc
 {
-  "campaign": { "companyCode": "shikshanation", "campaignId": "6a34fb1f…" },
+  "campaign": { "companyCode": "one client", "campaignId": "6a34fb1f…" },
   "connectThresholdSec": 20,
   "retry": { "maxRetries": 3, "backoff": ["PT3H","P1D","P1D"],
              "window": { "start": "09:00", "end": "21:00", "tz": "Asia/Kolkata" },
@@ -378,7 +378,7 @@ to the provider-type enum/values.
 ---
 
 ## 9. Credentials & security/compliance
-- **Rotate** the leaked Shiksha Nation Bearer JWT; store the new one encrypted.
+- **Rotate** the leaked one client Bearer JWT; store the new one encrypted.
 - **Recordings**: pull-and-store privately in `media_service` S3 on receipt; never
   surface the public DO Spaces URL to the UI (PII — minors).
 - **DNC/consent**: pre-dial gate checks our opt-out flag; obtain the vendor
@@ -525,10 +525,10 @@ cd vacademy_platform/admin_core_service
 
 ### Manual end-to-end test
 
-**0. Config** (pilot — Shiksha Nation):
+**0. Config** (pilot — one client):
 ```
 aavtaar.api.token=<rotated prod JWT>
-aavtaar.api.company-code=shikshanation
+aavtaar.api.company-code=one client
 aavtaar.webhook.secret=<secret you embed in the webhook URL>
 ```
 Provision the lead-status catalog keys for stamping to take effect (optional — assignment works without them): `AI_QUALIFIED`, `AI_NOT_INTERESTED`, `AI_NO_ANSWER`, `AI_RETRY_PENDING`.

@@ -1,0 +1,22 @@
+{
+    "dropdown": {
+        "increaseSubmissionTime": "Тапсыру уақытын ұзарту",
+        "closeSubmission": "Тапсыруды жабу"
+    },
+    "dialogs": {
+        "attentionLabel": "Назар аударыңыз",
+        "closeButton": "Жабу",
+        "closeSubmission": {
+            "title": "Тапсыруды жабу",
+            "confirmMessagePrefix": "Мына пайдаланушының бағалауын тапсыруды жапқыңыз келетініне сенімдісіз бе:"
+        },
+        "increaseAssessmentTime": {
+            "title": "Бағалау уақытын ұзарту",
+            "entireAssessment": "Бүкіл бағалау",
+            "increaseBy": "Ұзарту мөлшері",
+            "selectSectionPlaceholder": "Бөлімді таңдаңыз",
+            "sectionNumber": "{{number}}-бөлім",
+            "questionNumber": "{{number}}-сұрақ"
+        }
+    }
+}

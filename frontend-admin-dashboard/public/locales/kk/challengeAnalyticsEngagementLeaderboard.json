@@ -1,0 +1,36 @@
+{
+    "title": "Белсенділік рейтингі",
+    "subtitle": "Белсенділігі бойынша үздік пайдаланушылар",
+    "allCenters": "Барлық орталықтар",
+    "emptyStateFiltered": "“{{center}}” орталығы үшін рейтинг деректері жоқ",
+    "emptyStateDefault": "Рейтинг деректері жоқ",
+    "totalUsers_one": "барлығы {{count}} пайдаланушы",
+    "totalUsers_other": "барлығы {{count}} пайдаланушы",
+    "exportCsv": "CSV экспорттау",
+    "table": {
+        "rank": "Орын",
+        "user": "Пайдаланушы",
+        "contact": "Байланыс",
+        "outgoing": "Шығыс",
+        "incoming": "Кіріс",
+        "total": "Барлығы",
+        "score": "Ұпай",
+        "anonymous": "Анонимді",
+        "childLabel": "Бала: {{name}}"
+    },
+    "csv": {
+        "rank": "Орын",
+        "name": "Аты",
+        "email": "Электрондық пошта",
+        "phone": "Телефон",
+        "center": "Орталық",
+        "totalMessages": "Барлық хабарламалар",
+        "engagementScore": "Белсенділік ұпайы",
+        "notAvailable": "Жоқ"
+    },
+    "pagination": {
+        "pageOf": "{{current}} / {{total}} бет",
+        "previous": "Алдыңғы",
+        "next": "Келесі"
+    }
+}

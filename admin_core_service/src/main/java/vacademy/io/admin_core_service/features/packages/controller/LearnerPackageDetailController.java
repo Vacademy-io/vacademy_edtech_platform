@@ -4,7 +4,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.core.security.InstituteRecord;
+import vacademy.io.admin_core_service.core.security.ReadRule;
+import vacademy.io.admin_core_service.core.security.ReadTestsD;
 import vacademy.io.admin_core_service.features.institute_learner.enums.LearnerSessionStatusEnum;
+import vacademy.io.admin_core_service.features.learner_study_library.util.PublicCourseInstructors;
 import vacademy.io.admin_core_service.features.packages.dto.PackageDetailDTO;
 import vacademy.io.admin_core_service.features.packages.dto.LearnerPackageFilterDTO;
 import vacademy.io.admin_core_service.features.packages.service.LearnerPackageService;
@@ -22,6 +26,12 @@ public class LearnerPackageDetailController {
     @Autowired
     private LearnerPackageService learnerPackageService;
 
+    @Autowired
+    private ReadRule readRule;
+
+    @Autowired
+    private ReadTestsD readTests;
+
     @PostMapping("/search")
     @ClientCacheable(maxAgeSeconds = 60, scope = CacheScope.PRIVATE, varyHeaders = { "X-Institute-Id", "X-User-Id" })
     public ResponseEntity<Page<PackageDetailDTO>> getLearnerPackages(
@@ -32,6 +42,9 @@ public class LearnerPackageDetailController {
             @RequestParam(defaultValue = PageConstants.DEFAULT_PAGE_SIZE) int size) {
         String authUserId = org.springframework.util.StringUtils.hasText(user.getUserId()) ? user.getUserId()
                 : user.getId();
+        // Shipping and deposits are enrolments only so they flow through the payment plumbing;
+        // the learner never studies them. The admin endpoint below still lists them.
+        filterDTO.setExcludeChargePackages(true);
         Page<PackageDetailDTO> result = learnerPackageService.getLearnerPackageDetail(filterDTO, authUserId,
                 instituteId, page, size);
         return ResponseEntity.ok(result);
@@ -71,10 +84,20 @@ public class LearnerPackageDetailController {
         return ResponseEntity.ok(result);
     }
 
+    /**
+     * The details of one course. Staff of an institute the course belongs to get each instructor as
+     * the account record; anyone else gets each instructor as the profile the course pages show.
+     */
     @GetMapping("/package-detail")
     @ClientCacheable(maxAgeSeconds = 120, scope = CacheScope.PUBLIC)
-    public ResponseEntity<PackageDetailDTO> getPackageDetailById(@RequestParam("packageId") String packageId) {
+    public ResponseEntity<PackageDetailDTO> getPackageDetailById(@RequestParam("packageId") String packageId,
+            @RequestAttribute(name = "user", required = false) CustomUserDetails user) {
         PackageDetailDTO result = learnerPackageService.getPackageDetailById(packageId);
+        if (result != null && result.getInstructors() != null && !result.getInstructors().isEmpty()
+                && !readRule.allows("learnerPackages.packageDetail", "not_staff", user,
+                        () -> readTests.staffOf(user, InstituteRecord.COURSE, packageId))) {
+            result.setInstructors(PublicCourseInstructors.publicProfiles(result.getInstructors()));
+        }
         return ResponseEntity.ok(result);
     }
 }

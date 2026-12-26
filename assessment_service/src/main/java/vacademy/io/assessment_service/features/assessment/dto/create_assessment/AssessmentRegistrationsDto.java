@@ -79,5 +79,10 @@ public class AssessmentRegistrationsDto {
         private Boolean whenStudentAppears;
         private Boolean whenStudentFinishesTest;
         private Boolean whenAssessmentReportGenerated;
+        /**
+         * The parents get the result when it is released. Sent only by the Notify Parents box in
+         * Add Participants; null leaves the saved choice as it is.
+         */
+        private Boolean reportOnRelease;
     }
 }

@@ -11,6 +11,7 @@ import vacademy.io.admin_core_service.features.presentation_mode.learner.dto.Pre
 import vacademy.io.admin_core_service.features.presentation_mode.learner.dto.QuizData;
 import vacademy.io.common.exceptions.VacademyException;
 
+import java.security.SecureRandom;
 import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -199,7 +200,7 @@ public class LiveSessionService {
         // Replace with more readable characters for easier sharing
         String chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
         StringBuilder sb = new StringBuilder();
-        Random random = new Random();
+        SecureRandom random = new SecureRandom();
         for (int i = 0; i < 6; i++) {
             sb.append(chars.charAt(random.nextInt(chars.length())));
         }

@@ -1,0 +1,14 @@
+{
+    "back": "Atrás",
+    "courseDetails": "Detalles del curso",
+    "details": "Detalles",
+    "percent": "{{value}} %",
+    "createCourse": "Crear curso",
+    "createDraftCourse": "Crear curso en borrador",
+    "generatePageContent": "Generar contenido de la página",
+    "generate": "Generar",
+    "generatingContent": "Generando contenido...",
+    "pagesProgress": "{{completed}} de {{total}} páginas",
+    "chapters": "Capítulos",
+    "content": "Contenido"
+}

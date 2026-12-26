@@ -1,0 +1,65 @@
+{
+    "button": "Remplacer le fichier",
+    "buttonHint": "Téléverser un nouveau fichier pour cette diapositive sans la supprimer",
+    "heading": "Remplacer le fichier",
+    "intro": {
+        "SCORM": "Téléversez le nouveau paquet SCORM (.zip). La diapositive garde sa place dans le chapitre, ses réglages et ses statistiques d’activité.",
+        "PDF": "Téléversez le nouveau PDF. La diapositive garde sa place dans le chapitre, ses réglages et ses statistiques d’activité.",
+        "VIDEO": "Téléversez le nouveau fichier vidéo. La diapositive garde sa place dans le chapitre, ses réglages et ses statistiques d’activité.",
+        "AUDIO": "Téléversez le nouveau fichier audio. La diapositive garde sa place dans le chapitre, ses réglages et ses statistiques d’activité."
+    },
+    "dropzone": {
+        "title": "Choisissez le nouveau fichier",
+        "selected": "Sélectionné : {{name}}",
+        "change": "Cliquez ou déposez un autre fichier pour le changer",
+        "hint": {
+            "SCORM": "Déposez un .zip ici ou cliquez pour parcourir",
+            "PDF": "Déposez un PDF ici ou cliquez pour parcourir",
+            "VIDEO": "Déposez une vidéo ici ou cliquez pour parcourir",
+            "AUDIO": "Déposez un fichier audio ici ou cliquez pour parcourir"
+        }
+    },
+    "kinds": {
+        "SCORM": "SCORM (.zip)",
+        "PDF": "PDF",
+        "VIDEO": "vidéo",
+        "AUDIO": "audio"
+    },
+    "live": {
+        "now": "Les élèves voient le nouveau fichier dès que vous le remplacez.",
+        "afterPublish": "Les élèves voient le nouveau fichier après la publication de cette diapositive."
+    },
+    "activity": {
+        "checking": "Vérification de l’activité des élèves sur cette diapositive…",
+        "none": "Aucun élève n’a encore d’activité sur cette diapositive, aucune donnée d’élève n’est donc concernée.",
+        "checkFailed": "Impossible de vérifier l’activité des élèves sur cette diapositive. S’ils l’ont utilisée, leurs données peuvent être perdues.",
+        "title": "Élèves ayant une activité sur cette diapositive : {{count}}. Leurs données peuvent être perdues.",
+        "loss": {
+            "SCORM": "Leurs données enregistrées dans ce SCORM seront perdues : ils le recommencent depuis le début, et leur position, leur score et leurs réponses de l’ancien fichier ne sont pas repris. Les tentatives précédentes restent dans Statistiques d’activité → Voir l’activité.",
+            "PDF": "Leur progression a été enregistrée sur l’ancien PDF : elle peut être perdue ou ne plus correspondre au nouveau (par exemple les pages lues).",
+            "VIDEO": "Leur progression a été enregistrée sur l’ancienne vidéo : elle peut être perdue ou ne plus correspondre à la nouvelle (par exemple les minutes regardées).",
+            "AUDIO": "Leur progression a été enregistrée sur l’ancien audio : elle peut être perdue ou ne plus correspondre au nouveau (par exemple les minutes écoutées)."
+        }
+    },
+    "videoQuestions": "Les questions dans cette vidéo restent aux mêmes moments. Vérifiez-les après avoir remplacé la vidéo.",
+    "actions": {
+        "cancel": "Annuler",
+        "replace": "Remplacer le fichier",
+        "replaceAnyway": "Remplacer quand même",
+        "uploading": "Téléversement…",
+        "saving": "Enregistrement…"
+    },
+    "errors": {
+        "wrongType": "Ce fichier ne correspond pas à cette diapositive. Choisissez un fichier {{kind}}.",
+        "tooLarge": "Ce fichier fait {{size}}. La limite est de {{max}}.",
+        "pdfUnreadable": "Impossible de lire ce PDF. Essayez un autre fichier.",
+        "lengthUnreadable": "Impossible de lire la durée de ce fichier. Essayez un autre fichier.",
+        "generic": "Une erreur s’est produite"
+    },
+    "toasts": {
+        "replaced": "Fichier remplacé",
+        "failed": "Impossible de remplacer le fichier : {{message}}",
+        "scormTrackingWarning": "Le nouveau paquet risque de ne pas transmettre la progression ou le score. Vérifiez-le dans l’aperçu.",
+        "uploadFailed": "Échec du téléversement"
+    }
+}

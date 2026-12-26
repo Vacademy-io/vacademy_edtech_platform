@@ -1,0 +1,32 @@
+{
+    "quizTitle": "Cuestionario {{number}}",
+    "quizQuestionVariantTitle": "Pregunta de cuestionario",
+    "sections": {
+        "quickAccess": "Acceso rápido",
+        "writingSkills": "Expresión escrita",
+        "readingSkills": "Comprensión lectora"
+    },
+    "questionTypes": {
+        "mcqSingle": "Opción múltiple (una correcta)",
+        "mcqMultiple": "Opción múltiple (varias correctas)",
+        "numerical": "Numérica",
+        "trueFalse": "Verdadero o falso",
+        "longAnswer": "Respuesta larga",
+        "singleWord": "Una palabra",
+        "comprehensionMcqSingle": "Opción múltiple de comprensión (una correcta)",
+        "comprehensionMcqMultiple": "Opción múltiple de comprensión (varias correctas)",
+        "comprehensionNumeric": "Numérica de comprensión"
+    },
+    "errors": {
+        "noQuestions": "No se proporcionaron preguntas para crear el cuestionario.",
+        "addFailed": "No se pudo agregar el cuestionario",
+        "addAtLeastOneQuestion": "Agrega al menos una pregunta antes de crear el cuestionario.",
+        "questionNameRequired": "Todas las preguntas deben tener un nombre.",
+        "slideCreationFailed": "Falló la creación de la diapositiva del cuestionario."
+    },
+    "toasts": {
+        "quizAdded": "¡Cuestionario agregado correctamente!",
+        "quizCreated": "¡Cuestionario creado correctamente!",
+        "previewUpdateIssue": "Cuestionario creado, pero hubo un problema al actualizar la vista previa. Actualiza la página."
+    }
+}

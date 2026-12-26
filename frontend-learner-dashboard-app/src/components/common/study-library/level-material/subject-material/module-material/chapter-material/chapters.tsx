@@ -1,4 +1,4 @@
-import { EmptyChaptersImage } from "@/assets/svgs";
+import EmptyChaptersImage from "@/assets/svgs/empty_chapters_image.svg";
 import { ChapterCard } from "./chapter-card";
 import { Chapter } from "@/stores/study-library/use-modules-with-chapters-store";
 import { getTerminologyPlural } from "@/components/common/layout-container/sidebar/utils";
@@ -15,7 +15,7 @@ export const Chapters = ({ chapters}:{chapters:Chapter[]}) => {
                     <div>{t("chapters.emptyState", { chapters: getTerminologyPlural(ContentTerms.Chapters, SystemTerms.Chapters) })}</div>
                 </div>
             )}
-            <div className="flex flex-col gap-6 w-full">
+            <div className="flex flex-col gap-section w-full">
                 {chapters.map((chapter, index) => (
                     <ChapterCard
                         key={index}

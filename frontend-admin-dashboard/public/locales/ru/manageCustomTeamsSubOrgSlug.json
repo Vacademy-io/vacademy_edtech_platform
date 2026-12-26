@@ -1,0 +1,36 @@
+{
+    "untitled": "{{term}} без названия",
+    "helmet": {
+        "title": "Управление: {{termPlural}}",
+        "titleWithName": "{{name}} — Управление: {{termPlural}}"
+    },
+    "backToList": "Назад: {{termPlural}}",
+    "subtitle": {
+        "manage": "Управляйте оплатой администратора, учениками, счетами и участниками команды ({{term}}).",
+        "view": "Просмотр оплаты администратора, учеников, счетов и участников команды ({{term}})."
+    },
+    "editTerm": "Изменить: {{term}}",
+    "resync": {
+        "action": "Повторно синхронизировать приглашения",
+        "inProgress": "Синхронизация…",
+        "failed": "Не удалось повторно синхронизировать приглашения",
+        "alreadyInSync": "Уже синхронизировано — изменений не требуется",
+        "createdSummary": "Синхронизировано: {{invites}} в {{courses}}",
+        "inviteCount_one": "{{count}} приглашение",
+        "inviteCount_few": "{{count}} приглашения",
+        "inviteCount_many": "{{count}} приглашений",
+        "inviteCount_other": "{{count}} приглашения",
+        "courseCount_one": "{{count}} курсе",
+        "courseCount_few": "{{count}} курсах",
+        "courseCount_many": "{{count}} курсах",
+        "courseCount_other": "{{count}} курса",
+        "renamedSummary_one": "переименовано: {{count}} — по вашим настройкам именования",
+        "renamedSummary_few": "переименовано: {{count}} — по вашим настройкам именования",
+        "renamedSummary_many": "переименовано: {{count}} — по вашим настройкам именования",
+        "renamedSummary_other": "переименовано: {{count}} — по вашим настройкам именования"
+    },
+    "notFound": {
+        "message": "Не удалось найти {{term}} по этой ссылке.",
+        "goingBack": "Возврат к списку…"
+    }
+}

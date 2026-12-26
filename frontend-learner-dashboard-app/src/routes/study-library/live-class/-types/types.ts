@@ -1,3 +1,5 @@
+import type { ClassPlace } from "@/lib/live-class/class-place";
+
 export interface LiveSession {
   id: string;
   title: string;
@@ -52,6 +54,18 @@ export interface LearnerButtonConfig {
   visible?: boolean;
 }
 
+/**
+ * An instructor / presenter of a live class, as the backend returns them.
+ * Only `user_id` is guaranteed — the display fields come from the user
+ * directory and are absent when that lookup didn't resolve.
+ */
+export interface SessionInstructor {
+  user_id: string;
+  full_name?: string | null;
+  email?: string | null;
+  profile_pic_file_id?: string | null;
+}
+
 export interface SessionDetails {
   session_id: string;
   waiting_room_time: number;
@@ -75,6 +89,13 @@ export interface SessionDetails {
   default_class_link?: string | null;
   custom_meeting_link?: string | null;
   provider_meeting_id?: string | null;
+  /** Who is taking the class. Absent on older responses. */
+  instructors?: SessionInstructor[] | null;
+  /** True when `instructors` names a substitute for this date. */
+  substitute_teacher?: boolean;
+  /** IN_PERSON or BOTH; absent for an online class. Read it through lib/live-class/class-place. */
+  delivery_mode?: string | null;
+  place?: ClassPlace | null;
 }
 
 export interface DaySession {
@@ -122,6 +143,8 @@ export interface SessionDetailsResponse {
   providerMeetingId: string | null;
   providerEmbedToken: string | null;
   providerHostUrl: string | null;
+  deliveryMode?: string | null;
+  place?: ClassPlace | null;
 }
 
 // Feedback types
@@ -192,6 +215,8 @@ export interface PastDisplayFlags {
     show_attendance: boolean;
     show_activity_stats: boolean;
     show_class_materials: boolean;
+    /** Recordings are only on classes the learner attended. Absent on older responses. */
+    recordings_attended_only?: boolean;
 }
 
 /** A class material (PDF / uploaded video / YouTube) the teacher linked from this session. */
@@ -216,12 +241,16 @@ export interface PastSessionDetails {
     thumbnail_file_id?: string | null;
     /** Omitted entirely by the backend when show_recordings=false. */
     recordings?: LearnerRecording[];
+    /** True when the class has a recording kept for learners who attended, and this learner did not. */
+    recording_for_attendees_only?: boolean;
     /** Omitted entirely by the backend when show_attendance=false. */
     attendance_status?: PastAttendanceStatus;
     /** Omitted entirely by the backend when show_activity_stats=false. */
     activity?: PastSessionActivity;
     /** Omitted entirely by the backend when show_class_materials=false. */
     materials?: PastSessionMaterial[];
+    /** Who took the class. Absent on older responses. */
+    instructors?: SessionInstructor[] | null;
 }
 
 export interface PastSessionsPageResponse {

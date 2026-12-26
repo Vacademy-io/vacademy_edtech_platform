@@ -1,7 +1,10 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { getPublicUrl, UploadFileInS3 } from '@/services/upload_file';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 
 // Shared rich-text editor for Yoopta custom blocks (quiz, tabbed content, …).
 // A lightweight controlled contentEditable with its own compact toolbar
@@ -24,7 +27,7 @@ async function uploadImage(file: File): Promise<string | null> {
     try {
         const accessToken = getTokenFromCookie(TokenKey.accessToken);
         const data = getTokenDecodedData(accessToken);
-        const INSTITUTE_ID = (data && Object.keys(data.authorities)[0]) || undefined;
+        const INSTITUTE_ID = getCurrentInstituteId();
         const userId = data?.sub || 'unknown-user';
         const fileId = await UploadFileInS3(file, () => {}, userId, INSTITUTE_ID, 'STUDENTS', true);
         if (!fileId) return null;
@@ -181,7 +184,7 @@ export function RichTextHtml({ html, style }: { html: string; style?: React.CSSP
         <div
             className="rich-text-html"
             style={style}
-            dangerouslySetInnerHTML={{ __html: html || '' }}
+            dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(html || '') }}
         />
     );
 }
@@ -197,6 +200,7 @@ export function RichTextField({
     placeholder?: string;
     minHeight?: number;
 }) {
+    const { t } = useTranslation('studyLibraryRichTextField');
     const ref = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -218,7 +222,7 @@ export function RichTextField({
         // a visible flicker. External changes (deserialize / programmatic) only
         // arrive while the field isn't focused, so syncing then is enough.
         if (document.activeElement === el) return;
-        el.innerHTML = value || '';
+        el.innerHTML = sanitizeContentHtml(value);
     }, [value]);
 
     // Stop the outer Slate editor's NATIVE beforeinput/keydown from swallowing
@@ -253,7 +257,7 @@ export function RichTextField({
     const insertLink = () => {
         const el = ref.current;
         if (!el) return;
-        const raw = window.prompt('Link URL:');
+        const raw = window.prompt(t('toolbar.linkPrompt'));
         if (!raw) return;
         const href = safeLinkHref(raw);
         if (!href) return;
@@ -361,13 +365,13 @@ export function RichTextField({
                     backgroundColor: C.surface,
                 }}
             >
-                {tbBtn('B', () => exec('bold'), 'Bold', { fontWeight: 700 })}
-                {tbBtn('I', () => exec('italic'), 'Italic', { fontStyle: 'italic' })}
-                {tbBtn('U', () => exec('underline'), 'Underline', { textDecoration: 'underline' })}
-                {tbBtn('•', () => exec('insertUnorderedList'), 'Bullet list')}
-                {tbBtn('1.', () => exec('insertOrderedList'), 'Numbered list')}
-                {tbBtn('🔗', insertLink, 'Insert link')}
-                {tbBtn('🖼', insertImage, 'Insert image')}
+                {tbBtn('B', () => exec('bold'), t('toolbar.bold'), { fontWeight: 700 })}
+                {tbBtn('I', () => exec('italic'), t('toolbar.italic'), { fontStyle: 'italic' })}
+                {tbBtn('U', () => exec('underline'), t('toolbar.underline'), { textDecoration: 'underline' })}
+                {tbBtn('•', () => exec('insertUnorderedList'), t('toolbar.bulletList'))}
+                {tbBtn('1.', () => exec('insertOrderedList'), t('toolbar.numberedList'))}
+                {tbBtn('🔗', insertLink, t('toolbar.insertLink'))}
+                {tbBtn('🖼', insertImage, t('toolbar.insertImage'))}
             </div>
 
             <div

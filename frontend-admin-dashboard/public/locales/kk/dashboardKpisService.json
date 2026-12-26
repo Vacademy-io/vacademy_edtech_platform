@@ -1,0 +1,32 @@
+{
+    "kpis": {
+        "activeLearners": {
+            "label": "Белсенді {{learners}}",
+            "subtitle": "барлығы {{total}}"
+        },
+        "totalCourses": {
+            "label": "Барлық {{courses}}",
+            "subtitle": "Белсенді {{courses}}"
+        },
+        "teamMembers": {
+            "label": "Команда мүшелері",
+            "subtitle": "{{admins}}, {{teachers}} және қызметкерлер"
+        },
+        "outstandingFees": {
+            "label": "Төленбеген төлемдер",
+            "subtitle": "Әлі жиналатын, алдағы төлемдерді қоса"
+        },
+        "overdueFees": {
+            "label": "Мерзімі өткен төлемдер",
+            "subtitle": "Мерзімі өтті, төленбеген"
+        },
+        "classesToday": {
+            "label": "Бүгінгі {{sessions}}",
+            "subtitle": "Жоспарланған {{sessions}}"
+        }
+    },
+    "breakdown": {
+        "inactive": "Белсенді емес",
+        "terminated": "Тоқтатылған"
+    }
+}

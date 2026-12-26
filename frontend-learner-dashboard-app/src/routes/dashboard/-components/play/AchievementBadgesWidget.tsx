@@ -8,6 +8,8 @@ import iconBadges from "@/assets/cleaner-play/icon-badges.webp";
 import { getTerminology } from "@/components/common/layout-container/sidebar/utils";
 import { ContentTerms, SystemTerms } from "@/types/naming-settings";
 import { BadgeVisual } from "../badge-icons";
+import { isManualTrigger } from "@/services/badge-config";
+import { VIVID_CARD } from "@/components/design-system/play/tones";
 
 const BadgeItem: React.FC<{ badge: PlayBadge }> = ({ badge }) => {
   const { t } = useTranslation("dashboard");
@@ -20,13 +22,19 @@ const BadgeItem: React.FC<{ badge: PlayBadge }> = ({ badge }) => {
           reason: badge.awardReason,
         })
       : t("badges.awardedTooltip", { name: badge.name })
-    : t("badges.tooltip", { name: badge.name, description: badge.description });
+    : !unlocked && isManualTrigger(badge.trigger)
+      ? t("badges.manualLockedTooltip", { name: badge.name })
+      : t("badges.tooltip", { name: badge.name, description: badge.description });
   return (
     <div className="flex w-16 flex-col items-center gap-1" title={tooltip}>
       <div
         className={cn(
-          "relative flex h-11 w-11 items-center justify-center rounded-full transition-all",
-          unlocked ? "bg-white shadow-play-badge" : "bg-white/60 grayscale"
+          "relative flex size-12 items-center justify-center rounded-full transition-all",
+          // Play proper: the card itself is tinted, so an earned badge is a
+          // white coin on a lip and a locked one a faint white disc.
+          unlocked
+            ? "bg-play-accent-soft vivid:bg-white vivid:shadow-play-lip-tone-sm"
+            : "bg-play-ink/5 grayscale vivid:bg-white/60"
         )}
       >
         <BadgeVisual
@@ -37,11 +45,11 @@ const BadgeItem: React.FC<{ badge: PlayBadge }> = ({ badge }) => {
           className={unlocked ? "text-play-accent-deep" : "text-play-ink/50"}
         />
         {!unlocked && (
-          <Lock
-            weight="fill"
-            size={10}
-            className="absolute -bottom-0.5 -end-0.5 rounded-full bg-white p-0.5 text-play-ink"
-          />
+          // The padlock sits on its own white disc so it reads as a lock,
+          // not a speck, at this size.
+          <span className="absolute -bottom-1 -end-1 flex size-4 items-center justify-center rounded-full border border-play-line bg-white text-play-ink/60">
+            <Lock weight="fill" size={10} aria-hidden="true" />
+          </span>
         )}
         {awarded ? (
           <span className="absolute -top-1 -end-1 flex h-4 w-4 items-center justify-center rounded-full bg-play-gold ring-2 ring-white">
@@ -78,19 +86,33 @@ export const AchievementBadgesWidget: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="h-full min-h-36 animate-pulse rounded-play-card-sm border border-border bg-play-accent-soft/50 shadow-play-soft-card" />
+      <div
+        data-tone="grape"
+        className={cn(
+          "min-h-36 animate-pulse rounded-play-card border border-play-line bg-white shadow-play-card",
+          VIVID_CARD
+        )}
+      />
     );
   }
 
   return (
-    <div className="flex h-full flex-col gap-3 rounded-play-card-sm border border-border bg-play-accent-soft p-4 shadow-play-soft-card">
+    <div
+      data-tone="grape"
+      className={cn(
+        "flex flex-col gap-4 rounded-play-card border border-play-line bg-white p-4 shadow-play-card sm:p-5",
+        VIVID_CARD
+      )}
+    >
       <div className="flex items-center gap-3">
-        <img src={iconBadges} alt="" aria-hidden="true" className="h-11 w-11 shrink-0 object-contain" />
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-play-card-sm bg-play-accent-soft vivid:bg-white vivid:shadow-play-lip-tone-sm">
+          <img src={iconBadges} alt="" aria-hidden="true" className="size-8 object-contain" />
+        </span>
         <div>
-          <p className="text-body font-black uppercase tracking-wide text-play-accent-soft-ink">
+          <p className="text-body font-black uppercase tracking-wide text-play-ink">
             {t("badges.title")}
           </p>
-          <p className="text-caption font-bold text-play-ink/60">
+          <p className="text-caption font-bold text-play-ink/60 vivid:text-play-tone-ink">
             {unlockedCount > 0
               ? t("badges.unlockedCount", { unlocked: unlockedCount, total: badges.length })
               : t("badges.emptyPrompt", {
@@ -99,7 +121,7 @@ export const AchievementBadgesWidget: React.FC = () => {
           </p>
         </div>
       </div>
-      <div className="flex flex-wrap gap-2.5">
+      <div className="flex flex-wrap gap-x-2.5 gap-y-3">
         {badges.map((badge) => <BadgeItem key={badge.id} badge={badge} />)}
       </div>
     </div>

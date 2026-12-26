@@ -48,7 +48,7 @@ public class LeaveApplication {
     @Column(name = "is_half_day")
     private Boolean isHalfDay;
 
-    @Column(name = "half_day_type", length = 10)
+    @Column(name = "half_day_type", length = 20)
     private String halfDayType;
 
     @Column(name = "reason", columnDefinition = "TEXT")

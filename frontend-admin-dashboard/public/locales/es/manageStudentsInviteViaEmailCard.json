@@ -1,0 +1,8 @@
+{
+    "title": "{{term}} por correo electrónico",
+    "emailInput": {
+        "label": "Introduce el correo del invitado",
+        "placeholder": "you@email.com"
+    },
+    "addButton": "Añadir"
+}

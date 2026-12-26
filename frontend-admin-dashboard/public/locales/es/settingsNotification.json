@@ -1,0 +1,319 @@
+{
+    "subTabs": {
+        "ariaLabel": "Secciones de configuración de notificaciones",
+        "general": "General",
+        "chat": "Chat y comunidad",
+        "push": "Notificaciones push",
+        "email": "Correo electrónico"
+    },
+    "header": {
+        "title": "Configuración de notificaciones",
+        "subtitle": "Configura los permisos de anuncios de todo el instituto",
+        "saveSettings": "Guardar configuración"
+    },
+    "loading": "Cargando...",
+    "errors": {
+        "loadSettings": "No se pudo cargar la configuración",
+        "loadEmailConfigurations": "No se pudieron cargar las configuraciones de correo",
+        "saveSettings": "No se pudo guardar la configuración de notificaciones"
+    },
+    "toasts": {
+        "settingsSaved": "Configuración de notificaciones guardada"
+    },
+    "footer": {
+        "save": "Guardar"
+    },
+    "general": {
+        "title": "General",
+        "approvalRequired": {
+            "label": "Aprobación obligatoria",
+            "hint": "Requiere la aprobación de un administrador para que los anuncios sean visibles"
+        },
+        "maxAnnouncementsPerDay": {
+            "label": "Máx. de anuncios/día",
+            "hint": "Límite por usuario"
+        },
+        "retentionDays": {
+            "label": "Retención (días)",
+            "hint": "Período de limpieza automática"
+        },
+        "defaultTimezone": {
+            "label": "Zona horaria predeterminada",
+            "hint": "Se usa para programaciones y recordatorios"
+        }
+    },
+    "community": {
+        "title": "Comunidad",
+        "studentsCanSend": "Los estudiantes pueden enviar",
+        "adminsCanModerate": "Los administradores pueden moderar",
+        "allowReplies": "Permitir respuestas",
+        "allowedTags": "Etiquetas permitidas"
+    },
+    "systemAlerts": {
+        "title": "Alertas del sistema",
+        "teachersCanSend": "Los docentes pueden enviar",
+        "adminsCanSend": "Los administradores pueden enviar",
+        "autoDismissHours": {
+            "label": "Descartar automáticamente (horas)",
+            "hint": "Se borra automáticamente tras"
+        }
+    },
+    "appOverlays": {
+        "title": "Superposiciones de la app",
+        "description": "Anuncios a pantalla completa que ven {{role}} al abrir la app",
+        "canSend": "{{role}} pueden enviar"
+    },
+    "dashboardPins": {
+        "title": "Fijados del panel",
+        "studentsCanCreate": "Los estudiantes pueden crear",
+        "teachersCanCreate": "Los docentes pueden crear",
+        "adminsCanCreate": "Los administradores pueden crear",
+        "maxDurationHours": {
+            "label": "Duración máxima (horas)",
+            "hint": "Vida útil del fijado"
+        },
+        "maxPinsPerUser": {
+            "label": "Máx. de fijados por usuario",
+            "hint": "Límite de creación"
+        },
+        "requireApproval": "Requerir aprobación"
+    },
+    "directMessages": {
+        "title": "Mensajes directos",
+        "studentsCanSend": "Los estudiantes pueden enviar",
+        "allowReplies": "Permitir respuestas",
+        "moderationEnabled": "Moderación activada"
+    },
+    "push": {
+        "title": "Notificaciones push (Firebase)",
+        "enable": {
+            "label": "Activar notificaciones push",
+            "hint": "Requiere un JSON de cuenta de servicio de Firebase válido"
+        },
+        "base64Label": "O pega el JSON codificado en Base64",
+        "base64Placeholder": "Cadena Base64",
+        "validateAndSave": "Validar y guardar",
+        "keyConfigured": "Hay una clave de cuenta de servicio guardada para este instituto. No se vuelve a mostrar; pega una clave nueva solo para reemplazarla."
+    },
+    "streams": {
+        "title": "Transmisiones",
+        "teachersCanSend": "Los docentes pueden enviar",
+        "allowDuringClass": "Permitir durante la clase",
+        "autoArchiveHours": {
+            "label": "Archivar automáticamente (horas)",
+            "hint": "Se mueve automáticamente al archivo"
+        }
+    },
+    "resources": {
+        "title": "Recursos",
+        "studentsCanUpload": "Los estudiantes pueden subir",
+        "maxFileSizeMb": {
+            "label": "Tamaño máximo de archivo (MB)",
+            "hint": "Límite de subida"
+        }
+    },
+    "chat": {
+        "title": "Mensajes en la app",
+        "enabled": "Mensajes en la app activados",
+        "ownMessagesTitle": "{{role}} — mensajes propios",
+        "ownMessagesDescription": "Se aplica en todos los lugares donde {{studentRoleLower}} pueden chatear. {{teacherRole}} y los administradores siempre conservan ambas acciones.",
+        "canEditOwn": "{{role}} pueden editar sus propios mensajes",
+        "canDeleteOwn": "{{role}} pueden eliminar sus propios mensajes",
+        "batchGroupsTitle": "Grupos de {{batch}}",
+        "canPost": "{{role}} pueden publicar",
+        "communityTitle": "Comunidad",
+        "communityChannelEnabled": "Canal de comunidad activado",
+        "communityRulesTitle": "Reglas de la comunidad",
+        "guidelinesTitle": "Título de las pautas",
+        "guidelinesTitlePlaceholder": "p. ej., Pautas de la comunidad",
+        "guidelineItems": "Elementos de las pautas",
+        "guidelineItemPlaceholder": "Agrega una pauta y presiona Enter",
+        "acknowledgementRequired": "Aceptación obligatoria",
+        "slowModeSeconds": {
+            "label": "Modo lento (segundos)",
+            "hint": "Retraso entre publicaciones"
+        },
+        "newMemberReadonlyMinutes": {
+            "label": "Solo lectura para nuevos miembros (minutos)",
+            "hint": "Silenciar inicialmente a los nuevos miembros"
+        },
+        "allowLinks": "Permitir enlaces",
+        "allowAttachments": "Permitir archivos adjuntos",
+        "bannedKeywords": "Palabras clave prohibidas",
+        "bannedKeywordPlaceholder": "Agrega una palabra clave y presiona Enter",
+        "autoModerationAction": "Acción de moderación automática",
+        "selectActionPlaceholder": "Selecciona una acción",
+        "actionBlock": "Bloquear",
+        "actionFlag": "Marcar",
+        "directMessagesTitle": "Mensajes directos",
+        "directMessagesEnabled": "Mensajes directos activados",
+        "senderCanMessage": "Remitente \\ Puede escribir a",
+        "attachmentsTitle": "Archivos adjuntos",
+        "imagesEnabled": "Imágenes activadas",
+        "filesEnabled": "Archivos activados",
+        "maxFileSizeMb": {
+            "label": "Tamaño máximo de archivo (MB)",
+            "hint": "Límite de subida"
+        }
+    },
+    "email": {
+        "addressesTitle": "Direcciones de correo",
+        "addressesDescription": "Estas son las direcciones de correo que tu instituto usa para enviar mensajes a estudiantes y personal. Cada dirección tiene un propósito; por ejemplo, una para campañas de marketing y otra para respuestas de soporte.",
+        "toastAddFailed": "No se pudo agregar esta dirección de correo. Inténtalo de nuevo.",
+        "toastUpdateSuccess": "Guardado. Los nuevos correos enviados desde esta dirección usarán los datos actualizados.",
+        "toastUpdateFailed": "No se pudieron guardar los cambios. Inténtalo de nuevo.",
+        "toastDeleteSuccess": "Dirección de correo eliminada.",
+        "toastDeleteFailed": "No se pudo eliminar esta dirección de correo. Inténtalo de nuevo."
+    },
+    "emailCc": {
+        "title": "Copias de correo (CC / CCO)",
+        "description": "Envía una copia de los correos transaccionales a tu propio equipo; por ejemplo, cada factura a tu bandeja de contabilidad. Las copias están desactivadas a menos que actives tanto esta opción como los correos individuales de abajo.",
+        "sendCopies": "Enviar copias de los correos transaccionales",
+        "noneSelected": "No hay correos seleccionados abajo, por lo que no se enviará ninguna copia.",
+        "noAddresses": "No se ha agregado ninguna dirección, por lo que no se enviará ninguna copia. Escribe una dirección y presiona Enter para agregarla.",
+        "copyType": "Tipo de copia",
+        "copyTypeHint": "CCO mantiene ocultas las direcciones de tu equipo. CC se las muestra al estudiante en el correo: usa CC solo si el estudiante debe ver quién más lo recibió.",
+        "alwaysCopy": "Copiar siempre a estas direcciones",
+        "alwaysCopyHint": "Se agregan a cada correo que actives abajo. Déjalo vacío para definir direcciones por correo.",
+        "emailPlaceholder": "nombre@example.com — presiona Enter para agregar",
+        "whichEmails": "Qué correos copiar",
+        "alsoCopyTo": "Copiar también a — además de las direcciones de arriba",
+        "notRecorded": "Las copias no se registran contra el destinatario en los informes de correo, y no se rastrean las respuestas de una dirección en copia.",
+        "invalidEmail": "\"{{value}}\" no es una dirección de correo válida."
+    },
+    "stringListEditor": {
+        "defaultPlaceholder": "Agrega y presiona Enter"
+    },
+    "tagEditor": {
+        "placeholder": "Agrega una etiqueta y presiona Enter"
+    },
+    "emailPurposes": {
+        "utility": {
+            "label": "Notificaciones y actualizaciones del sistema",
+            "hint": "Alertas de cuenta, restablecimiento de contraseña, recordatorios"
+        },
+        "info": {
+            "label": "Anuncios e información general",
+            "hint": "Noticias, boletines, actualizaciones masivas"
+        },
+        "transactional": {
+            "label": "Recibos y confirmaciones",
+            "hint": "Recibos de pago, confirmaciones de inscripción"
+        },
+        "marketing": {
+            "label": "Marketing y promociones",
+            "hint": "Campañas, ofertas, contenido promocional"
+        },
+        "support": {
+            "label": "Soporte y ayuda",
+            "hint": "Respuestas a estudiantes o personal que necesitan ayuda"
+        },
+        "other": "Otro (propósito personalizado)…",
+        "customHint": "Un propósito personalizado para correos que no encajan en las categorías anteriores."
+    },
+    "emailList": {
+        "verifiedNotice": {
+            "part1": "Cada dirección debe estar",
+            "verifiedWithService": "verificada con el servicio de correo",
+            "part2": "antes de poder enviar. Al agregar una dirección se le envía un enlace de confirmación: haz clic en ese enlace y luego presiona",
+            "refreshStatus": "Actualizar estado",
+            "part3": ". Hasta que una dirección esté verificada, sus mensajes se envían desde la dirección predeterminada de la plataforma."
+        },
+        "unverifiedNotice": {
+            "part1": "Antes de que cualquier dirección de aquí pueda enviar correos,",
+            "needsVerification": "nuestro equipo debe verificarla con el servicio de correo",
+            "part2": ". Hasta entonces, los mensajes de una dirección nueva no llegarán a los destinatarios. Si acabas de agregar o cambiar una dirección, por favor",
+            "contactSupport": "contacta con soporte",
+            "part3": "para que la verifiquemos por ti."
+        },
+        "loadingAddresses": "Cargando tus direcciones de correo…",
+        "addNewTitle": "Agregar una nueva dirección de correo",
+        "fields": {
+            "email": "Dirección de correo",
+            "emailPlaceholder": "p. ej., soporte@tuescuela.com",
+            "displayName": "Nombre visible",
+            "displayNamePlaceholder": "p. ej., \"Soporte de Acme Academy\"",
+            "displayNameHint": "Se muestra a los destinatarios junto a la dirección de correo.",
+            "purpose": "¿Para qué es este correo?",
+            "purposePlaceholder": "Elige un propósito",
+            "customPurposePlaceholder": "p. ej., \"Boletín\" o \"Exalumnos\"",
+            "customPurposeHint": "Usa un nombre corto. Lo guardaremos internamente como {{code}}.",
+            "customPurposeDefaultCode": "YOUR_PURPOSE",
+            "notes": "Notas (opcional)",
+            "notesPlaceholder": "Para referencia de tu equipo"
+        },
+        "addButton": "Agregar dirección de correo",
+        "yourAddresses": "Tus direcciones de correo ({{count}})",
+        "emptyState": "Aún no has agregado ninguna dirección de correo. Usa el formulario de arriba para agregar una.",
+        "toasts": {
+            "emailExists": "Esta dirección de correo ya está agregada.",
+            "purposeExists": "Ya tienes una dirección para este propósito. Edita la existente o elige otro propósito.",
+            "addedVerificationStarted": "Dirección de correo agregada — verificación iniciada.",
+            "addedVerificationStartedDescription": "AWS envió un correo de confirmación a {{email}}. Ábrelo y haz clic en el enlace, luego actualiza la dirección de abajo.",
+            "added": "Dirección de correo agregada.",
+            "addedVerificationFailedDescription": "No se pudo iniciar la verificación automáticamente. Usa el botón “Verificar remitente” en la dirección de abajo.",
+            "addedNoVerificationDescription": "Antes de que esta dirección pueda enviar correos, nuestro equipo debe verificarla. Contacta con soporte para que la verifiquen: los correos enviados antes de la verificación no llegarán a los destinatarios."
+        }
+    },
+    "verificationBadge": {
+        "verified": "Verificada",
+        "pending": "Verificación pendiente",
+        "failed": "Falló la verificación",
+        "notVerified": "No verificada"
+    },
+    "dnsTable": {
+        "toastCopied": "Copiado",
+        "toastCopyFailed": "No se pudo copiar",
+        "instructions": "Agrega estos registros DNS a tu dominio y luego presiona Actualizar estado:",
+        "columnType": "Tipo",
+        "columnName": "Nombre / Host",
+        "columnValue": "Valor",
+        "copyButton": "Copiar"
+    },
+    "emailRow": {
+        "purposeLockedTitle": "El propósito no se puede cambiar después de agregar la dirección. Para usar otro propósito, elimina esta dirección y agrega una nueva.",
+        "purposeLocked": "El propósito no se puede cambiar",
+        "sendingStatus": "Estado de envío:",
+        "working": "Procesando…",
+        "verifySender": "Verificar remitente",
+        "checking": "Comprobando…",
+        "refreshStatus": "Actualizar estado",
+        "verifyDomainInstead": "Verifica todo tu dominio en su lugar (mejor entregabilidad)",
+        "cancel": "Cancelar",
+        "saving": "Guardando…",
+        "saveChanges": "Guardar cambios",
+        "removing": "Eliminando…",
+        "remove": "Eliminar",
+        "genericError": "Inténtalo de nuevo.",
+        "confirmDelete": "¿Eliminar \"{{email}}\"?\n\nYa no se usará para {{purpose}}.\nPuedes volver a agregarla más adelante si lo necesitas.",
+        "toasts": {
+            "domainVerificationStarted": "Verificación de dominio iniciada",
+            "verificationEmailSent": "Correo de verificación enviado",
+            "verificationStartFailed": "No se pudo iniciar la verificación",
+            "refreshFailed": "No se pudo actualizar el estado"
+        },
+        "controls": {
+            "controlsTitle": "Controles de envío",
+            "controlsHint": "Opcional. Limita cuántos correos puede enviar este remitente por día (el exceso se pone en cola para el día siguiente) y agrega el pie de cancelación de suscripción exigido para el correo comercial.",
+            "maxPerDay": "Máx. de correos por día",
+            "maxPerDayPlaceholder": "0 = ilimitado",
+            "timezone": "Zona horaria del límite del día",
+            "timezonePlaceholder": "p. ej. America/New_York",
+            "sendAfterHour": "La ventana del día siguiente se abre a las (hora, 0–23)",
+            "postalAddress": "Dirección postal para el pie",
+            "postalAddressPlaceholder": "Exigida por CAN-SPAM para correo comercial",
+            "listUnsubscribe": "Agregar enlace y encabezados de cancelación de suscripción a cada correo de este remitente",
+            "listUnsubscribeHint": "Los correos promocionales siempre los incluyen; actívalo para agregarlos también a otros propósitos.",
+            "rampEnabled": "Calentar gradualmente (recomendado para un dominio nuevo)",
+            "rampEnabledHint": "Empieza con poco y aumenta el límite diario según un calendario. Los proveedores de correo evalúan un dominio de envío nuevo por cómo crece su volumen; lo que supere el límite del día se pone en cola para la siguiente ventana, no se descarta.",
+            "rampStartPerDay": "Empezar en (correos/día)",
+            "rampStep": "Aumentar en",
+            "rampEveryDays": "Cada (días)",
+            "rampCeiling": "Dejar de aumentar en",
+            "rampStartedOn": "El calentamiento comenzó el {{date}}. El calendario sigue las fechas, por lo que pausar no acumula volumen extra.",
+            "skipWeekends": "No enviar los sábados ni domingos",
+            "maxPerDayManaged": "Máx. de correos por día (definido por el calendario de calentamiento)"
+        },
+        "verifyDomainUpgrade": "Verifica todo el dominio para una mejor entregabilidad (DKIM): el envío sigue funcionando mientras se propaga el DNS"
+    }
+}

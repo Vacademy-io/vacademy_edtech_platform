@@ -28,6 +28,9 @@ import {
 /** DRAFT parks the job at REVIEW for a human gate; AUTO_PUBLISH writes straight through. */
 export type TranslationMode = 'DRAFT' | 'AUTO_PUBLISH';
 
+/** FULL = the whole course; QUIZ = only the course quizzes (for the side-by-side quiz translation). */
+export type TranslationScope = 'FULL' | 'QUIZ';
+
 /** Sidecar row lifecycle. PUBLISHED + STALE are the learner-visible states. */
 export type TranslationItemState = 'DRAFT' | 'IN_REVIEW' | 'PUBLISHED' | 'STALE';
 
@@ -58,6 +61,11 @@ export interface TranslationEstimate {
     breakdown: TranslationEstimateBreakdownRow[];
     chars_considered: number;
     items_found: number;
+    /** Course jobs: texts the AI will translate (charged) and texts translation memory already has (free). */
+    items_to_translate?: number | null;
+    items_free?: number | null;
+    /** Course jobs: the balance needed to start a job; not charged. */
+    minimum_balance?: number | null;
     /** null when the institute has no credit balance row yet. */
     current_balance: number | null;
     balance_after: number | null;
@@ -139,13 +147,17 @@ export const translationKeys = {
 export async function fetchTranslationEstimate(params: {
     packageSessionId: string;
     targetLocale: string;
+    scope?: TranslationScope;
+    /** The content language: texts translated before into the target language are free. */
+    sourceLocale?: string;
 }): Promise<TranslationEstimate> {
     const response = await authenticatedAxiosInstance.post<TranslationEstimate>(
         TRANSLATION_ESTIMATE_URL,
         {
-            scope: 'FULL',
+            scope: params.scope ?? 'FULL',
             package_session_id: params.packageSessionId,
             target_locale: params.targetLocale,
+            source_locale: params.sourceLocale,
         }
     );
     return response.data;
@@ -156,13 +168,14 @@ export async function startCourseTranslation(params: {
     targetLocale: string;
     sourceLocale: string;
     mode: TranslationMode;
+    scope?: TranslationScope;
 }): Promise<TranslationJobCreated> {
     const response = await authenticatedAxiosInstance.post<TranslationJobCreated>(
         TRANSLATE_COURSE_URL(params.packageSessionId),
         {
             target_locale: params.targetLocale,
             source_locale: params.sourceLocale,
-            scope: 'FULL',
+            scope: params.scope ?? 'FULL',
             mode: params.mode,
         }
     );

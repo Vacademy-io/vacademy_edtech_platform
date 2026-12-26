@@ -1,0 +1,14 @@
+{
+    "stillProvisioning": "Esta reunión de Zoom aún se está configurando. Inténtalo de nuevo en un momento o usa \"Provision now\" en la página de la sesión.",
+    "loadFailed": "No se pudo cargar la reunión de Zoom. Comprueba tu conexión e inténtalo de nuevo.",
+    "notReadyToHost": "Esta reunión de Zoom aún no está lista para anfitrionar: puede que todavía se esté configurando en Zoom. Actualiza en un momento o vuelve a revisar la cuenta de Zoom si persiste.",
+    "missingZak": "No se puede iniciar esta reunión como anfitrión: Zoom no emitió un token de inicio de anfitrión (ZAK). Vuelve a conectar Zoom en Configuración → Sesión en vivo: primero elimina la aplicación en tu cuenta de Zoom para que reaparezca la pantalla de consentimiento y luego aprueba el permiso ZAK (user_zak:read / user:read:zak).",
+    "joinFailed": "No se pudo iniciar la reunión de Zoom ({{code}}).",
+    "joinErrorFallback": "error al unirse",
+    "initFailed": "No se pudo inicializar la reunión de Zoom ({{code}}).",
+    "initErrorFallback": "error de inicialización",
+    "startFailed": "Error al iniciar la reunión de Zoom.",
+    "refreshOrRetry": "Actualiza la página o inténtalo de nuevo.",
+    "preparingMeeting": "Preparando la reunión…",
+    "startingAsHost": "Iniciando la reunión como anfitrión…"
+}

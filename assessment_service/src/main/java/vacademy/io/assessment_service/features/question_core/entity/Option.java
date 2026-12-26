@@ -32,6 +32,10 @@ public class Option {
     @Column(name = "media_id")
     private String mediaId;
 
+    /** Position on the paper (0 = the first option); null on options saved before it was kept. */
+    @Column(name = "option_order")
+    private Integer optionOrder;
+
     @Column(name = "created_on", insertable = false, updatable = false)
     private Timestamp createdOn;
 

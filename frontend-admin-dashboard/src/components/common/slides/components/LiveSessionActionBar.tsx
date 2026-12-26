@@ -47,7 +47,10 @@ interface LiveSessionActionBarProps {
     inviteCode: string;
     currentSlideIndex: number;
     totalSlides: number;
+    /** Active participants (people who left are not counted). */
     participantsCount: number;
+    /** Participants who left; shown beside the count. */
+    leftParticipantsCount?: number;
     onToggleParticipantsView: () => void;
     isParticipantsPanelOpen: boolean;
     onToggleWhiteboard: () => void;
@@ -55,8 +58,13 @@ interface LiveSessionActionBarProps {
     isTranscribing?: boolean; // Add this
     hasTranscript?: boolean; // Add this
     isWhiteboardOpen: boolean;
-    onEndSession: () => void;
+    /** sendResults: also email each participant their results (no AI summary needed). */
+    onEndSession: (options?: { sendResults?: boolean }) => void;
     isEndingSession?: boolean;
+    /** Bump to open the end-session confirm from elsewhere (e.g. the Game Show podium). */
+    endConfirmRequest?: number;
+    /** A real live session (not a preview): End asks for confirmation. */
+    isLiveSession?: boolean;
     sseStatus?: 'connecting' | 'connected' | 'disconnected';
     // Audio Recording Props
     isAudioRecording?: boolean;
@@ -84,12 +92,15 @@ export const LiveSessionActionBar: React.FC<LiveSessionActionBarProps> = ({
     currentSlideIndex,
     totalSlides,
     participantsCount,
+    leftParticipantsCount = 0,
     onToggleParticipantsView,
     isParticipantsPanelOpen,
     onToggleWhiteboard,
     isWhiteboardOpen,
     onEndSession,
     isEndingSession,
+    endConfirmRequest,
+    isLiveSession = false,
     sseStatus,
     onGenerateTranscript,
     isTranscribing,
@@ -106,13 +117,22 @@ export const LiveSessionActionBar: React.FC<LiveSessionActionBarProps> = ({
     recommendationsCount,
 }) => {
     const [isAudioMenuOpen, setIsAudioMenuOpen] = useState(false);
+    // Inline (not portalled) so it also shows while the presenter is in native fullscreen.
+    const [isEndConfirmOpen, setIsEndConfirmOpen] = useState(false);
+    const endSession = (sendResults: boolean) => {
+        setIsEndConfirmOpen(false);
+        onEndSession({ sendResults });
+    };
+    useEffect(() => {
+        if (endConfirmRequest && isLiveSession) setIsEndConfirmOpen(true);
+    }, [endConfirmRequest, isLiveSession]);
     const qrRef = useRef<HTMLDivElement>(null); // Ref for QR code display
 
     // Corrected invitationLink construction
     const invitationLink = `https://${import.meta.env.VITE_ENGAGE_DOMAIN || 'engage.vacademy.io'}/${inviteCode}`;
 
     useEffect(() => {
-        if (!invitationLink || !qrRef.current) {
+        if (!inviteCode || !invitationLink || !qrRef.current) {
             return; // Exit if there's no link or ref isn't ready
         }
 
@@ -212,7 +232,8 @@ export const LiveSessionActionBar: React.FC<LiveSessionActionBarProps> = ({
                     </div>
                 )}
 
-                {/* Always visible QR Code with invite code */}
+                {/* QR Code with invite code (live sessions only) */}
+                {inviteCode && (
                 <div className="flex items-center gap-4 group relative rounded-xl border border-white/20 bg-white/10 px-4 py-2 shadow-lg backdrop-blur-sm cursor-help hover:z-50 transition-all duration-300">
                     {/* QR Code - Centered and Bigger */}
                     <div className="relative flex items-center justify-center transition-transform duration-300 group-hover:scale-[3] group-hover:translate-y-12 group-hover:translate-x-12 origin-top-left z-50">
@@ -248,6 +269,7 @@ export const LiveSessionActionBar: React.FC<LiveSessionActionBarProps> = ({
                         </Button>
                     </div>
                 </div>
+                )}
             </div>
 
             {/* Center Section: Modern Slide Counter */}
@@ -374,6 +396,11 @@ export const LiveSessionActionBar: React.FC<LiveSessionActionBarProps> = ({
                     />
                     <span className="hidden font-medium sm:inline">
                         <span className="font-bold text-blue-300">({participantsCount})</span>
+                        {leftParticipantsCount > 0 && (
+                            <span className="ml-1 text-xs text-white/50">
+                                · {leftParticipantsCount} left
+                            </span>
+                        )}
                     </span>
                 </Button>
 
@@ -465,10 +492,11 @@ export const LiveSessionActionBar: React.FC<LiveSessionActionBarProps> = ({
                 )}
 
                 {/* Modern End Session Button */}
+                <div className="relative">
                 <Button
                     variant="destructive"
                     size="sm"
-                    onClick={onEndSession}
+                    onClick={() => (isLiveSession ? setIsEndConfirmOpen((open) => !open) : onEndSession())}
                     disabled={isEndingSession}
                     className="h-10 min-w-[80px] rounded-xl border border-red-400/30 bg-gradient-to-r from-red-500 to-red-600 px-4 font-semibold text-white shadow-lg shadow-red-500/25 backdrop-blur-sm transition-all duration-300 ease-out hover:scale-105 hover:from-red-600 hover:to-red-700 disabled:scale-100 lg:min-w-[100px]"
                     title="End Session"
@@ -481,10 +509,52 @@ export const LiveSessionActionBar: React.FC<LiveSessionActionBarProps> = ({
                                 size={16}
                                 className="mr-0 transition-transform duration-200 group-hover:rotate-90 sm:mr-2"
                             />
-                            <span className="hidden sm:inline">End Session</span>
+                            <span className="hidden sm:inline">
+                                {isLiveSession ? 'End Session' : 'Exit Preview'}
+                            </span>
                         </>
                     )}
                 </Button>
+                {isEndConfirmOpen && isLiveSession && (
+                    <div
+                        role="alertdialog"
+                        aria-label="End the live session"
+                        className="absolute right-0 top-12 z-50 w-72 space-y-3 rounded-xl border border-white/20 bg-slate-900/95 p-4 text-white shadow-2xl backdrop-blur-xl"
+                    >
+                        <p className="text-sm font-semibold">End the session for everyone?</p>
+                        <p className="text-xs text-white/70">
+                            Participants can no longer answer. You can email each participant who
+                            joined with an email address their results.
+                        </p>
+                        <div className="flex flex-col gap-2">
+                            <Button
+                                size="sm"
+                                variant="destructive"
+                                disabled={isEndingSession}
+                                onClick={() => endSession(false)}
+                            >
+                                End session
+                            </Button>
+                            <Button
+                                size="sm"
+                                variant="secondary"
+                                disabled={isEndingSession}
+                                onClick={() => endSession(true)}
+                            >
+                                End and email results
+                            </Button>
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                className="text-white/80 hover:bg-white/10 hover:text-white"
+                                onClick={() => setIsEndConfirmOpen(false)}
+                            >
+                                Keep presenting
+                            </Button>
+                        </div>
+                    </div>
+                )}
+                </div>
             </div>
         </div>
     );

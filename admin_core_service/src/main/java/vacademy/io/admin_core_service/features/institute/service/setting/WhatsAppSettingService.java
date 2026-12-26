@@ -6,12 +6,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vacademy.io.admin_core_service.features.institute.setting_history.InstituteSettingWriter;
 import vacademy.io.admin_core_service.features.institute.dto.settings.WhatsAppProviderCredentialsRequest;
 import vacademy.io.admin_core_service.features.institute.dto.settings.SwitchWhatsAppProviderRequest;
 import vacademy.io.admin_core_service.features.institute.dto.settings.WhatsAppProviderStatusResponse;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
+import vacademy.io.admin_core_service.features.institute.util.PublicSettingRedactor;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.institute.entity.Institute;
 
@@ -22,14 +25,27 @@ import java.util.*;
 @Slf4j
 public class WhatsAppSettingService {
 
+    /** Where messages for a provider are sent (WATI, Com.bot); Meta's address is fixed. */
+    private static final List<String> PROVIDER_ADDRESS_FIELDS = List.of("apiUrl", "api_url");
+
     private final InstituteRepository instituteRepository;
     private final ObjectMapper objectMapper;
+    private final InstituteSettingWriter instituteSettingWriter;
 
     /**
      * Gets the current status of configured and active WhatsApp providers for an
-     * institute.
+     * institute, with the provider keys left blank.
      */
     public WhatsAppProviderStatusResponse getProviderStatus(String instituteId) {
+        return readProviderStatus(instituteId, false);
+    }
+
+    /** The same with the provider keys, for the institute's admins: their settings form shows and edits them. */
+    public WhatsAppProviderStatusResponse getProviderStatusWithKeys(String instituteId) {
+        return readProviderStatus(instituteId, true);
+    }
+
+    private WhatsAppProviderStatusResponse readProviderStatus(String instituteId, boolean withKeys) {
         Institute institute = getInstitute(instituteId);
         JsonNode root = getSettingNode(institute.getSetting());
 
@@ -50,19 +66,22 @@ public class WhatsAppSettingService {
                                 .name("COMBOT")
                                 .isConfigured(hasCombot)
                                 .isActive("COMBOT".equals(activeProvider))
-                                .credentials(extractCredentials(utilityWhatsapp, "combot"))
+                                .credentials(extractCredentials(utilityWhatsapp, "combot", withKeys))
+                                .savedKeys(savedKeys(utilityWhatsapp.path("combot")))
                                 .build(),
                         WhatsAppProviderStatusResponse.ProviderDetails.builder()
                                 .name("WATI")
                                 .isConfigured(hasWati)
                                 .isActive("WATI".equals(activeProvider))
-                                .credentials(extractCredentials(utilityWhatsapp, "wati"))
+                                .credentials(extractCredentials(utilityWhatsapp, "wati", withKeys))
+                                .savedKeys(savedKeys(utilityWhatsapp.path("wati")))
                                 .build(),
                         WhatsAppProviderStatusResponse.ProviderDetails.builder()
                                 .name("META")
                                 .isConfigured(hasMeta)
                                 .isActive("META".equals(activeProvider))
-                                .credentials(extractCredentials(utilityWhatsapp, "meta"))
+                                .credentials(extractCredentials(utilityWhatsapp, "meta", withKeys))
+                                .savedKeys(savedKeys(utilityWhatsapp.path("meta")))
                                 .build()))
                 .build();
     }
@@ -102,7 +121,9 @@ public class WhatsAppSettingService {
     }
 
     /**
-     * Updates or Adds credentials for a given WhatsApp provider.
+     * Updates or Adds credentials for a given WhatsApp provider. A key that comes back blank keeps the
+     * stored one, because {@link #getProviderStatus} shows it blank; a changed provider address needs the
+     * key to be entered again.
      */
     @Transactional
     @org.springframework.cache.annotation.CacheEvict(value = { "openInstituteDetails",
@@ -126,8 +147,14 @@ public class WhatsAppSettingService {
             providerNode = utilityWhatsapp.putObject(providerName);
         }
 
+        Map<String, String> sent = request.getCredentials() == null ? Map.of() : request.getCredentials();
+        requireKeysForNewAddress(providerNode, sent);
+
         // Apply new credentials
-        for (Map.Entry<String, String> entry : request.getCredentials().entrySet()) {
+        for (Map.Entry<String, String> entry : sent.entrySet()) {
+            if (isBlank(entry.getValue()) && holdsKey(providerNode, entry.getKey())) {
+                continue;
+            }
             providerNode.put(entry.getKey(), entry.getValue());
         }
 
@@ -239,13 +266,49 @@ public class WhatsAppSettingService {
     }
 
     /**
-     * Extracts credentials for a provider, masking sensitive fields (apiKey, access_token).
+     * A stored key is only ever used with the address it was saved for. The webhook's own secret is not
+     * sent to that address, and the form does not show it, so it is kept without being asked for.
      */
-    private Map<String, String> extractCredentials(JsonNode utilityWhatsapp, String providerKey) {
+    private static void requireKeysForNewAddress(JsonNode providerNode, Map<String, String> sent) {
+        boolean newAddress = PROVIDER_ADDRESS_FIELDS.stream().anyMatch(field -> !isBlank(sent.get(field))
+                && !sent.get(field).trim().equals(providerNode.path(field).asText("").trim()));
+        if (!newAddress) {
+            return;
+        }
+        providerNode.fieldNames().forEachRemaining(field -> {
+            boolean sentToAddress = !field.toLowerCase(Locale.ROOT).startsWith("webhook");
+            if (sentToAddress && holdsKey(providerNode, field) && isBlank(sent.get(field))) {
+                throw new VacademyException(HttpStatus.BAD_REQUEST,
+                        "Enter the API key again when you change the API URL");
+            }
+        });
+    }
+
+    private static List<String> savedKeys(JsonNode providerNode) {
+        List<String> names = new ArrayList<>();
+        providerNode.fieldNames().forEachRemaining(field -> {
+            if (holdsKey(providerNode, field)) {
+                names.add(field);
+            }
+        });
+        return names;
+    }
+
+    private static boolean holdsKey(JsonNode providerNode, String field) {
+        return PublicSettingRedactor.isSecretFieldName(field) && !isBlank(providerNode.path(field).asText(""));
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
+    /** What is stored for a provider; keys and secrets (apiKey, access_token, app_secret) blank unless asked for. */
+    private Map<String, String> extractCredentials(JsonNode utilityWhatsapp, String providerKey, boolean withKeys) {
         if (!utilityWhatsapp.has(providerKey)) {
             return Collections.emptyMap();
         }
-        JsonNode providerNode = utilityWhatsapp.get(providerKey);
+        JsonNode stored = utilityWhatsapp.get(providerKey);
+        JsonNode providerNode = withKeys ? stored : PublicSettingRedactor.redactValue(stored);
         Map<String, String> creds = new LinkedHashMap<>();
         providerNode.fields().forEachRemaining(entry -> {
             creds.put(entry.getKey(), entry.getValue().asText(""));
@@ -262,8 +325,7 @@ public class WhatsAppSettingService {
 
     private void saveSettings(Institute institute, ObjectNode root) {
         try {
-            institute.setSetting(objectMapper.writeValueAsString(root));
-            instituteRepository.save(institute);
+            instituteSettingWriter.save(institute, objectMapper.writeValueAsString(root));
         } catch (JsonProcessingException e) {
             throw new VacademyException("Error saving Institute JSON: " + e.getMessage());
         }

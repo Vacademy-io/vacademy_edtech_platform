@@ -1,0 +1,10 @@
+{
+    "heading": "Acceso y gestión de cuestionarios",
+    "description": "Acceda y gestione rápidamente todos los cuestionarios de todas las clases y materias. Explore y organice los cuestionarios con facilidad para facilitar la preparación de exámenes.",
+    "addQuestionPaper": "Agregar cuestionario",
+    "createManually": "Crear manualmente",
+    "createQuestionPaperManually": "Crear cuestionario manualmente",
+    "uploadFromDevice": "Cargar desde el dispositivo",
+    "uploadQuestionPaperFromDevice": "Cargar cuestionario desde el dispositivo",
+    "generateWithAi": "Generar con IA"
+}

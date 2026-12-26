@@ -1,0 +1,9 @@
+{
+    "optionMarker": {
+        "fallback": "({{label}}.)"
+    },
+    "dropdownMenu": {
+        "duplicateSlide": "Duplicar diapositiva",
+        "deleteSlide": "Eliminar diapositiva"
+    }
+}

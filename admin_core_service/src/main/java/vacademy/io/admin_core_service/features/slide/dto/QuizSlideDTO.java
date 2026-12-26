@@ -27,7 +27,15 @@ public class QuizSlideDTO {
 
     private Double passPercentage;
 
+    private Boolean partialMarking;
+
     private Integer reAttemptCount;
+
+    /** Null on payloads that predate the setting: the stored value is then kept. */
+    private Boolean showAnswerAfterEachQuestion;
+
+    /** Side-by-side translation for learners. Null = keep the stored value (older payloads). */
+    private Boolean showTranslation;
 
     private List<QuizSlideQuestionDTO> questions;
 }

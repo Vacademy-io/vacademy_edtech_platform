@@ -1,0 +1,18 @@
+{
+    "mathLatex": "Формулы / LaTeX",
+    "display": "Выключная",
+    "inline": "В строке",
+    "preview": "Предпросмотр",
+    "edit": "Редактировать",
+    "latexPlaceholder": "Введите выражение LaTeX, напр. \\frac{a}{b} или \\int_0^1 f(x)\\,dx",
+    "clickToAddEquation": "Нажмите, чтобы добавить формулу",
+    "invalidLatex": "Неверный LaTeX: {{latex}}",
+    "shortcutFraction": "Дробь",
+    "shortcutSquareRoot": "Квадратный корень",
+    "shortcutPower": "Степень",
+    "shortcutSubscript": "Нижний индекс",
+    "shortcutIntegral": "Интеграл",
+    "shortcutSum": "Сумма",
+    "shortcutGreek": "Греческие",
+    "shortcutMatrix": "Матрица"
+}

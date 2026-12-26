@@ -1,0 +1,104 @@
+{
+    "title": "Informe de prueba del estudiante",
+    "toast": {
+        "exportPdfSuccess": "¡Los datos del informe de la prueba se exportaron a PDF correctamente!",
+        "exportPdfFailed": "No se pudo exportar el informe. Inténtalo de nuevo."
+    },
+    "info": {
+        "subject": "Asignatura:",
+        "attemptDate": "Fecha del intento:",
+        "marks": "Puntos:",
+        "completionTime": "Tiempo de finalización:",
+        "minutes": "{{value}} min",
+        "startTime": "Hora de inicio:",
+        "endTime": "Hora de fin:"
+    },
+    "score": {
+        "heading": "Informe de puntuación",
+        "rank": "Posición",
+        "percentile": "Percentil",
+        "marks": "Puntos"
+    },
+    "response": {
+        "heading": "Desglose de respuestas",
+        "attempted": "Intentadas:",
+        "skipped": "Omitidas:"
+    },
+    "marksBreakdown": {
+        "heading": "Desglose de puntos",
+        "correctRespondents": "Respuestas correctas:",
+        "partiallyCorrectRespondents": "Respuestas parcialmente correctas:",
+        "wrongRespondents": "Respuestas incorrectas:",
+        "skipped": "Omitidas:"
+    },
+    "review": {
+        "heading": "Revisión de respuestas",
+        "question": "Pregunta ({{number}}.)",
+        "timeTakenSeconds_one": "{{count}} s",
+        "timeTakenSeconds_many": "{{count}} s",
+        "timeTakenSeconds_other": "{{count}} s",
+        "studentAnswer": "Respuesta del estudiante:",
+        "marksLabel": "{{marks}} puntos",
+        "correctAnswer": "Respuesta correcta:",
+        "explanation": "Explicación:",
+        "noResponse": "Sin respuesta",
+        "empty": "No hay revisión de respuestas disponible"
+    },
+    "meta": {
+        "timeRange": "{{start}} – {{end}}"
+    },
+    "stats": {
+        "score": "Puntuación",
+        "rank": "Posición",
+        "percentile": "Percentil",
+        "timeTaken": "Tiempo empleado"
+    },
+    "duration": {
+        "seconds": "{{value}} s",
+        "minutes": "{{minutes}} min",
+        "minutesSeconds": "{{minutes}} min {{seconds}} s",
+        "hoursMinutes": "{{hours}} h {{minutes}} min"
+    },
+    "charts": {
+        "attempted": "Intentadas",
+        "skipped": "Omitidas",
+        "correct": "Correctas",
+        "partial": "Parcialmente correctas",
+        "wrong": "Incorrectas",
+        "attemptedCenter": "intentadas",
+        "marksCenter": "puntos"
+    },
+    "filter": {
+        "ariaLabel": "Filtrar preguntas por resultado",
+        "all": "Todas ({{n}})",
+        "correct": "Correctas ({{n}})",
+        "partial": "Parciales ({{n}})",
+        "wrong": "Incorrectas ({{n}})",
+        "pending": "Sin calificar ({{n}})",
+        "skipped": "Omitidas ({{n}})"
+    },
+    "status": {
+        "correct": "Correcta",
+        "partial": "Parcialmente correcta",
+        "wrong": "Incorrecta",
+        "pending": "Aún sin calificar",
+        "skipped": "Omitida"
+    },
+    "answer": {
+        "questionShort": "P{{number}}",
+        "marks": "{{marks}} puntos",
+        "learnerChoice": "Elección del estudiante",
+        "correct": "Correcta",
+        "learnerAnswer": "Respuesta del estudiante",
+        "correctAnswer": "Respuesta correcta",
+        "noOptionChosen": "No se eligió ninguna opción",
+        "choiceNotOnPaper": "La opción que eligió el estudiante ya no está en esta pregunta; se cambió después de la prueba.",
+        "optionsUnavailable": "No se pudieron cargar las opciones de esta pregunta.",
+        "explanation": "Explicación",
+        "teacherRemark": "Comentario del docente",
+        "aiFeedback": "Comentarios de la IA",
+        "noMatch": "Ninguna pregunta coincide con este filtro.",
+        "sectionFallback": "Sección {{number}}"
+    },
+    "openSubmission": "Abrir entrega"
+}

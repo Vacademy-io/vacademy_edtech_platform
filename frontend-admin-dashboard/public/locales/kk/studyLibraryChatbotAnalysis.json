@@ -1,0 +1,86 @@
+{
+    "description": "Оқушылар ЖИ репетиторды қалай пайдаланып жүр және не туралы сұрайды.",
+    "dayRange": {
+        "last7": "Соңғы 7 күн",
+        "last30": "Соңғы 30 күн",
+        "last90": "Соңғы 90 күн",
+        "last365": "Соңғы 365 күн"
+    },
+    "filters": {
+        "searchPlaceholder": "Оқушының аты немесе email бойынша іздеу",
+        "status": {
+            "all": "Барлық чаттар",
+            "active": "Белсенді",
+            "closed": "Жабық"
+        },
+        "mode": {
+            "all": "Барлық режимдер",
+            "textChat": "Мәтіндік чат",
+            "mockInterview": "Сынама сұхбат",
+            "voiceDoubt": "Дауыстық сұрақ",
+            "oralTest": "Ауызша тест"
+        }
+    },
+    "summary": {
+        "loading": "Жиынтық жүктелуде…",
+        "error": "Чат-бот жиынтығын жүктеу мүмкін болмады.",
+        "retry": "Қайталау",
+        "chats": "Чаттар",
+        "allTime": "Барлық уақытта {{count}}",
+        "studentsReached": "Қамтылған оқушылар",
+        "studentMessages": "Оқушы хабарламалары",
+        "messagesPerChat_one": "Бір чатқа {{count}} хабарлама",
+        "messagesPerChat_other": "Бір чатқа {{count}} хабарлама",
+        "doubtsAsked": "Қойылған сұрақтар",
+        "practiceQuizzesTaken": "Тапсырылған жаттығу тесттері",
+        "averageScore": "Орташа балл {{percent}}%",
+        "noQuizSubmittedYet": "Әлі бірде-бір тест тапсырылмаған",
+        "aiReplies": "ЖИ жауаптары",
+        "toolLookups_one": "Құралға {{count}} сұраныс",
+        "toolLookups_other": "Құралға {{count}} сұраныс",
+        "activeChats": "Белсенді чаттар",
+        "notYetClosed": "Оқушы әлі жаппаған",
+        "quizzesGenerated": "Жасалған тесттер",
+        "submittedCount_one": "{{count}} тапсырылды",
+        "submittedCount_other": "{{count}} тапсырылды",
+        "chatModes": "Чат режимдері",
+        "whereStudentsChat": "Оқушылар қай жерде чаттасады",
+        "mostAskedTopics": "Ең көп сұралатын тақырыптар",
+        "noTopicsYet": "Әзірге тақырыптар жазылмаған. Оқушылар сұрақ қойғанда немесе жаттығу тестін тапсырғанда тақырыптар пайда болады.",
+        "topicQuiz": "тест",
+        "topicDoubt": "сұрақ",
+        "dailyActivity": "Күнделікті белсенділік",
+        "noChatsYet": "Бұл кезеңде әзірге чаттар жоқ."
+    },
+    "activity": {
+        "empty": "Бұл кезеңде әзірге чат белсенділігі жоқ.",
+        "tooltip": {
+            "studentMessages_one": "{{count}} оқушы хабарламасы",
+            "studentMessages_other": "{{count}} оқушы хабарламасы",
+            "chats_one": "{{count}} чат",
+            "chats_other": "{{count}} чат"
+        },
+        "peak_one": "Шың: күніне {{count}} хабарлама",
+        "peak_other": "Шың: күніне {{count}} хабарлама"
+    },
+    "table": {
+        "student": "Оқушы",
+        "chatAbout": "Чат тақырыбы",
+        "noStudentMessage": "Оқушыдан хабарлама жоқ",
+        "mode": "Режим",
+        "messages": "Хабарламалар",
+        "fromStudent": "Оқушыдан {{count}}",
+        "quizzes": "Тесттер",
+        "status": "Күйі",
+        "lastActive": "Соңғы белсенділік",
+        "viewChat": "Чатты көру"
+    },
+    "recentChats": {
+        "title": "Соңғы чаттар",
+        "error": "Соңғы чаттарды жүктеу мүмкін болмады.",
+        "retry": "Қайталау",
+        "emptyTitle": "Чаттар табылмады",
+        "emptyFiltered": "Іздеуді немесе сүзгілерді тазалап көріңіз.",
+        "emptyUnfiltered": "Оқушылар ЖИ репетиторды пайдалана бастағанда чаттар осында пайда болады."
+    }
+}

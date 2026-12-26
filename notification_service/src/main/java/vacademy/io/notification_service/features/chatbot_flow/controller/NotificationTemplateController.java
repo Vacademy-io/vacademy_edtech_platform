@@ -1,5 +1,8 @@
 package vacademy.io.notification_service.features.chatbot_flow.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
+import vacademy.io.notification_service.features.chatbot_flow.security.ChatbotItemOwner;
+import vacademy.io.notification_service.config.StaffScreenGuard;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -20,10 +23,14 @@ import java.util.Map;
 @Slf4j
 public class NotificationTemplateController {
 
+    private final StaffScreenGuard staffScreenGuard;
+    private final ChatbotItemOwner itemOwner;
     private final NotificationTemplateRepository templateRepository;
 
     @PostMapping
-    public ResponseEntity<NotificationTemplate> create(@RequestBody NotificationTemplate template) {
+    public ResponseEntity<NotificationTemplate> create(@RequestBody NotificationTemplate template,
+                                                       HttpServletRequest httpRequest) {
+        staffScreenGuard.requireInstitute(httpRequest, template.getInstituteId());
         log.info("Creating template: name={}, channel={}, institute={}",
                 template.getName(), template.getChannelType(), template.getInstituteId());
 
@@ -59,7 +66,8 @@ public class NotificationTemplateController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<NotificationTemplate> getById(@PathVariable String id) {
+    public ResponseEntity<NotificationTemplate> getById(@PathVariable String id, HttpServletRequest httpRequest) {
+        staffScreenGuard.requireInstitute(httpRequest, itemOwner.template(id));
         return templateRepository.findById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
@@ -67,7 +75,9 @@ public class NotificationTemplateController {
 
     @PutMapping("/{id}")
     public ResponseEntity<NotificationTemplate> update(
-            @PathVariable String id, @RequestBody NotificationTemplate updates) {
+            @PathVariable String id, @RequestBody NotificationTemplate updates, HttpServletRequest httpRequest) {
+        staffScreenGuard.requireInstitute(httpRequest, itemOwner.template(id));
+        staffScreenGuard.requireInstitute(httpRequest, updates.getInstituteId());
 
         NotificationTemplate existing = templateRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Template not found: " + id));
@@ -89,7 +99,8 @@ public class NotificationTemplateController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable String id) {
+    public ResponseEntity<Void> delete(@PathVariable String id, HttpServletRequest httpRequest) {
+        staffScreenGuard.requireInstitute(httpRequest, itemOwner.template(id));
         NotificationTemplate template = templateRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Template not found: " + id));
 

@@ -1,0 +1,24 @@
+{
+    "title": "Disparadores de flujos de trabajo",
+    "loading": "Cargando…",
+    "description": "Ejecuta un flujo de trabajo automáticamente cuando ocurra algo en este curso, p. ej., inscribir al estudiante en tu LMS cuando se inscriba aquí. Elige el evento y el flujo de trabajo; añade tantos como necesites.",
+    "noWorkflows": "Aún no hay flujos de trabajo en este instituto. Primero crea uno en Automatizaciones.",
+    "noTriggersYet": "Aún no hay disparadores de flujos de trabajo.",
+    "whenEventPlaceholder": "Cuando… (evento)",
+    "runWorkflowPlaceholder": "Ejecutar flujo de trabajo…",
+    "removeTrigger": "Quitar disparador",
+    "addTrigger": "Añadir disparador",
+    "saving": "Guardando…",
+    "saveTriggers": "Guardar disparadores",
+    "cancel": "Cancelar",
+    "confirmDialog": {
+        "title": "¿Actualizar las automatizaciones de este curso?",
+        "description": "Esto cambia qué flujos de trabajo se ejecutan en este curso y surte efecto de inmediato. Los flujos que añadiste empezarán a activarse con sus eventos (p. ej., la inscripción); los que quitaste dejarán de hacerlo. Asegúrate de que la lista sea correcta antes de guardar.",
+        "yesSave": "Sí, guardar"
+    },
+    "toast": {
+        "loadFailed": "No se pudieron cargar los disparadores de flujos de trabajo",
+        "saveSuccess": "Disparadores de flujos de trabajo guardados ({{created}} añadidos, {{removed}} quitados).",
+        "saveFailed": "No se pudieron guardar los disparadores de flujos de trabajo"
+    }
+}

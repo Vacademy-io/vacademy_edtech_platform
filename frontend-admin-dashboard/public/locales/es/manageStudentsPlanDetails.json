@@ -1,0 +1,165 @@
+{
+    "heading": {
+        "activeMemberships": "Membresías activas",
+        "viewHistory": "Ver historial",
+        "membershipHistory": "Historial de membresías",
+        "lapsedMemberships": "Membresías vencidas"
+    },
+    "emptyState": {
+        "noActivePlans": "Este estudiante no tiene ninguna membresía activa.",
+        "noPlansFound": "No se encontraron planes."
+    },
+    "planStatus": {
+        "active": "Plan activo",
+        "expired": "Plan vencido",
+        "unknown": "Desconocido",
+        "canceled": "Plan cancelado",
+        "paymentFailed": "Pago fallido"
+    },
+    "enrollmentStatus": {
+        "active": "Inscripción activa",
+        "inactive": "Curso inactivo"
+    },
+    "fallback": {
+        "planName": "Plan desconocido",
+        "paymentOption": "Opción de pago desconocida"
+    },
+    "coupon": {
+        "defaultLabel": "Cupón",
+        "percentageOff": "{{point}}% de descuento",
+        "percentageOffWithCap": "{{point}}% de descuento · máx. {{amount}}",
+        "amountOff": "{{amount}} de descuento"
+    },
+    "autoRenewal": {
+        "enabled": "Renovación automática",
+        "disabled": "Sin renovación automática",
+        "paymentAttemptOn": "Intento de pago el {{date}}",
+        "scheduledDate": "fecha programada",
+        "disabledTooltip": "La renovación automática está desactivada"
+    },
+    "policy": {
+        "expiryPolicy": "Política de vencimiento",
+        "finalDate": "Final: {{date}}",
+        "gracePeriod_one": "{{count}} día de gracia",
+        "gracePeriod_many": "{{count}} días de gracia",
+        "gracePeriod_other": "{{count}} días de gracia",
+        "actionsCount": "Acciones de la política ({{count}})",
+        "reenrollmentFrom": "Reinscripción desde el {{date}}",
+        "reenrollmentAvailable": "Reinscripción disponible",
+        "gapDays_one": "({{count}} día de intervalo)",
+        "gapDays_many": "({{count}} días de intervalo)",
+        "gapDays_other": "({{count}} días de intervalo)",
+        "reenrollmentNotAllowed": "Reinscripción no permitida"
+    },
+    "daysLeft": {
+        "label": "días restantes",
+        "noExpiry": "Sin vencimiento",
+        "activeSession": "Sesión activa",
+        "renewalDueSoon": "Renovación próxima",
+        "urgentRenewal": "Renovación urgente requerida"
+    },
+    "dates": {
+        "started": "Inició el {{date}}",
+        "neverExpires": "Nunca vence",
+        "ends": "Termina el {{date}}"
+    },
+    "pagination": {
+        "pageOf": "Página {{current}} de {{total}}",
+        "previous": "Anterior",
+        "next": "Siguiente"
+    },
+    "toast": {
+        "loadHistoryFailed": "No se pudo cargar el historial del plan",
+        "loadPageFailed": "No se pudieron cargar los planes"
+    },
+    "changePlan": {
+        "button": "Cambiar plan",
+        "title": "Cambiar plan de pago",
+        "noChargeWarning": "Se aplica de inmediato y no genera ningún cobro. El miembro conserva su periodo de acceso actual; el nuevo precio se cobrará a partir de su próxima renovación.",
+        "loadFailed": "No pudimos cargar los planes disponibles. Inténtalo de nuevo.",
+        "noOptions": "Ningún otro plan está marcado como intercambiable para este miembro. Activa el cambio de plan en una opción de pago en Configuración → Configuración de pagos.",
+        "alreadyInProgress": "Ya hay un cambio de plan en curso para esta membresía.",
+        "planNotActive": "Esta membresía no está activa, por lo que no se puede cambiar su plan.",
+        "currentlyOn": "Plan actual: {{plan}} ({{price}}).",
+        "upgrade": "Mejorar",
+        "downgrade": "Reducir",
+        "cadence": "{{price}} cada {{days}} días",
+        "crossOptionNote": "También lo pasa a la invitación de inscripción {{option}}: la pasarela, la moneda y los ajustes de pago automático provienen de ella.",
+        "reasonLabel": "Motivo (opcional)",
+        "reasonPlaceholder": "p. ej., reducción negociada, corrección de facturación",
+        "notifyLearner": "Notificar al miembro sobre este cambio",
+        "cancel": "Cancelar",
+        "apply": "Aplicar cambio",
+        "applying": "Aplicando…",
+        "successToast": "Cambiado a {{plan}}",
+        "failedToast": "No se pudo cambiar el plan"
+    },
+    "manualRenewal": {
+        "button": "Renovar manualmente",
+        "title": "Registrar renovación manual",
+        "explainer": "Registra una renovación que el miembro pagó fuera de la plataforma. La membresía (ahora {{status}}, con fin el {{date}}) vuelve a estar activa y su acceso al curso se extiende hasta la fecha indicada abajo.",
+        "amount": "Importe recibido ({{symbol}})",
+        "accessUntil": "Acceso hasta",
+        "suggestedHint": "Sugerido: un periodo completo del plan ({{days}} días), a partir de la fecha de fin actual si aún no ha llegado; de lo contrario, desde hoy.",
+        "remarks": "Observaciones",
+        "remarksPlaceholder": "p. ej., Pagado por transferencia bancaria el 20 de oct., ref. 7781",
+        "remarksHint": "Obligatorio. Visible para todos los administradores en el historial de observaciones de esta membresía, junto con tu nombre.",
+        "generateInvoice": "Generar una factura para este pago",
+        "sendEmail": "Enviar por correo la factura o confirmación de pago al miembro",
+        "noAutopay": "El pago automático no está activado y no se cobra nada de forma automática. Solo se enviará un correo al miembro si marcas la casilla anterior.",
+        "submit": "Registrar renovación",
+        "saving": "Guardando…",
+        "cancel": "Cancelar",
+        "success": "Membresía renovada hasta el {{date}}",
+        "failed": "No se pudo registrar la renovación",
+        "loadFailed": "No pudimos cargar esta membresía. Inténtalo de nuevo."
+    },
+    "remarks": {
+        "button": "Observaciones",
+        "title": "Observaciones de la membresía",
+        "history": "Historial de observaciones",
+        "placeholder": "Añade una observación para otros administradores…",
+        "add": "Añadir observación",
+        "saving": "Guardando…",
+        "empty": "Aún no hay observaciones.",
+        "loadFailed": "No se pudieron cargar las observaciones.",
+        "saveFailed": "No se pudo guardar la observación",
+        "addedBy": "Añadido por {{name}}",
+        "unknownAdmin": "un administrador"
+    },
+    "endDate": {
+        "button": "Cambiar fecha de fin",
+        "title": "Cambiar fecha de fin de la membresía",
+        "explainer": "Cambia la fecha en que termina esta membresía (ahora {{date}}) sin registrar un pago. El acceso del miembro al curso se mueve a la misma fecha. Para reactivar una membresía vencida, usa Renovar manualmente.",
+        "newEndDate": "Nueva fecha de fin",
+        "remarks": "Motivo",
+        "remarksPlaceholder": "p. ej., Pagó el 7 de oct. pero se inscribió el 23 de oct., por lo que el año cuenta desde el 7 de oct.",
+        "remarksHint": "Obligatorio. Se guarda en el historial de observaciones de esta membresía con tu nombre y la hora.",
+        "submit": "Guardar fecha de fin",
+        "saving": "Guardando…",
+        "cancel": "Cancelar",
+        "success": "La membresía ahora termina el {{date}}",
+        "failed": "No se pudo cambiar la fecha de fin"
+    },
+    "memberPrice": {
+        "button": "Precio",
+        "badge": "Precio propio para este miembro (precio de lista {{list}})",
+        "title": "Cambiar precio del miembro",
+        "explainer": "El precio de lista del plan es {{list}}; este miembro paga {{current}}. El nuevo precio se aplica desde el próximo cobro o renovación. Nada de lo ya pagado cambia.",
+        "autopayNote": "El pago automático está activado, por lo que el próximo cobro automático usará el nuevo precio.",
+        "useListPrice": "Usar el precio de lista ({{list}})",
+        "newPrice": "Nuevo precio por periodo ({{currency}})",
+        "remarks": "Observación",
+        "remarksPlaceholder": "Por qué este miembro paga un precio distinto, p. ej., se unió en 2024 con la tarifa anterior",
+        "cancel": "Cancelar",
+        "submit": "Guardar precio",
+        "saving": "Guardando…",
+        "success": "Precio establecido en {{price}}.",
+        "successList": "El miembro ahora paga el precio de lista.",
+        "failed": "No se pudo cambiar el precio.",
+        "errors": {
+            "price": "Introduce un precio de 0 o más.",
+            "remarks": "Añade una observación que explique el precio."
+        }
+    }
+}

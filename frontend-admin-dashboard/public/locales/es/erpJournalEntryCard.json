@@ -1,0 +1,17 @@
+{
+    "unknownSource": "Origen desconocido",
+    "statusPosted": "Contabilizado",
+    "statusReversed": "Revertido",
+    "statusUnknown": "Desconocido",
+    "defaultAccount": "Cuenta",
+    "undated": "Sin fecha",
+    "doesNotBalance": "No cuadra",
+    "noMemo": "No se registró ninguna nota para este asiento.",
+    "debit": "Débito",
+    "credit": "Crédito",
+    "accountColumn": "Cuenta",
+    "noLinesStored": "Este asiento no tiene líneas almacenadas. Sus totales provienen solo del encabezado del asiento, por lo que aquí no hay nada que conciliar.",
+    "totalsBalanced": "Totales: los débitos igualan a los créditos",
+    "totalsUnbalanced": "Totales: los débitos y los créditos difieren",
+    "unbalancedWarning": "Este asiento no cuadra. Un asiento contable siempre debe registrar débitos y créditos iguales; informe de esto a quien administre el libro mayor antes de importar el mes a su sistema contable."
+}

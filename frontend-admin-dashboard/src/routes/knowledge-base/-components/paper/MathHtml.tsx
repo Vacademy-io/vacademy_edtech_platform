@@ -1,3 +1,4 @@
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import { useMemo } from 'react';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
@@ -48,7 +49,7 @@ export const MathHtml = ({ html, className }: MathHtmlProps) => {
             className={className}
             // Content is generated question HTML: text, <img> whose src we
             // substituted ourselves from our own S3, and KaTeX's own markup.
-            dangerouslySetInnerHTML={{ __html: rendered }}
+            dangerouslySetInnerHTML={{ __html: sanitizeContentHtml(rendered) }}
         />
     );
 };

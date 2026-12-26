@@ -1,0 +1,41 @@
+{
+    "sidebar": {
+        "stepLabel": "Paso {{number}}",
+        "done": "· Listo"
+    },
+    "steps": {
+        "basicInfo": {
+            "label": "Información básica",
+            "description": "Nombre, horario y configuración"
+        },
+        "addQuestions": {
+            "label": "Agregar preguntas",
+            "description": "Cargar o crear preguntas"
+        },
+        "addParticipants": {
+            "label": "Agregar participantes",
+            "description": "Elegir quién puede realizarla"
+        },
+        "accessControl": {
+            "label": "Control de acceso",
+            "description": "Permisos de administración"
+        }
+    },
+    "examTypeLabel": {
+        "exam": "Examen",
+        "mock": "Evaluación simulada",
+        "practice": "Evaluación de práctica",
+        "survey": "Encuesta",
+        "manualUploadExam": "Examen de carga manual"
+    },
+    "header": {
+        "stepOf": "Paso {{current}} de {{total}}",
+        "completed": "{{count}} / {{total}} completados"
+    },
+    "helmet": {
+        "titleSurvey": "Crear encuesta",
+        "titleAssessment": "Crear evaluación",
+        "descriptionSurvey": "Esta página sirve para crear una encuesta para estudiantes desde el panel de administración.",
+        "descriptionAssessment": "Esta página sirve para crear una evaluación para estudiantes desde el panel de administración."
+    }
+}

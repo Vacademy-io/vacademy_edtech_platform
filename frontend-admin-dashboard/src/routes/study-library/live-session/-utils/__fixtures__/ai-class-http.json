@@ -1,0 +1,498 @@
+{
+ "availability_staff": {
+  "status": 200,
+  "body": {
+   "enabled": true,
+   "link_type": "ai_class",
+   "credits_per_minute": 10.0,
+   "credits_per_hour": 600.0,
+   "max_lessons": 8,
+   "languages": [
+    "en",
+    "hi",
+    "bn",
+    "kn"
+   ]
+  }
+ },
+ "availability_learner": {
+  "status": 200,
+  "body": {
+   "enabled": true,
+   "link_type": "ai_class"
+  }
+ },
+ "lessons": {
+  "status": 200,
+  "body": {
+   "package_session_id": "batch-1",
+   "course_name": "Physics",
+   "chapters": [
+    {
+     "chapter_id": "ch-1",
+     "chapter_name": "Motion",
+     "module_id": "m-1",
+     "module_name": "Mechanics",
+     "subject_id": "s-1",
+     "subject_name": "Physics",
+     "slides": [
+      {
+       "slide_id": "slide-speed",
+       "title": "Speed, distance and time",
+       "source_type": "DOCUMENT",
+       "order": 1,
+       "teachable": true,
+       "minutes": 5,
+       "language": "en"
+      }
+     ]
+    }
+   ],
+   "teacher": {
+    "name": "Riya",
+    "avatar_file_id": null,
+    "languages": [
+     "en",
+     "hi"
+    ],
+    "face_available": false
+   },
+   "credits_per_minute": 10.0,
+   "max_lessons": 8
+  }
+ },
+ "lessons_wrong_batch": {
+  "status": 404,
+  "body": {
+   "detail": "Batch not found in this institute"
+  }
+ },
+ "setup_get_before_any": {
+  "status": 404,
+  "body": {
+   "detail": "This live session has no AI class set up"
+  }
+ },
+ "setup_put_unknown_lesson": {
+  "status": 404,
+  "body": {
+   "detail": "Lesson not found in this institute"
+  }
+ },
+ "setup_put": {
+  "status": 200,
+  "body": {
+   "live_session_id": "ls-fe42821db4",
+   "slide_ids": [
+    "slide-speed"
+   ],
+   "package_session_id": "batch-1",
+   "language": "en",
+   "face": true,
+   "quiz_seconds": {
+    "mcq": 20,
+    "numeric": 30
+   },
+   "ready": true,
+   "lessons": [
+    {
+     "slide_id": "slide-speed",
+     "title": "Speed, distance and time"
+    }
+   ],
+   "not_ready": [],
+   "estimate": {
+    "minutes": 6,
+    "credits": 60.0,
+    "credits_per_minute": 10.0,
+    "balance": 5000.0,
+    "enough": true
+   },
+   "teacher": {
+    "name": "Riya",
+    "avatar_file_id": null,
+    "languages": [
+     "en",
+     "hi"
+    ],
+    "face_available": false,
+    "face": false
+   }
+  }
+ },
+ "setup_put_by_a_learner": {
+  "status": 403,
+  "body": {
+   "detail": "AI classes are set up by institute staff"
+  }
+ },
+ "setup_get": {
+  "status": 200,
+  "body": {
+   "live_session_id": "ls-fe42821db4",
+   "slide_ids": [
+    "slide-speed"
+   ],
+   "package_session_id": "batch-1",
+   "language": "en",
+   "face": true,
+   "quiz_seconds": {
+    "mcq": 20,
+    "numeric": 30
+   },
+   "ready": true,
+   "lessons": [
+    {
+     "slide_id": "slide-speed",
+     "title": "Speed, distance and time"
+    }
+   ],
+   "not_ready": [],
+   "estimate": {
+    "minutes": 6,
+    "credits": 60.0,
+    "credits_per_minute": 10.0,
+    "balance": 5000.0,
+    "enough": true
+   },
+   "teacher": {
+    "name": "Riya",
+    "avatar_file_id": null,
+    "languages": [
+     "en",
+     "hi"
+    ],
+    "face_available": false,
+    "face": false
+   },
+   "enabled": true
+  }
+ },
+ "report_staff_not_given": {
+  "status": 200,
+  "body": {
+   "state": "not_given",
+   "title": "Speed, distance and time",
+   "starts_at_ms": 1798181214000
+  }
+ },
+ "report_staff_while_open": {
+  "status": 200,
+  "body": {
+   "state": "open",
+   "class": {
+    "id": "0e73d80b-c2ba-4056-9d65-e2084039fa45",
+    "title": "Speed, distance and time",
+    "teacher_name": "Riya",
+    "teacher_avatar_file_id": null,
+    "language": "en",
+    "starts_at_ms": 1798180365000,
+    "minutes": 6
+   },
+   "started_at_ms": null,
+   "ended_at_ms": null,
+   "end_reason": null,
+   "minutes_charged": 0,
+   "completed": null,
+   "progress": null,
+   "questions": null,
+   "podium": [],
+   "doubts": [],
+   "learners": [
+    {
+     "user_id": "amit",
+     "name": "Amit Shah",
+     "joined_at": "2026-12-25T06:32:05.140608Z",
+     "result": null
+    }
+   ],
+   "staff": [
+    {
+     "user_id": "teacher-1",
+     "name": "Meera Nair"
+    }
+   ],
+   "rounds": []
+  }
+ },
+ "report_by_a_learner": {
+  "status": 403,
+  "body": {
+   "detail": "AI classes are set up by institute staff"
+  }
+ },
+ "setup_put_no_lessons": {
+  "status": 422,
+  "body": {
+   "detail": "Pick at least one lesson"
+  }
+ },
+ "setup_put_too_many_lessons": {
+  "status": 422,
+  "body": {
+   "detail": "An AI class can teach at most 8 lessons. Remove some, or schedule another class for the rest."
+  }
+ },
+ "setup_put_not_prepared": {
+  "status": 422,
+  "body": {
+   "detail": "Not prepared for the AI tutor yet: Raw notes. Prepare the lesson in Tutor Mode first."
+  }
+ },
+ "setup_put_bad_language": {
+  "status": 422,
+  "body": {
+   "detail": [
+    {
+     "type": "string_pattern_mismatch",
+     "loc": [
+      "body",
+      "language"
+     ],
+     "msg": "String should match pattern '^(en|hi|bn|kn)$'",
+     "input": "fr"
+    }
+   ]
+  }
+ },
+ "report_staff_after_the_class": {
+  "status": 200,
+  "body": {
+   "state": "ended",
+   "class": {
+    "id": "a58dcb62-efdd-4d03-b70b-2ae32f63debe",
+    "title": "Speed, distance and time",
+    "teacher_name": "Riya",
+    "teacher_avatar_file_id": null,
+    "language": "en",
+    "starts_at_ms": 1798181144000,
+    "minutes": 5
+   },
+   "started_at_ms": 1798181144001,
+   "ended_at_ms": 1798181440869,
+   "end_reason": "completed",
+   "minutes_charged": 4,
+   "completed": true,
+   "progress": {
+    "done": 4,
+    "total": 4,
+    "percent": 100,
+    "topic_count": 2,
+    "topic_index": 1,
+    "topic_title": "Using speed"
+   },
+   "questions": 4,
+   "podium": [
+    {
+     "name": "Amit",
+     "rank": 1,
+     "points": 3715
+    },
+    {
+     "name": "Chetan",
+     "rank": 2,
+     "points": 2209
+    },
+    {
+     "name": "Bela",
+     "rank": 3,
+     "points": 100
+    }
+   ],
+   "doubts": [
+    {
+     "id": "d1",
+     "text": "What is the difference between speed and velocity?",
+     "votes": 2,
+     "passed": false,
+     "spoken": false,
+     "by_name": "Bela",
+     "removed": false,
+     "answered": true,
+     "topic_index": 0
+    },
+    {
+     "id": "d2",
+     "text": "Who will win the cricket match today?",
+     "votes": 0,
+     "passed": true,
+     "spoken": false,
+     "by_name": "Chetan",
+     "removed": false,
+     "answered": false,
+     "topic_index": 0
+    },
+    {
+     "id": "d3",
+     "text": "Can speed ever be negative?",
+     "votes": 0,
+     "passed": false,
+     "spoken": true,
+     "by_name": "Chetan",
+     "removed": false,
+     "answered": true,
+     "topic_index": 0
+    }
+   ],
+   "learners": [
+    {
+     "user_id": "amit",
+     "name": "Amit Shah",
+     "joined_at": "2026-12-25T06:45:08.635698Z",
+     "result": {
+      "of": 3,
+      "rank": 1,
+      "weak": [],
+      "points": 3715,
+      "correct": 4,
+      "answered": 4,
+      "joined_ms": 1798181109274,
+      "questions": 4,
+      "present_ms": 321735,
+      "best_streak": 4
+     }
+    },
+    {
+     "user_id": "chetan",
+     "name": "Chetan Kumar",
+     "joined_at": "2026-12-25T06:45:08.649183Z",
+     "result": {
+      "of": 3,
+      "rank": 2,
+      "weak": [
+       {
+        "title": "Planning a journey",
+        "concept_id": "concept-2-1"
+       }
+      ],
+      "points": 2209,
+      "correct": 3,
+      "answered": 3,
+      "joined_ms": 1798181112128,
+      "questions": 4,
+      "present_ms": 318878,
+      "best_streak": 2
+     }
+    },
+    {
+     "user_id": "bela",
+     "name": "Bela Rao",
+     "joined_at": "2026-12-25T06:45:08.644651Z",
+     "result": {
+      "of": 3,
+      "rank": 3,
+      "weak": [
+       {
+        "title": "Speed",
+        "concept_id": "concept-1-1"
+       },
+       {
+        "title": "The formula",
+        "concept_id": "concept-1-2"
+       },
+       {
+        "title": "Planning a journey",
+        "concept_id": "concept-2-1"
+       },
+       {
+        "title": "Going faster",
+        "concept_id": "concept-2-2"
+       }
+      ],
+      "points": 100,
+      "correct": 0,
+      "answered": 4,
+      "joined_ms": 1798181112128,
+      "questions": 4,
+      "present_ms": 318883,
+      "best_streak": 0
+     }
+    }
+   ],
+   "staff": [
+    {
+     "user_id": "teacher-1",
+     "name": "Meera Nair"
+    }
+   ],
+   "rounds": [
+    {
+     "round_id": "q1-concept-1-1",
+     "number": 1,
+     "kind": "mcq",
+     "concept_id": "concept-1-1",
+     "prompt": "A bus covers 100 kilometres in 2 hours. What is its speed?",
+     "options": [
+      "50 kilometres per hour",
+      "200 kilometres per hour",
+      "100 kilometres per hour"
+     ],
+     "correct_index": 0,
+     "correct_text": "50 kilometres per hour",
+     "graded": true,
+     "people": 3,
+     "answered": 3,
+     "correct": 2,
+     "counts": [
+      2,
+      1,
+      0
+     ]
+    },
+    {
+     "round_id": "q2-concept-1-2",
+     "number": 2,
+     "kind": "numeric",
+     "concept_id": "concept-1-2",
+     "prompt": "A runner covers 400 metres in 80 seconds. What is the speed, in metres per second?",
+     "options": [],
+     "correct_index": null,
+     "correct_text": "5",
+     "graded": true,
+     "people": 3,
+     "answered": 3,
+     "correct": 2,
+     "counts": []
+    },
+    {
+     "round_id": "q3-concept-2-1",
+     "number": 3,
+     "kind": "open",
+     "concept_id": "concept-2-1",
+     "prompt": "In your own words, why is knowing speed useful in daily life?",
+     "options": [],
+     "correct_index": null,
+     "correct_text": "It helps us plan a journey, because we can tell how long it will take.",
+     "graded": true,
+     "people": 3,
+     "answered": 2,
+     "correct": 1,
+     "counts": []
+    },
+    {
+     "round_id": "q4-concept-2-2",
+     "number": 4,
+     "kind": "mcq",
+     "concept_id": "concept-2-2",
+     "prompt": "You cycle to school twice as fast as usual. How long does the trip take now?",
+     "options": [
+      "Half as long",
+      "Twice as long",
+      "Just the same"
+     ],
+     "correct_index": 0,
+     "correct_text": "Half as long",
+     "graded": true,
+     "people": 3,
+     "answered": 3,
+     "correct": 2,
+     "counts": [
+      2,
+      1,
+      0
+     ]
+    }
+   ]
+  }
+ }
+}

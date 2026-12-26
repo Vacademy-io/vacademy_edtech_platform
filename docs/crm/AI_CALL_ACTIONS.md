@@ -116,7 +116,7 @@ call — no extra latency, no extra spend:
   "meetingDatetimeIso": "...",
 
   "promisedSends": ["scholarship_quiz", "course_brochure"],   // NEW
-  "whatsappNumber": "919682419977",                            // NEW
+  "whatsappNumber": "919000010181",                            // NEW
   "email": null                                                // NEW
 }
 ```
@@ -228,7 +228,7 @@ parent's name, programme. Anything else risks a render failure at send time.
 One flag flip: call-originated actions become `kind=SEND`. Do this only after
 watching a batch of `TASK` rows land correctly in the queue.
 
-Rollout: enable for one institute first (Shikshanation, `35675130`), watch
+Rollout: enable for one institute first (one client, `35675130`), watch
 `notification_log` join for delivery, then widen.
 
 ---
@@ -245,7 +245,7 @@ All five templates must be registered as **UTILITY** and approved before any of 
 can ship. Begin approval in parallel with Phase 1.
 
 Provider is per-institute and switchable (`InstituteWhatsAppSettingController`), so
-Shikshanation can use its own sender without touching Vacademy's.
+one client can use its own sender without touching Vacademy's.
 
 Use `forceAsync` on unified sends — the synchronous path has previously outlived the
 30s internal timeout and produced false `510`s.

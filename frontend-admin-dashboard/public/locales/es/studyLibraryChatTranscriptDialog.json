@@ -1,0 +1,14 @@
+{
+    "chatHeading": "Chat",
+    "chatWith": "Chat con {{name}}",
+    "started": "Iniciado {{time}}",
+    "loadingTranscript": "Cargando transcripción…",
+    "loadFailed": "No se pudo cargar esta transcripción. Inténtalo de nuevo.",
+    "noMessages": "Este chat no tiene mensajes.",
+    "practiceQuiz": "Cuestionario de práctica",
+    "quizResult": "Resultado del cuestionario",
+    "usedTool": "Herramienta usada: {{tool}}",
+    "aiUsedTool": "La IA usó una herramienta",
+    "toolResultNamed": "Resultado de {{tool}}",
+    "toolResult": "Resultado de la herramienta"
+}

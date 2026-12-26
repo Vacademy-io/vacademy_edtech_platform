@@ -4,6 +4,8 @@ import { useAddVideoActivity } from "@/services/study-library/tracking-api/add-v
 import { useContentStore } from "@/stores/study-library/chapter-sidebar-store";
 import { TrackingDataType } from "@/types/tracking-data-type";
 import { calculateAndUpdateTimestamps } from "@/utils/study-library/tracking/calculateAndUpdateTimestamps";
+import { mergeAfterSync } from "@/utils/study-library/tracking/mergeAfterSync";
+import { withTrackingStorageLock } from "@/stores/study-library/youtube-video-tracking-store";
 import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
@@ -24,6 +26,10 @@ const USER_ID_KEY = "StudentDetails";
 // before either has written SYNCED back, which would race the backend's
 // video_tracked delete+insert path and surface as a 511.
 const inFlight = new Set<string>();
+// Activities someone tried to sync while they were already being POSTed. The
+// running sync goes round once more, so a segment closed meanwhile is not left
+// behind when nothing else will sync it (e.g. the video has just ended).
+const syncAgain = new Set<string>();
 
 // Forward the metrics the player actually computed. Returning undefined (not a
 // zeroed object) lets the backend keep the activity's previous score — the old
@@ -63,10 +69,7 @@ export const useVideoSync = () => {
           z.infer<typeof ActivitySchema>
         >;
         const pending = activities.filter(
-          (a) =>
-            a.sync_status !== "SYNCED" &&
-            Array.isArray(a.timestamps) &&
-            a.timestamps.length > 0
+          (a) => a.sync_status !== "SYNCED" && Array.isArray(a.timestamps)
         );
         if (pending.length === 0) return;
 
@@ -134,7 +137,7 @@ export const useVideoSync = () => {
           // have route context for other slides during pagehide.
           if (activity.id !== slideIdInUrl) continue;
 
-          const validTimestamps = activity.timestamps.filter(
+          const validTimestamps = calculateAndUpdateTimestamps(activity).timestamps.filter(
             (t) =>
               t.start != null &&
               t.end != null &&
@@ -176,6 +179,7 @@ export const useVideoSync = () => {
             })),
             documents: null,
             new_activity: activity.new_activity,
+            video_duration_in_millis: activity.video_duration_ms,
             concentration_score: concentrationPayload(activity),
           };
 
@@ -242,7 +246,12 @@ export const useVideoSync = () => {
       const activities = trackingData.data as Array<
         z.infer<typeof ActivitySchema>
       >;
-      const updatedActivities = [];
+      // As read, before anything below changes the objects.
+      const snapshot = new Map(
+        activities.map((a) => [a.activity_id, JSON.stringify(a)])
+      );
+      const updatedActivities: Array<z.infer<typeof ActivitySchema>> = [];
+      const posted: string[] = [];
       let didSync = false;
 
       for (let i = 0; i < activities.length; i++) {
@@ -256,6 +265,7 @@ export const useVideoSync = () => {
         }
 
         if (inFlight.has(activity.activity_id)) {
+          syncAgain.add(activity.activity_id);
           updatedActivities.push(activity);
           continue;
         }
@@ -335,6 +345,7 @@ export const useVideoSync = () => {
           })),
           documents: null,
           new_activity: activity.new_activity,
+          video_duration_in_millis: activity.video_duration_ms,
           concentration_score: concentrationPayload(activity),
         };
 
@@ -411,6 +422,7 @@ export const useVideoSync = () => {
               updatedActivities.push(activity);
             } finally {
               inFlight.delete(activity.activity_id);
+              posted.push(activity.activity_id);
             }
           } else {
             if (apiPayload.videos && apiPayload.videos.length > 0) {
@@ -473,6 +485,7 @@ export const useVideoSync = () => {
                 updatedActivities.push(activity);
               } finally {
                 inFlight.delete(activity.activity_id);
+              posted.push(activity.activity_id);
               }
             } else {
               // No syncable timestamps yet — keep the activity so segments can
@@ -492,10 +505,24 @@ export const useVideoSync = () => {
       // re-fire the same activity, generating duplicate concurrent inserts
       // that race the backend's video_tracked delete+insert path and
       // surface as 511 (duplicate-key constraint violation).
-      await Preferences.set({
-        key: STORAGE_KEY,
-        value: JSON.stringify({ data: updatedActivities }),
+      // The player may have recorded more while the requests were running.
+      await withTrackingStorageLock(async () => {
+        const latest = await Preferences.get({ key: STORAGE_KEY });
+        const latestActivities = latest.value
+          ? (JSON.parse(latest.value).data as typeof updatedActivities)
+          : [];
+        await Preferences.set({
+          key: STORAGE_KEY,
+          value: JSON.stringify({
+            data: mergeAfterSync(snapshot, updatedActivities, latestActivities),
+          }),
+        });
       });
+
+      // filter, not some: every posted id has to be cleared from the set.
+      if (posted.filter((id) => syncAgain.delete(id)).length > 0) {
+        await syncVideoTrackingData();
+      }
 
       if (didSync) {
         console.log("🔄 [useVideoSync] Triggering slides refresh after sync...");

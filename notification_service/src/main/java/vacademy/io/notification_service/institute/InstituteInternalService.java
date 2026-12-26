@@ -1,14 +1,24 @@
 package vacademy.io.notification_service.institute;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.client.RestTemplate;
 import vacademy.io.common.core.internal_api_wrapper.InternalClientUtils;
 import vacademy.io.common.exceptions.VacademyException;
+
+import java.time.Duration;
+import java.util.Map;
 
 @Slf4j
 @Service
@@ -22,6 +32,49 @@ public class InstituteInternalService {
 
     @Value("${admin.core.service.baseurl}")
     private String adminCoreServerBaseUrl;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    /**
+     * Raw institute JSON for the send path, kept for 10 seconds per pod.
+     * Every email used to call admin-core twice (sender config + theme or policy), so a
+     * slow admin-core made every email slow. A bulk batch sends many mails per second for
+     * one institute, so even 10 seconds removes almost all of those calls, while a change
+     * to sender, SMTP login, daily cap or send hour still applies within 10 seconds.
+     * Only successful bodies are kept, never a failure, and the raw JSON is cached (not
+     * the DTO) so a caller that changes its copy cannot change what the next caller reads.
+     */
+    private final Cache<String, String> sendPathBodies = Caffeine.newBuilder()
+            .expireAfterWrite(Duration.ofSeconds(10))
+            .maximumSize(1_000)
+            .build();
+
+    /**
+     * Same as {@link #getInstituteByInstituteId} but may answer from a 10 second cache.
+     * Use it only to read settings for sending (sender, theme, name). Code that reads
+     * settings in order to change and save them must call the uncached method, or it
+     * could save an old copy over a newer change.
+     */
+    public InstituteInfoDTO getInstituteByInstituteIdCached(String instituteId) {
+        if (instituteId == null || instituteId.isBlank()) {
+            return getInstituteByInstituteId(instituteId);
+        }
+        String cached = sendPathBodies.getIfPresent(instituteId);
+        if (cached != null) {
+            try {
+                return new ObjectMapper().readValue(cached, InstituteInfoDTO.class);
+            } catch (Exception e) {
+                sendPathBodies.invalidate(instituteId);
+            }
+        }
+        return getInstituteByInstituteId(instituteId);
+    }
+
+    public void evictCachedInstitute(String instituteId) {
+        if (instituteId != null) {
+            sendPathBodies.invalidate(instituteId);
+        }
+    }
 
     public InstituteInfoDTO getInstituteByInstituteId(String instituteId) {
         try {
@@ -46,20 +99,23 @@ public class InstituteInternalService {
                 ObjectMapper mapper = new ObjectMapper();
                 InstituteInfoDTO result = mapper.readValue(response.getBody(), InstituteInfoDTO.class);
                 log.info("Successfully parsed institute data for instituteId: {}", instituteId);
+                if (instituteId != null && response.getStatusCode().is2xxSuccessful()) {
+                    sendPathBodies.put(instituteId, response.getBody());
+                }
                 return result;
             } catch (Exception e) {
-                log.error("Failed to parse institute data for instituteId: {}. Response body: {}",
-                        instituteId, response.getBody(), e);
-                throw new VacademyException("Failed to parse institute data: " + e.getMessage());
+                log.error("Failed to parse institute data for instituteId: {} ({})", instituteId,
+                        e.getClass().getSimpleName());
+                throw new VacademyException("Failed to parse institute data");
             }
         } catch (org.springframework.web.client.HttpServerErrorException e) {
-            log.error("HTTP Server Error from admin-core-service for instituteId: {}. Status: {}, Response: {}",
-                    instituteId, e.getStatusCode(), e.getResponseBodyAsString(), e);
+            log.error("HTTP Server Error from admin-core-service for instituteId: {}. Status: {}",
+                    instituteId, e.getStatusCode());
             // Return null to allow the email service to fall back to default settings
             return null;
         } catch (org.springframework.web.client.HttpClientErrorException e) {
-            log.error("HTTP Client Error from admin-core-service for instituteId: {}. Status: {}, Response: {}",
-                    instituteId, e.getStatusCode(), e.getResponseBodyAsString(), e);
+            log.error("HTTP Client Error from admin-core-service for instituteId: {}. Status: {}",
+                    instituteId, e.getStatusCode());
             // Return null to allow the email service to fall back to default settings
             return null;
         } catch (org.springframework.web.client.ResourceAccessException e) {
@@ -78,131 +134,59 @@ public class InstituteInternalService {
         return updateInstituteSettings(instituteId, updatedSettings, null);
     }
 
+    /**
+     * Saves the EMAIL_SETTING part of {@code updatedSettings} (the institute's whole settings JSON) in
+     * admin-core, as the signed-in caller when there is a token. The settings hold mail and WhatsApp
+     * logins, so only the institute and the outcome are logged.
+     */
     public boolean updateInstituteSettings(String instituteId, String updatedSettings, String authToken) {
         try {
-            log.info("=== INSTITUTE SETTINGS UPDATE DEBUG ===");
-            log.info("Institute ID: {}", instituteId);
-            log.info("Admin Core URL: {}", adminCoreServerBaseUrl);
-            log.info("Client Name: {}", clientName);
-            log.info("Updated Settings: {}", updatedSettings);
-            log.info("Auth Token provided: {}", authToken != null ? "Yes" : "No");
-
-            // Try to call the /save-setting endpoint with proper format
-            try {
-                log.info("Attempting to update institute settings via admin-core-service /save-setting endpoint...");
-
-                String requestBody;
-                try {
-                    // Parse the updated settings to extract EMAIL_SETTING data
-                    com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
-                    com.fasterxml.jackson.databind.JsonNode settingsNode = objectMapper.readTree(updatedSettings);
-
-                    // Get the EMAIL_SETTING data
-                    com.fasterxml.jackson.databind.JsonNode emailSetting = settingsNode.path("setting")
-                            .path("EMAIL_SETTING");
-                    com.fasterxml.jackson.databind.JsonNode emailSettingData = emailSetting.path("data");
-
-                    log.info("Settings structure: {}", settingsNode);
-                    log.info("Email setting: {}", emailSetting);
-                    log.info("Email setting data: {}", emailSettingData);
-
-                    if (emailSettingData.isMissingNode() || emailSettingData.isNull()) {
-                        log.error("EMAIL_SETTING data not found in settings. Available keys: {}",
-                                settingsNode.path("setting").fieldNames());
-                        throw new RuntimeException("EMAIL_SETTING data not found in settings");
-                    }
-
-                    // Create the proper request body for GenericSettingRequest (using snake_case
-                    // naming)
-                    com.fasterxml.jackson.databind.node.ObjectNode requestNode = objectMapper.createObjectNode();
-                    requestNode.put("setting_name", "Email Setting");
-                    requestNode.set("setting_data", emailSettingData);
-                    requestBody = objectMapper.writeValueAsString(requestNode);
-
-                    log.info("Request body: {}", requestBody);
-                } catch (Exception jsonError) {
-                    log.error("JSON parsing error: {}", jsonError.getMessage(), jsonError);
-                    throw new RuntimeException("Failed to parse settings JSON: " + jsonError.getMessage(), jsonError);
-                }
-
-                ResponseEntity<String> response;
-                if (authToken != null && !authToken.trim().isEmpty()) {
-                    // Use authenticated request with Bearer token
-                    log.info("Using authenticated request with Bearer token");
-                    response = makeAuthenticatedRequest(
-                            adminCoreServerBaseUrl,
-                            "/admin-core-service/institute/setting/v1/save-setting?instituteId=" + instituteId
-                                    + "&settingKey=EMAIL_SETTING",
-                            requestBody,
-                            authToken);
-                } else {
-                    // Fallback to HMAC request
-                    log.info("Using HMAC request (no auth token provided)");
-                    response = internalClientUtils.makeHmacRequest(
-                            clientName,
-                            HttpMethod.POST.name(),
-                            adminCoreServerBaseUrl,
-                            "/admin-core-service/institute/setting/v1/save-setting?instituteId=" + instituteId
-                                    + "&settingKey=EMAIL_SETTING",
-                            requestBody);
-                }
-
-                log.info("Response status: {}, Response body: {}", response.getStatusCode(), response.getBody());
-                log.info("Response headers: {}", response.getHeaders());
-
-                if (response.getStatusCode().is2xxSuccessful()) {
-                    log.info("Successfully updated institute settings via admin-core-service for: {}", instituteId);
-                    log.info("Database should now contain the updated EMAIL_SETTING data");
-                    return true;
-                } else {
-                    log.error("Failed to update via admin-core-service. Status: {}, Response: {}",
-                            response.getStatusCode(), response.getBody());
-                    log.error("Database was NOT updated");
-                    return false;
-                }
-            } catch (Exception e) {
-                log.error("Failed to call admin-core-service save-setting endpoint: {}", e.getMessage(), e);
-                // Fallback: Log the settings for manual database update
-                log.error("=== MANUAL DATABASE UPDATE REQUIRED ===");
-                log.error("Institute ID: {}", instituteId);
-                log.error("Updated Settings JSON:");
-                log.error("{}", updatedSettings);
-                log.error("=== END MANUAL UPDATE ===");
-                log.error("Please run this SQL query to update the database:");
-                log.error("UPDATE institute SET setting = '{}' WHERE id = '{}';", updatedSettings, instituteId);
+            JsonNode data = objectMapper.readTree(updatedSettings).path("setting").path("EMAIL_SETTING").path("data");
+            if (data.isMissingNode() || data.isNull()) {
+                log.error("Email settings of institute {} not saved: no EMAIL_SETTING data given", instituteId);
                 return false;
             }
+            String requestBody = objectMapper.writeValueAsString(
+                    Map.of("setting_name", "Email Setting", "setting_data", data));
+            String route = "/admin-core-service/institute/setting/v1/save-setting?instituteId=" + instituteId
+                    + "&settingKey=EMAIL_SETTING";
+            ResponseEntity<String> response = authToken != null && !authToken.isBlank()
+                    ? makeAuthenticatedRequest(adminCoreServerBaseUrl, route, requestBody, authToken, instituteId)
+                    : internalClientUtils.makeHmacRequest(clientName, HttpMethod.POST.name(), adminCoreServerBaseUrl,
+                            route, requestBody);
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                log.error("Email settings of institute {} not saved: admin-core answered {}", instituteId,
+                        response.getStatusCode());
+                return false;
+            }
+            evictCachedInstitute(instituteId);
+            log.info("Email settings of institute {} saved", instituteId);
+            return true;
         } catch (Exception e) {
-            log.error("Failed to update institute settings via admin-core-service: {}", e.getMessage(), e);
+            log.error("Email settings of institute {} not saved: {}", instituteId, reasonOf(e));
             return false;
         }
+    }
+
+    /** The kind of failure, without its message: that can quote the settings that were sent. */
+    private static String reasonOf(Exception e) {
+        return e instanceof RestClientResponseException answer
+                ? "admin-core answered " + answer.getStatusCode() : e.getClass().getSimpleName();
     }
 
     /**
      * Make authenticated request to admin-core-service
      */
     private ResponseEntity<String> makeAuthenticatedRequest(String baseUrl, String endpoint, String requestBody,
-            String authToken) {
-        try {
-            // Create HTTP headers with Bearer token
-            org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
-            headers.set("Content-Type", "application/json");
-            headers.set("Authorization", "Bearer " + authToken);
-
-            // Create HTTP entity with headers and body
-            org.springframework.http.HttpEntity<String> entity = new org.springframework.http.HttpEntity<>(requestBody,
-                    headers);
-
-            // Make the request using RestTemplate
-            org.springframework.web.client.RestTemplate restTemplate = new org.springframework.web.client.RestTemplate();
-            String fullUrl = baseUrl + endpoint;
-
-            log.info("Making authenticated request to: {}", fullUrl);
-            return restTemplate.exchange(fullUrl, org.springframework.http.HttpMethod.POST, entity, String.class);
-
-        } catch (Exception e) {
-            log.error("Error making authenticated request: {}", e.getMessage(), e);
-            throw new RuntimeException("Failed to make authenticated request: " + e.getMessage(), e);
-        }
+            String authToken, String instituteId) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("Content-Type", "application/json");
+        headers.set("Authorization", "Bearer " + authToken);
+        // admin-core resolves the caller's roles for the clientId institute only, and its
+        // save-setting checks the caller is staff of instituteId with clientId == instituteId.
+        // Without this header the forwarded token resolves to no role and the save is refused.
+        headers.set("clientId", instituteId);
+        return new RestTemplate().exchange(baseUrl + endpoint, HttpMethod.POST, new HttpEntity<>(requestBody, headers),
+                String.class);
     }
 }

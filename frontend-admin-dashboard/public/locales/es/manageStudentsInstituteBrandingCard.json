@@ -1,0 +1,10 @@
+{
+    "title": "Marca de la institución",
+    "includeLogo": {
+        "label": "Incluir el logotipo de la institución."
+    },
+    "blendHeader": {
+        "label": "Ajustar el encabezado al fondo del tema.",
+        "description": "Coloca el encabezado con el logotipo y el título de la invitación sobre el fondo de la página en lugar de blanco. Solo el formulario permanece en blanco."
+    }
+}

@@ -1,0 +1,22 @@
+{
+    "moveTo": "Қайда жылжыту",
+    "move": "Жылжыту",
+    "moving": "Жылжытылуда…",
+    "movedSuccessfully": "Тарау сәтті жылжытылды",
+    "movedWithCopies_one": "Тарау жылжытылды, тағы {{count}} орында көшірмесі бар",
+    "movedWithCopies_other": "Тарау жылжытылды, тағы {{count}} орында көшірмесі бар",
+    "movedWithFailedCopies_one": "Тарау жылжытылды, бірақ {{count}} көшірме сәтсіз болды: {{locations}}",
+    "movedWithFailedCopies_other": "Тарау жылжытылды, бірақ {{count}} көшірме сәтсіз болды: {{locations}}",
+    "moveFailed": "Тарауды жылжыту сәтсіз болды",
+    "partialMoveSummary": "{{total}} орынның {{done}} дайын. Қалғанын төменде қайталаңыз.",
+    "multiHint": "Тарау бір орында тұрады: қосымша орындарға көшірме жасалады, ал тарау қазіргі орнынан алынады.",
+    "movingEllipsis": "Жылжытылуда…",
+    "slideMovedSuccess": "Слайд сәтті жылжытылды",
+    "slideMovedWithCopies_one": "Слайд жылжытылды, тағы {{count}} орында көшірмесі бар",
+    "slideMovedWithCopies_other": "Слайд жылжытылды, тағы {{count}} орында көшірмесі бар",
+    "slideMovedButCopiesFailed_one": "Слайд жылжытылды, бірақ {{count}} көшірме сәтсіз болды: {{labels}}",
+    "slideMovedButCopiesFailed_other": "Слайд жылжытылды, бірақ {{count}} көшірме сәтсіз болды: {{labels}}",
+    "failedToMoveSlide": "Слайдты жылжыту сәтсіз болды",
+    "locationsDoneRetryRest": "{{total}} орынның {{done}} дайын. Қалғанын төменде қайталаңыз.",
+    "slideMultiHint": "Слайд бір орында тұрады: қосымша орындарға көшірме жасалады, ал слайд қазіргі тарауынан алынады."
+}

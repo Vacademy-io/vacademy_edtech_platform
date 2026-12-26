@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ArrowSquareOut, Trash, Info } from '@phosphor-icons/react';
 import { useContentStore } from '../../-stores/chapter-sidebar-store';
 import { useMediaNavigationStore } from '../../-stores/media-navigation-store';
@@ -19,16 +20,19 @@ import { formatTime } from '@/helpers/formatYoutubeVideoTime';
 import { getUserId, isUserAdmin, isUserTeacher } from '@/utils/userDetails';
 import { useInstituteAssignees } from '@/routes/dashboard/-hooks/useInstituteAssignees';
 import { getInstituteId } from '@/constants/helper';
+import { sanitizeRichHtml } from '@/lib/sanitize-html';
+import { usePrivateMediaHtml } from '@/components/common/private-media/PrivateMedia';
 
 const StatusIndicator = ({ status }: { status: 'RESOLVED' | 'ACTIVE' | 'DELETED' }) => {
+    const { t } = useTranslation('studyLibraryHandleAddReply');
     let color = 'bg-neutral-400';
-    let text = 'Unknown';
+    let text = t('doubt.status.unknown');
     if (status === 'RESOLVED') {
         color = 'bg-green-500';
-        text = 'Resolved';
+        text = t('doubt.status.resolved');
     } else if (status === 'ACTIVE') {
         color = 'bg-blue-500';
-        text = 'Unresolved';
+        text = t('doubt.status.unresolved');
     }
 
     return (
@@ -40,6 +44,8 @@ const StatusIndicator = ({ status }: { status: 'RESOLVED' | 'ACTIVE' | 'DELETED'
 };
 
 export const Doubt = ({ doubt, refetch }: { doubt: DoubtType; refetch: () => void }) => {
+    const { t } = useTranslation('studyLibraryHandleAddReply');
+    const doubtHtml = usePrivateMediaHtml(doubt.html_text);
     const [imageUrl, setImageUrl] = useState<string | null>(null);
     const { activeItem } = useContentStore();
     const { navigateToTimestamp } = useMediaNavigationStore();
@@ -116,7 +122,7 @@ export const Doubt = ({ doubt, refetch }: { doubt: DoubtType; refetch: () => voi
                     </div>
                     <div>
                         <div className="text-sm font-semibold text-neutral-800">
-                            {userBasicDetails?.[0]?.name || 'Anonymous User'}
+                            {userBasicDetails?.[0]?.name || t('doubt.anonymousUser')}
                         </div>
                         <p className="text-xs text-neutral-500">
                             {formatISODateTimeReadable(doubt.raised_time)}
@@ -135,8 +141,14 @@ export const Doubt = ({ doubt, refetch }: { doubt: DoubtType; refetch: () => voi
                         >
                             <span>
                                 {activeItem?.source_type === 'VIDEO'
-                                    ? `Timestamp: ${formatTime(parseInt(doubt.content_position) / 1000)}`
-                                    : `Page: ${parseInt(doubt.content_position) + 1}`}
+                                    ? t('doubt.timestampLabel', {
+                                          time: formatTime(
+                                              parseInt(doubt.content_position) / 1000
+                                          ),
+                                      })
+                                    : t('doubt.pageLabel', {
+                                          page: parseInt(doubt.content_position) + 1,
+                                      })}
                             </span>
                             <ArrowSquareOut size={14} weight="bold" />
                         </div>
@@ -146,7 +158,7 @@ export const Doubt = ({ doubt, refetch }: { doubt: DoubtType; refetch: () => voi
 
             {/* Doubt Content */}
             <div
-                dangerouslySetInnerHTML={{ __html: doubt.html_text || '' }}
+                dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(doubtHtml) }}
                 className="custom-html-content py-1 text-sm text-neutral-700"
             />
 

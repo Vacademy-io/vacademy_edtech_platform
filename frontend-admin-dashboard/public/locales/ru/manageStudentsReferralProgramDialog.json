@@ -1,0 +1,31 @@
+{
+    "dialog": {
+        "title": "Выберите реферальную программу",
+        "description": "Выберите реферальную программу для этого курса"
+    },
+    "badge": {
+        "default": "По умолчанию"
+    },
+    "refereeBenefit": {
+        "label": "Бонус приглашённого:",
+        "freeDays_one": "{{count}} бесплатный день",
+        "freeDays_few": "{{count}} бесплатных дня",
+        "freeDays_many": "{{count}} бесплатных дней",
+        "freeDays_other": "{{count}} бесплатного дня",
+        "bonusContent": "Бонусные материалы",
+        "genericOff": "Скидка {{value}}"
+    },
+    "referrerTiers": {
+        "label": "Уровни пригласившего:"
+    },
+    "programSettings": {
+        "label": "Настройки программы:",
+        "vestingPeriod": "Период закрепления",
+        "combineOffers": "Объединять предложения",
+        "yes": "Да",
+        "no": "Нет"
+    },
+    "actions": {
+        "addNewReferral": "+ Добавить реферальную программу"
+    }
+}

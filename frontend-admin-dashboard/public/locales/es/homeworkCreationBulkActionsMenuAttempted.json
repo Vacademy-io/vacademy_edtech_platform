@@ -1,0 +1,14 @@
+{
+    "menu": {
+        "provideReattempt": "Conceder reintento",
+        "revaluate": "Reevaluar",
+        "questionWise": "Por pregunta",
+        "entireAssessment": "Evaluación completa",
+        "releaseResult": "Publicar resultado"
+    },
+    "actionInfo": {
+        "selectedStudents_one": "{{count}} estudiante",
+        "selectedStudents_many": "{{count}} estudiantes",
+        "selectedStudents_other": "{{count}} estudiantes"
+    }
+}

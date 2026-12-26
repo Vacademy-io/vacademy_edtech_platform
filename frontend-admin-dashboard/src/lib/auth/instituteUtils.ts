@@ -188,6 +188,28 @@ export const getCurrentInstituteId = (): string | undefined => {
 };
 
 /**
+ * The institute the study library is read for: the selected one. With nothing selected, the first
+ * institute of the token where the person is not a learner, else the first one.
+ */
+export const getStudyLibraryInstituteId = (): string | undefined => {
+    const selectedInstituteId = getSelectedInstitute();
+    if (selectedInstituteId) {
+        return selectedInstituteId;
+    }
+
+    const accessToken = getTokenFromCookie(TokenKey.accessToken);
+    const authorities = getTokenDecodedData(accessToken)?.authorities;
+    if (!authorities) return undefined;
+
+    const instituteIds = Object.keys(authorities);
+    const notAsLearner = instituteIds.find((id) => {
+        const roles = authorities[id]?.roles;
+        return roles && !roles.includes('STUDENT');
+    });
+    return notAsLearner || instituteIds[0];
+};
+
+/**
  * Clear the selected institute from localStorage
  */
 export const clearSelectedInstitute = (): void => {

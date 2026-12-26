@@ -1,0 +1,7 @@
+{
+    "navHeading": "Gestionar {{term}}",
+    "performanceOverview": {
+        "title": "Resumen de rendimiento",
+        "description": "De dónde provienen las conversiones y cuántas llamadas realiza su equipo por día"
+    }
+}

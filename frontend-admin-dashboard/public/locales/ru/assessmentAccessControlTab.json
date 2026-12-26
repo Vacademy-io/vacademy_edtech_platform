@@ -1,0 +1,8 @@
+{
+    "sections": {
+        "creationAccessTitle": "Доступ к созданию оценивания",
+        "liveNotificationsTitle": "Уведомления о текущем оценивании",
+        "submissionReportsTitle": "Доступ к ответам и отчётам оценивания",
+        "evaluationTitle": "Доступ к проверке"
+    }
+}

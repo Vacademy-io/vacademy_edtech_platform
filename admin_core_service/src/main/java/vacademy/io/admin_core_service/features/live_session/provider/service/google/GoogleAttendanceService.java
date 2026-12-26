@@ -44,8 +44,7 @@ public class GoogleAttendanceService {
             LiveSessionLogs logRow = existing.get();
             logRow.setProviderJoinTime(joinTimeIso);
             logRow.setProviderMeetingId(providerMeetingId);
-            logRow.setStatus("PRESENT");
-            logRow.setStatusType("ONLINE");
+            logRow.markJoinedOnline();
             logRow.setUpdatedAt(now);
             liveSessionLogsRepository.save(logRow);
         } else {

@@ -1,0 +1,14 @@
+{
+    "header": {
+        "title": "Clasificación"
+    },
+    "toasts": {
+        "pdfExportSuccess": "Datos de la clasificación exportados a PDF correctamente",
+        "csvExportSuccess": "Datos de la clasificación exportados a CSV correctamente"
+    },
+    "studentCard": {
+        "duration": "{{minutes}} min {{seconds}} s",
+        "percentile": "Percentil",
+        "marks": "Notas"
+    }
+}

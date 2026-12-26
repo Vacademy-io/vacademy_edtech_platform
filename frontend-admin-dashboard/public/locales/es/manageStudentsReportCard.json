@@ -1,0 +1,150 @@
+{
+    "student": {
+        "fallbackName": "el estudiante"
+    },
+    "masthead": {
+        "instituteFallback": "Instituto",
+        "progressReportFallback": "Informe de progreso"
+    },
+    "verdict": {
+        "studentFallback": "Estudiante",
+        "rollLabel": "N.º de lista {{roll}}",
+        "enrolmentLabel": "Inscripción {{no}}",
+        "generatedLabel": "Generado el {{date}}"
+    },
+    "common": {
+        "stats": {
+            "present": "Presente",
+            "absent": "Ausente",
+            "late": "Tarde",
+            "attended": "Asistió",
+            "missed": "Faltó",
+            "attendance": "Asistencia",
+            "totalSessions": "Total de sesiones",
+            "totalClasses": "Total de clases",
+            "assigned": "Asignadas",
+            "submitted": "Entregadas",
+            "onTime": "A tiempo",
+            "pending": "Pendientes",
+            "avgScore": "Puntuación media",
+            "resolved": "Resueltas"
+        },
+        "headings": {
+            "attendance": "Asistencia",
+            "strengths": "Fortalezas",
+            "areasToImprove": "Áreas de mejora",
+            "liveClasses": "Clases en vivo",
+            "assignments": "Tareas",
+            "achievements": "Logros",
+            "courseProgress": "Progreso del curso",
+            "studyHabits": "Hábitos de estudio"
+        }
+    },
+    "attendance": {
+        "vsLastPeriod": "frente al periodo anterior"
+    },
+    "thinking": {
+        "heading": "Cómo piensa {{name}}",
+        "fromAnalysis_one": "según el análisis de IA de {{count}} intento reciente",
+        "fromAnalysis_many": "según el análisis de IA de {{count}} intentos recientes",
+        "fromAnalysis_other": "según el análisis de IA de {{count}} intentos recientes",
+        "profileTitle": "Perfil de habilidades de pensamiento",
+        "profileCaption": "Precisión por nivel cognitivo (taxonomía de Bloom)",
+        "confidenceTitle": "Sabe frente a adivina",
+        "confidenceCaption": "Calibración de la confianza en las preguntas respondidas",
+        "confidentlyRight": "Acierta con seguridad",
+        "rightButUnsure": "Acierta con dudas",
+        "confidentlyWrong": "Falla con seguridad",
+        "confidenceLabel": "confianza",
+        "radarAriaLabel": "Gráfico de radar de habilidades de pensamiento",
+        "donutAriaLabel": "Gráfico de anillo de calibración de la confianza"
+    },
+    "bloomLevels": {
+        "remember": "Recordar",
+        "understand": "Comprender",
+        "apply": "Aplicar",
+        "analyze": "Analizar",
+        "evaluate": "Evaluar",
+        "create": "Crear"
+    },
+    "topicMastery": {
+        "title": "Dominio por tema",
+        "caption": "precisión por tema, todos los intentos de este periodo"
+    },
+    "subjects": {
+        "title": "Notas por materia",
+        "caption": "en evaluaciones, tareas, cuestionarios y preguntas",
+        "vsClassCaption": "Rendimiento por materia frente a la media de la clase",
+        "vsClassSuffix": "clase {{value}}%"
+    },
+    "assessments": {
+        "title": "Evaluaciones",
+        "caption": "{{count}} en este periodo",
+        "rank": "Puesto {{rank}}"
+    },
+    "trend": {
+        "title": "Puntuación a lo largo del tiempo",
+        "classAverage": "Media de la clase",
+        "ariaLabel": "Puntuación en cada evaluación comparada con la media de la clase"
+    },
+    "gradeMix": {
+        "title": "Calificaciones obtenidas",
+        "summary_one": "{{good}} de {{total}} prueba con calificación B o superior",
+        "summary_many": "{{good}} de {{total}} pruebas con calificación B o superior",
+        "summary_other": "{{good}} de {{total}} pruebas con calificación B o superior",
+        "testCount_one": "{{count}} prueba",
+        "testCount_many": "{{count}} pruebas",
+        "testCount_other": "{{count}} pruebas",
+        "range": {
+            "ap": "90% o más",
+            "a": "80–89%",
+            "bp": "70–79%",
+            "b": "60–69%",
+            "c": "50–59%",
+            "d": "menos del 50%"
+        }
+    },
+    "misconceptions": {
+        "title": "En qué trabajar a continuación",
+        "caption": "ideas erróneas concretas y cómo corregirlas"
+    },
+    "habits": {
+        "caption": "Minutos diarios de estudio en este periodo",
+        "longestStreak": "Racha más larga",
+        "streakDay_one": "día",
+        "streakDay_many": "días",
+        "streakDay_other": "días",
+        "consistency": "Constancia",
+        "activeDaysOf": "Días activos / {{total}}"
+    },
+    "achievements": {
+        "caption": "Insignias y certificados obtenidos"
+    },
+    "courseProgress": {
+        "percentComplete": "{{percentage}}% completado en total"
+    },
+    "doubts": {
+        "title": "Dudas y participación",
+        "questionsAsked": "Preguntas realizadas",
+        "avgResolutionTime": "Tiempo medio de resolución",
+        "hoursSuffix": "h"
+    },
+    "aiInsights": {
+        "whatWeNoticed": "Lo que hemos observado",
+        "recommendedNextSteps": "Próximos pasos recomendados",
+        "priorityMedium": "Media",
+        "summary": "Resumen de IA"
+    },
+    "narrative": {
+        "detailedAnalysis": "Análisis detallado",
+        "learningFrequency": "Frecuencia de aprendizaje",
+        "progress": "Progreso",
+        "effortVsOutput": "Esfuerzo frente a resultados",
+        "topicsImproving": "Temas que mejoran",
+        "topicsNeedingAttention": "Temas que requieren atención",
+        "actionChecklist": "Lista de acciones"
+    },
+    "sparkline": {
+        "minutesTooltip": "{{minutes}} min"
+    }
+}

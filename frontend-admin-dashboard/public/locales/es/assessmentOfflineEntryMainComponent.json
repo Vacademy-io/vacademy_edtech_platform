@@ -1,0 +1,37 @@
+{
+    "navHeading": "Ingreso de datos sin conexión",
+    "defaults": {
+        "assessmentName": "Evaluación"
+    },
+    "selectStudent": {
+        "subtitle": "Ingreso de datos sin conexión: seleccione un estudiante para comenzar",
+        "bulkImport": "Importación masiva"
+    },
+    "completed": {
+        "title": "Envío completado",
+        "summaryPrefix": "Las respuestas sin conexión de ",
+        "summarySuffix": " se enviaron y se calificaron.",
+        "enterAnotherStudent": "Ingresar otro estudiante",
+        "backToAssessments": "Volver a evaluaciones"
+    },
+    "responses": {
+        "back": "Atrás",
+        "viewMode": {
+            "table": "Tabla",
+            "preview": "Vista previa"
+        },
+        "scoringMode": {
+            "auto": "Automático",
+            "directMarks": "Puntaje directo"
+        },
+        "submitAll": "Enviar todas las respuestas",
+        "noQuestionsInSection": "No hay preguntas en esta sección."
+    },
+    "toasts": {
+        "submitSuccess": "Respuestas sin conexión enviadas correctamente"
+    },
+    "errors": {
+        "uploadFailed": "No se pudo cargar \"{{fileName}}\"",
+        "submitFailed": "No se pudieron enviar las respuestas sin conexión"
+    }
+}

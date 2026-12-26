@@ -1,0 +1,13 @@
+{
+    "emptyState": "Добавьте вопрос, чтобы увидеть его подробности",
+    "popover": {
+        "title": "Настройки вопросов",
+        "questionTypeLabel": "Тип вопроса"
+    },
+    "comprehensionText": "Текст для понимания",
+    "questionLabel": "Вопрос {{number}}",
+    "answerLabel": "Ответ:",
+    "removeOptionTitle": "Удалить вариант",
+    "addOptionButton": "Добавить вариант",
+    "explanationLabel": "Пояснение:"
+}

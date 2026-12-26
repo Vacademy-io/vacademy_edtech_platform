@@ -21,6 +21,7 @@ public class PayrollEntryDTO {
     private String payrollRunId;
     private String employeeId;
     private String employeeCode;
+    private String employeeName;
     private BigDecimal grossSalary;
     private BigDecimal totalEarnings;
     private BigDecimal totalDeductions;
@@ -35,6 +36,7 @@ public class PayrollEntryDTO {
     private BigDecimal arrears;
     private BigDecimal reimbursements;
     private BigDecimal loanDeduction;
+    private String currency;
     private String status;
     private List<PayrollEntryComponentDTO> components;
 }

@@ -1,0 +1,14 @@
+{
+    "heading": "Бағалау қатысушылары",
+    "participantsCountInternal_one": "{{count}} қатысушы (ішкі)",
+    "participantsCountInternal_other": "{{count}} қатысушы (ішкі)",
+    "joinLink": "Қосылу сілтемесі",
+    "qrCode": "QR коды",
+    "notifyParticipantsViaEmail": "Қатысушыларға электрондық пошта арқылы хабарлау:",
+    "whenAssessmentCreated": "Бағалау жасалғанда:",
+    "beforeAssessmentGoesLive": "Бағалау басталар алдында:",
+    "minutesValue_one": "{{count}} мин",
+    "minutesValue_other": "{{count}} мин",
+    "whenAssessmentGoesLive": "Бағалау басталғанда:",
+    "whenAssessmentReportsGenerated": "Бағалау есептері жасалғанда:"
+}

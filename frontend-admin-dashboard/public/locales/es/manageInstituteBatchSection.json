@@ -1,0 +1,59 @@
+{
+    "toast": {
+        "batchDeletedSuccess": "Grupo eliminado correctamente",
+        "batchDeleteFailed": "No se pudo eliminar el grupo",
+        "inviteLinkCopied": "Enlace de invitación copiado al portapapeles",
+        "noInviteForBatch": "Este grupo aún no tiene enlace de invitación, por lo que no hay plan de pago que configurar"
+    },
+    "batchCard": {
+        "studentCount_one": "{{count}} {{term}}",
+        "studentCount_many": "{{count}} {{term}}s",
+        "studentCount_other": "{{count}} {{term}}s",
+        "inviteCodeLabel": "Código de invitación:",
+        "enrollButton": "Inscribir {{term}}",
+        "viewBatchButton": "Ver grupo",
+        "enrollShort": "Inscribir",
+        "viewShort": "Ver",
+        "startsOn": "Comienza el {{date}}",
+        "startedOn": "Comenzó el {{date}}"
+    },
+    "deleteDialog": {
+        "heading": "Eliminar grupo",
+        "cancel": "Cancelar",
+        "confirm": "Sí, eliminar",
+        "confirmMessage": "¿Seguro que desea eliminar el grupo \"{{batchName}}\"? Esta acción no se puede deshacer.",
+        "learnerWarning_one": "{{count}} {{learner}} está inscrito en este grupo.",
+        "learnerWarning_many": "{{count}} {{learners}} están inscritos en este grupo.",
+        "learnerWarning_other": "{{count}} {{learners}} están inscritos en este grupo."
+    },
+    "section": {
+        "noBatches": "No se encontraron grupos para este paquete.",
+        "noBatchesInSession": "No se encontraron grupos para este paquete en la sesión seleccionada.",
+        "showAll": "Mostrar los {{count}}"
+    },
+    "status": {
+        "active": "Activo",
+        "upcoming": "Próximo",
+        "inactive": "Inactivo"
+    },
+    "menu": {
+        "label": "Más acciones",
+        "view": "Ver grupo",
+        "copyInvite": "Copiar enlace de invitación",
+        "paymentConfiguration": "Configuración de pagos",
+        "delete": "Eliminar grupo"
+    },
+    "course": {
+        "totalBatches": "Total de {{term}}: {{count}}",
+        "totalLearners": "Total de {{term}}: {{count}}",
+        "createBatch": "Crear {{term}} aquí",
+        "openCourse": "Abrir {{term}}",
+        "addBatch": "Agregar {{term}}"
+    },
+    "list": {
+        "name": "Nombre",
+        "status": "Estado",
+        "inviteCode": "Código de invitación",
+        "startDate": "Inicio"
+    }
+}

@@ -1,0 +1,35 @@
+{
+    "tabs": {
+        "batch": "Batch",
+        "liveClasses": "Live Classes",
+        "leaderboard": "Leaderboard"
+    },
+    "reportSettings": "Report Settings",
+    "reportsSettingsHeading": "Reports Settings",
+    "generateTypeReports": "Generate {{type}} reports",
+    "sendReportsToStudentViaMail": "Send Reports to Student via mail",
+    "sendReportsToStudentViaWhatsapp": "Send Reports to Student via whatsapp",
+    "sendReportsToParentViaMail": "Send Reports to Parent/Guardian via mail",
+    "sendReportsToParentViaWhatsapp": "Send Reports to Parent/Guardian via whatsapp",
+    "studentLearningProgressReport": "Student Learning Progress Report",
+    "batchLearningProgressReport": "Batch Learning Progress Report",
+    "saveChanges": "Save Changes",
+    "toast": {
+        "settingsUpdated": "Settings updated!",
+        "updateFailed": "Failed to update",
+        "loadFailed": "Couldn't load the saved settings, so everything starts unticked."
+    },
+    "auto": {
+        "title": "Send these reports automatically",
+        "what": "The same report as Generate report: the learner's own report and a batch report that names no other learner.",
+        "sendAt": "Send at",
+        "timezone": "Times are in {{tz}}.",
+        "when": "Daily reports cover yesterday. Weekly reports go out on Mondays for the last 7 days, monthly reports on the 1st for the last month.",
+        "emailFrom": "Email from",
+        "defaultSender": "Default sender",
+        "whatsappTemplate": "WhatsApp template (the report goes in its document header)",
+        "whatsappPick": "Pick an approved template with a document header",
+        "whatsappNone": "No approved WhatsApp template with a document header.",
+        "whatsappSkipped": "Until a template is chosen, WhatsApp copies are not sent."
+    }
+}

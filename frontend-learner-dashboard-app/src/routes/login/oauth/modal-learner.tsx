@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { setToStorage } from "@/components/common/auth/login/forms/page/login-form";
+import { setToStorage } from "@/lib/auth/capacitor-preferences";
 import {
   getTokenDecodedData,
   setTokenInStorage,
@@ -12,6 +12,7 @@ import { fetchAndStoreStudentDetails } from "@/services/studentDetails";
 import { useTheme } from "@/providers/theme/theme-provider";
 import { DashboardLoader } from "@/components/core/dashboard-loader";
 import { createFileRoute } from "@tanstack/react-router";
+import { readArrivalTokens } from "@/lib/auth/arrival-tokens";
 import { getStudentDisplaySettings } from "@/services/student-display-settings";
 
 export const Route = createFileRoute("/login/oauth/modal-learner")({
@@ -27,7 +28,7 @@ function ModalOAuthRedirectHandler() {
   }, [navigate, setPrimaryColor]);
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-teal-50">
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-gradient-to-br from-success-50 via-white to-teal-50">
       <DashboardLoader />
     </div>
   );
@@ -45,7 +46,7 @@ function sendOAuthErrorToParent(message: string) {
           success: false,
           error: message,
         },
-        '*'
+        window.location.origin
       );
     }
   } catch {
@@ -79,8 +80,7 @@ const handleModalOAuthCallback = async (
   setPrimaryColor: (color: string) => void
 ) => {
   const urlParams = new URLSearchParams(window.location.search);
-  const accessToken = urlParams.get("accessToken");
-  const refreshToken = urlParams.get("refreshToken");
+  const { accessToken, refreshToken } = readArrivalTokens();
   const error = urlParams.get("error");
   const state = urlParams.get("state");
    
@@ -165,7 +165,7 @@ const handleModalOAuthCallback = async (
             success: false,
             needsSignup: true,
             signupData: signupPayload,
-          }, '*');
+          }, window.location.origin);
         }
       } catch (e) {
         console.log('[modal-learner] ❌ Signup postMessage failed:', e);
@@ -232,7 +232,7 @@ const handleModalOAuthCallback = async (
         } catch { /* ignore */ }
         try {
           if (window.opener && !window.opener.closed) {
-            window.opener.postMessage({ type: 'oauth_success', data: { accessToken, refreshToken }, isModalLogin: true }, '*');
+            window.opener.postMessage({ type: 'oauth_success', data: { accessToken, refreshToken }, isModalLogin: true }, window.location.origin);
           }
         } catch { /* ignore */ }
         setTimeout(() => { try { window.close(); } catch { /* ignore */ } }, 1000);
@@ -384,7 +384,7 @@ const handleDynamicRedirection = async (
         redirectTo: finalRedirectRoute,
         backendRoute: studentSettings?.postLoginRedirectRoute,
         currentUrl: _currentUrl
-      }, '*');
+      }, window.location.origin);
     }
     
     // Also persist success for storage/BroadcastChannel-based listeners

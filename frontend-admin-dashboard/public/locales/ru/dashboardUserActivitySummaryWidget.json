@@ -1,0 +1,22 @@
+{
+    "header": {
+        "title": "Активность сегодня",
+        "subtitle": "Сводка вовлечённости пользователей в реальном времени"
+    },
+    "stats": {
+        "uniqueUsers": "Уникальные пользователи",
+        "sessions": "Сеансы",
+        "apiCalls": "Вызовы API",
+        "activityTime": "Время активности",
+        "avgSession": "Средний сеанс",
+        "peakHour": "Час пик"
+    },
+    "suffix": {
+        "hours": "ч",
+        "minutes": "мин",
+        "oclock": ":00"
+    },
+    "error": {
+        "widgetName": "сводка активности"
+    }
+}

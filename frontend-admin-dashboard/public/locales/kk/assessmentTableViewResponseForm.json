@@ -1,0 +1,17 @@
+{
+    "table": {
+        "headers": {
+            "number": "#",
+            "view": "Қарау",
+            "options": "Нұсқалар",
+            "marks": "Балл"
+        },
+        "questionNumber": "{{number}}-сұрақ.",
+        "viewButton": "Қарау",
+        "optionFallback": "{{label}} нұсқасы",
+        "marksPlaceholder": "-"
+    },
+    "actions": {
+        "submit": "Жіберу"
+    }
+}

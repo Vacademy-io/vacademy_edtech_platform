@@ -1,5 +1,6 @@
 package vacademy.io.media_service.controller;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -15,6 +16,7 @@ import vacademy.io.media_service.service.FileService;
 import java.util.List;
 import java.util.Map;
 
+@Slf4j
 @RestController
 @RequestMapping("/media-service/internal")
 public class InternalFileController {
@@ -117,8 +119,10 @@ public class InternalFileController {
         try {
             return ResponseEntity.ok(fileService.uploadFile(file));
         } catch (Exception e) {
+            // The cause (storage errors, paths) goes to the log, not to the caller.
+            log.error("Internal file upload failed: {}", e.toString());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error uploading file: " + e.getMessage());
+                    .body("Error uploading file. Please try again.");
         }
     }
 
@@ -139,6 +143,16 @@ public class InternalFileController {
             @RequestParam(defaultValue = "BBB_RECORDING") String source,
             @RequestParam(defaultValue = "SYSTEM") String sourceId) {
         var response = fileService.getPreSignedUrl(fileName, fileType, source, sourceId);
+        return ResponseEntity.ok(Map.of("id", response.getId(), "url", response.getUrl()));
+    }
+
+    /**
+     * Another upload link for a Content Library file whose copy failed or was cut off. Only those
+     * files: an upload link for any other stored file would let a caller overwrite it.
+     */
+    @PostMapping("/get-upload-url/id")
+    public ResponseEntity<Map<String, String>> getUploadUrlForFile(@RequestParam String fileId) {
+        var response = fileService.getUploadUrlForFile(fileId, "CONTENT_LIBRARY");
         return ResponseEntity.ok(Map.of("id", response.getId(), "url", response.getUrl()));
     }
 
@@ -176,4 +190,20 @@ public class InternalFileController {
         }
     }
 
+
+    /**
+     * Fresh signed links for links stored earlier (e.g. a message attachment), for a server that
+     * is about to show or send them. Links outside the signed-link folders come back unchanged.
+     */
+    @PostMapping("/signed-links")
+    public ResponseEntity<Map<String, String>> signStoredLinks(@RequestBody SignStoredLinksRequest request) {
+        List<String> urls = request == null || request.urls() == null ? List.of() : request.urls();
+        if (urls.size() > 500) {
+            return ResponseEntity.badRequest().build();
+        }
+        int hours = request.hours() == null ? 12 : request.hours();
+        return ResponseEntity.ok(fileService.signStoredCdnLinks(urls, hours));
+    }
+
+    public record SignStoredLinksRequest(List<String> urls, Integer hours) {}
 }

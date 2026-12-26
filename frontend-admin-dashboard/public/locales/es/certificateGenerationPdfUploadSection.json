@@ -1,0 +1,52 @@
+{
+    "readyCard": {
+        "title": "Plantilla lista",
+        "preview": "Vista previa",
+        "remove": "Quitar",
+        "removing": "Quitando",
+        "imageAlt": "Vista previa de la plantilla de certificado",
+        "typeLabel": "Tipo",
+        "typePdf": "PDF → Imagen",
+        "typeImage": "Imagen",
+        "formatLabel": "Formato",
+        "dimensionsLabel": "Dimensiones",
+        "uploadedLabel": "Cargada",
+        "confirmRemove": "¿Seguro que desea quitar esta plantilla? Esto también borrará todas las asignaciones de campos."
+    },
+    "dropzone": {
+        "processingDefault": "Procesando archivo...",
+        "fileTypeUnsupported": "Tipo de archivo no compatible",
+        "dropHere": "Suelte el archivo aquí",
+        "uploadTitle": "Cargar plantilla de certificado",
+        "processingSubtitle": "Espere mientras procesamos su plantilla",
+        "dragDropSubtitle": "Arrastre y suelte su archivo PDF o de imagen aquí, o haga clic para explorar",
+        "chooseFile": "Elegir archivo de plantilla"
+    },
+    "requirements": {
+        "title": "Formatos compatibles:",
+        "pdf": "Archivos PDF (se convertirán a imagen)",
+        "png": "Imágenes PNG",
+        "jpg": "Imágenes JPG/JPEG",
+        "maxSize": "Tamaño máximo de archivo: 50 MB",
+        "recommendation": "Recomendado: alta resolución para mejor calidad"
+    },
+    "processingSteps": {
+        "readingPdf": "Leyendo archivo PDF...",
+        "loadingPdf": "Cargando documento PDF...",
+        "renderingPdf": "Convirtiendo PDF a imagen...",
+        "convertingImage": "Convirtiendo a formato de imagen...",
+        "loadingImage": "Cargando imagen...",
+        "processingImage": "Procesando imagen..."
+    },
+    "errors": {
+        "title": "Error de carga",
+        "processFailed": "No se pudo procesar el archivo {{fileType}}. Asegúrese de que sea un archivo válido.",
+        "uploadFailed": "No se pudo cargar el archivo",
+        "loadImageFailed": "No se pudo cargar la imagen",
+        "canvasContextFailed": "No se pudo obtener el contexto del lienzo"
+    },
+    "fileTypes": {
+        "pdf": "PDF",
+        "image": "imagen"
+    }
+}

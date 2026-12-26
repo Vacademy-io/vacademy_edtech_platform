@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { useLeadTiers } from '@/hooks/use-lead-tiers';
 import { updateLeadTier } from './services/update-lead-tier';
 
 interface UseUpdateLeadTierOptions {
@@ -17,12 +18,15 @@ interface UseUpdateLeadTierOptions {
 export function useUpdateLeadTier({ invalidateKeys = [] }: UseUpdateLeadTierOptions = {}) {
     const queryClient = useQueryClient();
     const instituteId = getCurrentInstituteId() ?? '';
+    // The toast names the tier the way the list and profile show it (catalog label),
+    // not by its stored key.
+    const tierCatalog = useLeadTiers();
 
     return useMutation({
         mutationFn: ({ userId, tier }: { userId: string; tier: string; userName?: string }) =>
             updateLeadTier(userId, instituteId, tier),
         onSuccess: (_data, { tier }) => {
-            toast.success(`Lead tier set to ${tier}`);
+            toast.success(`Lead tier set to ${tierCatalog.labelFor(tier) || tier}`);
             queryClient.invalidateQueries({ queryKey: ['lead-profiles-batch'] });
             for (const key of invalidateKeys) {
                 queryClient.invalidateQueries({ queryKey: key });

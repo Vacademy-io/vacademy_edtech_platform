@@ -1,0 +1,143 @@
+{
+    "description": "What delivery costs, when cash on delivery is offered, and what the buyer is told at checkout.",
+    "readOnly": "You can see these settings. A store manager changes them.",
+    "reload": "Reload",
+    "conflict": "Someone else saved these settings since you opened them. Reload to see their values.",
+    "appliesFromNow": "Applies from now on to new carts and orders. Placed orders keep their delivery charge.",
+    "rule": {
+        "title": "Delivery charge",
+        "description": "Charged on every online order. Saving keeps the old rule on the orders already priced with it.",
+        "none": "No delivery charge is set: the cart charges nothing for delivery until you save one.",
+        "saved": "Delivery charge saved",
+        "rupees": "₹",
+        "grams": "grams",
+        "basis": {
+            "label": "Charge by",
+            "options": {
+                "FLAT": "One flat charge",
+                "ORDER_VALUE": "Order value",
+                "WEIGHT": "Weight"
+            },
+            "hints": {
+                "FLAT": "The same charge on every order.",
+                "ORDER_VALUE": "A charge per band of goods value.",
+                "WEIGHT": "A charge per band of parcel weight in grams; items without a weight count as 0."
+            }
+        },
+        "tiers": {
+            "label": "Charges",
+            "upTo": "Up to ({{unit}})",
+            "andAbove": "and above",
+            "charge": "Charge (₹)",
+            "add": "Add a band",
+            "remove": "Remove band {{row}}",
+            "unreachable": "Never charged: these orders already get free delivery.",
+            "unreachableNote": "Some bands start at or above the free-delivery amount, so their charge is never used."
+        },
+        "freeAbove": {
+            "label": "Free delivery from (₹)",
+            "hint": "Leave blank for no free delivery. Orders of exactly this value are free."
+        },
+        "codCharge": {
+            "label": "Cash on delivery charge (₹)",
+            "hint": "Added to cash-on-delivery orders. Blank = none."
+        },
+        "taxClass": {
+            "label": "Tax class of the charge",
+            "none": "No tax class",
+            "hint": "Needed only when the shop is GST registered.",
+            "hintRegular": "The shop is GST registered: a charged rule needs a tax class."
+        },
+        "example": {
+            "label": "Example",
+            "goods": "Cart value (₹)",
+            "weight": "Parcel weight (g)",
+            "pays": "A {{goods}} cart pays {{charge}} for delivery.",
+            "free": "A {{goods}} cart gets free delivery.",
+            "incomplete": "Fill in the charges to see an example."
+        }
+    },
+    "cod": {
+        "title": "Cash on delivery",
+        "description": "When buyers may pay cash to the courier, and the checks on those orders.",
+        "saved": "Cash on delivery settings saved",
+        "platformOff": "Cash on delivery can be saved but is not offered until the platform switch is on.",
+        "enabled": {
+            "label": "Offer cash on delivery",
+            "hint": "Buyers see it at checkout for orders within the limits below."
+        },
+        "maxOrderValue": {
+            "label": "Largest COD order (₹)",
+            "hint": "At most ₹{{max}}."
+        },
+        "staffConfirm": {
+            "label": "Staff confirm above (₹)",
+            "hint": "Orders above this are confirmed by phone before they are packed. At most the largest COD order."
+        },
+        "confirmHours": {
+            "label": "Hours to confirm",
+            "hint": "An order not confirmed in time is cancelled. 1 to {{max}}."
+        },
+        "perPhone": {
+            "label": "Open COD orders per phone",
+            "hint": "A phone number cannot place more until one is delivered or cancelled."
+        },
+        "refusals": {
+            "label": "Refusals allowed",
+            "hint": "A phone that refused this many parcels cannot choose COD. 0 = after the first refusal."
+        },
+        "pincodes": {
+            "count": "{{count}} of {{max}} pincodes blocked for COD",
+            "download": "Download list",
+            "upload": "Upload CSV",
+            "clear": "Remove all",
+            "remove": "Remove {{pin}}",
+            "pasteLabel": "Add pincodes",
+            "pasteHint": "Paste six-digit pincodes, one per line or separated by commas.",
+            "add": "Add to list",
+            "nothingAdded": "Nothing was added. Fix the rows above and try again.",
+            "merged": "{{count}} repeated pincodes were merged."
+        },
+        "appliesFromNow": "Applies from now on to new orders. Open COD orders keep their confirm deadline and are not cancelled by a lower limit."
+    },
+    "orders": {
+        "refundOnRto": {
+            "label": "Refund the delivery charge when a prepaid parcel comes back",
+            "hint": "Off: the buyer gets the goods value back but not the delivery charge."
+        }
+    },
+    "checkout": {
+        "title": "Delivery promise and checkout hold",
+        "description": "What the store says about dispatch, and how long the stock of a cart is kept while the buyer pays.",
+        "saved": "Checkout settings saved",
+        "dispatch": {
+            "hi": "Delivery promise (Hindi)",
+            "en": "Delivery promise (English)",
+            "counter": "{{count}} / {{max}} characters",
+            "placeholder": {
+                "hi": "2 कार्य दिवस में भेजा जाता है",
+                "en": "Ships in 2 working days"
+            }
+        },
+        "hold": {
+            "label": "Checkout hold (minutes)",
+            "hint": "{{min}} to {{max}} minutes. 15 is usual."
+        },
+        "appliesFromNow": "Applies from now on. The store shows the new promise within a minute."
+    },
+    "errors": {
+        "amount": "Enter an amount of zero or more, with at most two decimals.",
+        "amountAboveZero": "Enter an amount above zero, with at most two decimals.",
+        "maxOrderValueCeiling": "Cash on delivery is allowed up to ₹{{max}}.",
+        "staffConfirmAboveMax": "This cannot be more than the largest COD order.",
+        "whole": "Enter a whole number from {{min}} to {{max}}.",
+        "tierUpTo": "Enter a limit above zero ({{unit}}).",
+        "tierOrder": "Each limit must be higher than the one above it.",
+        "taxClassRequired": "Choose a tax class: the shop is GST registered and this rule charges for delivery.",
+        "textTooLong": "At most {{max}} characters.",
+        "pincodesTooMany": "At most {{max}} pincodes can be blocked.",
+        "pincodesBad": "{{count}} entries are not six-digit pincodes (a pincode does not start with 0):",
+        "pincodeRow": "Line {{line}}: {{value}}",
+        "pincodesMore": "and {{count}} more"
+    }
+}

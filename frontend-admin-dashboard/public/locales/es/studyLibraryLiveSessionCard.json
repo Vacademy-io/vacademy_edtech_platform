@@ -1,0 +1,75 @@
+{
+    "meta": {
+        "meetingType": "Tipo de reunión",
+        "lastEntry": "Última entrada",
+        "date": "Fecha",
+        "time": "Hora de inicio",
+        "teacherUnassigned": "Sin asignar",
+        "teacherUnknown": "Docente sin nombre"
+    },
+    "batches": {
+        "more": "+{{count}} más",
+        "less": "Mostrar menos"
+    },
+    "actions": {
+        "openSession": "Abrir sesión",
+        "copyJoinLink": "Copiar enlace de acceso",
+        "generateQrCode": "Generar código QR",
+        "downloadQrCode": "Descargar código QR",
+        "viewParticipants": "Ver detalles de participantes",
+        "viewDetails": "Ver detalles",
+        "editSession": "Editar {{term}}",
+        "deleteSession": "Eliminar {{term}}",
+        "startAsHost": "Iniciar como anfitrión",
+        "openClassLink": "Abrir enlace de la clase",
+        "rescheduleDate": "Mover esta fecha",
+        "changeTeacher": "Cambiar el profesor de esta fecha"
+    },
+    "qrHeading": "Código QR de acceso",
+    "earlyStart": {
+        "title": "¿Iniciar esta clase antes de tiempo?",
+        "bodyWithTime": "Esta clase comienza en {{time}}. Si inicias ahora, se crea la sala de reunión: los alumnos con el enlace podrían entrar antes de que estés listo.",
+        "body": "Esta clase aún no ha comenzado. Si inicias ahora, se crea la sala de reunión.",
+        "cancel": "Cancelar",
+        "confirm": "Iniciar de todos modos"
+    },
+    "privateLinkWarning": "Este enlace solo funciona para los alumnos ya inscritos en este lote. Para compartirlo con más personas, edita la sesión y establece su acceso como Público.",
+    "reschedule": {
+        "title": "Mover esta clase",
+        "onlyThisDate": "Solo cambia esta fecha. El resto de la serie queda igual.",
+        "date": "Nueva fecha",
+        "startTime": "Nueva hora de inicio",
+        "minutes": "Duración (minutos)",
+        "notify": "Enviar un correo a los alumnos con la nueva hora",
+        "notifyHint": "Reciben la hora anterior y la nueva.",
+        "save": "Mover clase",
+        "saving": "Moviendo...",
+        "cancel": "Cancelar",
+        "saved": "Clase movida",
+        "failed": "No se pudo mover la clase",
+        "problem": {
+            "length": "Indica la duración en minutos",
+            "same": "Esa es la fecha y hora actuales"
+        },
+        "cancelled": {
+            "title": "Reprogramar clase cancelada",
+            "hint": "La clase vuelve en la nueva fecha con los mismos lotes, profesor y enlace. El resto de la serie no cambia.",
+            "save": "Reprogramar",
+            "saved": "Clase reprogramada",
+            "failed": "No se pudo reprogramar la clase"
+        }
+    },
+    "teacher": {
+        "title": "Cambiar el profesor de esta fecha",
+        "onlyThisDate": "Solo cambia esta fecha. El resto de la serie conserva su profesor.",
+        "label": "Profesor para esta fecha",
+        "reason": "Motivo (opcional)",
+        "reasonPlaceholder": "Por ejemplo, de baja",
+        "save": "Guardar",
+        "saved": "Profesor cambiado",
+        "failed": "No se pudo cambiar el profesor",
+        "clash": "Este profesor ya tiene una clase a esta hora.",
+        "clashReason": "Motivo para continuar de todos modos",
+        "regular": "Volver al profesor habitual"
+    }
+}

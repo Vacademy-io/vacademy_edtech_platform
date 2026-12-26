@@ -1,0 +1,27 @@
+{
+    "heading": "Новый процесс",
+    "fields": {
+        "name": {
+            "label": "Название",
+            "placeholder": "например, Приём в 10 класс"
+        },
+        "description": {
+            "label": "Описание",
+            "placeholder": "Для чего он (необязательно)"
+        }
+    },
+    "actions": {
+        "cancel": "Отмена",
+        "createFlow": "Создать",
+        "creating": "Создание…"
+    },
+    "validation": {
+        "nameRequired": "Введите название",
+        "nameMaxLength": "Не более 150 символов",
+        "descriptionMaxLength": "Не более 1000 символов"
+    },
+    "toasts": {
+        "created": "Процесс создан",
+        "createError": "Не удалось создать. Попробуйте ещё раз."
+    }
+}

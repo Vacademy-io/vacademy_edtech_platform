@@ -1,0 +1,18 @@
+{
+    "fallback": {
+        "textMessage": "Мәтіндік хабарлама",
+        "anyMessage": "Кез келген хабарлама",
+        "ai": "AI",
+        "noField": "Өріс таңдалмаған"
+    },
+    "branch": {
+        "default": "Әдепкі",
+        "numbered": "Тармақ {{number}}",
+        "newLead": "Жаңа лид",
+        "existingLead": "Бар лид"
+    },
+    "saveToCrm": {
+        "setsStatus": "Күйі → {{status}}",
+        "keepsStatus": "Күйі өзгеріссіз"
+    }
+}

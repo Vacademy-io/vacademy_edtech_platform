@@ -1,4 +1,5 @@
 // activity-log-dialog.tsx
+import { sanitizeContentHtml } from '@/lib/sanitize-content-html';
 import React from 'react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { MyTable } from '@/components/design-system/table';
@@ -6,13 +7,20 @@ import { MyPagination } from '@/components/design-system/pagination';
 import {
     ACTIVITY_LOG_COLUMN_WIDTHS,
     ACTIVITY_RESPONSE_COLUMN_WIDTHS,
+    QUESTION_SLIDE_ACTIVITY_COLUMN_WIDTHS,
 } from '@/components/design-system/utils/constants/table-layout';
 import { usePaginationState } from '@/hooks/pagination';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     activityLogColumns,
     activityResponseTypeColumns,
+    questionSlideActivityColumns,
 } from '@/components/design-system/utils/constants/table-column-data';
+import {
+    questionSlideCorrectAnswer,
+    questionSlideQuestionName,
+    questionSlideResponseText,
+} from './question-slide-activity';
 import { useActivityStatsStore } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-stores/activity-stats-store';
 import { useContentStore } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-stores/chapter-sidebar-store';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -27,7 +35,10 @@ import {
     getUserVideoResponseSlideActivityLogs,
     gradeAssignmentSubmission,
 } from '@/services/study-library/slide-operations/user-slide-activity-logs';
-import { ActivityContent } from '@/types/study-library/user-slide-activity-response-type';
+import {
+    ActivityContent,
+    AssignmentTypedAnswer,
+} from '@/types/study-library/user-slide-activity-response-type';
 import { StudentTable } from '@/types/student-table-types';
 import { SlideWithStatusType } from '@/routes/manage-students/students-list/-types/student-slides-progress-type';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -43,8 +54,24 @@ import { downloadAllAssignmentSubmissions } from '@/services/study-library/slide
 import { useRouter } from '@tanstack/react-router';
 import AssessmentAttemptActivity from './assessment-attempt-activity';
 import DocumentInteractionsPanel from './document-interactions-panel';
+import ScormAnswersPanel from './scorm-answers-panel';
 import AiInsightsPanel from './ai-insights-panel';
+import { AssignmentAiEvaluator } from './assignment-ai-evaluator';
+import { AssignmentTypedAnswers } from './assignment-typed-answers';
+import type { AssignmentAiEvaluation } from '@/services/study-library/slide-operations/assignment-ai-evaluation';
 import { getInstituteId } from '@/constants/helper';
+import { useSlideDownloadAccess } from '@/hooks/useSlideDownloadAccess';
+import { CbeSlideAttempts, type CbeSlideAttemptRow } from '@/components/common/cbe-review/cbe-slide-attempts';
+import { htmlToPlainText, parseCbeConfig } from '@/components/cbe/types';
+import { parseCbeSlideResponse } from '@/routes/assessment/question-papers/-utils/cbe-question';
+
+// The slide PDF viewer, used where a role may read a copy but not download it.
+const ReadOnlyPdfViewer = React.lazy(
+    () =>
+        import(
+            '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-components/pdf-viewer'
+        )
+);
 
 interface AssignmentFileInfo {
     fileId: string;
@@ -62,6 +89,7 @@ interface AssignmentRowData {
     feedback: string | null;
     checkedFileId: string | null;
     lateSubmission: boolean;
+    answers: AssignmentTypedAnswer[];
 }
 
 const FileCell = ({ files }: { files: AssignmentFileInfo[] }) => {
@@ -140,7 +168,12 @@ const SubmissionCard = ({
     const [isUploading, setIsUploading] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [savedFlash, setSavedFlash] = useState(false);
+    // The form holds an AI suggestion the teacher has not saved yet.
+    const [aiFilled, setAiFilled] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    // Content Protection > "Assignment PDF": off means copies can be read here, not saved.
+    const { canDownload, isResolved } = useSlideDownloadAccess();
+    const canDownloadPdf = isResolved && canDownload('ASSIGNMENT_PDF');
     // marks=0 is set by default at student submission time, so the teacher has
     // only actually graded if any of: positive marks, feedback, or checked copy.
     const isGraded =
@@ -170,10 +203,23 @@ const SubmissionCard = ({
         }
     };
 
-    const handleViewCheckedFile = async () => {
-        if (!checkedFileId) return;
-        const url = await getPublicUrl(checkedFileId);
-        if (url) window.open(url, '_blank');
+    // AI Evaluator result -> grade form. A suggestion only: nothing is saved until Save Grade.
+    const handleApplyAiEvaluation = useCallback((evaluation: AssignmentAiEvaluation) => {
+        if (evaluation.marks_awarded != null) setMarks(String(evaluation.marks_awarded));
+        if (evaluation.feedback) setFeedback(evaluation.feedback);
+        if (evaluation.evaluated_file_id) setCheckedFileId(evaluation.evaluated_file_id);
+        setAiFilled(true);
+    }, []);
+
+    const openCopy = async (fileId: string) => {
+        const url = await getPublicUrl(fileId);
+        if (!url) return;
+        if (!canDownloadPdf && url.toLowerCase().includes('.pdf')) setPdfPreviewUrl(url);
+        else window.open(url, '_blank');
+    };
+
+    const handleViewCheckedFile = () => {
+        if (checkedFileId) void openCopy(checkedFileId);
     };
 
     const handleSave = async () => {
@@ -187,6 +233,7 @@ const SubmissionCard = ({
                 checked_file_id: checkedFileId || undefined,
             });
             setSavedFlash(true);
+            setAiFilled(false);
             onGradeSaved();
             setTimeout(() => setSavedFlash(false), 2000);
         } catch (err) {
@@ -238,7 +285,11 @@ const SubmissionCard = ({
                             </div>
                         </div>
 
+                        {/* Answers typed on screen */}
+                        <AssignmentTypedAnswers answers={row.answers} />
+
                         {/* Submitted Files */}
+                        {(row.files.length > 0 || row.answers.length === 0) && (
                         <div className="flex flex-col gap-2">
                             <span className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
                                 Submitted Files ({row.files.length})
@@ -289,7 +340,7 @@ const SubmissionCard = ({
                                                         <Eye size={13} className="inline" /> View
                                                     </button>
                                                 )}
-                                                {file.url && (
+                                                {file.url && (!file.isPdf || canDownloadPdf) && (
                                                     <a
                                                         href={file.url}
                                                         target="_blank"
@@ -310,6 +361,7 @@ const SubmissionCard = ({
                                 </div>
                             )}
                         </div>
+                        )}
 
                         {/* Saved feedback preview */}
                         {isGraded && row.feedback && (
@@ -332,6 +384,16 @@ const SubmissionCard = ({
                                 {isGraded ? 'Edit Grade' : 'Grade Submission'}
                             </span>
                         </div>
+
+                        {/* AI Evaluator */}
+                        {row.trackedId && (
+                            <AssignmentAiEvaluator
+                                trackedId={row.trackedId}
+                                hasFiles={row.files.length > 0 || row.answers.length > 0}
+                                onApply={handleApplyAiEvaluation}
+                                onViewCopy={openCopy}
+                            />
+                        )}
 
                         {/* Marks */}
                         <div className="flex flex-col gap-1">
@@ -434,6 +496,13 @@ const SubmissionCard = ({
                             )}
                         </div>
 
+                        {aiFilled && (
+                            <p className="rounded-md bg-warning-50 px-2.5 py-1.5 text-caption text-warning-700">
+                                Filled in by the AI Evaluator. Review and edit, then save - the
+                                learner sees nothing until you do.
+                            </p>
+                        )}
+
                         {/* Save */}
                         <button
                             onClick={handleSave}
@@ -463,7 +532,14 @@ const SubmissionCard = ({
                         <h2 className="font-semibold text-primary-500">PDF Preview</h2>
                     </div>
                     <div className="flex-1 overflow-hidden">
-                        {pdfPreviewUrl && <SimplePDFViewer pdfUrl={pdfPreviewUrl} />}
+                        {pdfPreviewUrl &&
+                            (canDownloadPdf ? (
+                                <SimplePDFViewer pdfUrl={pdfPreviewUrl} />
+                            ) : (
+                                <React.Suspense fallback={null}>
+                                    <ReadOnlyPdfViewer pdfUrl={pdfPreviewUrl} readOnly />
+                                </React.Suspense>
+                            ))}
                     </div>
                 </DialogContent>
             </Dialog>
@@ -541,6 +617,41 @@ const lookupOptionName = (q: QuizSlideQuestion | undefined, id: string): string 
     // answers) flow through unchanged.
     if (UUID_RE.test(id)) return '';
     return id;
+};
+
+/**
+ * A Spreadsheet & Written Response answer inside a quiz attempt, as one line:
+ * "Spreadsheet: 14 cells · Document: IAS 38 prohibits…", then the AI feedback once marked.
+ */
+const cbeQuizAnswerSummary = (
+    row: NonNullable<ReturnType<typeof parseCbeSlideResponse>>,
+    cbeState: unknown
+): string => {
+    if (!row.answer) return '';
+    const parts = Object.values(row.answer.parts ?? {}).map((part) => {
+        if (part.kind === 'SPREADSHEET' && 'sheet' in part) {
+            const cells = (part.sheet?.sheets ?? []).reduce(
+                (sum, tab) => sum + Object.keys(tab.cells ?? {}).length,
+                0
+            );
+            return `Spreadsheet: ${cells} cells`;
+        }
+        const text = 'html' in part ? htmlToPlainText(part.html) : '';
+        return `Document: ${text.length > 120 ? `${text.slice(0, 120)}…` : text}`;
+    });
+    const status =
+        cbeState === 'EVALUATED'
+            ? row.evaluation?.feedback
+                ? `AI feedback: ${row.evaluation.feedback}`
+                : ''
+            : cbeState === 'FAILED'
+              ? 'AI check failed (learner can retry)'
+              : cbeState === 'NO_CHECKS_LEFT'
+                ? 'Not marked: AI checks used up'
+                : cbeState === 'UNATTEMPTED'
+                  ? 'Not marked: same as the starting template'
+                  : 'Waiting for AI check';
+    return [parts.join(' · '), status].filter(Boolean).join(' — ');
 };
 
 interface QuizQuestionRow {
@@ -851,7 +962,7 @@ const QuizAttemptCard = ({
                                         <td
                                             className="px-4 py-3 text-body text-neutral-800"
                                             dangerouslySetInnerHTML={{
-                                                __html: q.questionName || '—',
+                                                __html: sanitizeContentHtml(q.questionName || '—'),
                                             }}
                                         />
                                         <td className="px-4 py-3 text-body text-neutral-700">
@@ -999,15 +1110,20 @@ export const ActivityLogDialog = ({
     // Assessment activity is served by its own component (assessment data lives in
     // the assessment-service, not learner-tracking), so skip the generic log fetch.
     const isAssessment = activeItem?.source_type?.toUpperCase() === 'ASSESSMENT';
+    // SCORM answers are read from the SCORM tracking store by their own panel. In the
+    // student side view the slide comes from props, not the course content store.
+    const isScorm =
+        (selectedUser && slideData ? slideData.source_type : activeItem?.source_type)
+            ?.toUpperCase() === 'SCORM';
     const { data: activityLogs, isLoading, error } = useQuery({
         ...queryConfig,
-        enabled: !isAssessment,
+        enabled: !isAssessment && !isScorm,
     });
     const {
         data: activityLogsVideoResponse,
         isLoading: isVideoResponseLoading,
         error: isVideoResponseError,
-    } = useQuery({ ...queryConfigVideoResponse, enabled: !isAssessment });
+    } = useQuery({ ...queryConfigVideoResponse, enabled: !isAssessment && !isScorm });
 
     const quizSlideIdForFetch =
         activeItem?.source_type === 'QUIZ'
@@ -1057,7 +1173,34 @@ export const ActivityLogDialog = ({
             }));
         }
         if (activeItem?.source_type === 'QUESTION') {
-            transformedContent = activityLogs.content.map((item: ActivityContent) => ({
+            const questionSlideAnswerKey = questionSlideCorrectAnswer(activeItem?.question_slide);
+            transformedContent = activityLogs.content.map((item: ActivityContent) => {
+                // Spreadsheet & Written Response: {type, answer, evaluation} — shown as
+                // cards under the table, not as a selected-options string.
+                const cbeAttempt = parseCbeSlideResponse(item.question_slides[0]?.response_json);
+                if (cbeAttempt) {
+                    return {
+                        activityId: item.id,
+                        activityDate: formatDateTime(item.start_time_in_millis).split(',')[0],
+                        attemptNumber: item.question_slides[0]?.attempt_number,
+                        startTime: formatDateTime(item.start_time_in_millis).split(',')[1],
+                        endTime: formatDateTime(item.end_time_in_millis).split(',')[1],
+                        duration: `${(
+                            (item.end_time_in_millis - item.start_time_in_millis) /
+                            1000 /
+                            60
+                        ).toFixed(2)} mins`,
+                        questionName: '',
+                        response:
+                            cbeAttempt.evaluation?.marks_awarded != null
+                                ? `${cbeAttempt.evaluation.marks_awarded} / ${cbeAttempt.evaluation.max_marks ?? '—'}`
+                                : '—',
+                        responseStatus: item.question_slides[0]?.response_status,
+                        cbeAttempt,
+                    };
+                }
+                const responseJson = item.question_slides[0]?.response_json;
+                return {
                 activityDate: formatDateTime(item.start_time_in_millis).split(',')[0],
                 attemptNumber: item.question_slides[0]?.attempt_number,
                 startTime: formatDateTime(item.start_time_in_millis).split(',')[1],
@@ -1067,18 +1210,13 @@ export const ActivityLogDialog = ({
                     1000 /
                     60
                 ).toFixed(2)} mins`,
-                questionName: item.question_slides[0]?.response_json
-                    ? JSON.parse(item.question_slides[0]?.response_json || '')?.questionName
-                    : '',
-                response: item.question_slides[0]?.response_json
-                    ? JSON.parse(item.question_slides[0]?.response_json || '')
-                          ?.selectedOptions?.map(
-                              (option: { id: string; name: string }) => option.name
-                          )
-                          .join(',')
-                    : '',
+                questionName: questionSlideQuestionName(responseJson),
+                // Option labels are stored as editor HTML ("<p>9 J</p>").
+                response: questionSlideResponseText(responseJson),
+                correctAnswer: questionSlideAnswerKey,
                 responseStatus: item.question_slides[0]?.response_status,
-            }));
+                };
+            });
         }
 
         if (activeItem?.source_type === 'QUIZ') {
@@ -1139,7 +1277,13 @@ export const ActivityLogDialog = ({
                         // from the slide config.
                         let selectedAnswer = '';
                         let answerIds: string[] = [];
-                        if (
+                        // Spreadsheet & Written Response: a per-part summary of the answer and,
+                        // once the AI has marked it, its feedback. Never an option list.
+                        const cbeRow = parseCbeSlideResponse(qs.response_json);
+                        if (cbeRow) {
+                            selectedAnswer = cbeQuizAnswerSummary(cbeRow, parsed?.cbeState);
+                            answerIds = cbeRow.answer ? ['cbe-answer'] : [];
+                        } else if (
                             Array.isArray(parsed?.selectedOptions) &&
                             parsed.selectedOptions.length > 0
                         ) {
@@ -1280,6 +1424,7 @@ export const ActivityLogDialog = ({
                         feedback: submission?.feedback ?? null,
                         checkedFileId: submission?.checked_file_id ?? null,
                         lateSubmission: !!submission?.late_submission,
+                        answers: submission?.answers ?? [],
                     };
                 });
         }
@@ -1382,6 +1527,8 @@ export const ActivityLogDialog = ({
     }, [tableData.content, activeItem?.source_type]);
 
     const [isDownloadingAll, setIsDownloadingAll] = useState(false);
+    const { canDownload, isResolved } = useSlideDownloadAccess();
+    const canDownloadPdf = isResolved && canDownload('ASSIGNMENT_PDF');
 
     const handleDownloadAllSubmissions = useCallback(async () => {
         const slideId = selectedUser && slideData ? slideData.slide_id : activeItem?.id || routeSlideId || '';
@@ -1389,13 +1536,13 @@ export const ActivityLogDialog = ({
 
         setIsDownloadingAll(true);
         try {
-            await downloadAllAssignmentSubmissions(slideId);
+            await downloadAllAssignmentSubmissions(slideId, undefined, canDownloadPdf);
         } catch (err) {
             console.error('Failed to download all submissions:', err);
         } finally {
             setIsDownloadingAll(false);
         }
-    }, [selectedUser, slideData, activeItem, routeSlideId]);
+    }, [selectedUser, slideData, activeItem, routeSlideId, canDownloadPdf]);
 
     return (
         <>
@@ -1499,6 +1646,19 @@ export const ActivityLogDialog = ({
                             userName={selectedUserName || selectedUser?.full_name || ''}
                             assessmentTitle={activeItem?.title}
                         />
+                    ) : isScorm ? (
+                        <ScormAnswersPanel
+                            slideId={
+                                selectedUser && slideData
+                                    ? slideData.slide_id
+                                    : activeItem?.id || ''
+                            }
+                            userId={
+                                selectedUser && slideData
+                                    ? selectedUser.user_id
+                                    : selectedUserId || ''
+                            }
+                        />
                     ) : isLoading || isVideoResponseLoading ? (
                         <div className="flex items-center justify-center p-8">
                             <DashboardLoader />
@@ -1597,10 +1757,10 @@ export const ActivityLogDialog = ({
                                 <div className="no-scrollbar mt-6 overflow-x-scroll px-4">
                                     <MyTable
                                         data={tableData}
-                                        columns={activityResponseTypeColumns}
+                                        columns={questionSlideActivityColumns}
                                         isLoading={isLoading}
                                         error={error}
-                                        columnWidths={ACTIVITY_RESPONSE_COLUMN_WIDTHS}
+                                        columnWidths={QUESTION_SLIDE_ACTIVITY_COLUMN_WIDTHS}
                                         currentPage={page}
                                     />
                                     {tableData.total_pages > 1 && (
@@ -1612,6 +1772,29 @@ export const ActivityLogDialog = ({
                                             />
                                         </div>
                                     )}
+                                    <CbeSlideAttempts
+                                        rows={(
+                                            tableData.content as Array<{
+                                                activityId?: string;
+                                                attemptNumber?: number;
+                                                activityDate?: string;
+                                                responseStatus?: string;
+                                                cbeAttempt?: CbeSlideAttemptRow['attempt'] | null;
+                                            }>
+                                        )
+                                            .filter((row) => row.cbeAttempt)
+                                            .map((row, i) => ({
+                                                key: row.activityId ?? `cbe-${i}`,
+                                                attemptNumber: row.attemptNumber,
+                                                activityDate: row.activityDate,
+                                                responseStatus: row.responseStatus,
+                                                attempt: row.cbeAttempt as CbeSlideAttemptRow['attempt'],
+                                            }))}
+                                        config={parseCbeConfig(
+                                            (activeItem?.question_slide as { cbeConfig?: unknown } | null)
+                                                ?.cbeConfig
+                                        )}
+                                    />
                                 </div>
                             )}
 

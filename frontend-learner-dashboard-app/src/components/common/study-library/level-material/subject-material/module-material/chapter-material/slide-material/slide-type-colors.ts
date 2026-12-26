@@ -12,6 +12,11 @@
 
 import {
   BookOpen,
+  ChatsCircle,
+  Cards,
+  ChartBar,
+  ChalkboardTeacher,
+  GameController as GameIcon,
   ChatText,
   Exam,
   FileDoc,
@@ -23,6 +28,7 @@ import {
   PlayCircle,
   PresentationChart,
   Question,
+  Strategy,
 } from "@phosphor-icons/react";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { Slide } from "@/hooks/study-library/use-slides";
@@ -136,6 +142,13 @@ export const getSlideTypeColors = (
     case "AUDIO":
       return PALETTE.sky!;
     case "DOCUMENT":
+      // A discussion is a conversation, not a reading: it shares the
+      // "voice" hue with the feedback slide.
+      if (slide.document_slide?.type?.toUpperCase() === "DISCUSSION")
+        return PALETTE.pink!;
+      // Flashcards, polls, games and simulations are activities, not readings.
+      if (["FLASHCARDS", "POLL", "GAME", "AI_SESSION", "SIMULATION"].includes(slide.document_slide?.type?.toUpperCase() ?? ""))
+        return PALETTE.purple!;
       return PALETTE.amber!;
     case "QUESTION":
       return PALETTE.purple!;
@@ -166,6 +179,13 @@ export function getSlideTypeIcon(slide: Slide): PhosphorIcon {
     case "HTML_VIDEO":
       return PlayCircle;
     case "DOCUMENT":
+      if (slide.document_slide?.type?.toUpperCase() === "DISCUSSION")
+        return ChatsCircle;
+      if (slide.document_slide?.type?.toUpperCase() === "FLASHCARDS") return Cards;
+      if (slide.document_slide?.type?.toUpperCase() === "POLL") return ChartBar;
+      if (slide.document_slide?.type?.toUpperCase() === "GAME") return GameIcon;
+      if (slide.document_slide?.type?.toUpperCase() === "AI_SESSION") return ChalkboardTeacher;
+      if (slide.document_slide?.type?.toUpperCase() === "SIMULATION") return Strategy;
       // Guess PDF vs DOC by available fields; fall back to FileDoc.
       if (slide.document_slide?.type?.toLowerCase().includes("pdf"))
         return FilePdf;

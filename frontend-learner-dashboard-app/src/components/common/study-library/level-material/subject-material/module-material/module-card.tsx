@@ -3,7 +3,7 @@ import { getPublicUrl } from "@/services/upload_file";
 import { ModulesWithChapters } from "@/stores/study-library/use-modules-with-chapters-store";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ModuleDefaultImage } from "@/assets/svgs";
+import ModuleDefaultImage from "@/assets/svgs/module-default-image.svg";
 import { CompletionStatusComponent } from "@/components/common/completion-status-component";
 import { toTitleCase } from "@/lib/utils";
 import { getTerminologyPlural } from "@/components/common/layout-container/sidebar/utils";
@@ -62,7 +62,9 @@ export const ModuleCard = ({ module }: { module: ModulesWithChapters}) => {
     return (
         <div onClick={handleCardClick} className="cursor-pointer w-full items-center flex justify-center h-reg-380">
             <div
-                className={`flex w-reg-300 xs:w-reg-350 sm:w-full ${open ? "md-tablet:w-reg-280" : "md-tablet:w-reg-350"} h-full flex-col gap-4 rounded-lg border border-neutral-300 p-6`}
+                data-dflt-card=""
+                data-lift=""
+                className={`flex w-reg-300 xs:w-reg-350 sm:w-full ${open ? "md-tablet:w-reg-280" : "md-tablet:w-reg-350"} h-full flex-col gap-4 rounded-lg border border-neutral-300 p-6 dflt:bg-card`}
             >
                 <div className="flex items-center justify-between text-title font-semibold">
                     <div>{toTitleCase(module.module.module_name)}</div>

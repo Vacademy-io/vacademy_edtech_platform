@@ -1,7 +1,7 @@
 // src/components/SessionHeader.tsx
 import React from 'react';
-import { type UserSession } from '@/types';
-import { Wifi, WifiOff, Loader2, ShieldCheck, Tv2 } from 'lucide-react';
+import { type UserSession, isSessionEnded } from '@/types';
+import { Wifi, WifiOff, Loader2, ShieldCheck, Tv2, CheckCircle2 } from 'lucide-react';
 
 interface SessionHeaderProps {
   sessionState: UserSession;
@@ -9,6 +9,14 @@ interface SessionHeaderProps {
 
 export const SessionHeader: React.FC<SessionHeaderProps> = ({ sessionState }) => {
   const SseIndicator = () => {
+    if (isSessionEnded(sessionState.sessionData?.session_status)) {
+      return (
+        <div className="flex items-center gap-1.5 bg-white/10 border border-white/20 rounded-lg px-2 py-1 backdrop-blur-sm">
+          <CheckCircle2 size={14} className="text-white/70" />
+          <span className="text-xs font-medium text-white/80">Session ended</span>
+        </div>
+      );
+    }
     if (sessionState.sseStatus === 'connected') {
       return (
         <div className="flex items-center gap-1.5 bg-green-500/20 border border-green-400/30 rounded-lg px-2 py-1 backdrop-blur-sm">
@@ -25,10 +33,18 @@ export const SessionHeader: React.FC<SessionHeaderProps> = ({ sessionState }) =>
         </div>
       );
     }
+    if (sessionState.sseStatus === 'reconnecting') {
+      return (
+        <div className="flex items-center gap-1.5 bg-amber-500/20 border border-amber-400/30 rounded-lg px-2 py-1 backdrop-blur-sm">
+          <Loader2 size={14} className="animate-spin text-amber-300" />
+          <span className="text-xs font-medium text-amber-200">Reconnecting</span>
+        </div>
+      );
+    }
     return (
       <div className="flex items-center gap-1.5 bg-red-500/20 border border-red-400/30 rounded-lg px-2 py-1 backdrop-blur-sm">
         <WifiOff size={14} className="text-red-400" />
-        <span className="text-xs font-medium text-red-300 hidden lg:inline">Disconnected</span>
+        <span className="text-xs font-medium text-red-300">Offline</span>
       </div>
     );
   };
@@ -40,7 +56,7 @@ export const SessionHeader: React.FC<SessionHeaderProps> = ({ sessionState }) =>
       
       <div className="flex items-center gap-3 relative z-10">
         <Tv2 size={24} className="text-orange-400" />
-        <span className="text-lg font-semibold text-white truncate max-w-[200px] sm:max-w-xs md:max-w-md" title={sessionState.sessionData?.slides.title}>
+        <span className="text-lg font-semibold text-white truncate max-w-[120px] sm:max-w-xs md:max-w-md" title={sessionState.sessionData?.slides.title}>
           {sessionState.sessionData?.slides.title || 'Live Session'}
         </span>
       </div>

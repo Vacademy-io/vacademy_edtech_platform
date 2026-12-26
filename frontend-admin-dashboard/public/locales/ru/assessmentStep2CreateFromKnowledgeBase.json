@@ -1,0 +1,78 @@
+{
+    "defaultSectionName": "Раздел {{number}}",
+    "trigger": {
+        "title": "Создать из базы знаний",
+        "subtitle": "Вопросы из ваших собственных книг и конспектов"
+    },
+    "dialog": {
+        "headingChooseKb": "Выберите базу знаний",
+        "headingKbSection": "{{kbName}} — {{sectionName}}"
+    },
+    "kbStep": {
+        "intro": "Вопросы будут составлены только по материалам выбранной базы знаний, и для каждого будет указана страница-источник.",
+        "emptyTitle": "Баз знаний пока нет",
+        "emptyDescription": "Сначала добавьте свои книги или конспекты в разделе «База знаний», затем вернитесь сюда.",
+        "sourcesCount_one": "{{count}} источник",
+        "sourcesCount_few": "{{count}} источника",
+        "sourcesCount_many": "{{count}} источников",
+        "sourcesCount_other": "{{count}} источников"
+    },
+    "setup": {
+        "numberOfQuestions": "Количество вопросов",
+        "questionType": "Тип вопроса",
+        "difficulty": "Сложность",
+        "noTopicsWarning": "В этой базе знаний пока нет тем. Вопросы будут составлены по всем её материалам.",
+        "questionTypeOptions": {
+            "mcqs": "Выбор из вариантов (один ответ)",
+            "mcqm": "Выбор из вариантов (несколько ответов)",
+            "trueFalse": "Верно / неверно",
+            "oneWord": "Одно слово",
+            "longAnswer": "Развёрнутый ответ",
+            "numeric": "Числовой",
+            "passage": "Отрывок / понимание текста",
+            "assertionReason": "Утверждение–причина"
+        },
+        "difficultyOptions": {
+            "easy": "Лёгкий",
+            "medium": "Средний",
+            "hard": "Сложный"
+        },
+        "validation": {
+            "minCount": "Не менее 1 вопроса",
+            "maxCount": "Не более 60 за раз"
+        }
+    },
+    "generating": {
+        "writingFrom": "Составление вопросов по материалу «{{kbName}}»",
+        "hint": "Вопросы составляются по несколько штук за раз, поэтому большой раздел занимает больше времени. Этот запуск сохранится в истории базы знаний, даже если вы закроете окно."
+    },
+    "review": {
+        "partialDelivery": "Удалось составить {{delivered}} из {{planned}} вопросов по выбранным темам. Добавьте больше материала или расширьте выбор для остальных."
+    },
+    "insert": {
+        "paperTitle": "{{kbName}} — {{sectionName}}",
+        "successToast_one": "Добавлен {{count}} вопрос в раздел «{{sectionName}}»",
+        "successToast_few": "Добавлено {{count}} вопроса в раздел «{{sectionName}}»",
+        "successToast_many": "Добавлено {{count}} вопросов в раздел «{{sectionName}}»",
+        "successToast_other": "Добавлено {{count}} вопросов в раздел «{{sectionName}}»"
+    },
+    "footer": {
+        "cancel": "Отмена",
+        "back": "Назад",
+        "generateQuestions": "Сгенерировать вопросы",
+        "changeSelection": "Изменить выбор",
+        "adding": "Добавление…",
+        "addQuestions_one": "Добавить {{count}} вопрос в этот раздел",
+        "addQuestions_few": "Добавить {{count}} вопроса в этот раздел",
+        "addQuestions_many": "Добавить {{count}} вопросов в этот раздел",
+        "addQuestions_other": "Добавить {{count}} вопросов в этот раздел"
+    },
+    "errors": {
+        "loadTopics": "Не удалось прочитать темы этой базы знаний",
+        "startGenerating": "Не удалось начать генерацию",
+        "generationFailed": "Ошибка генерации",
+        "regenerateQuestion": "Не удалось переписать этот вопрос",
+        "paperNotSaved": "Вопросник не был сохранён",
+        "insertQuestions": "Не удалось добавить эти вопросы в раздел"
+    }
+}

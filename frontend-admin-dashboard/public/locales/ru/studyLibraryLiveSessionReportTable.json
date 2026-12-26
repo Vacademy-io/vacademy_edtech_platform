@@ -1,0 +1,10 @@
+{
+    "srNo": "№ п/п",
+    "membersName": "Имя участника",
+    "attendanceStatus": "Статус посещаемости",
+    "present": "Присутствовал",
+    "absent": "Отсутствовал",
+    "unmarked": "Не отмечен",
+    "membersPhoneNumber": "Телефон участника",
+    "membersEmail": "Эл. почта участника"
+}
