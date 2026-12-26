@@ -92,7 +92,13 @@ public class SignInStepService {
         SignInContext ctx = context(challenge);
         String institute = StringUtils.hasText(ctx.getInstituteId()) ? ctx.getInstituteId()
                 : gate.staffInstitutes(user).stream().findFirst().orElse(null);
-        factors.sendCode(user, channel, institute);
+        try {
+            factors.sendCode(user, channel, institute);
+        } catch (SignInStepRefusedException notSent) {
+            // Nothing went out, so another way can be tried at once.
+            store.endSendWait(challenge.id());
+            throw notSent;
+        }
         SignInStepGate.event("SENT", user.getId(), institute, route(challenge), ctx.getClientName(), null, channel);
 
         Map<String, Object> answer = new LinkedHashMap<>();

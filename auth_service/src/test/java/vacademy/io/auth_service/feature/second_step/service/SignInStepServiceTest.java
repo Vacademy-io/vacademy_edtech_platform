@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.auth_service.feature.auth.dto.JwtResponseDto;
@@ -21,6 +22,7 @@ import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.repository.UserRepository;
 import vacademy.io.common.auth.repository.UserRoleRepository;
 import vacademy.io.common.auth.service.RefreshTokenService;
+import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.notification.dto.EmailOTPRequest;
 
 import java.time.Clock;
@@ -33,6 +35,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -269,7 +272,84 @@ class SignInStepServiceTest {
         }
         advance(Duration.ofSeconds(31L * 5));
         assertThrows(SignInStepRefusedException.class, () -> service.send(challenge, "EMAIL"));
-        verify(notifications, times(5)).sendOtp(any(), eq("inst-a"));
+        verify(notifications, times(5)).sendCodeMail(any(), eq("inst-a"));
+    }
+
+    private SignInStepRefusedException refusedSend(String channel) {
+        String challenge = ask(SignInRoute.ADMIN_PASSWORD);
+        return assertThrows(SignInStepRefusedException.class, () -> service.send(challenge, channel));
+    }
+
+    private String notSentReason() {
+        return store.audit.stream().filter(a -> a[3].equals("NOT_SENT")).reduce((a, b) -> b).orElseThrow()[4];
+    }
+
+    @Test
+    void aCodeMailThatDidNotGoOutIsNeverCalledSent() {
+        when(notifications.sendCodeMail(any(), any())).thenReturn(NotificationService.CodeMail.ADDRESS_REFUSED,
+                NotificationService.CodeMail.TOO_MANY, NotificationService.CodeMail.FAILED)
+                .thenThrow(new IllegalStateException("mail service is down"));
+
+        SignInStepRefusedException refused = refusedSend("EMAIL");
+        assertEquals("SIGN_IN_STEP_CANNOT_DELIVER", refused.getCode());
+        assertEquals(HttpStatus.BAD_REQUEST, refused.getStatus());
+        assertFalse(refused.getMessage().contains("teacher"), "the address stays out of the message");
+        assertEquals("EMAIL:ADDRESS_REFUSED", notSentReason());
+
+        SignInStepRefusedException tooMany = refusedSend("EMAIL");
+        assertEquals("SIGN_IN_STEP_TOO_MANY_SENDS", tooMany.getCode());
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS, tooMany.getStatus());
+        assertEquals("EMAIL:TOO_MANY", notSentReason());
+
+        for (int i = 0; i < 2; i++) {
+            SignInStepRefusedException failed = refusedSend("EMAIL");
+            assertEquals("SIGN_IN_STEP_NOT_SENT", failed.getCode());
+            assertEquals(HttpStatus.SERVICE_UNAVAILABLE, failed.getStatus());
+            assertEquals("EMAIL:FAILED", notSentReason());
+        }
+        assertFalse(store.audited(SecondStepFactors.EVENT_SENT));
+    }
+
+    @Test
+    void aRefusedAddressLeavesTheOtherWaysOpen() {
+        staff.setMobileNumber("+91 98765 43210");
+        when(notifications.sendCodeMail(any(), any())).thenReturn(NotificationService.CodeMail.ADDRESS_REFUSED);
+        String challenge = ask(SignInRoute.ADMIN_PASSWORD);
+        assertThrows(SignInStepRefusedException.class, () -> service.send(challenge, "EMAIL"));
+        // At once: nothing went out, so there is nothing to wait for.
+        assertEquals("WHATSAPP", service.send(challenge, "WHATSAPP").get("channel"));
+        SignInStepRefusedException tooSoon = assertThrows(SignInStepRefusedException.class,
+                () -> service.send(challenge, "WHATSAPP"));
+        assertEquals("SIGN_IN_STEP_TOO_MANY_SENDS", tooSoon.getCode(), "a code that went out does start the wait");
+        when(notifications.verifyWhatsAppOTP(any())).thenReturn(true);
+        assertEquals("access", service.verify(challenge, "WHATSAPP", RIGHT, false, null).getAccessToken());
+    }
+
+    @Test
+    void refusedSendsStillCountTowardsTheMostPerSignIn() {
+        when(notifications.sendCodeMail(any(), any())).thenReturn(NotificationService.CodeMail.ADDRESS_REFUSED);
+        String challenge = ask(SignInRoute.ADMIN_PASSWORD);
+        for (int i = 0; i < SignInStepService.SENDS_PER_CHALLENGE; i++) {
+            assertEquals("SIGN_IN_STEP_CANNOT_DELIVER", assertThrows(SignInStepRefusedException.class,
+                    () -> service.send(challenge, "EMAIL")).getCode());
+        }
+        assertEquals("SIGN_IN_STEP_TOO_MANY_SENDS", assertThrows(SignInStepRefusedException.class,
+                () -> service.send(challenge, "EMAIL")).getCode());
+        verify(notifications, times(SignInStepService.SENDS_PER_CHALLENGE)).sendCodeMail(any(), any());
+    }
+
+    @Test
+    void whatsAppThatIsNotSetUpSaysSoAndOtherFailuresCanBeTriedAgain() {
+        staff.setMobileNumber("+91 98765 43210");
+        String notSetUp = (String) ReflectionTestUtils.getField(AuthManager.class, "WHATSAPP_OTP_NOT_SET_UP_MESSAGE");
+        when(authManager.requestGenericWhatsAppOtp(any())).thenThrow(new VacademyException(notSetUp))
+                .thenThrow(new VacademyException("Failed to send WhatsApp OTP: refused"));
+        assertEquals("SIGN_IN_STEP_CANNOT_DELIVER", refusedSend("WHATSAPP").getCode());
+        assertEquals("WHATSAPP:NOT_SET_UP", notSentReason());
+        SignInStepRefusedException failed = refusedSend("WHATSAPP");
+        assertEquals("SIGN_IN_STEP_NOT_SENT", failed.getCode());
+        assertFalse(failed.getMessage().contains("refused"), "the inner error stays in the log");
+        assertFalse(store.audited(SecondStepFactors.EVENT_SENT));
     }
 
     @Test

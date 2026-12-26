@@ -112,6 +112,68 @@ class SecondStepSettingsTest {
                 .doesNotContainKey("enforce_from");
     }
 
+    @Test
+    void statusSaysWhenMailToTheAddressDoesNotGoOut() {
+        String date = START.toString();
+        Instant before = START.minusSeconds(1);
+        when(notifications.emailTakesMail("teacher@example.org")).thenReturn(false);
+        assertThat(statusAt(before, "log", date, "")).containsEntry("email_takes_mail", false);
+        assertThat(statusAt(before, "log", "", "inst-a")).containsEntry("email_takes_mail", false);
+        assertThat(self.status(staff)).containsEntry("email_takes_mail", false);
+
+        // Unknown, or an address that takes mail: nothing is said.
+        when(notifications.emailTakesMail("teacher@example.org")).thenReturn(null, true);
+        assertThat(self.status(staff)).doesNotContainKey("email_takes_mail");
+        assertThat(self.status(staff)).doesNotContainKey("email_takes_mail");
+    }
+
+    @Test
+    void theAddressIsLookedUpOnlyForPeopleWhoWillBeAsked() {
+        when(notifications.emailTakesMail(any())).thenReturn(false);
+        Instant before = START.minusSeconds(1);
+        // No start date, or the step is off.
+        assertThat(statusAt(before, "log", "", "")).doesNotContainKey("email_takes_mail");
+        assertThat(statusAt(before, "off", START.toString(), "inst-a")).doesNotContainKey("email_takes_mail");
+        // No e-mail on the account.
+        staff.setEmail(null);
+        assertThat(self.status(staff)).doesNotContainKey("email_takes_mail");
+        staff.setEmail("teacher@example.org");
+        // Not staff.
+        when(roles.findByUser(staff)).thenReturn(List.of(SignInStepGateTest.role("STUDENT", "inst-a", "ACTIVE")));
+        assertThat(self.status(staff)).doesNotContainKey("email_takes_mail");
+        when(roles.findByUser(staff)).thenReturn(List.of(SignInStepGateTest.role("ADMIN", "inst-a", "ACTIVE")));
+        // A code already arrived there.
+        self.confirmAddress(staff, "EMAIL", RIGHT);
+        assertThat(self.status(staff)).containsEntry("email_confirmed", true).doesNotContainKey("email_takes_mail");
+        verify(notifications, never()).emailTakesMail(any());
+    }
+
+    @Test
+    void anOwnCodeThatCannotGoOutIsRefusedAndNotCountedAsSent() {
+        when(notifications.sendCodeMail(any(), any())).thenReturn(NotificationService.CodeMail.ADDRESS_REFUSED);
+        SignInStepRefusedException refused = assertThrows(SignInStepRefusedException.class,
+                () -> self.sendOwnCode(staff, "EMAIL", "inst-a"));
+        assertEquals(HttpStatus.BAD_REQUEST, refused.getStatus());
+        assertEquals("SIGN_IN_STEP_CANNOT_DELIVER", refused.getCode());
+        assertThat(store.audited(SecondStepFactors.EVENT_SENT)).isFalse();
+        // Once the address is corrected the next code goes at once: the refusal starts no wait.
+        when(notifications.sendCodeMail(any(), any())).thenReturn(NotificationService.CodeMail.SENT);
+        staff.setEmail("right@example.org");
+        assertThat(self.sendOwnCode(staff, "EMAIL", "inst-a")).containsEntry("sent", true);
+    }
+
+    @Test
+    void triesThatSendNothingAreLimitedToo() {
+        when(notifications.sendCodeMail(any(), any())).thenReturn(NotificationService.CodeMail.ADDRESS_REFUSED);
+        for (int i = 0; i < 30; i++) {
+            assertEquals("SIGN_IN_STEP_CANNOT_DELIVER", assertThrows(SignInStepRefusedException.class,
+                    () -> self.sendOwnCode(staff, "EMAIL", "inst-a")).getCode());
+        }
+        assertEquals("SIGN_IN_STEP_TOO_MANY_SENDS", assertThrows(SignInStepRefusedException.class,
+                () -> self.sendOwnCode(staff, "EMAIL", "inst-a")).getCode());
+        verify(notifications, times(30)).sendCodeMail(any(), any());
+    }
+
     // ── Confirming an address ──
 
     private SignInStepRefusedException refusedConfirm(String method, String code) {
@@ -401,7 +463,7 @@ class SecondStepSettingsTest {
     @Test
     void ownCodeSendIsLimited() {
         self.sendOwnCode(staff, null, null);
-        verify(notifications).sendOtp(any(), eq("inst-a"));
+        verify(notifications).sendCodeMail(any(), eq("inst-a"));
         assertEquals(HttpStatus.TOO_MANY_REQUESTS, assertThrows(SignInStepRefusedException.class,
                 () -> self.sendOwnCode(staff, "EMAIL", null)).getStatus());
         assertThrows(SignInStepRefusedException.class, () -> self.sendOwnCode(staff, "WHATSAPP", null));

@@ -73,6 +73,11 @@ public class JdbcSecondStepStore implements SecondStepStore {
     }
 
     @Override
+    public void endSendWait(String challengeId) {
+        jdbc.update("UPDATE sign_in_challenge SET last_sent_at = NULL WHERE id = ?", challengeId);
+    }
+
+    @Override
     public int recordWrongAnswer(String challengeId) {
         Integer count = jdbc.queryForObject("UPDATE sign_in_challenge SET failed_attempts = failed_attempts + 1 "
                 + "WHERE id = ? RETURNING failed_attempts", Integer.class, challengeId);

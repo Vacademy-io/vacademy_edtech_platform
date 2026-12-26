@@ -16,6 +16,10 @@ public class SignInStepRefusedException extends RuntimeException {
     public static final String TOO_MANY_SENDS = "SIGN_IN_STEP_TOO_MANY_SENDS";
     public static final String HELD = "SIGN_IN_STEP_HELD";
     public static final String METHOD_UNAVAILABLE = "SIGN_IN_STEP_METHOD_UNAVAILABLE";
+    /** No code can reach the person that way: another way, or a corrected address, is needed. */
+    public static final String CANNOT_DELIVER = "SIGN_IN_STEP_CANNOT_DELIVER";
+    /** The code did not go out this time; asking again may work. */
+    public static final String NOT_SENT = "SIGN_IN_STEP_NOT_SENT";
     public static final String FRESH_CODE_REQUIRED = "SIGN_IN_STEP_FRESH_CODE_REQUIRED";
 
     public static final String SUPPORT_DETAILS = "SIGN_IN_STEP_SUPPORT_DETAILS";

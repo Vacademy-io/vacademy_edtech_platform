@@ -34,6 +34,9 @@ public interface SecondStepStore {
      */
     boolean claimSend(String challengeId, String channel, Instant now, Duration minGap, int maxSends);
 
+    /** The claimed send did not go out: the next one need not wait. It still counts as one of the sends. */
+    void endSendWait(String challengeId);
+
     /** Adds a wrong answer; returns the new count. */
     int recordWrongAnswer(String challengeId);
 

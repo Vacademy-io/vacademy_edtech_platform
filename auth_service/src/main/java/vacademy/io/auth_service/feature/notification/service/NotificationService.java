@@ -24,6 +24,7 @@ import vacademy.io.common.notification.dto.EmailOTPRequest;
 import vacademy.io.common.notification.dto.GenericEmailRequest;
 
 import java.util.List;
+import java.util.concurrent.Semaphore;
 import java.util.function.Supplier;
 
 @Service
@@ -74,17 +75,64 @@ public class NotificationService {
     }
 
     public String sendOtp(EmailOTPRequest emailOTPRequest, String instituteId) {
+        return postOtp(emailOTPRequest, instituteId).getBody();
+    }
+
+    /** What became of a code mail. */
+    public enum CodeMail {
+        SENT,
+        /** Too many codes went to this address in the last minutes. */
+        TOO_MANY,
+        /** The address does not take mail, so nothing was sent. */
+        ADDRESS_REFUSED,
+        FAILED
+    }
+
+    /** Sends a code like {@link #sendOtp} and tells what became of it. An answer that does not say counts as sent. */
+    public CodeMail sendCodeMail(EmailOTPRequest emailOTPRequest, String instituteId) {
+        String outcome = postOtp(emailOTPRequest, instituteId).getHeaders()
+                .getFirst(NotificationConstant.CODE_MAIL_HEADER);
+        for (CodeMail known : CodeMail.values()) {
+            if (known.name().equals(outcome)) {
+                return known;
+            }
+        }
+        return CodeMail.SENT;
+    }
+
+    /** So many questions wait for an answer at once, at most: a slow message service must not hold up sign-ins. */
+    private final Semaphore mailQuestions = new Semaphore(2);
+
+    /** Whether a mail to this address would go out; null when that cannot be told now. Sends nothing. */
+    public Boolean emailTakesMail(String email) {
+        if (!mailQuestions.tryAcquire()) {
+            return null;
+        }
+        try {
+            ResponseEntity<String> response = internalClientUtils.makeHmacRequest(clientName, HttpMethod.POST.name(),
+                    notificationServerBaseUrl, NotificationConstant.EMAIL_TAKES_MAIL,
+                    EmailOTPRequest.builder().to(email).build());
+            String answer = response.getBody() == null ? "" : response.getBody().trim();
+            return "true".equals(answer) ? Boolean.TRUE : "false".equals(answer) ? Boolean.FALSE : null;
+        } catch (RuntimeException e) {
+            log.warn("EMAIL_TAKES_MAIL_UNKNOWN error={}", e.getClass().getSimpleName());
+            return null;
+        } finally {
+            mailQuestions.release();
+        }
+    }
+
+    private ResponseEntity<String> postOtp(EmailOTPRequest emailOTPRequest, String instituteId) {
         // Removed the redundant 'clientName' parameter, we can use the injected
         // clientName field here
         instituteId = instituteId != null ? instituteId : "";
         String url = NotificationConstant.SEND_EMAIL_OTP + "?instituteId=" + instituteId;
-        ResponseEntity<String> response = internalClientUtils.makeHmacRequest(
+        return internalClientUtils.makeHmacRequest(
                 clientName, // Directly use the injected 'clientName'
                 HttpMethod.POST.name(),
                 notificationServerBaseUrl,
                 url,
                 emailOTPRequest);
-        return response.getBody();
     }
 
     public Boolean verifyOTP(EmailOTPRequest request) {

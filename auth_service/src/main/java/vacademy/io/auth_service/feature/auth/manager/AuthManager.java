@@ -91,6 +91,11 @@ public class AuthManager {
             "WhatsApp OTP login is not set up for this institute yet. "
                     + "Please sign in with Email OTP or Username & Password, or contact your administrator.";
 
+    /** True for the refusal of an institute that has no WhatsApp message for codes. */
+    public static boolean isWhatsAppOtpNotSetUp(RuntimeException failure) {
+        return WHATSAPP_OTP_NOT_SET_UP_MESSAGE.equals(failure.getMessage());
+    }
+
     /** Shown when the OTP setup could not be read (admin-core slow or down), not when it is missing. */
     private static final String WHATSAPP_OTP_TRY_AGAIN_MESSAGE =
             "Could not send the WhatsApp code right now. Please try again in a minute, "

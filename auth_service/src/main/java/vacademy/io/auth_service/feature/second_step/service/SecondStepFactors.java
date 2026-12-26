@@ -43,12 +43,17 @@ public class SecondStepFactors {
     public static final String EVENT_SENT = "SENT";
     public static final String EVENT_FAILED = "FAILED";
 
+    /** Audit event of a code that did not go out; its reason names the way and the cause. */
+    public static final String EVENT_NOT_SENT = "NOT_SENT";
+
     /** Audit events whose reason is a fingerprint of the address a code was received on. */
     public static final String EVENT_EMAIL_CONFIRMED = "EMAIL_CONFIRMED";
     public static final String EVENT_PHONE_CONFIRMED = "PHONE_CONFIRMED";
     static final int FINGERPRINT_LENGTH = 32;
 
     static final int SENDS_PER_USER_PER_HOUR = 10;
+    /** Codes and tries that sent nothing, together: each try costs a call and a row. */
+    static final int TRIES_PER_USER_PER_HOUR = 30;
     static final int WRONG_PER_USER_PER_HOUR = 10;
     static final Duration HOLD = Duration.ofMinutes(15);
 
@@ -80,21 +85,36 @@ public class SecondStepFactors {
         }
     }
 
-    /** 429 when the user has had too many codes this hour. */
+    /** 429 when the user has had, or tried for, too many codes this hour. */
     public void assertMaySend(String userId) {
-        if (store.countEvents(userId, EVENT_SENT, clock.instant().minus(Duration.ofHours(1)))
-                >= SENDS_PER_USER_PER_HOUR) {
+        Instant hourAgo = clock.instant().minus(Duration.ofHours(1));
+        int sent = store.countEvents(userId, EVENT_SENT, hourAgo);
+        if (sent >= SENDS_PER_USER_PER_HOUR
+                || sent + store.countEvents(userId, EVENT_NOT_SENT, hourAgo) >= TRIES_PER_USER_PER_HOUR) {
             throw new SignInStepRefusedException(HttpStatus.TOO_MANY_REQUESTS,
                     SignInStepRefusedException.TOO_MANY_SENDS, "Too many codes sent. Please try again later.");
         }
     }
 
-    /** Sends a code to the user's e-mail or WhatsApp. The caller has checked the limits. */
+    /**
+     * Sends a code to the user's e-mail or WhatsApp. The caller has checked the limits. A code that
+     * does not go out is a refusal, so nobody is told to wait for one that never comes.
+     */
     public void sendCode(User user, String channel, String instituteId) {
         if (EMAIL.equals(channel)) {
-            notificationService.sendOtp(EmailOTPRequest.builder().to(user.getEmail().trim()).service("auth-service")
-                    .subject("Your sign-in verification code").name("there").build(),
-                    StringUtils.hasText(instituteId) ? instituteId : null);
+            NotificationService.CodeMail outcome;
+            try {
+                outcome = notificationService.sendCodeMail(
+                        EmailOTPRequest.builder().to(user.getEmail().trim()).service("auth-service")
+                                .subject("Your sign-in verification code").name("there").build(),
+                        StringUtils.hasText(instituteId) ? instituteId : null);
+            } catch (RuntimeException e) {
+                log.warn("TWO_STEP_CODE_SEND_FAILED channel=EMAIL error={}", e.getClass().getSimpleName());
+                outcome = NotificationService.CodeMail.FAILED;
+            }
+            if (outcome != null && outcome != NotificationService.CodeMail.SENT) {
+                throw notSent(user, channel, instituteId, outcome.name());
+            }
         } else if (WHATSAPP.equals(channel)) {
             if (!StringUtils.hasText(instituteId)) {
                 throw new SignInStepRefusedException(HttpStatus.BAD_REQUEST,
@@ -103,12 +123,43 @@ public class SecondStepFactors {
             AuthRequestDto request = new AuthRequestDto();
             request.setPhoneNumber(digits(user.getMobileNumber()));
             request.setInstituteId(instituteId);
-            authManager.requestGenericWhatsAppOtp(request);
+            try {
+                authManager.requestGenericWhatsAppOtp(request);
+            } catch (RuntimeException e) {
+                log.warn("TWO_STEP_CODE_SEND_FAILED channel=WHATSAPP error={}", e.getClass().getSimpleName());
+                throw notSent(user, channel, instituteId, AuthManager.isWhatsAppOtpNotSetUp(e) ? "NOT_SET_UP" : "FAILED");
+            }
         } else {
             throw new SignInStepRefusedException(HttpStatus.BAD_REQUEST, SignInStepRefusedException.METHOD_UNAVAILABLE,
                     "Codes can be sent by EMAIL or WHATSAPP.");
         }
         store.audit(user.getId(), user.getId(), instituteId, EVENT_SENT, channel, clock.instant());
+    }
+
+    /** @param cause TOO_MANY, ADDRESS_REFUSED (e-mail), NOT_SET_UP (WhatsApp) or FAILED */
+    private SignInStepRefusedException notSent(User user, String channel, String instituteId, String cause) {
+        String reason = channel + ":" + cause;
+        SignInStepGate.event(EVENT_NOT_SENT, user.getId(), instituteId, null, null, null, reason);
+        store.audit(user.getId(), user.getId(), instituteId, EVENT_NOT_SENT, reason, clock.instant());
+        return switch (cause) {
+            case "TOO_MANY" -> new SignInStepRefusedException(HttpStatus.TOO_MANY_REQUESTS,
+                    SignInStepRefusedException.TOO_MANY_SENDS,
+                    "Too many codes were sent to this address. Please try again in ten minutes.");
+            case "ADDRESS_REFUSED" -> new SignInStepRefusedException(HttpStatus.BAD_REQUEST,
+                    SignInStepRefusedException.CANNOT_DELIVER,
+                    "We cannot send email to the address on your account. Please choose another way, or ask your "
+                            + "institute's administrator to correct the address.");
+            case "NOT_SET_UP" -> new SignInStepRefusedException(HttpStatus.BAD_REQUEST,
+                    SignInStepRefusedException.CANNOT_DELIVER,
+                    "WhatsApp codes are not available at your institute. Please choose another way.");
+            default -> new SignInStepRefusedException(HttpStatus.SERVICE_UNAVAILABLE,
+                    SignInStepRefusedException.NOT_SENT, "We could not send the code. Please try again.");
+        };
+    }
+
+    /** False when mail to the user's address does not go out; null when that cannot be told now. */
+    public Boolean emailTakesMail(User user) {
+        return notificationService.emailTakesMail(user.getEmail().trim());
     }
 
     /**

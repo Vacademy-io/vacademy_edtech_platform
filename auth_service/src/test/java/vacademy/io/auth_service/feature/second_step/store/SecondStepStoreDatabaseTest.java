@@ -98,8 +98,13 @@ class SecondStepStoreDatabaseTest {
         assertThat(store.claimSend(id, "EMAIL", now, Duration.ofSeconds(30), 5)).isTrue();
         assertThat(store.claimSend(id, "EMAIL", now.plusSeconds(10), Duration.ofSeconds(30), 5)).isFalse();
         assertThat(store.claimSend(id, "WHATSAPP", now.plusSeconds(31), Duration.ofSeconds(30), 5)).isTrue();
+        assertThat(store.claimSend(id, "WHATSAPP", now.plusSeconds(32), Duration.ofSeconds(30), 5)).isFalse();
+        store.endSendWait(id);
+        assertThat(store.claimSend(id, "WHATSAPP", now.plusSeconds(33), Duration.ofSeconds(30), 5)).isTrue();
+        store.endSendWait(id);
+        assertThat(store.claimSend(id, "WHATSAPP", now.plusSeconds(34), Duration.ofSeconds(30), 3)).isFalse();
         SecondStepStore.Challenge c = store.findChallenge(hash).orElseThrow();
-        assertThat(c.sendCount()).isEqualTo(2);
+        assertThat(c.sendCount()).isEqualTo(3);
         assertThat(c.sent("EMAIL")).isTrue();
         assertThat(c.sent("WHATSAPP")).isTrue();
         assertThat(store.recordWrongAnswer(id)).isEqualTo(1);

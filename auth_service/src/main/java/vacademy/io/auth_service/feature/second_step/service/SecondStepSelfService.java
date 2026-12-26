@@ -65,8 +65,15 @@ public class SecondStepSelfService {
         if (SignInStepGate.hasPhone(user)) {
             status.put("phone_hint", SignInStepGate.phoneHint(user.getMobileNumber()));
         }
-        status.put("email_confirmed", factors.addressConfirmed(user, SecondStepFactors.EMAIL));
+        boolean emailConfirmed = factors.addressConfirmed(user, SecondStepFactors.EMAIL);
+        status.put("email_confirmed", emailConfirmed);
         status.put("phone_confirmed", factors.addressConfirmed(user, SecondStepFactors.WHATSAPP));
+        // Said only to staff who are, or will be, asked for a code and have not received one yet.
+        if (!staffInstitutes.isEmpty() && !emailConfirmed && SignInStepGate.hasEmail(user)
+                && (gate.enforceFrom().isPresent() || gate.effectiveMode(staffInstitutes) == SignInStepMode.ENFORCE)
+                && Boolean.FALSE.equals(factors.emailTakesMail(user))) {
+            status.put("email_takes_mail", false);
+        }
         return status;
     }
 

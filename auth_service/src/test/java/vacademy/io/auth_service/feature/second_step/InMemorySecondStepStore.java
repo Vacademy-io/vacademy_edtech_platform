@@ -67,6 +67,14 @@ public class InMemorySecondStepStore implements SecondStepStore {
     }
 
     @Override
+    public void endSendWait(String challengeId) {
+        Map.Entry<String, Challenge> e = byId(challengeId).orElseThrow();
+        Challenge c = e.getValue();
+        put(e.getKey(), new Challenge(c.id(), c.userId(), c.resumeKind(), c.contextJson(), c.createdAt(),
+                c.expiresAt(), c.usedAt(), c.failedAttempts(), c.sendCount(), null, c.sentChannels()));
+    }
+
+    @Override
     public int recordWrongAnswer(String challengeId) {
         Map.Entry<String, Challenge> e = byId(challengeId).orElseThrow();
         Challenge c = e.getValue();
