@@ -34,7 +34,7 @@ public interface AssessmentFolderMappingRepository extends JpaRepository<Assessm
      */
     @Query(value = "SELECT a.id, a.name, a.status, m.display_order FROM assessment_folder_mapping m " +
             "JOIN assessment a ON a.id = m.assessment_id " +
-            "WHERE m.folder_id = :folderId AND a.status IN ('PUBLISHED', 'DRAFT') " +
+            "WHERE m.folder_id = :folderId AND a.status IN ('PUBLISHED', 'HIDDEN', 'DRAFT') " +
             "ORDER BY m.display_order ASC, " + AssessmentRepository.NATURAL_NAME_SORT_KEY + " ASC, a.id ASC",
             nativeQuery = true)
     List<Object[]> findFolderTestsInOrder(@Param("folderId") String folderId);
