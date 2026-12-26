@@ -89,6 +89,10 @@ public class LeadScoringService {
     @Autowired
     private LeadScoringSettingService leadScoringSettingService;
 
+    /** P12: what the lead did; optional so tests that build the service by hand keep the old count. */
+    @Autowired(required = false)
+    private LeadEngagementSignals engagementSignals;
+
     // @Lazy breaks cycle: LeadScoringService → TimelineEventService → UserLeadProfileService → (lazy) LeadScoringService
     @Autowired
     @Lazy
@@ -146,8 +150,11 @@ public class LeadScoringService {
         int recencyScore = auto ? calculateRecencyScore(audienceResponseId, cfg.decayDays()) : 0;
 
         // Factor 4: Engagement (0-100)
-        int engagementScore = auto
-                ? calculateEngagementScore(enquiryId, audienceResponseId, userIdForEngagement) : 0;
+        int engagementScore = !auto ? 0
+                : engagementSignals != null
+                ? leadActionScore(engagementSignals.count(instituteId, audienceResponseId, enquiryId,
+                        userIdForEngagement, responseForScoring != null ? responseForScoring.getParentMobile() : null))
+                : calculateEngagementScore(enquiryId, audienceResponseId, userIdForEngagement);
 
         // Weighted sum (single division avoids rounding errors in the final score)
         int baseScore = (sourceScore * cfg.sourceWeight()
@@ -228,8 +235,11 @@ public class LeadScoringService {
         logger.info("Lead score calculated: response={}, score={}, tier={}",
                 audienceResponseId, rawScore, savedTier);
 
-        // Log SCORE_UPDATED whenever the score is set or changes (including initial calculation).
-        if (!Integer.valueOf(rawScore).equals(oldRawScore)) {
+        // Log SCORE_UPDATED whenever the score is set or changes (including initial calculation). The
+        // nightly recency pass (P12) logs only a tier change, so it does not add a journey line a day.
+        boolean quietPass = Boolean.TRUE.equals(QUIET.get()) && oldRawScore != null
+                && java.util.Objects.equals(savedTier, leadTierService.deriveTier(saved.getInstituteId(), oldRawScore));
+        if (!Integer.valueOf(rawScore).equals(oldRawScore) && !quietPass) {
             try {
                 String title = oldRawScore == null
                         ? "Lead score calculated"
@@ -267,6 +277,23 @@ public class LeadScoringService {
         }
 
         return saved;
+    }
+
+    /** Set while LeadScoreRefreshJob recalculates: a score change that keeps the tier is not journaled. */
+    private static final ThreadLocal<Boolean> QUIET = new ThreadLocal<>();
+
+    /**
+     * P12: recalculates without a journey line unless the tier changes (the nightly recency pass and
+     * the refresh after a lead action). Same as {@link #recalculateScore} otherwise.
+     */
+    @Transactional
+    public void recalculateQuietly(String audienceResponseId) {
+        QUIET.set(Boolean.TRUE);
+        try {
+            recalculateScore(audienceResponseId);
+        } finally {
+            QUIET.remove();
+        }
     }
 
     /**
@@ -420,7 +447,19 @@ public class LeadScoringService {
     }
 
     /**
-     * Factor 4: Engagement (0-100)
+     * P12: engagement from what the lead did (LeadEngagementSignals). One action is already a strong
+     * signal (they wrote, came back, talked on a call): 1 = 50, 2 = 70, 3 = 85, 4+ = 100.
+     */
+    static int leadActionScore(long actions) {
+        if (actions <= 0) return 0;
+        if (actions == 1) return 50;
+        if (actions == 2) return 70;
+        if (actions == 3) return 85;
+        return 100;
+    }
+
+    /**
+     * Factor 4 before P12 (kept for a context without LeadEngagementSignals): Engagement (0-100)
      * Counts timeline events from three sources:
      *  - enquiry-tied events (type='ENQUIRY', type_id=enquiryId)
      *  - response-tied events (type='AUDIENCE_RESPONSE', type_id=audienceResponseId)

@@ -46,6 +46,9 @@ public class LeadAgentFieldProvisioner {
         f.put("la_opening", "Opening question");
         f.put("la_platforms", "Platforms they use");
         f.put("la_source_url", "Source page");
+        // 2026-12-26: the audience the lead was found as (J1) and the platform it would switch from (A3).
+        f.put("la_audience", "Audience");
+        f.put("la_switch_from", "Switch from");
         FIELDS = java.util.Collections.unmodifiableMap(f);
     }
 

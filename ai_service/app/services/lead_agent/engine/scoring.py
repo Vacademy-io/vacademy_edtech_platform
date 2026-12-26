@@ -97,8 +97,11 @@ RISK_FLAGS = ("competitor_platform", "enterprise", "micro")
 # courses 49) was rejected, and a buying signal was needed to pass. At 40 it passes and a buying signal
 # ranks it higher. An agent that saved its own bar keeps it. auto_score / review_score (the two bars before it) may still be in an
 # agent's gate_json; the gate ignores them.
+# auto_competitor_users True since 2026-12-26 (plan A3): an organisation already on a competitor's platform
+# (Classplus, Appx, Teachmint for a platform seller) is a prospect to switch, not a risk; the gate judges it
+# without the competitor penalty and delivery tells the counsellor and the engine what it would switch from.
 DEFAULT_GATE = {"send_score": 40, "require_approval": False, "min_contact": "likely", "require_intent": False,
-                "auto_competitor_users": False, "org_email_only": False}
+                "auto_competitor_users": True, "org_email_only": False}
 # gate()'s own rules, part of gate_fingerprint: bumped when gate() decides differently from the same stored
 # score and settings, so the REVIEW queue is judged again once (scheduler.rejudge_waiting skips a row
 # already judged under the current fingerprint). 2: the list's own rules (min_contact, require_intent)

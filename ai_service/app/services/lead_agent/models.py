@@ -38,6 +38,10 @@ class Industry(BaseModel):
     hiring_phrases: List[str] = Field(default_factory=list, max_length=5)
     need_phrases: List[str] = Field(default_factory=list, max_length=5)
     buyer_roles: List[str] = Field(default_factory=list, max_length=5)
+    # J1 (2026-12-26): an industry is an audience. angle: how the first message talks to it (the engine
+    # gets it with the lead's research); audience_id: the lead list its leads go to (None = the agent's).
+    angle: str = Field(default="", max_length=300)
+    audience_id: Optional[str] = Field(default=None, max_length=255)
 
 
 class FitSignal(BaseModel):
@@ -176,7 +180,10 @@ class Gate(BaseModel):
     review_score: int = Field(default=45, ge=0, le=100)
     min_contact: ContactLevel = "likely"
     require_intent: bool = False
-    auto_competitor_users: bool = False
+    # A3 (2026-12-26): on by default. An organisation on a competitor's platform is a prospect to switch,
+    # judged without the competitor penalty and delivered with a "switch from" note. An agent that saved
+    # false keeps it.
+    auto_competitor_users: bool = True
     # Lists that send by email abroad (2026-11-21): a lead goes out only with a business email (the
     # organisation's own domain or another company domain, not careers@ / membership@ ...); only a Gmail-type
     # address, only such inboxes, or no email at all -> REJECT, and delivery sends that business email.

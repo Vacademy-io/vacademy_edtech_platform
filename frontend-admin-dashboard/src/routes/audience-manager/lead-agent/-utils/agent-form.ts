@@ -87,6 +87,8 @@ export const agentFormSchema = z
                         .trim()
                         .min(1, 'Add a search term')
                         .max(60, 'Keep it under 60 characters, e.g. "coaching institute"'),
+                    angle: z.string().trim().max(300, 'Keep it under 300 characters').optional(),
+                    audience_id: z.string().nullable().optional(),
                 })
             )
             .min(1, 'Add at least one industry')
@@ -275,7 +277,11 @@ export function formValuesFromAgent(agent: LeadAgent): AgentFormValues {
         offer_seller: o.seller,
         description: b.description,
         website: o.website ?? '',
-        industries: b.industries,
+        industries: b.industries.map((i) => ({
+            ...i,
+            angle: i.angle ?? '',
+            audience_id: i.audience_id ?? '',
+        })),
         buyer_roles: b.buyer_roles,
         hiring_roles: b.hiring_roles,
         keywords: b.keywords,
@@ -376,6 +382,8 @@ export function payloadFromForm(v: AgentFormValues): AgentPayload {
             industries: v.industries.map((i) => ({
                 name: i.name.trim(),
                 search_term: i.search_term.trim(),
+                angle: (i.angle ?? '').trim(),
+                audience_id: i.audience_id ? i.audience_id : null,
             })),
             buyer_roles: dedupe(v.buyer_roles),
             hiring_roles: dedupe(v.hiring_roles),

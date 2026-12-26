@@ -299,6 +299,13 @@ class IndustrySuggestion(BaseModel):
     need_phrases: Annotated[list[Text60], _clip_list(3)] = Field(
         description="Short phrases an organisation would post when looking for the product, e.g. 'looking for CRM software'."
     )
+    # J1 (2026-12-26): each industry is an audience with its own opening angle. Default "" for older replies.
+    angle: Text240 = Field(
+        default="",
+        description="How a first message to this kind of organisation should open: the one problem of theirs the "
+        "product solves, in their words, in one sentence, e.g. 'Coaching institutes: every enquiry followed up "
+        "before a rival calls back'.",
+    )
 
 
 CompetitorKind = Literal["lms", "crm", "whatsapp", "chat", "payments", "website"]

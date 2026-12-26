@@ -119,7 +119,12 @@ export function BasicsSection({
                 .filter(
                     (i) => !v.industries.some((x) => x.name.toLowerCase() === i.name.toLowerCase())
                 )
-                .map((i) => ({ name: i.name, search_term: i.search_term || i.name })),
+                .map((i) => ({
+                    name: i.name,
+                    search_term: i.search_term || i.name,
+                    angle: i.angle ?? '',
+                    audience_id: '',
+                })),
         ].slice(0, 6);
         const flat = (key: 'buyer_roles' | 'hiring_phrases' | 'need_phrases') =>
             res.industries.flatMap((i) => i[key] ?? []);
@@ -419,8 +424,15 @@ export function BasicsSection({
 
 // ─── Step 2: who to find ─────────────────────────────────────────────────────
 
-function IndustriesField({ form }: { form: Form }) {
+function IndustriesField({ form, leadLists }: { form: Form; leadLists?: LeadListOption[] }) {
     const { fields, append, remove } = useFieldArray({ control: form.control, name: 'industries' });
+    // J1: each industry is an audience that can send its leads to a list of its own.
+    const audienceListOptions: SearchableSelectOption[] = [
+        { label: 'The agent’s own list', value: '' },
+        ...(leadLists ?? [])
+            .filter((l) => l.id !== form.getValues('audience_id'))
+            .map((l) => ({ label: l.name, value: l.id })),
+    ];
     const rootError =
         form.formState.errors.industries?.root?.message ??
         form.formState.errors.industries?.message;
@@ -431,6 +443,8 @@ function IndustriesField({ form }: { form: Form }) {
             </Label>
             <p className="text-caption text-neutral-500">
                 Kinds of organisations to look for, and the words to search for them with (1 to 6).
+                Each one is an audience: give it its own angle for the first message, and its own
+                lead list if its leads should go to another team or engine.
             </p>
             {fields.length === 0 && (
                 <p className="rounded-md border border-dashed border-neutral-300 p-3 text-caption text-neutral-500">
@@ -440,57 +454,107 @@ function IndustriesField({ form }: { form: Form }) {
             {fields.map((f, idx) => (
                 <div
                     key={f.id}
-                    className="flex flex-col gap-2 rounded-md border border-neutral-200 p-3 sm:flex-row sm:items-start"
+                    className="flex flex-col gap-2 rounded-md border border-neutral-200 p-3"
                 >
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+                        <FormField
+                            control={form.control}
+                            name={`industries.${idx}.name`}
+                            render={({ field }) => (
+                                <FormItem className="flex-1">
+                                    <FormLabel className="text-caption">Industry</FormLabel>
+                                    <FormControl>
+                                        <MyInput
+                                            input={field.value}
+                                            onChangeFunction={field.onChange}
+                                            onBlur={field.onBlur}
+                                            inputPlaceholder="Manufacturing companies"
+                                            className="sm:w-full"
+                                        />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name={`industries.${idx}.search_term`}
+                            render={({ field }) => (
+                                <FormItem className="flex-1">
+                                    <FormLabel className="text-caption">Search term</FormLabel>
+                                    <FormControl>
+                                        <MyInput
+                                            input={field.value}
+                                            onChangeFunction={field.onChange}
+                                            onBlur={field.onBlur}
+                                            inputPlaceholder="manufacturing company"
+                                            className="sm:w-full"
+                                        />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                        <MyButton
+                            type="button"
+                            buttonType="text"
+                            layoutVariant="icon"
+                            scale="medium"
+                            onClick={() => remove(idx)}
+                            aria-label="Remove industry"
+                            className="self-end sm:mt-6 sm:self-start"
+                        >
+                            <Trash className="size-4 text-danger-600" />
+                        </MyButton>
+                    </div>
                     <FormField
                         control={form.control}
-                        name={`industries.${idx}.name`}
+                        name={`industries.${idx}.angle`}
                         render={({ field }) => (
-                            <FormItem className="flex-1">
-                                <FormLabel className="text-caption">Industry</FormLabel>
+                            <FormItem>
+                                <FormLabel className="text-caption">
+                                    Angle for this audience (optional)
+                                </FormLabel>
                                 <FormControl>
-                                    <MyInput
-                                        input={field.value}
-                                        onChangeFunction={field.onChange}
+                                    <Textarea
+                                        value={field.value ?? ''}
+                                        onChange={field.onChange}
                                         onBlur={field.onBlur}
-                                        inputPlaceholder="Manufacturing companies"
-                                        className="sm:w-full"
+                                        rows={2}
+                                        maxLength={300}
+                                        placeholder="e.g. Schools: parent communication and fee collection in one app"
                                     />
                                 </FormControl>
                                 <FormMessage />
                             </FormItem>
                         )}
                     />
-                    <FormField
-                        control={form.control}
-                        name={`industries.${idx}.search_term`}
-                        render={({ field }) => (
-                            <FormItem className="flex-1">
-                                <FormLabel className="text-caption">Search term</FormLabel>
-                                <FormControl>
-                                    <MyInput
-                                        input={field.value}
-                                        onChangeFunction={field.onChange}
-                                        onBlur={field.onBlur}
-                                        inputPlaceholder="manufacturing company"
-                                        className="sm:w-full"
-                                    />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                    <MyButton
-                        type="button"
-                        buttonType="text"
-                        layoutVariant="icon"
-                        scale="medium"
-                        onClick={() => remove(idx)}
-                        aria-label="Remove industry"
-                        className="self-end sm:mt-6 sm:self-start"
-                    >
-                        <Trash className="size-4 text-danger-600" />
-                    </MyButton>
+                    {leadLists && (
+                        <FormField
+                            control={form.control}
+                            name={`industries.${idx}.audience_id`}
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel className="text-caption">
+                                        Send its leads to
+                                    </FormLabel>
+                                    <FormControl>
+                                        <SearchableSelect
+                                            options={audienceListOptions}
+                                            value={field.value ?? ''}
+                                            onChange={field.onChange}
+                                            placeholder="The agent’s own list"
+                                            searchPlaceholder="Search lists"
+                                            emptyText="No other list"
+                                            portal={false}
+                                            className="w-full"
+                                        />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    )}
                 </div>
             ))}
             {rootError && <p className="text-caption text-danger-600">{rootError}</p>}
@@ -499,7 +563,9 @@ function IndustriesField({ form }: { form: Form }) {
                     type="button"
                     buttonType="text"
                     scale="medium"
-                    onClick={() => append({ name: '', search_term: '' })}
+                    onClick={() =>
+                        append({ name: '', search_term: '', angle: '', audience_id: '' })
+                    }
                     className="self-start"
                 >
                     <Plus className="size-4" /> Add industry
@@ -898,11 +964,11 @@ function FitSection({ form }: { form: Form }) {
     );
 }
 
-export function AudienceSection({ form }: { form: Form }) {
+export function AudienceSection({ form, leadLists }: { form: Form; leadLists?: LeadListOption[] }) {
     const education = form.watch('education');
     return (
         <div className="flex flex-col gap-6">
-            <IndustriesField form={form} />
+            <IndustriesField form={form} leadLists={leadLists} />
             <ChipField
                 form={form}
                 name="buyer_roles"
@@ -1376,11 +1442,13 @@ export function PacingSection({ form }: { form: Form }) {
                             render={({ field }) => (
                                 <FormItem className="flex items-start justify-between gap-3 rounded-md border border-neutral-200 p-3">
                                     <div className="flex flex-col gap-1">
-                                        <FormLabel>Treat competitor users like any other</FormLabel>
+                                        <FormLabel>Pitch a switch to competitor users</FormLabel>
                                         <FormDescription>
-                                            Treat organisations that already use a competitor like
-                                            any other. When off, they score lower and are sent only
-                                            if they still clear your minimum score.
+                                            Organisations that already use a competitor are
+                                            prospects to switch: they are judged like any other, and
+                                            the lead says what they would switch from. When off,
+                                            they score lower and are sent only if they still clear
+                                            your minimum score.
                                         </FormDescription>
                                     </div>
                                     <FormControl>
