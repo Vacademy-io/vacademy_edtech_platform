@@ -93,7 +93,8 @@ import {
 } from '../-utils/helper';
 import { CourseStructureDetails } from './course-structure-details';
 import { useContentScope } from '@/services/content-scope';
-import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { ContentTerms, RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { SessionTeacherFilter, collectSessionTeachers } from './session-teacher-filter';
 import {
     getTerminology,
     getTerminologyPlural,
@@ -459,6 +460,9 @@ export const CourseDetailsPage = () => {
     const [isQuizTranslationOpen, setIsQuizTranslationOpen] = useState(false);
     // Off unless the institute turns it on (Settings → Course → Side-by-side quiz translation).
     const quizTranslationEnabled = useCourseSettings().settings.quizTranslationEnabled === true;
+    // Institute switch (Settings → Course → View & Display), off by default.
+    const sessionTeacherFilterEnabled =
+        useCourseSettings().settings.sessionTeacherFilterEnabled === true;
     // Course-wide offline-download settings dialog (header button). The button
     // follows the institute OFFLINE_ACCESS_SETTING master switch — with offline
     // access off the resolver denies every node regardless of the course default,
@@ -717,6 +721,36 @@ export const CourseDetailsPage = () => {
 
         return options;
     }, [form.watch('courseData.sessions')]);
+
+    // Teacher filter inside the session picker (institute course setting, off by
+    // default): teachers come from each level's assigned instructors, and picking
+    // some only narrows the picker's list. Selection, levels and data are unchanged.
+    const [teacherFilter, setTeacherFilter] = useState<string[]>([]);
+    const sessionTeacherIndex = useMemo(
+        () => collectSessionTeachers(form.getValues('courseData')?.sessions || []),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [form.watch('courseData.sessions')]
+    );
+    const teacherSessionIds = useMemo(() => {
+        if (!sessionTeacherFilterEnabled) return null;
+        const picked = teacherFilter.filter((tid) => sessionTeacherIndex.sessionIdsByTeacher.has(tid));
+        if (picked.length === 0) return null;
+        const ids = new Set<string>();
+        picked.forEach((tid) =>
+            sessionTeacherIndex.sessionIdsByTeacher.get(tid)?.forEach((sid) => ids.add(sid))
+        );
+        return ids;
+    }, [sessionTeacherFilterEnabled, teacherFilter, sessionTeacherIndex]);
+    const showTeacherFilter =
+        sessionTeacherFilterEnabled && sessionTeacherIndex.teachers.length > 0;
+    const selectedSessionLabel = sessionOptions.find((o) => o.value === selectedSession)?.label;
+    const filteredSessionOptions = useMemo(
+        () =>
+            teacherSessionIds
+                ? sessionOptions.filter((o) => teacherSessionIds.has(o.value))
+                : sessionOptions,
+        [sessionOptions, teacherSessionIds]
+    );
 
     // Determine if the currently selected (session, level) actually has any
     // child package sessions (subgroups). When there are no children for this
@@ -1913,8 +1947,9 @@ export const CourseDetailsPage = () => {
                                                 {/* Searchable: an institute can have dozens of
                                                     sessions (one per batch), too many to scroll. */}
                                                 <SearchableSelect
-                                                    options={sessionOptions}
+                                                    options={filteredSessionOptions}
                                                     value={selectedSession}
+                                                    valueLabel={selectedSessionLabel}
                                                     onChange={handleSessionChange}
                                                     disabled={lockBatchSelectors}
                                                     filter={allWordsFilter}
@@ -1928,6 +1963,23 @@ export const CourseDetailsPage = () => {
                                                     ).toLocaleLowerCase()}`}
                                                     emptyText="No match"
                                                     triggerClassName="h-8 rounded-md text-sm sm:w-64 lg:w-80"
+                                                    searchAction={
+                                                        showTeacherFilter ? (
+                                                            <SessionTeacherFilter
+                                                                teachers={sessionTeacherIndex.teachers}
+                                                                selected={teacherFilter}
+                                                                onChange={setTeacherFilter}
+                                                                teacherTerm={getTerminology(
+                                                                    RoleTerms.Teacher,
+                                                                    SystemTerms.Teacher
+                                                                )}
+                                                                sessionTermPlural={getTerminologyPlural(
+                                                                    ContentTerms.Session,
+                                                                    SystemTerms.Session
+                                                                )}
+                                                            />
+                                                        ) : undefined
+                                                    }
                                                 />
                                             </div>
                                         )}
