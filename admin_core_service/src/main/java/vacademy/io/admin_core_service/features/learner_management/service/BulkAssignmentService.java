@@ -293,7 +293,8 @@ public class BulkAssignmentService {
                 UserDTO u = entry.getValue();
                 if (u == null || uid == null || uid.startsWith("dry-run-")) continue;
                 try {
-                    UserDTO withPwd = authService.getUsersFromAuthServiceWithPasswordByUserId(uid);
+                    UserDTO withPwd = authService.getUsersFromAuthServiceWithPasswordByUserId(uid,
+                            request.getInstituteId());
                     if (withPwd != null && StringUtils.hasText(withPwd.getPassword())) {
                         u.setPassword(withPwd.getPassword());
                     }

@@ -6,6 +6,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -240,9 +241,12 @@ class RegionalPricingReadsTest {
     /** 403 in plain words; nothing of the option in it, and no row of it read. */
     private void assertRefused(Answer answer) throws Exception {
         assertEquals(403, answer.status(), answer.body());
-        assertEquals(REFUSED, JSON.readTree(answer.body()).get("ex").asText());
+        ObjectNode body = (ObjectNode) JSON.readTree(answer.body());
+        assertEquals(REFUSED, body.get("ex").asText());
+        // The time of the answer may hold any digits.
+        body.remove("date");
         for (String told : List.of("Stored", "plan-", "price-of", "4321", "5432", "47.5", "EUR", "INR")) {
-            assertFalse(answer.body().contains(told), told + " in " + answer.body());
+            assertFalse(body.toString().contains(told), told + " in " + body);
         }
         verifyNoInteractions(options, prices, rates);
         verifyNoInteractions(behind.mocks());

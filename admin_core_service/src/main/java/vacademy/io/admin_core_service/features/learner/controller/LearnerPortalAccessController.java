@@ -27,7 +27,7 @@ public class LearnerPortalAccessController {
         @RequestParam(name = "packageId",required = false) String packageId,
         @RequestParam("userId") String userId) {
         LearnerPortalAccessResponse response = learnerPortalAccessService.generateLearnerPortalAccessUrl(instituteId,packageId,
-            userId);
+            userId, userDetails.getUserId());
         return ResponseEntity.ok(response);
     }
 

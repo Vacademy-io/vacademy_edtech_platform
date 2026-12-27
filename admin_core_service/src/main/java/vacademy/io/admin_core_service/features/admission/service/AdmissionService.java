@@ -16,6 +16,7 @@ import vacademy.io.admin_core_service.features.applicant.repository.ApplicationS
 import vacademy.io.admin_core_service.features.audience.entity.AudienceResponse;
 import vacademy.io.admin_core_service.features.audience.repository.AudienceResponseRepository;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
+import vacademy.io.admin_core_service.features.auth_service.util.StoredLogin;
 import vacademy.io.admin_core_service.features.common.entity.CustomFieldValues;
 import vacademy.io.admin_core_service.features.common.repository.CustomFieldValuesRepository;
 import vacademy.io.admin_core_service.features.common.repository.InstituteCustomFieldRepository;
@@ -491,9 +492,10 @@ public class AdmissionService {
                 // EXISTING PARENT
                 logger.info("Existing Parent User found: {}", parentUser.getId());
                 // Fetch password for email inclusion
-                UserDTO userWithPass = authService.getUsersFromAuthServiceWithPasswordByUserId(parentUser.getId());
+                UserDTO userWithPass = authService.getUsersFromAuthServiceWithPasswordByUserId(parentUser.getId(),
+                        request.getInstituteId());
                 if (userWithPass != null) {
-                    password = userWithPass.getPassword();
+                    password = StoredLogin.passwordForMail(userWithPass);
                     sendCredentials = true; // Treating as "New Entry" for credentials
                 }
             }

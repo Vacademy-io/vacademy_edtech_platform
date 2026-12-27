@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
+import vacademy.io.admin_core_service.features.auth_service.util.StoredLogin;
 import vacademy.io.admin_core_service.features.certificate.entity.IssuedCertificate;
 import vacademy.io.admin_core_service.features.certificate.repository.IssuedCertificateRepository;
 import vacademy.io.admin_core_service.features.certificate.service.CertificateSettingsResolver;
@@ -29,7 +30,6 @@ import vacademy.io.admin_core_service.features.notification_service.service.Send
 import vacademy.io.admin_core_service.features.notification_service.utils.StripeInvoiceEmailBody;
 import vacademy.io.admin_core_service.features.institute.entity.Template;
 import vacademy.io.admin_core_service.features.user_subscription.entity.UserPlan;
-import vacademy.io.common.auth.dto.UserCredentials;
 import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.institute.entity.Institute;
 import vacademy.io.common.media.dto.FileDetailsDTO;
@@ -251,13 +251,13 @@ public class SubOrgPartnerOnboardingService {
                 log.warn("Partner welcome email for sub-org {} skipped: no SUB_ORG_PARTNER_WELCOME template", org.getId());
                 return;
             }
-            UserCredentials credentials = loadCredentials(admin.getId());
-            if (credentials == null || !StringUtils.hasText(credentials.getUsername())) {
+            UserDTO login = loadLogin(admin.getId(), parent.getId());
+            if (login == null || !StringUtils.hasText(login.getUsername())) {
                 log.warn("Partner welcome email for sub-org {} skipped: no credentials on file", org.getId());
                 return;
             }
 
-            NotificationTemplateVariables vars = buildVariables(parent, org, admin, credentials, certificate, validTill);
+            NotificationTemplateVariables vars = buildVariables(parent, org, admin, login, certificate, validTill);
             Map<String, String> variables = sendUniqueLinkService.buildVariablesMap(template, vars);
             String body = applyVariables(template.getContent(), variables);
             String subject = StringUtils.hasText(template.getSubject())
@@ -310,7 +310,7 @@ public class SubOrgPartnerOnboardingService {
     }
 
     private NotificationTemplateVariables buildVariables(Institute parent, Institute org, UserDTO admin,
-            UserCredentials credentials, IssuedCertificate certificate, Date validTill) {
+            UserDTO login, IssuedCertificate certificate, Date validTill) {
         String logoUrl = StringUtils.hasText(parent.getLogoFileId())
                 ? mediaService.getFileUrlById(parent.getLogoFileId()) : null;
         String portal = normalizePortalUrl(parent.getAdminPortalBaseUrl());
@@ -333,8 +333,8 @@ public class SubOrgPartnerOnboardingService {
                 .userMobile(safe(admin.getMobileNumber()))
                 .userFullName(safe(admin.getFullName()))
                 .name(safe(admin.getFullName()))
-                .userName(safe(credentials.getUsername()))
-                .userPassword(safe(credentials.getPassword()))
+                .userName(safe(login.getUsername()))
+                .userPassword(StoredLogin.passwordForMail(login))
                 .portalUrl(safe(portal))
                 .organisationName(safe(org.getInstituteName()))
                 .organisationAddress(PostalAddressFormatter.compose(org.getAddress(), org.getCity(), org.getState(),
@@ -392,10 +392,10 @@ public class SubOrgPartnerOnboardingService {
         }
     }
 
-    private UserCredentials loadCredentials(String userId) {
+    /** The partner admin's login, for the institute that runs the programme: the account is made there. */
+    private UserDTO loadLogin(String userId, String parentInstituteId) {
         try {
-            List<UserCredentials> creds = authService.getUsersCredentials(List.of(userId));
-            return creds != null && !creds.isEmpty() ? creds.get(0) : null;
+            return authService.getUsersFromAuthServiceWithPasswordByUserId(userId, parentInstituteId);
         } catch (Exception e) {
             log.warn("Could not load credentials for partner admin {}: {}", userId, e.getMessage());
             return null;

@@ -306,7 +306,7 @@ class CommerceM1StockTaxDatabaseProofIT {
     /** Spring resets the mocks after every test, so their answers are set up each time. */
     @BeforeEach
     void outsideServicesAnswerLocally() throws IOException {
-        when(authService.getUsersFromAuthServiceWithPasswordByUserId(anyString())).thenAnswer(call -> {
+        when(authService.getUsersFromAuthServiceWithPasswordByUserId(anyString(), any())).thenAnswer(call -> {
             UserDTO user = new UserDTO();
             user.setId(call.getArgument(0));
             user.setEmail(call.getArgument(0) + "@example.invalid");

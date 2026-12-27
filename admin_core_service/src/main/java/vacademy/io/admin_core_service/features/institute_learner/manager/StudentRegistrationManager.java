@@ -235,16 +235,17 @@ public class StudentRegistrationManager {
      * e-mail, mobile number and name, never contact details typed with the request. A password
      * is passed on only when the enrolment already holds the account's own login (a new
      * account's first-time password, or the login a staff flow read for this account itself);
-     * a stored password is never added here for an account that already existed. A copy is returned, so the
+     * a stored password is never added here for an account that already existed, and never one auth-service
+     * does not give {@code instituteId}, whose workflow it is. A copy is returned, so the
      * caller's user, which may be returned in a response, is not changed.
      */
-    private UserDTO workflowUser(UserDTO userDTO) {
+    private UserDTO workflowUser(UserDTO userDTO, String instituteId) {
         if (userDTO == null || !StringUtils.hasText(userDTO.getId()) || authService == null) {
             return userDTO;
         }
         UserDTO stored = null;
         try {
-            stored = authService.getUsersFromAuthServiceWithPasswordByUserId(userDTO.getId());
+            stored = authService.getUsersFromAuthServiceWithPasswordByUserId(userDTO.getId(), instituteId);
         } catch (Exception e) {
             log.warn("Could not read the account of user {} for the enrollment workflow: {}",
                     userDTO.getId(), e.getMessage());
@@ -1391,7 +1392,7 @@ public class StudentRegistrationManager {
         var pkg = packageSession.get().getPackageEntity();
 
         final Map<String, Object> contextData = new HashMap<>();
-        contextData.put("user", workflowUser(userDTO));
+        contextData.put("user", workflowUser(userDTO, instituteId));
         contextData.put("packageSessionIds", packageSessionId);
         contextData.put("subOrg", subOrg);
         contextData.put("packageId", pkg.getId());

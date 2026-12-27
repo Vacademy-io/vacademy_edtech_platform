@@ -34,6 +34,7 @@ import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.institute.entity.Institute;
 import vacademy.io.common.institute.entity.session.PackageSession;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -253,8 +254,8 @@ public class LearnerBatchEnrollService {
             revivedCount++;
 
             try {
-                UserDTO userDTO = authService.getUsersFromAuthServiceWithPasswordByUserId(userId);
                 String instituteId = revived.getInstitute() != null ? revived.getInstitute().getId() : null;
+                UserDTO userDTO = authService.getUsersFromAuthServiceWithPasswordByUserId(userId, instituteId);
                 String revivedSessionId = revived.getPackageSession() != null
                         ? revived.getPackageSession().getId()
                         : packageSessionId;
@@ -311,7 +312,14 @@ public class LearnerBatchEnrollService {
             }
         }
 
-        UserDTO userDTO = authService.getUsersFromAuthServiceWithPasswordByUserId(userId);
+        // The learner with the login as each institute is given it, read before anything is shifted.
+        Map<String, UserDTO> learnerByInstitute = new HashMap<>();
+        for (StudentSessionInstituteGroupMapping mapping : invitedMappings) {
+            if (mapping.getDestinationPackageSession() != null) {
+                learnerByInstitute.computeIfAbsent(mapping.getInstitute().getId(),
+                        instituteId -> authService.getUsersFromAuthServiceWithPasswordByUserId(userId, instituteId));
+            }
+        }
 
         int shifted = 0;
         for (StudentSessionInstituteGroupMapping mapping : invitedMappings) {
@@ -320,7 +328,8 @@ public class LearnerBatchEnrollService {
                         mapping,
                         LearnerStatusEnum.ACTIVE.name(),
                         activeUserPlanId);
-                studentRegistrationManager.triggerEnrollmentWorkflow(mapping.getInstitute().getId(), userDTO,
+                studentRegistrationManager.triggerEnrollmentWorkflow(mapping.getInstitute().getId(),
+                        learnerByInstitute.get(mapping.getInstitute().getId()),
                         mapping.getDestinationPackageSession().getId(), mapping.getSubOrg(),
                         StringUtils.hasText(activeUserPlanId) ? activeUserPlanId : mapping.getUserPlanId());
                 customFieldValueService.shiftCustomField(

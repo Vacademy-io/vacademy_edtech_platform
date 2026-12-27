@@ -7,10 +7,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
+import vacademy.io.admin_core_service.features.auth_service.util.StoredLogin;
 import vacademy.io.common.auth.dto.UserDTO;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Builds the ready-to-send WhatsApp text carrying a learner's login details.
@@ -56,20 +59,27 @@ public class EnrollmentCredentialsService {
      */
     @Transactional(readOnly = true)
     public String buildCredentialsText(String phoneNumber) {
-        List<String> userIds = findEnrolledUserIdsByPhone(phoneNumber);
-        if (userIds.isEmpty()) {
+        List<Object[]> enrolled = findEnrolledByPhone(phoneNumber);
+        if (enrolled.isEmpty()) {
             log.info("No in-scope enrollment for phone ending {}, returning no text", tail(phoneNumber));
             return null;
         }
 
         List<UserDTO> users = new ArrayList<>();
-        for (String userId : userIds) {
+        Set<String> listed = new HashSet<>();
+        for (Object[] row : enrolled) {
+            String userId = (String) row[0];
+            if (listed.contains(userId)) {
+                continue;
+            }
             try {
-                UserDTO u = authService.getUsersFromAuthServiceWithPasswordByUserId(userId);
-                // A blank username or password would render "Username: " with nothing
-                // after it, so drop the account instead of sending a broken line.
-                if (u != null && hasText(u.getUsername()) && hasText(u.getPassword())) {
+                UserDTO u = authService.getUsersFromAuthServiceWithPasswordByUserId(userId, (String) row[1]);
+                // A blank username would render "Username: " with nothing after it, so drop
+                // the account instead of sending a broken line. A password that is not given
+                // to this institute reads as the one the learner already uses.
+                if (u != null && hasText(u.getUsername())) {
                     users.add(u);
+                    listed.add(userId);
                 }
             } catch (Exception e) {
                 log.warn("Credential lookup failed for user {}: {}", userId, e.getMessage());
@@ -82,10 +92,11 @@ public class EnrollmentCredentialsService {
     }
 
     /**
-     * auth_service matches phones on the last 10 digits, so the same is done here:
-     * the student record may carry a country code, spaces or a leading +.
+     * The learner and the institute of each enrollment. auth_service matches phones on the
+     * last 10 digits, so the same is done here: the student record may carry a country code,
+     * spaces or a leading +.
      */
-    private List<String> findEnrolledUserIdsByPhone(String phoneNumber) {
+    private List<Object[]> findEnrolledByPhone(String phoneNumber) {
         String digits = phoneNumber == null ? "" : phoneNumber.replaceAll("\\D", "");
         if (digits.length() < 10) {
             return List.of();
@@ -93,8 +104,8 @@ public class EnrollmentCredentialsService {
         String last10 = digits.substring(digits.length() - 10);
 
         @SuppressWarnings("unchecked")
-        List<String> ids = entityManager.createNativeQuery("""
-                SELECT DISTINCT s.user_id
+        List<Object[]> enrolled = entityManager.createNativeQuery("""
+                SELECT DISTINCT s.user_id, m.institute_id
                 FROM student s
                 JOIN student_session_institute_group_mapping m ON m.user_id = s.user_id
                 JOIN package_session ps ON ps.id = m.package_session_id
@@ -106,7 +117,7 @@ public class EnrollmentCredentialsService {
                 .setParameter("pkg", PACKAGE_NAME_LIKE)
                 .setParameter("last10", last10)
                 .getResultList();
-        return ids;
+        return enrolled;
     }
 
     private String single(UserDTO u) {
@@ -114,7 +125,7 @@ public class EnrollmentCredentialsService {
                 + "Here are your Shiksha Nation login details for the "
                 + "UnlockX Scholarship Test 2026:\n\n"
                 + "Username: " + u.getUsername() + "\n"
-                + "Password: " + u.getPassword() + "\n\n"
+                + "Password: " + StoredLogin.passwordForMail(u) + "\n\n"
                 + "Android: " + ANDROID_URL + "\n"
                 + "iOS: " + IOS_URL + "\n\n"
                 + "Log in with the above to see your registered test and account "
@@ -130,7 +141,7 @@ public class EnrollmentCredentialsService {
         for (UserDTO u : users) {
             sb.append(i++).append(") ").append(label(u)).append("\n")
               .append("   Username: ").append(u.getUsername()).append("\n")
-              .append("   Password: ").append(u.getPassword()).append("\n\n");
+              .append("   Password: ").append(StoredLogin.passwordForMail(u)).append("\n\n");
         }
         sb.append("Android: ").append(ANDROID_URL).append("\n")
           .append("iOS: ").append(IOS_URL).append("\n\n")

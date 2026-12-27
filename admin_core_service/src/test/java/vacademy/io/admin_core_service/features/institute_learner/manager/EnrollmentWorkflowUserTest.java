@@ -1,10 +1,15 @@
 package vacademy.io.admin_core_service.features.institute_learner.manager;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
+import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
+import org.junit.jupiter.api.DisplayName;
 import vacademy.io.common.auth.dto.UserDTO;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * The user an enrolment workflow (welcome message, LMS account set-up) receives is the account as
@@ -69,5 +74,27 @@ class EnrollmentWorkflowUserTest {
 
         assertNull(result.getPassword());
         assertEquals("typed@example.com", result.getEmail());
+    }
+
+    @Test
+    @DisplayName("the account is read for the institute whose workflow it is; a login it is not given stays out")
+    void readForTheInstituteOfTheWorkflow() {
+        AuthService authService = mock(AuthService.class);
+        StudentRegistrationManager manager = new StudentRegistrationManager(null);
+        ReflectionTestUtils.setField(manager, "authService", authService);
+        when(authService.getUsersFromAuthServiceWithPasswordByUserId("acc-1", "inst-a"))
+                .thenReturn(stored("acc-1", "their-login"));
+        when(authService.getUsersFromAuthServiceWithPasswordByUserId("acc-1", "inst-b"))
+                .thenReturn(stored("acc-1", null));
+        UserDTO held = stored("acc-1", "their-login");
+
+        UserDTO forA = ReflectionTestUtils.invokeMethod(manager, "workflowUser", held, "inst-a");
+        UserDTO forB = ReflectionTestUtils.invokeMethod(manager, "workflowUser", held, "inst-b");
+
+        assertEquals("their-login", forA.getPassword());
+        assertNull(forB.getPassword());
+        assertEquals(held.getUsername(), forB.getUsername());
+        // The caller's own user is not changed.
+        assertEquals("their-login", held.getPassword());
     }
 }

@@ -40,6 +40,7 @@ import vacademy.io.admin_core_service.features.common.repository.InstituteCustom
 import vacademy.io.admin_core_service.features.enquiry.entity.Enquiry;
 import vacademy.io.admin_core_service.features.enquiry.repository.EnquiryRepository;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
+import vacademy.io.admin_core_service.features.auth_service.util.StoredLogin;
 import vacademy.io.admin_core_service.features.audience.entity.Audience;
 import vacademy.io.admin_core_service.features.audience.repository.AudienceRepository;
 import vacademy.io.admin_core_service.features.institute_learner.entity.Student;
@@ -2346,14 +2347,13 @@ public class ApplicantService {
                                         && org.springframework.util.StringUtils.hasText(parentUser.getId())) {
                                 try {
                                         UserDTO withPassword = authService
-                                                        .getUsersFromAuthServiceWithPasswordByUserId(parentUser.getId());
-                                        password = withPassword != null && withPassword.getPassword() != null
-                                                        ? withPassword.getPassword()
-                                                        : "";
+                                                        .getUsersFromAuthServiceWithPasswordByUserId(parentUser.getId(),
+                                                                        instituteId);
+                                        password = StoredLogin.passwordForMail(withPassword);
                                 } catch (Exception e) {
                                         logger.warn("Could not read the stored login for applicant mail: {}",
                                                         e.getMessage());
-                                        password = "";
+                                        password = StoredLogin.PASSWORD_IN_USE;
                                 }
                         }
 

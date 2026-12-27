@@ -7,8 +7,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.client.HttpClientErrorException;
@@ -327,17 +329,27 @@ public class AuthService {
         }
     }
 
-    public UserDTO getUsersFromAuthServiceWithPasswordByUserId(String userId) {
+    /**
+     * One person with the stored login, for {@code instituteId}: the institute the login is used for
+     * (its enrolment automation, a mail it sends). auth-service leaves the password empty when that
+     * institute is not given this person's login, as for an account without one; the rest of the
+     * person is answered either way.
+     */
+    public UserDTO getUsersFromAuthServiceWithPasswordByUserId(String userId, String instituteId) {
         if (userId == null) {
             return null;
         }
         try {
             ObjectMapper objectMapper = new ObjectMapper();
+            String route = AuthServiceRoutes.GET_USER_BY_ID_WITH_PASSWORD + "?userId=" + userId;
+            if (StringUtils.hasText(instituteId)) {
+                route += "&instituteId=" + instituteId;
+            }
             ResponseEntity<String> response = hmacClientUtils.makeHmacRequest(
                     clientName,
                     HttpMethod.GET.name(),
                     authServerBaseUrl,
-                    AuthServiceRoutes.GET_USER_BY_ID_WITH_PASSWORD + "?userId=" + userId,
+                    route,
                     null);
 
             return objectMapper.readValue(response.getBody(), new TypeReference<UserDTO>() {
@@ -382,10 +394,23 @@ public class AuthService {
         }
     }
 
+    /** A new session for the person who just used the institute's own page, as themselves. */
     public UserWithJwtDTO generateJwtTokensWithUser(String userId, String instituteId) {
+        return generateJwtTokensForViewer(userId, instituteId, null);
+    }
+
+    /**
+     * The same session, asked for by {@code viewerUserId}: a member of staff who opens the learner's
+     * portal, or a guardian. When auth-service does not start it for them, its reason comes back as a
+     * 403 for the screen to show.
+     */
+    public UserWithJwtDTO generateJwtTokensForViewer(String userId, String instituteId, String viewerUserId) {
         try {
             String endpoint = AuthServiceRoutes.GENERATE_TOKEN_FOR_LEARNER + "?userId=" + userId + "&instituteId="
                     + instituteId;
+            if (StringUtils.hasText(viewerUserId)) {
+                endpoint += "&viewerUserId=" + viewerUserId;
+            }
             ResponseEntity<String> response = hmacClientUtils.makeHmacRequest(
                     clientName,
                     HttpMethod.GET.name(),
@@ -399,6 +424,8 @@ public class AuthService {
 
             ObjectMapper mapper = new ObjectMapper();
             return mapper.readValue(response.getBody(), UserWithJwtDTO.class);
+        } catch (HttpClientErrorException.Forbidden refused) {
+            throw new VacademyException(HttpStatus.FORBIDDEN, authErrorMessage(refused));
         } catch (Exception e) {
             throw new VacademyException("Failed to generate JWT tokens: " + e.getMessage());
         }

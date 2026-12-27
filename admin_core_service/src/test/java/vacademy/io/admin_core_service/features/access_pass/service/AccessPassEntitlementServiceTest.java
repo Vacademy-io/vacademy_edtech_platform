@@ -145,6 +145,8 @@ class AccessPassEntitlementServiceTest {
         assertEquals(PLAN, created.getUserPlanId());
         assertEquals(plan.getEndDate(), created.getExpiryDate());
         assertEquals("GRANTED", savedGrants().get(0).getGrantType());
+        // The welcome workflow gets the login as the pass's institute is given it.
+        verify(authService).getUsersFromAuthServiceWithPasswordByUserId(USER, INSTITUTE);
     }
 
     @Test

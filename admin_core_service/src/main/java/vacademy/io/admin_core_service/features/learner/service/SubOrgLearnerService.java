@@ -493,7 +493,8 @@ public class SubOrgLearnerService {
         // must branch on it; a credential read must not abort an otherwise-successful enrollment.
         UserDTO workflowUser = user;
         try {
-            UserDTO userWithPwd = authService.getUsersFromAuthServiceWithPasswordByUserId(user.getId());
+            UserDTO userWithPwd = authService.getUsersFromAuthServiceWithPasswordByUserId(user.getId(),
+                    request.getInstituteId());
             if (userWithPwd != null && StringUtils.hasText(userWithPwd.getPassword())) {
                 workflowUser = vacademy.io.admin_core_service.features.auth_service.util.UserDtoCopies.copyOf(user);
                 workflowUser.setPassword(userWithPwd.getPassword());

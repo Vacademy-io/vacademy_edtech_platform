@@ -309,7 +309,7 @@ class CommerceCheckoutDatabaseProofIT {
                     user.setId("buyer-" + run + "-" + users.incrementAndGet());
                     return user;
                 });
-        when(authService.getUsersFromAuthServiceWithPasswordByUserId(anyString())).thenAnswer(call -> {
+        when(authService.getUsersFromAuthServiceWithPasswordByUserId(anyString(), any())).thenAnswer(call -> {
             UserDTO user = new UserDTO();
             user.setId(call.getArgument(0));
             user.setEmail(call.getArgument(0) + "@example.invalid");

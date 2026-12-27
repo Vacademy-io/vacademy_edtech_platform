@@ -114,6 +114,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.reset;
@@ -673,7 +674,7 @@ class CommerceM1DatabaseProofIT {
     /** Spring resets the mocks after every test, so the stand-in for auth_service is set up each time. */
     @BeforeEach
     void authServiceAnswersLocally() {
-        when(authService.getUsersFromAuthServiceWithPasswordByUserId(anyString())).thenAnswer(call -> {
+        when(authService.getUsersFromAuthServiceWithPasswordByUserId(anyString(), any())).thenAnswer(call -> {
             UserDTO user = new UserDTO();
             user.setId(call.getArgument(0));
             user.setEmail(call.getArgument(0) + "@example.invalid");

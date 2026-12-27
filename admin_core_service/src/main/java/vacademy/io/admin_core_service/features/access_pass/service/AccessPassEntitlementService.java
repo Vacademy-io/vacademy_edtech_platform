@@ -228,7 +228,8 @@ public class AccessPassEntitlementService {
         // Same member experience as a checkout: welcome message, LMS provisioning, class
         // links. The workflow itself is deferred until this transaction commits.
         try {
-            UserDTO user = authService.getUsersFromAuthServiceWithPasswordByUserId(plan.getUserId());
+            UserDTO user = authService.getUsersFromAuthServiceWithPasswordByUserId(plan.getUserId(),
+                    pass.getInstituteId());
             studentRegistrationManager.triggerEnrollmentWorkflow(pass.getInstituteId(), user, courseId,
                     null, plan.getId());
         } catch (Exception e) {
@@ -422,7 +423,8 @@ public class AccessPassEntitlementService {
         studentSessionRepository.save(mapping);
 
         try {
-            UserDTO user = authService.getUsersFromAuthServiceWithPasswordByUserId(template.getUserId());
+            UserDTO user = authService.getUsersFromAuthServiceWithPasswordByUserId(template.getUserId(),
+                    pass.getInstituteId());
             studentRegistrationManager.triggerEnrollmentWorkflow(pass.getInstituteId(), user, courseId,
                     template.getSubOrg(), template.getUserPlanId());
         } catch (Exception e) {

@@ -46,6 +46,7 @@ import vacademy.io.admin_core_service.features.engagement.service.EngagementWake
 import vacademy.io.admin_core_service.features.notification.dto.UnifiedSendRequest;
 import vacademy.io.admin_core_service.features.notification.dto.UnifiedSendResponse;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
+import vacademy.io.admin_core_service.features.auth_service.util.StoredLogin;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.notification.util.PhoneCountryUtil;
 import vacademy.io.admin_core_service.features.audience.service.AudienceRoleAccessService;
@@ -8093,7 +8094,8 @@ public class AudienceService {
 
         if (parentUser != null) {
             try {
-                UserDTO userWithPassword = authService.getUsersFromAuthServiceWithPasswordByUserId(parentUser.getId());
+                UserDTO userWithPassword = authService.getUsersFromAuthServiceWithPasswordByUserId(parentUser.getId(),
+                        instituteId);
                 if (userWithPassword != null && StringUtils.hasText(userWithPassword.getPassword())) {
                     password = userWithPassword.getPassword();
                 } else {
@@ -8103,6 +8105,8 @@ public class AudienceService {
                 logger.error("Failed to fetch user password for email", e);
                 password = parentUser.getPassword(); // Fallback
             }
+            // Neither gave one: the account was there before.
+            password = StoredLogin.passwordForMail(password);
         }
 
         // The institute's own learner portal; null when it has none, and the default mail
