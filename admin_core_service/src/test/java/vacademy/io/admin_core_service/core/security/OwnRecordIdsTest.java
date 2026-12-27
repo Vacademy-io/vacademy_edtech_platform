@@ -11,7 +11,10 @@ import vacademy.io.admin_core_service.features.course.dto.bulk.BulkCourseBatchDT
 import vacademy.io.admin_core_service.features.course_settings.dto.DripConditionSettingsDTO;
 import vacademy.io.admin_core_service.features.enquiry.dto.LinkCounselorDTO;
 import vacademy.io.admin_core_service.features.enroll_invite.dto.EnrollInviteDTO;
+import vacademy.io.admin_core_service.features.faculty.dto.AddUserAccessDTO;
 import vacademy.io.admin_core_service.features.group.dto.AddGroupDTO;
+import vacademy.io.admin_core_service.features.institute.dto.template.TemplateUpdateRequest;
+import vacademy.io.admin_core_service.features.learner_offline.dto.OfflineRuleUpsertDTO;
 import vacademy.io.admin_core_service.features.level.dto.AddLevelWithCourseDTO;
 import vacademy.io.admin_core_service.features.level.dto.AddLevelWithSessionDTO;
 import vacademy.io.admin_core_service.features.live_session.dto.CancelBookingRequest;
@@ -23,6 +26,8 @@ import vacademy.io.admin_core_service.features.live_session.dto.RescheduleClassR
 import vacademy.io.admin_core_service.features.session.dto.AddNewSessionDTO;
 import vacademy.io.admin_core_service.features.slide.dto.SlideDTO;
 import vacademy.io.admin_core_service.features.system_files.dto.SystemFileRequestDTO;
+import vacademy.io.admin_core_service.features.telephony.controller.dto.TelephonyProviderNumberDTO;
+import vacademy.io.admin_core_service.features.timeline.dto.TimelineEventRequestDTO;
 import vacademy.io.admin_core_service.features.user_subscription.dto.PaymentOptionDTO;
 
 import java.util.ArrayList;
@@ -122,12 +127,12 @@ class OwnRecordIdsTest {
     }
 
     @Test
-    @DisplayName("an invite with its offers, prices and form fields")
+    @DisplayName("an invite with its offers, prices and form fields; its sub-organisation is its own route's to look up")
     void anInvite() throws Exception {
         assertEquals(Map.of(ENROLL_INVITE, Set.of("i1", "i2"), INVITE_OFFER, Set.of("f1"), BATCH, Set.of("b1"),
                         PAYMENT_OPTION, Set.of("o1"), INSTALMENT_PLAN, Set.of("n1"), INSTITUTE_FIELD, Set.of("k1"),
                         FORM_FIELD, Set.of("x", "y")),
-                body("/v1/enroll-invite", EnrollInviteDTO.class, "{\"id\":\"i1\",\"package_session_to_payment_options\":["
+                body("/v1/enroll-invite", EnrollInviteDTO.class, "{\"id\":\"i1\",\"sub_org_id\":\"o1\",\"package_session_to_payment_options\":["
                         + "{\"id\":\"f1\",\"package_session_id\":\"b1\",\"enroll_invite_id\":\"i2\",\"cpo_id\":\"n1\",\"payment_option\":{\"id\":\"o1\"}}],"
                         + "\"institute_custom_fields\":[{\"id\":\"k1\",\"field_id\":\"x\",\"custom_field\":{\"id\":\"y\"}}]}"));
     }
@@ -163,6 +168,57 @@ class OwnRecordIdsTest {
                 CancelBookingRequest.class, "{\"session_id\":\"s1\",\"schedule_id\":\"d1\"}"));
         assertEquals(Map.of(LIVE_SCHEDULE, Set.of("d1")), body("/live-sessions/v1/reschedule-date",
                 RescheduleClassRequestDTO.class, "{\"schedule_id\":\"d1\"}"));
+    }
+
+    @Test
+    @DisplayName("who may see what of a sub-organisation, and what may be used without a connection: said by a second field")
+    void accessAndOfflineRules() throws Exception {
+        Map<String, InstituteRecord> kinds = Map.of("PACKAGE_SESSION", BATCH, "PackageSession", BATCH, "PACKAGE", COURSE,
+                "ENROLL_INVITE", ENROLL_INVITE);
+        for (Map.Entry<String, InstituteRecord> kind : kinds.entrySet()) {
+            assertEquals(Map.of(kind.getValue(), Set.of("x"), SUB_ORGANISATION, Set.of("o1")), body("/institute/v1/faculty/user-access",
+                    AddUserAccessDTO.class, "{\"user_id\":\"u1\",\"type_id\":\"t1\",\"linkage_type\":\"SUB_ORG\",\"suborg_id\":\"o1\","
+                            + "\"access_type\":\"" + kind.getKey() + "\",\"access_id\":\"x\"}"), kind.getKey());
+        }
+        assertEquals(Map.of(CHAPTER, Set.of("c1"), BATCH, Set.of("b1")), body("/admin/offline/v1/rules", OfflineRuleUpsertDTO.class,
+                "{\"source_type\":\"CHAPTER\",\"source_id\":\"c1\",\"package_session_id\":\"b1\",\"allow\":true}"));
+    }
+
+    @Test
+    @DisplayName("a line on the timeline of a learner or of a lead")
+    void theTimeline() throws Exception {
+        assertEquals(Map.of(PERSON, Set.of("u1", "u2")), body("/timeline/v1/event", TimelineEventRequestDTO.class,
+                "{\"type\":\"STUDENT\",\"type_id\":\"u1\",\"student_user_id\":\"u2\"}"));
+        assertEquals(Map.of(LEAD, Set.of("r1")), body("/timeline/v1/event", TimelineEventRequestDTO.class,
+                "{\"type\":\"AUDIENCE_RESPONSE\",\"type_id\":\"r1\"}"));
+        assertEquals(Map.of(LEAD, Set.of("r1")), address("/timeline/v1/events", Map.of("type", of("LEAD"), "typeId", of("r1")), Map.of()).records());
+        assertEquals(Map.of(PERSON, Set.of("u1"), LEAD, Set.of("r1", "r2")),
+                address("/timeline/v1/student/u1/all", Map.of("typeIds", of("r1,r2")), Map.of("studentUserId", "u1")).records());
+        assertEquals(Map.of(TIMELINE_EVENT, Set.of("e1")), address("/timeline/v1/event/e1/pin", Map.of(), Map.of("eventId", "e1")).records());
+        assertEquals(Map.of(PERSON, Set.of("u1", "u2")), ids.inBody("/timeline/v1/student/journey-batch", List.of("u1", "u2")).records());
+        assertEquals(Map.of(LEAD, Set.of("r1")), ids.inBody("/v1/lead-followup/history-batch", List.of("r1")).records());
+    }
+
+    @Test
+    @DisplayName("templates, numbers, purchases and what is synchronised, each by the name its screen uses")
+    void otherScreens() throws Exception {
+        assertEquals(Map.of(MESSAGE_TEMPLATE, Set.of("t1")), address("/institute/template/v1/t1", Map.of(), Map.of("id", "t1")).records());
+        assertEquals(Map.of(MESSAGE_TEMPLATE, Set.of("t1")), body("/institute/template/v1/update", TemplateUpdateRequest.class,
+                "{\"id\":\"t1\",\"name\":\"Welcome\"}"));
+        assertEquals(Map.of(MESSAGE_TEMPLATE, Set.of("t1")), address("/learner-credentials/v1/send", Map.of("templateId", of("t1")), Map.of()).records());
+        assertEquals(Map.of(), address("/v1/workflow/templates/apply", Map.of("templateId", of("t1")), Map.of()).records());
+        assertEquals(Map.of(PHONE_NUMBER, Set.of("n1"), INSTITUTE, Set.of("a")), body("/v1/telephony/numbers",
+                TelephonyProviderNumberDTO.class, "{\"id\":\"n1\",\"instituteId\":\"a\",\"inboundIvrMenuId\":\"m1\"}"));
+        assertEquals(Map.of(INVOICE, Set.of("i1"), USER_PLAN, Set.of("p1"), PAYMENT_PLAN, Set.of("p2"), PAYMENT_ACCOUNT, Set.of("g1")),
+                address("/v1/x", Map.of("invoiceId", of("i1"), "userPlanId", of("p1"), "planId", of("p2"),
+                        "institutePaymentGatewayMappingId", of("g1")), Map.of()).records());
+        assertEquals(Map.of(LEARNER_ROW, Set.of("r1")), address("/common/field-mapping/sync/to-custom",
+                Map.of("entityType", of("STUDENT"), "entityId", of("r1")), Map.of()).records());
+        assertEquals(Map.of(), address("/common/field-mapping/sync/to-custom",
+                Map.of("entityType", of("OTHER"), "entityId", of("r1")), Map.of()).records());
+        // The same word on another route is another thing, or nobody's.
+        assertEquals(Map.of(PERSON, Set.of("u1")), address("/admin/offline/v1/devices", Map.of("userId", of("u1")), Map.of()).records());
+        assertEquals(Map.of(), address("/institute/v1/faculty/x", Map.of("userId", of("u1")), Map.of()).records());
     }
 
     @Test
@@ -259,23 +315,24 @@ class OwnRecordIdsTest {
         Map<InstituteRecord, String> names = new java.util.EnumMap<>(InstituteRecord.class);
         names.put(INSTITUTE, "instituteId");
         names.put(COURSE, "courseId originalCourseId packageId");
-        names.put(BATCH, "childPackageSessionIds commaSeparatedHiddenPackageSessionIds commaSeparatedPackageSessionIds "
-                + "commaSeparatedVisiblePackageSessionIds deletedPackageSessionIds existingPackageSessionId "
+        names.put(BATCH, "applicablePackageSessionIds batchId childPackageSessionIds commaSeparatedHiddenPackageSessionIds "
+                + "commaSeparatedPackageSessionIds commaSeparatedVisiblePackageSessionIds currentPackageSessionId "
+                + "deletedPackageSessionIds destinationPackageSessionId existingPackageSessionId "
                 + "fromPackageSessionId newPackageSessionId "
                 + "oldPackageSessionId packageSessionId packageSessionIds parentPackageSessionId sourcePackageSessionId "
                 + "targetPackageSessionIds toPackageSessionId");
         names.put(LEVEL, "levelId");
         names.put(SESSION, "sessionId");
-        names.put(SUBJECT, "newSubjectId oldSubjectId subjectId");
+        names.put(SUBJECT, "newSubjectId oldSubjectId subjectId subjectIds");
         names.put(MODULE, "moduleId newModuleId oldModuleId");
         names.put(CHAPTER, "chapterId newChapterId oldChapterId");
         names.put(SLIDE, "slideId slideIds");
         names.put(SLIDE_CONTENT, "questionSlideId quizSlideId");
         names.put(PAYMENT_OPTION, "paymentOptionId");
-        names.put(PAYMENT_PLAN, "paymentPlanId");
+        names.put(PAYMENT_PLAN, "paymentPlanId planId pricePlanId");
         names.put(REGIONAL_PRICE, "regionalPriceId");
         names.put(INSTALMENT_PLAN, "complexPaymentOptionId cpoId");
-        names.put(ENROLL_INVITE, "enrollInviteId");
+        names.put(ENROLL_INVITE, "applicableEnrollInviteIds enrollInviteId");
         names.put(INVITE_OFFER, "oldPackageSessionPaymentOptionId psInvitePaymentOptionId");
         names.put(PRODUCT_PAGE, "coursePageId productPageId");
         names.put(COUPON_CODE, "couponCodeId");
@@ -285,6 +342,16 @@ class OwnRecordIdsTest {
         names.put(ENQUIRY, "enquiryIds");
         names.put(LEAD_LIST, "audienceId audienceIds");
         names.put(FORM_FIELD, "commaSeparatedFieldsIds customFieldId deletedFieldIds fieldId removedFieldIds");
+        names.put(LEAD, "audienceResponseId responseId responseIds");
+        names.put(COUNSELOR_POOL, "poolId poolIds");
+        names.put(WORKFLOW, "workflowId workflowIds");
+        names.put(FIELD_MAPPING, "mappingId");
+        names.put(SLIDE_ANSWER, "trackedId");
+        names.put(PERSON, "studentUserId");
+        names.put(INVOICE, "editingInvoiceId invoiceId");
+        names.put(USER_PLAN, "resultUserPlanId userPlanId");
+        names.put(PAYMENT_ACCOUNT, "institutePaymentGatewayMappingId paymentGatewayMappingId");
+        names.put(SUB_ORGANISATION, "subOrgId suborgId");
         Map<InstituteRecord, String> found = new java.util.EnumMap<>(InstituteRecord.class);
         OwnRecordIds.NAMES.entrySet().stream().sorted(Map.Entry.comparingByKey())
                 .forEach(name -> found.merge(name.getValue(), name.getKey(), (a, b) -> a + " " + b));

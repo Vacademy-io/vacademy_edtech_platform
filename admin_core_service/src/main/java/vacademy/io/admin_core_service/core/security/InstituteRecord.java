@@ -98,7 +98,47 @@ public enum InstituteRecord {
     CLASS_REMINDER("SELECT n.id, ls.institute_id FROM schedule_notifications n "
             + "LEFT JOIN live_session ls ON ls.id = n.session_id WHERE n.id IN (:ids)"),
     /** A booking type without an institute is offered to every institute. */
-    BOOKING_TYPE("SELECT t.id, t.institute_id FROM booking_types t WHERE t.id IN (:ids)");
+    BOOKING_TYPE("SELECT t.id, t.institute_id FROM booking_types t WHERE t.id IN (:ids)"),
+
+    /** One answer to a lead form: of the institute the form is of, or the application it came with. */
+    LEAD("SELECT ar.id, COALESCE(a.institute_id, st.institute_id) FROM audience_response ar"
+            + RecordInstituteResolver.LEAD_OWNER + " WHERE ar.id IN (:ids)"),
+    LEAD_PROFILE("SELECT t.id, t.institute_id FROM user_lead_profile t WHERE t.id IN (:ids)"),
+    COUNSELOR_POOL("SELECT t.id, t.institute_id FROM counselor_pool t WHERE t.id IN (:ids)"),
+    TIMELINE_EVENT("SELECT t.id, t.institute_id FROM timeline_event t WHERE t.id IN (:ids)"),
+    MESSAGE_TEMPLATE("SELECT t.id, t.institute_id FROM templates t WHERE t.id IN (:ids)"),
+    WORKFLOW("SELECT t.id, t.institute_id FROM workflow t WHERE t.id IN (:ids)"),
+    PHONE_NUMBER("SELECT t.id, t.institute_id FROM telephony_provider_number t WHERE t.id IN (:ids)"),
+    INVOICE("SELECT t.id, t.institute_id FROM invoice t WHERE t.id IN (:ids)"),
+    /** What one person bought: a membership or a course, with its price and end. */
+    USER_PLAN("SELECT up.id, " + RecordInstituteResolver.PLAN_INSTITUTE + " FROM user_plan up WHERE up.id IN (:ids)"),
+    /** The account an institute takes payments with. */
+    PAYMENT_ACCOUNT("SELECT t.id, t.institute_id FROM institute_payment_gateway_mapping t WHERE t.id IN (:ids)"),
+    /** A sub-organisation: of the institutes it is linked under, and its own. */
+    SUB_ORGANISATION("SELECT so.suborg_id, so.institute_id FROM institute_suborg so WHERE so.suborg_id IN (:ids) "
+            + "UNION SELECT i.id, i.id FROM institutes i WHERE i.id IN (:ids)"),
+    /** A learner by the id of their own row, not by user id. */
+    LEARNER_ROW("SELECT DISTINCT st.id, m.institute_id FROM student st "
+            + "LEFT JOIN student_session_institute_group_mapping m ON m.user_id = st.user_id WHERE st.id IN (:ids)"),
+    /** A form field linked to one of the fields every person has. */
+    FIELD_MAPPING("SELECT t.id, t.institute_id FROM system_field_custom_field_mapping t WHERE t.id IN (:ids)"),
+    /** What was made from the recording of a lesson: its notes, slides and questions. */
+    LESSON_NOTES("SELECT t.id, t.institute_id FROM instructor_copilot_logs t WHERE t.id IN (:ids)"),
+    /** A recording on its way to the institute's video channel. */
+    VIDEO_UPLOAD("SELECT t.id, t.institute_id FROM youtube_upload_job t WHERE t.id IN (:ids)"),
+    /** A phone or tablet with lessons for use without a connection. */
+    OFFLINE_DEVICE("SELECT t.id, t.institute_id FROM offline_device t WHERE t.id IN (:ids)"),
+    /** An answer given without a connection that was marked differently later. */
+    OFFLINE_DIFFERENCE("SELECT d.id, pi.institute_id FROM offline_sync_discrepancy d "
+            + "LEFT JOIN package_session ps ON ps.id = d.package_session_id " + Sql.COURSE_OF_BATCH + "WHERE d.id IN (:ids)"),
+    /** What a learner handed in or answered on a slide, by the row a teacher marks. */
+    SLIDE_ANSWER("SELECT DISTINCT h.id, pi.institute_id FROM ("
+            + "SELECT t.id, t.activity_id FROM assignment_slide_tracked t WHERE t.id IN (:ids) UNION ALL "
+            + "SELECT q.id, q.activity_id FROM quiz_slide_question_tracked q WHERE q.id IN (:ids)) h "
+            + "LEFT JOIN activity_log al ON al.id = h.activity_id LEFT JOIN slide s ON s.id = al.slide_id " + Sql.BATCH_OF_SLIDE,
+            Sql.LIVE_SLIDE_LINK, Sql.LIVE_CHAPTER_LINK),
+    /** A learner or a lead, by user id: {@link RecordInstituteResolver#ofPeople} knows the institutes. */
+    PERSON(null);
 
     final String statement;
     /**

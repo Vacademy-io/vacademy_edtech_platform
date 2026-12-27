@@ -17,6 +17,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.servlet.HandlerMapping;
 import vacademy.io.admin_core_service.features.audience.dto.combined.CombinedUserAudienceRequestDTO;
+import vacademy.io.admin_core_service.features.faculty.dto.AddUserAccessDTO;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.ForbiddenException;
 
@@ -205,6 +206,27 @@ class OwnRecordsGuardTest {
         assertTrue(written.get(1).contains("kind=INSTITUTE ") && written.get(1).endsWith("in=body"), written.get(1));
         assertTrue(written.get(2).contains("kind=LEAD_LIST "), written.get(2));
         assertTrue(lines("OWN_RECORD_REFUSED").isEmpty());
+    }
+
+    @Test
+    @DisplayName("a row that gives someone access: neither the sub-organisation nor what it opens may be another institute's")
+    void accessRows() {
+        String route = "/admin-core-service/institute/v1/faculty/user-access";
+        for (String[] ofAndOpens : new String[][]{{"of-a", "of-a", ""}, {"of-both", "of-a", ""},
+                {"of-b", "of-a", "SUB_ORGANISATION"}, {"of-a", "of-b", "BATCH"}}) {
+            lines.list.clear();
+            AddUserAccessDTO row = AddUserAccessDTO.builder().userId("someone").linkageType("SUB_ORG").suborgId(ofAndOpens[0])
+                    .accessType("PACKAGE_SESSION").accessId(ofAndOpens[1]).build();
+            if (ofAndOpens[2].isEmpty()) {
+                assertSame(row, send(screens("enforce"), request("POST", route), row));
+                assertTrue(lines("STAFF_RECORD_REFUSED").isEmpty());
+            } else {
+                assertThrows(ForbiddenException.class, () -> send(screens("enforce"), request("POST", route), row));
+                assertTrue(lines("STAFF_RECORD_REFUSED").get(0).contains("kind=" + ofAndOpens[2] + " "), ofAndOpens[2]);
+                assertSame(row, send(screens("log"), request("POST", route), row));
+                assertEquals(1, lines("STAFF_RECORD_WOULD_REFUSE").size());
+            }
+        }
     }
 
     @Test

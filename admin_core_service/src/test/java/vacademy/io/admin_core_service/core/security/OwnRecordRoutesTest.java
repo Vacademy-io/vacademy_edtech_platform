@@ -31,14 +31,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
 /**
- * Every id a changing request can carry is either known to {@link OwnRecordIds} or named here with the
- * reason it is left out. A new route or a new field ends up in one of the two.
+ * Every id a request can carry that changes something, or that comes from a dashboard screen, is either
+ * known to {@link OwnRecordIds} or named here with the reason it is left out. A new route or a new field
+ * ends up in one of the two.
  */
 class OwnRecordRoutesTest {
 
     private static final String BASE = "/admin-core-service";
 
-    /** Name of an id, or class and name -> why it is not looked at. */
+    /** Name of an id, or class or route and name -> why it is not looked at. */
     private static final Map<String, String> LEFT_OUT = new TreeMap<>();
 
     private static void leftOut(String reason, String... names) {
@@ -91,12 +92,64 @@ class OwnRecordRoutesTest {
                 "ReferralOptionDTO.id");
         leftOut("ReferralOptionController has a rule of its own; in any other body it is not read", "ReferralOptionDTO.sourceId");
         leftOut("of the assessment service; ASSESSMENT_IN_SLIDES on the route that removes its slides", "assessmentId");
+
+        // What only dashboard screens send.
+        leftOut("its route asks whether the caller works in the institute it belongs to", "/v1/lead-followup/{id}",
+                "/v1/lead-followup/{id}/close", "/v1/lead-status/{id}", "/v1/lead-status/{id}/usage", "/v1/lead-tier/{id}",
+                "/admin/domain-routing/v1/{id}", "connectorId", "learnerInvitationId", "LearnerInvitationDTO.id",
+                "LearnerInvitationStatusUpdateDTO.learnerInvitationIds", "attemptId", "sfpId",
+                "LearnerInvitationRequestStatusChangeDTO.learnerInvitationResponseIds", "ResendCommunicationRequest.sourceLogId");
+        leftOut("looked up together with the institute", "couponId", "tagId", "tagIds", "systemFileId", "targetId", "leadUserId",
+                "keepUserId", "duplicateUserId", "MigrateLeadsRequestDTO.targetAudienceId",
+                "PaymentLogInvoiceLookupRequestDTO.paymentLogIds", "ApplyLmsConnectionRequest.connectionId",
+                "TelephonyProviderNumberDTO.inboundIvrMenuId", "Assignment.leadId", "ReassignRequest.leadIds", "enquiryTrackingId");
+        leftOut("a lead status: compared with the institute of each lead that gets it", "statusId");
+        leftOut("looked up inside the record named with it", "nodeTemplateId", "artifactId");
+        leftOut("ReferralOptionController has a rule of its own", "/v1/referral-option sourceId", "referralOptionId");
+        leftOut("a filter of a list for one institute", "assignedCounselorId", "leadStatusId", "leadStatusExcludeId",
+                "sortCustomFieldId", "LeadIntakeFilterDTO.intakeIds", "LeadIntakeFilterDTO.undecidedIntakeIds",
+                "LeadIntakeFilterDTO.programmeIds", "LeadFilterDTO.sourceId", "teamId", "team_id",
+                "LearnerPackageFilterDTO.levelIds", "LearnerPackageFilterDTO.packageIds", "LearnerPackageFilterDTO.facultyIds",
+                "LearnerPackageFilterDTO.sessionIds");
+        leftOut("a filter of the caller's own reminders", "reminderInstituteId");
+        leftOut("a list of ratings: its route asks who works in the institute of the course", "RatingFilterDTO.sourceId");
+        leftOut("a person, for the institute named with them", "userId", "facultyId", "toUserId", "fromUserId", "targetUserId",
+                "recipientUserId", "candidateUserIds", "counsellorId", "counsellorUserId", "counsellorUserIds", "counsellor_user_id",
+                "counselorUserId", "counselorUserIds", "backupCounselorUserId");
+        leftOut("a name used by another company's service", "platformFormId", "platformPageId", "selectedPageId", "campaignId",
+                "formId", "pageId", "datasetId", "MetaCapiTestRequest.leadId", "PaymentGatewayImportDTO.customerId", "transactionId",
+                "externalId", "externalSubscriptionId", "YoutubeUploadDefaultsDTO.categoryId", "defaultPlaylistId", "apiAccountId",
+                "providerResourceId", "TagImportDTO.tagId", "ssigmTypeId");
+        leftOut("only kept with the row that is saved", "ApplicationStageDTO.sourceId", "LearnerInvitationDTO.sourceId",
+                "SubmitLeadRequestDTO.sourceId", "SubmitLeadRequestDTO.intakeId", "SubmitLeadRequestDTO.programmeIds",
+                "CustomFieldValueDto.sourceId", "CustomFieldValueDto.typeId", "InstituteStudentDetails.enrollmentId",
+                "InstituteStudentDetails.groupId", "AddUserAccessDTO.typeId", "excludedConnectorIds");
+        leftOut("not read: a new row gets an id of its own, and a change goes by the id in the address", "ApplicationStageDTO.id",
+                "AudienceDTO.id", "LeadStatusDTO.id", "LeadTierDTO.id", "WorkflowBuilderDTO.id");
+        leftOut("a line of the invitation that is saved", "LearnerInvitationCustomFieldDTO.id");
+        leftOut("a part of the drawing of one workflow", "NodeDTO.id", "EdgeDTO.id", "EdgeDTO.sourceNodeId", "EdgeDTO.targetNodeId",
+                "UpstreamNode.nodeId", "ContextSchemaRequestDTO.targetNodeId", "WorkflowDecisionDTO.id", "WorkflowDecisionDTO.nodeId",
+                "WorkflowDecisionDTO.stepId", "DecisionAnswer.id");
+        leftOut("what a workflow waits for: only events of its own institute start it", "TriggerDTO.eventId", "TriggerDTO.eventIds",
+                "TriggerDTO.effectiveEventIds");
+        leftOut("one of the ready-made workflows every institute may start from", "/v1/workflow/templates/apply templateId");
+        leftOut("a file", "checkedFileId", "instructorFeedbackFileId", "tabIconFileId", "proofFileId");
+        leftOut("an e-mail address", "allowedEmailIds", "commaSeparatedEmailIds");
+        leftOut("an answer to a question of the assistant", "AgentRespondRequest.optionId");
+        leftOut("one translated text; the batch named with it is looked at", "TranslationItemStateUpdateDTO.id");
+        leftOut("a test for platform super admins", "/v1/invoices/test/generate-multi-package/{orderId} orderId",
+                "/v1/invoices/test/generate/{paymentLogId} paymentLogId", "/v1/invoices/test/generate-single/{paymentLogId} paymentLogId");
     }
 
     /** Bodies that are a bare list and are not looked at here. */
     private static final Set<String> LISTS_ASKED_ELSEWHERE = Set.of(
             "/course/v1/delete-courses", "/v1/payment-option", "/level/v1/delete-level", "/sessions/v1/delete-sessions",
-            "/v1/product-page/{productPageId}/custom-fields/order");
+            "/v1/product-page/{productPageId}/custom-fields/order", "/v1/referral-option",
+            // Looked up together with the institute in the address.
+            "/v1/audience/user-lead-profiles/batch", "/tag-management/institutes/{instituteId}/tags/by-name/{tagName}/users/add",
+            "/tag-management/institutes/{instituteId}/tags/user-counts", "/tag-management/institutes/{instituteId}/tags/users",
+            "/tag-management/institutes/{instituteId}/tags/users/details", "/tag-management/institutes/{instituteId}/tags/{tagId}/users/add",
+            "/tag-management/institutes/{instituteId}/users/tags/active");
 
     private static final AntPathMatcher PATHS = new AntPathMatcher();
     private static final CallerRouteRules RULES = new CallerRouteRules(mock(InstituteAccessValidator.class),
@@ -106,6 +159,7 @@ class OwnRecordRoutesTest {
     private static final Map<String, Set<String>> UNKNOWN = new TreeMap<>();
     private static final Set<String> USED = new HashSet<>();
     private static final Set<String> CHANGING = new TreeSet<>();
+    private static final Set<String> SCREENS = new TreeSet<>();
     private static final Set<String> LISTS = new TreeSet<>();
 
     @BeforeAll
@@ -123,9 +177,15 @@ class OwnRecordRoutesTest {
                 for (String prefix : paths(type)) {
                     for (String path : paths(mapping)) {
                         String whole = ("/" + prefix + "/" + path).replaceAll("/+", "/").replaceAll("/$", "");
-                        if (whole.startsWith(BASE) && RULES.isChange(mapping.method()[0].name(), whole.substring(BASE.length()))) {
-                            CHANGING.add(whole.substring(BASE.length()));
-                            read(whole.substring(BASE.length()), method);
+                        if (!whole.startsWith(BASE)) {
+                            continue;
+                        }
+                        String verb = mapping.method()[0].name();
+                        String route = whole.substring(BASE.length());
+                        boolean change = RULES.isChange(verb, route);
+                        if (change || RULES.isStaffScreen(verb, route)) {
+                            (change ? CHANGING : SCREENS).add(route);
+                            read(route, method);
                         }
                     }
                 }
@@ -166,7 +226,8 @@ class OwnRecordRoutesTest {
         boolean known = OwnRecordIds.NAMES.containsKey(name)
                 || OwnRecordIds.ROUTES.entrySet().stream().anyMatch(id -> PATHS.match(id.getKey(), route) && id.getValue().getKey().equals(name))
                 || OwnRecordIds.PAIRS_IN_ADDRESS.entrySet().stream().anyMatch(id -> PATHS.match(id.getKey(), route) && id.getValue().id().equals(name));
-        note(known, route, name, "id".equals(name) ? route : name);
+        String here = route + " " + name;
+        note(known, route, name, "id".equals(name) ? route : LEFT_OUT.containsKey(here) ? here : name);
     }
 
     private static void inBody(String route, ResolvableType type, Set<Class<?>> above) {
@@ -209,9 +270,10 @@ class OwnRecordRoutesTest {
     }
 
     @Test
-    @DisplayName("every id in the address and in the body of a changing request is known, or left out for a reason")
+    @DisplayName("every id in the address and in the body of such a request is known, or left out for a reason")
     void everyIdIsKnown() {
-        assertTrue(CHANGING.size() > 100, "the controllers were read: " + CHANGING.size());
+        assertTrue(CHANGING.size() > 100 && SCREENS.size() > 200,
+                "the controllers were read: " + CHANGING.size() + " and " + SCREENS.size());
         assertEquals(Map.of(), UNKNOWN);
     }
 
@@ -229,11 +291,11 @@ class OwnRecordRoutesTest {
         Set<String> unused = new TreeSet<>(LEFT_OUT.keySet());
         unused.removeAll(USED);
         assertEquals(Set.of(), unused);
-        for (String route : OwnRecordIds.ROUTES.keySet()) {
-            assertTrue(CHANGING.contains(route), route);
-        }
-        for (String area : OwnRecordIds.PAIRS_IN_ADDRESS.keySet()) {
-            assertTrue(CHANGING.stream().anyMatch(route -> PATHS.match(area, route)), area);
+        Set<String> areas = new TreeSet<>(OwnRecordIds.ROUTES.keySet());
+        areas.addAll(OwnRecordIds.PAIRS_IN_ADDRESS.keySet());
+        for (String area : areas) {
+            assertTrue(CHANGING.stream().anyMatch(route -> PATHS.match(area, route))
+                    || SCREENS.stream().anyMatch(route -> PATHS.match(area, route)), area);
         }
     }
 }

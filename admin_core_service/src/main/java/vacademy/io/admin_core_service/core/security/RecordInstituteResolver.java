@@ -41,7 +41,7 @@ public class RecordInstituteResolver {
     private static final int QUERY_TIMEOUT_SECONDS = 1;
 
     /** A plan's institute: its fee bills', else its enrolment invite's (same order as the fee side view). */
-    private static final String PLAN_INSTITUTE = "COALESCE("
+    static final String PLAN_INSTITUTE = "COALESCE("
             + "(SELECT sfp.institute_id FROM student_fee_payment sfp WHERE sfp.user_plan_id = up.id "
             + "AND sfp.institute_id IS NOT NULL AND sfp.institute_id <> '' LIMIT 1), "
             + "(SELECT ei.institute_id FROM enroll_invite ei WHERE ei.id = up.enroll_invite_id))";
@@ -55,7 +55,7 @@ public class RecordInstituteResolver {
      * application, which has no list, the stage the application is in (the rule of
      * AudienceResponseRepository#isApplicantLeadInInstitute). All on primary keys.
      */
-    private static final String LEAD_OWNER = " LEFT JOIN audience a ON a.id = ar.audience_id "
+    static final String LEAD_OWNER = " LEFT JOIN audience a ON a.id = ar.audience_id "
             + "LEFT JOIN applicant ap ON ar.audience_id IS NULL AND ap.id = " + AS_UUID.formatted("ar.applicant_id")
             + " LEFT JOIN application_stage st ON st.id = " + AS_UUID.formatted("ap.application_stage_id");
 
@@ -321,6 +321,9 @@ public class RecordInstituteResolver {
         List<String> ids = clean(recordIds);
         if (ids.isEmpty()) {
             return byRecord;
+        }
+        if (kind == InstituteRecord.PERSON) {
+            return ofPeople(ids);
         }
         addInstitutes(byRecord, kind.statement, ids);
         List<String> without = byRecord.entrySet().stream().filter(e -> e.getValue().isEmpty()).map(Map.Entry::getKey).toList();

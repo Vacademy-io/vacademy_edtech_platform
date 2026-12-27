@@ -25,6 +25,21 @@ class InstituteRecordDbTest {
             InstituteRecord.LEAD_LIST, "audience",
             InstituteRecord.LIVE_SESSION, "live_session", InstituteRecord.BOOKING_TYPE, "booking_types");
 
+    /** The same, for what dashboard screens name. */
+    private static final Map<InstituteRecord, String> NAMING_THEIR_INSTITUTE_TOO = Map.of(
+            InstituteRecord.LEAD_PROFILE, "user_lead_profile", InstituteRecord.COUNSELOR_POOL, "counselor_pool",
+            InstituteRecord.TIMELINE_EVENT, "timeline_event", InstituteRecord.MESSAGE_TEMPLATE, "templates",
+            InstituteRecord.WORKFLOW, "workflow", InstituteRecord.PHONE_NUMBER, "telephony_provider_number",
+            InstituteRecord.FIELD_MAPPING, "system_field_custom_field_mapping",
+            InstituteRecord.LESSON_NOTES, "instructor_copilot_logs", InstituteRecord.VIDEO_UPLOAD, "youtube_upload_job",
+            InstituteRecord.OFFLINE_DEVICE, "offline_device");
+    /** The same again: a map made in one line takes ten. */
+    private static final Map<InstituteRecord, String> AND_THESE = Map.of(InstituteRecord.INVOICE, "invoice",
+            InstituteRecord.PAYMENT_ACCOUNT, "institute_payment_gateway_mapping");
+
+    private static final String STAGE = "11111111-1111-4111-8111-111111111111";
+    private static final String APPLICANT = "22222222-2222-4222-8222-222222222222";
+
     private JdbcTemplate db;
     private RecordInstituteResolver records;
 
@@ -60,7 +75,26 @@ class InstituteRecordDbTest {
         }
         table("session_schedules", "id", "session_id");
         table("schedule_notifications", "id", "session_id");
-        table("audience_response", "enquiry_id", "audience_id");
+        for (Map.Entry<InstituteRecord, String> named : NAMING_THEIR_INSTITUTE_TOO.entrySet()) {
+            if (named.getKey() == InstituteRecord.LEAD_PROFILE) {
+                table(named.getValue(), "id", "institute_id", "user_id");
+            } else {
+                table(named.getValue(), "id", "institute_id");
+            }
+        }
+        AND_THESE.values().forEach(named -> table(named, "id", "institute_id"));
+        table("audience_response", "enquiry_id", "audience_id", "id", "user_id", "student_user_id", "applicant_id");
+        table("applicant", "id UUID", "application_stage_id");
+        table("application_stage", "id UUID", "institute_id");
+        table("user_plan", "id", "enroll_invite_id");
+        table("student_fee_payment", "user_plan_id", "institute_id");
+        table("institute_suborg", "suborg_id", "institute_id");
+        table("student", "id", "user_id");
+        table("student_session_institute_group_mapping", "user_id", "institute_id");
+        table("offline_sync_discrepancy", "id", "package_session_id");
+        table("assignment_slide_tracked", "id", "activity_id");
+        table("quiz_slide_question_tracked", "id", "activity_id");
+        table("activity_log", "id", "slide_id");
         DataSourceProperties database = new DataSourceProperties();
         database.setUrl(URL);
         database.setUsername("sa");
@@ -293,14 +327,99 @@ class InstituteRecordDbTest {
         row("schedule_notifications", "reminder-1", "live_session-a");
         row("schedule_notifications", "reminder-of-no-class", "no-such-class");
         belongs(InstituteRecord.CLASS_REMINDER, Map.of("reminder-1", Set.of("a"), "reminder-of-no-class", Set.of()));
-        row("audience_response", "enquiry-1", "audience-a");
+        row("audience_response", "enquiry-1", "audience-a", "answer-1", "lead-1", "child-1", null);
         belongs(InstituteRecord.ENQUIRY, Map.of("enquiry-1", Set.of("a")));
+    }
+
+    @Test
+    void whatDashboardScreensName() {
+        NAMING_THEIR_INSTITUTE_TOO.forEach((kind, table) -> {
+            String[] rest = kind == InstituteRecord.LEAD_PROFILE ? new String[]{"someone"} : new String[0];
+            row(table, java.util.stream.Stream.concat(java.util.stream.Stream.of(table + "-a", "a"),
+                    java.util.Arrays.stream(rest)).toArray(String[]::new));
+            row(table, java.util.stream.Stream.concat(java.util.stream.Stream.of(table + "-of-nobody", null),
+                    java.util.Arrays.stream(rest)).toArray(String[]::new));
+            belongs(kind, Map.of(table + "-a", Set.of("a"), table + "-of-nobody", Set.of()));
+        });
+        AND_THESE.forEach((kind, table) -> {
+            row(table, table + "-a", "a");
+            row(table, table + "-of-nobody", null);
+            belongs(kind, Map.of(table + "-a", Set.of("a"), table + "-of-nobody", Set.of()));
+        });
+        row("audience", "form-b", "b");
+        row("audience_response", null, "form-b", "answer-b", "lead-b", null, null);
+        row("audience_response", null, "no-such-form", "answer-to-no-form", null, null, null);
+        db.update("INSERT INTO application_stage VALUES (CAST(? AS UUID), 'a')", STAGE);
+        db.update("INSERT INTO applicant VALUES (CAST(? AS UUID), ?)", APPLICANT, STAGE);
+        row("audience_response", null, null, "answer-with-an-application", null, null, APPLICANT);
+        belongs(InstituteRecord.LEAD, Map.of("answer-b", Set.of("b"), "answer-to-no-form", Set.of(),
+                "answer-with-an-application", Set.of("a")));
+        row("offline_sync_discrepancy", "difference-a", "batch-of-course-a");
+        row("offline_sync_discrepancy", "difference-in-no-batch", null);
+        belongs(InstituteRecord.OFFLINE_DIFFERENCE, Map.of("difference-a", Set.of("a"), "difference-in-no-batch", Set.of()));
+    }
+
+    @Test
+    void whatAPersonBoughtBelongsToTheInstituteOfItsBillsOrItsInvite() {
+        row("enroll_invite", "invite-a", "a");
+        row("user_plan", "bought", "invite-a");
+        row("user_plan", "bought-with-bills", "invite-a");
+        row("student_fee_payment", "bought-with-bills", "b");
+        row("user_plan", "bought-long-ago", null);
+        belongs(InstituteRecord.USER_PLAN, Map.of("bought", Set.of("a"), "bought-with-bills", Set.of("b"), "bought-long-ago", Set.of()));
+    }
+
+    @Test
+    void aSubOrganisationBelongsToTheInstituteAboveItAndToItself() {
+        row("institutes", "centre");
+        row("institutes", "a");
+        row("institute_suborg", "centre", "a");
+        belongs(InstituteRecord.SUB_ORGANISATION, Map.of("centre", Set.of("a", "centre"), "a", Set.of("a")));
+    }
+
+    @Test
+    void aLearnerByTheirOwnRowBelongsToTheInstitutesTheyLearnIn() {
+        row("student", "row-1", "learner-1");
+        row("student", "row-2", "learner-2");
+        row("student_session_institute_group_mapping", "learner-1", "a");
+        row("student_session_institute_group_mapping", "learner-1", "b");
+        belongs(InstituteRecord.LEARNER_ROW, Map.of("row-1", Set.of("a", "b"), "row-2", Set.of()));
+    }
+
+    @Test
+    void anAnswerOnASlideBelongsToTheInstitutesOfTheSlide() {
+        row("chapter", "chapter-a");
+        row("chapter_package_session_mapping", "chapter-a", "batch-of-course-a", "ACTIVE");
+        row("slide", "slide-a", "content-a", "PUBLISHED");
+        row("chapter_to_slides", "chapter-a", "slide-a", "PUBLISHED");
+        row("slide", "slide-taken-out", "content-b", "DELETED");
+        row("chapter_to_slides", "chapter-a", "slide-taken-out", "DELETED");
+        row("activity_log", "work-1", "slide-a");
+        row("activity_log", "work-2", "slide-taken-out");
+        row("assignment_slide_tracked", "handed-in", "work-1");
+        row("assignment_slide_tracked", "handed-in-before", "work-2");
+        row("assignment_slide_tracked", "without-work", "no-such-work");
+        row("quiz_slide_question_tracked", "answered", "work-1");
+        belongs(InstituteRecord.SLIDE_ANSWER, Map.of("handed-in", Set.of("a"), "handed-in-before", Set.of("a"),
+                "without-work", Set.of(), "answered", Set.of("a")));
+    }
+
+    @Test
+    void aPersonBelongsToTheInstitutesTheyAreOnRecordIn() {
+        row("student_session_institute_group_mapping", "learner", "a");
+        row("audience", "form-b", "b");
+        row("audience_response", null, "form-b", "answer-b", "learner", "child", null);
+        row("user_lead_profile", "profile-c", "c", "caller");
+        assertEquals(Map.of("learner", Set.of("a", "b"), "child", Set.of("b"), "caller", Set.of("c"), "stranger", Set.of()),
+                records.institutesOf(InstituteRecord.PERSON, List.of("learner", "child", "caller", "stranger")));
     }
 
     @Test
     void everyStatementRuns() {
         for (InstituteRecord kind : InstituteRecord.values()) {
-            assertEquals(Map.of(), records.institutesOf(kind, List.of("no-such-id")), kind.name());
+            // Anyone may be a person; one on record nowhere is of no institute.
+            Map<String, Set<String>> none = kind == InstituteRecord.PERSON ? Map.of("no-such-id", Set.of()) : Map.of();
+            assertEquals(none, records.institutesOf(kind, List.of("no-such-id")), kind.name());
             if (kind.widerStatement != null) {
                 org.junit.jupiter.api.Assertions.assertNotEquals(kind.statement, kind.widerStatement, kind.name());
                 org.junit.jupiter.api.Assertions.assertFalse(kind.widerStatement.contains("cs.status")

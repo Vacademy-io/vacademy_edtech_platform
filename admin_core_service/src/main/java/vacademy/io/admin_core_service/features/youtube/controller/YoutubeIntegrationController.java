@@ -354,6 +354,7 @@ public class YoutubeIntegrationController {
         return new ResponseEntity<>(headers, HttpStatus.SEE_OTHER);
     }
 
+    @lombok.Getter
     public static class ManualUploadRequest {
         public String scheduleId;
         public String recordingId;
