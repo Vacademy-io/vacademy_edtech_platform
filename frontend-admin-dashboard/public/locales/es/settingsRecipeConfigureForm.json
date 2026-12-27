@@ -87,5 +87,9 @@
         "label": "Enviar alertas al personal por",
         "wordingNote": "Quién recibe alertas, las palabras y cuándo se envían vienen de Ajustes → Seguimiento de ausencias. El personal necesita un número de móvil en su perfil.",
         "whatsappNote": "WhatsApp necesita primero la plantilla absence_staff_alert (y absence_staff_risk) registrada en tu cuenta de WhatsApp Business. Consulta Ajustes → Seguimiento de ausencias → Plantillas de WhatsApp."
+    },
+    "reportTime": {
+        "label": "Mostrar la hora con cada fecha",
+        "hint": "En la lista de pagos. Desmárcalo para ver solo la fecha."
     }
 }

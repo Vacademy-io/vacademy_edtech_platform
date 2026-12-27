@@ -87,5 +87,9 @@
         "label": "Send staff alerts by",
         "wordingNote": "Who gets alerts, the words and when they go out come from Settings → Absence follow-up. Staff need a mobile number on their profile.",
         "whatsappNote": "WhatsApp needs the template absence_staff_alert (and absence_staff_risk) registered in your WhatsApp Business account first. See Settings → Absence follow-up → WhatsApp templates."
+    },
+    "reportTime": {
+        "label": "Show the time with each date",
+        "hint": "In the payments list. Untick it to show the date only."
     }
 }

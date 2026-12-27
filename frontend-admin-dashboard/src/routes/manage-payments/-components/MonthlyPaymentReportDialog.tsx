@@ -45,6 +45,7 @@ import {
 } from '@/routes/settings/-components/Automations/buildRecipeWorkflow';
 import { ensureSampleTemplate } from '@/routes/settings/-components/Automations/RecipeConfigureForm';
 import { REPORT_COVERS_OPTIONS } from '@/routes/settings/-components/Automations/schedule-model';
+import { ReportTimeOption } from '@/routes/settings/-components/Automations/ReportTimeOption';
 import {
     ensureDefaultWhatsAppTemplate,
     type DefaultWhatsAppTemplate,
@@ -202,6 +203,8 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
     // Each report keeps its own edits, so switching reports starts the next one on its natural
     // rhythm (failed payments daily, instalments due weekly…) instead of inheriting the last pick.
     const [overrides, setOverrides] = useState<Record<string, Partial<ScheduleFieldsValue>>>({});
+    // Payments list: show the time with each date (ticked by default) or the date only.
+    const [includeTime, setIncludeTime] = useState(true);
     const schedule: ScheduleFieldsValue = {
         ...initialSchedule(recipe, zones[0] ?? 'Asia/Kolkata'),
         ...(recipe ? (overrides[recipe.id] ?? {}) : {}),
@@ -407,6 +410,7 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
                         (r) => TEAM_ROLES.includes(r)
                     ),
                     ...(whatsapp ? { whatsapp } : {}),
+                    ...(recipe.reportTimeChoice ? { includeTime } : {}),
                 },
                 instituteId
             );
@@ -420,6 +424,7 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
             setWaTemplateName('');
             setEmailTemplate('');
             setDelivery(DEFAULT_EMAIL_DELIVERY);
+            setIncludeTime(true);
             toast.success(`${recipe.label} is on.`);
             setTab('running');
         } catch (err) {
@@ -614,6 +619,13 @@ export function MonthlyPaymentReportDialog({ open, onOpenChange }: Props) {
                                     ))}
                                 </select>
                                 <p className="text-2xs text-neutral-500">{shortText(recipe.whatHappens)}</p>
+                                {recipe.reportTimeChoice && (
+                                    <ReportTimeOption
+                                        checked={includeTime}
+                                        onChange={setIncludeTime}
+                                        disabled={busy !== null}
+                                    />
+                                )}
                             </Step>
 
                             <Step n={2} title="How often?">
