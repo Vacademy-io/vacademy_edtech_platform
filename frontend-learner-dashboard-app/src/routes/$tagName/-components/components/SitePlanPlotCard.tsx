@@ -40,6 +40,8 @@ interface SitePlanPlotCardProps {
   onToggleCompare: () => void;
   onSeeCompare: () => void;
   onClose: () => void;
+  /** Shown in the 3D view, so a shared link opens there too. */
+  in3d?: boolean;
 }
 
 /** The plot's own outline, with north up as on the plan. */
@@ -77,6 +79,7 @@ export const SitePlanPlotCard: React.FC<SitePlanPlotCardProps> = ({
   onToggleCompare,
   onSeeCompare,
   onClose,
+  in3d = false,
 }) => {
   const { t } = useTranslation("coursePlayerB");
   const text = usePlotText();
@@ -101,7 +104,7 @@ export const SitePlanPlotCard: React.FC<SitePlanPlotCardProps> = ({
   ];
 
   const share = async () => {
-    const url = plotLink(window.location, plot.code);
+    const url = plotLink(window.location, plot.code, in3d);
     const title = [`${plan.name}: ${t("sitePlan.plot", { code: plot.code })}`, plot.dimensions, text.area(plot)]
       .filter(Boolean)
       .join(", ");

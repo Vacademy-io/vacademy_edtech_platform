@@ -140,6 +140,10 @@ export const plotFromSearch = (search: string, plots: SitePlanPlot[]): string | 
   return (asked && plots.find((p) => plotKey(p.code) === asked)?.code) || null;
 };
 
+/** A link with ?view=3d opens straight into the 3D view. */
+export const asksFor3d = (search: string): boolean =>
+  (new URLSearchParams(search).get("view") || "").toLowerCase() === "3d";
+
 /** This page's address with the plot in it, without anything else from the query. */
-export const plotLink = (location: { origin: string; pathname: string }, code: string): string =>
-  `${location.origin}${location.pathname}?plot=${encodeURIComponent(code)}`;
+export const plotLink = (location: { origin: string; pathname: string }, code: string, in3d = false): string =>
+  `${location.origin}${location.pathname}?plot=${encodeURIComponent(code)}${in3d ? "&view=3d" : ""}`;

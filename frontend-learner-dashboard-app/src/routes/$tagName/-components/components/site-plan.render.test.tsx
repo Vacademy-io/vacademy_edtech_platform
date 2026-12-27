@@ -117,6 +117,29 @@ describe("3D view", () => {
     expect(document.body.style.overflow).toBe("");
   });
 
+  it("opens from a ?view=3d link on its plot, and not where 3D is off", async () => {
+    const c = colony();
+    scene.create.mockResolvedValue(c);
+    api.get.mockResolvedValue(PLAN);
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    window.history.replaceState(null, "", "/plot-map?plot=a3&view=3D");
+    await show({ planId: "p" });
+    expect(view()).toBeNull();
+    act(() => root.unmount());
+    box.remove();
+    await show({ planId: "p", show3d: true });
+    await vi.waitFor(() => expect(c.select).toHaveBeenLastCalledWith("A-3"));
+    expect(c.intro).not.toHaveBeenCalled();
+    const share = [...view()!.querySelectorAll("button")].find((b) => b.textContent?.trim() === en.sitePlan.share)!;
+    await act(async () => share.click());
+    expect(writeText.mock.calls[0]![0]).toMatch(/\/plot-map\?plot=A-3&view=3d$/);
+    await press("Close");
+    expect(view()).toBeNull();
+    window.history.replaceState(null, "", "/");
+    vi.unstubAllGlobals();
+  });
+
   it("sends the visitor back to the map when 3D cannot start", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     scene.create.mockRejectedValue(new Error("no WebGL"));

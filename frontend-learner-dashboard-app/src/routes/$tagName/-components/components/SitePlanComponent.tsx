@@ -12,6 +12,7 @@ import {
   MAX_COMPARE,
   PLOT_STATUSES,
   SIZE_RANGES,
+  asksFor3d,
   countByStatus,
   matchesFilter,
   plotFromSearch,
@@ -131,6 +132,13 @@ export const SitePlanComponent: React.FC<SitePlanComponentProps> = ({
     };
   }, [planId]);
 
+  const open3d = () =>
+    // Into the site's theme root, so its colours and font apply.
+    setIn3d(mapRef.current?.closest<HTMLElement>("[data-catalogue-theme]") ?? document.body);
+  useEffect(() => {
+    if (plan && show3d && asksFor3d(window.location.search)) open3d();
+  }, [plan, show3d]);
+
   const plots = useMemo(() => new Map((plan?.units || []).map((u) => [u.code, u])), [plan]);
   const counts = useMemo(() => countByStatus(plan?.units || []), [plan]);
   const available = useMemo(
@@ -218,6 +226,7 @@ export const SitePlanComponent: React.FC<SitePlanComponentProps> = ({
       onToggleCompare={() => toggleCompare(current.code)}
       onSeeCompare={seeCompare}
       onClose={() => setSelected(null)}
+      in3d={!!in3d}
     />
   );
 
@@ -268,7 +277,7 @@ export const SitePlanComponent: React.FC<SitePlanComponentProps> = ({
           {show3d && (
             <button
               type="button"
-              onClick={(e) => setIn3d(e.currentTarget.closest<HTMLElement>("[data-catalogue-theme]") ?? document.body)}
+              onClick={open3d}
               className="mb-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary-500 px-6 text-base font-semibold text-white sm:w-auto"
             >
               <Cube className="size-6" weight="fill" /> {t("sitePlan.v3d.open")}
