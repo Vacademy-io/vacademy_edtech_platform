@@ -8,6 +8,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.domain_routing.repository.InstituteDomainRoutingRepository;
 import vacademy.io.admin_core_service.features.domain_routing.service.DomainRoutingAdminService;
+import vacademy.io.admin_core_service.features.domain_routing.service.PortalAddressRule;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.live_session.client.InstituteRoleUserClient;
 import vacademy.io.common.auth.dto.UserServiceDTO;
@@ -43,7 +44,7 @@ class WhiteLabelDomainAccessFlagTest {
         CloudflareService cloudflare = Mockito.mock(CloudflareService.class);
         service = new WhiteLabelService(institutes, Mockito.mock(InstituteDomainRoutingRepository.class),
                 Mockito.mock(DomainRoutingAdminService.class), cloudflare, roles,
-                new PortalUrlReconciler(cloudflare));
+                new PortalUrlReconciler(cloudflare), Mockito.mock(PortalAddressRule.class));
         ReflectionTestUtils.setField(service, "instituteAccessValidator", new InstituteAccessValidator() {
             @Override
             public boolean isPlatformSuperAdmin(CustomUserDetails user) {

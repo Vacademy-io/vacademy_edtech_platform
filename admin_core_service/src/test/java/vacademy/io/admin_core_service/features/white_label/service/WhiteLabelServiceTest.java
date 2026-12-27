@@ -7,10 +7,12 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.springframework.test.util.ReflectionTestUtils;
+import vacademy.io.admin_core_service.core.security.InstituteStaffCheck;
 import vacademy.io.admin_core_service.features.domain_routing.dto.DomainRoutingUpsertRequest;
 import vacademy.io.admin_core_service.features.domain_routing.entity.InstituteDomainRouting;
 import vacademy.io.admin_core_service.features.domain_routing.repository.InstituteDomainRoutingRepository;
 import vacademy.io.admin_core_service.features.domain_routing.service.DomainRoutingAdminService;
+import vacademy.io.admin_core_service.features.domain_routing.service.PortalAddressRule;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.white_label.dto.PortalRoutingConfig;
 import vacademy.io.admin_core_service.features.white_label.dto.WhiteLabelSetupRequest;
@@ -64,6 +66,8 @@ class WhiteLabelServiceTest {
     private InstituteRoleUserClient instituteRoleUserClient;
     private PortalUrlReconciler reconciler;
     private WhiteLabelService service;
+    /** Nobody here is an admin of a second institute unless a test says so. */
+    private final InstituteStaffCheck adminElsewhere = Mockito.mock(InstituteStaffCheck.class);
 
     /** host → Cloudflare's custom-domain status; absent means "not attached". */
     private Map<String, String> cloudflareStatus;
@@ -142,7 +146,8 @@ class WhiteLabelServiceTest {
         ReflectionTestUtils.setField(reconciler, "vacademyBaseDomain", "vacademy.io");
 
         service = new WhiteLabelService(instituteRepository, routingRepository,
-                domainRoutingAdminService, cloudflareService, instituteRoleUserClient, reconciler);
+                domainRoutingAdminService, cloudflareService, instituteRoleUserClient, reconciler,
+                new PortalAddressRule(routingRepository, adminElsewhere, "vacademy.io", "dash,learner"));
         ReflectionTestUtils.setField(service, "learnerCnameTarget", "learner.vacademy.io");
         ReflectionTestUtils.setField(service, "adminCnameTarget", "dash.vacademy.io");
         ReflectionTestUtils.setField(service, "teacherCnameTarget", "teacher.vacademy.io");
@@ -551,6 +556,32 @@ class WhiteLabelServiceTest {
             assertThrows(VacademyException.class,
                     () -> service.deleteDomain(admin(), INSTITUTE_ID, "row-0"));
             verify(routingRepository, never()).delete(any());
+        }
+
+        @Test
+        @DisplayName("An address another institute has is refused before anything is asked of Cloudflare")
+        void addressOfAnotherInstituteIsRefused() {
+            InstituteDomainRouting foreign = new InstituteDomainRouting();
+            foreign.setId("row-x");
+            foreign.setInstituteId("someone-else");
+            foreign.setDomain("vacademy.io");
+            foreign.setSubdomain("college");
+            foreign.setRole("LEARNER");
+            storedRows.add(foreign);
+            Mockito.doReturn(List.of()).when(routingRepository).findByInstituteIdAndDomainAndSubdomain(any(), any(), any());
+
+            for (String host : List.of("college.vacademy.io", "https://College.vacademy.io/", "dash.vacademy.io", "vacademy.io")) {
+                VacademyException answer = assertThrows(VacademyException.class,
+                        () -> service.setup(admin(), INSTITUTE_ID, setupRequest(host, "ADMIN", true)), host);
+                assertEquals("This address is already in use. Please choose another one.", answer.getMessage());
+            }
+            verify(cloudflareService, never()).upsertPagesCustomDomain(any(), any());
+            verify(cloudflareService, never()).upsertCname(any(), any());
+            verify(domainRoutingAdminService, never()).create(any());
+
+            when(adminElsewhere.isAdminIn(any(), eq("someone-else"))).thenReturn(true);
+            service.setup(admin(), INSTITUTE_ID, setupRequest("college.vacademy.io", "ADMIN", false));
+            verify(domainRoutingAdminService).create(any());
         }
 
         @Test

@@ -13,6 +13,7 @@ import vacademy.io.admin_core_service.features.domain_routing.entity.InstituteDo
 import vacademy.io.admin_core_service.features.domain_routing.enums.PhoneCountryGeoMode;
 import vacademy.io.admin_core_service.features.domain_routing.repository.InstituteDomainRoutingRepository;
 import vacademy.io.admin_core_service.features.domain_routing.service.DomainRoutingAdminService;
+import vacademy.io.admin_core_service.features.domain_routing.service.PortalAddressRule;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.live_session.provider.manager.BbbMeetingManager;
 import vacademy.io.admin_core_service.features.white_label.dto.*;
@@ -101,6 +102,7 @@ public class WhiteLabelService {
     private final CloudflareService cloudflareService;
     private final InstituteRoleUserClient instituteRoleUserClient;
     private final PortalUrlReconciler portalUrlReconciler;
+    private final PortalAddressRule portalAddressRule;
 
     // ── Setup ─────────────────────────────────────────────────────────────────
 
@@ -158,6 +160,18 @@ public class WhiteLabelService {
                 throw new VacademyException("Domain '" + hosts.get(0) + "' is listed " + hosts.size()
                         + " times (" + String.join(", ", hosts) + "). Add it once and tick every role"
                         + " that may log in there.");
+            }
+        }
+
+        // An address another institute has, and the platform's own names, are refused
+        // before anything is asked of Cloudflare. A row that keeps its address is not
+        // looked at again.
+        for (RowTarget target : targets.values()) {
+            boolean kept = target.existing().map(r -> PortalAddressRule.keepsAddress(
+                    r, instituteId, target.domain(), target.subdomain())).orElse(false);
+            if (!kept) {
+                portalAddressRule.requireFree(user, target.existing().map(InstituteDomainRouting::getId).orElse(null),
+                        instituteId, target.domain(), target.subdomain());
             }
         }
 
