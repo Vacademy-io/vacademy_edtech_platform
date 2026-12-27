@@ -5,6 +5,7 @@ import org.mockito.ArgumentCaptor;
 import vacademy.io.auth_service.feature.login_link.entity.LearnerLoginCode;
 import vacademy.io.auth_service.feature.login_link.repository.InstituteLoginLinkPolicyRepository;
 import vacademy.io.auth_service.feature.login_link.repository.LearnerLoginCodeRepository;
+import vacademy.io.auth_service.feature.user.service.InstitutePeople;
 import vacademy.io.common.auth.repository.UserRepository;
 import vacademy.io.common.auth.repository.UserRoleRepository;
 import vacademy.io.common.exceptions.VacademyException;
@@ -31,7 +32,7 @@ class LoginCodeMintManyTest {
 
     private final LearnerLoginCodeRepository rows = mock(LearnerLoginCodeRepository.class);
     private final LoginCodeService service = new LoginCodeService(rows, mock(InstituteLoginLinkPolicyRepository.class),
-            mock(UserRepository.class), mock(UserRoleRepository.class));
+            mock(UserRepository.class), mock(UserRoleRepository.class), InstitutePeople.accessGuardOff());
 
     @Test
     @SuppressWarnings("unchecked")

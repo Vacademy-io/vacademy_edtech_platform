@@ -7,6 +7,7 @@ import vacademy.io.auth_service.feature.login_link.entity.InstituteLoginLinkPoli
 import vacademy.io.auth_service.feature.login_link.enums.LoginLinkRoute;
 import vacademy.io.auth_service.feature.login_link.repository.InstituteLoginLinkPolicyRepository;
 import vacademy.io.auth_service.feature.login_link.repository.LearnerLoginCodeRepository;
+import vacademy.io.auth_service.feature.user.service.InstitutePeople;
 import vacademy.io.common.auth.repository.UserRepository;
 import vacademy.io.common.auth.repository.UserRoleRepository;
 
@@ -37,7 +38,7 @@ class LoginCodeRouteExemptionTest {
         policies = mock(InstituteLoginLinkPolicyRepository.class);
         roles = mock(UserRoleRepository.class);
         service = new LoginCodeService(mock(LearnerLoginCodeRepository.class), policies,
-                mock(UserRepository.class), roles);
+                mock(UserRepository.class), roles, InstitutePeople.accessGuardOff());
         when(roles.findDistinctInstituteIdsByUserId("u-1")).thenReturn(List.of("vet"));
     }
 

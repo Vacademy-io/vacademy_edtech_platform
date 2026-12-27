@@ -27,6 +27,8 @@ import vacademy.io.auth_service.feature.notification.service.NotificationEmailBo
 import vacademy.io.auth_service.feature.notification.service.ProductWelcomeEmailBody;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
 import vacademy.io.auth_service.feature.user.repository.PermissionRepository;
+import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.LoginUse;
+import vacademy.io.auth_service.feature.user.service.UserAccountAccessGuard;
 import vacademy.io.auth_service.feature.util.UsernameGenerator;
 import vacademy.io.common.auth.dto.BackfillCreatedPairDTO;
 import vacademy.io.common.auth.dto.BackfillParentItemDTO;
@@ -83,6 +85,8 @@ public class AuthService {
     private InstituteSettingsService instituteSettingsService;
     @Autowired
     private InstitutePolicyService institutePolicyService;
+    @Autowired
+    private UserAccountAccessGuard accountAccessGuard;
     @Value("${default.learner.portal.url}")
     private String defaultLearnerPortalUrl;
 
@@ -818,7 +822,7 @@ public class AuthService {
         }
         String fullName = user.getFullName() != null ? user.getFullName() : "User";
         String username = user.getUsername() != null ? user.getUsername() : "N/A";
-        String password = user.getPassword() != null ? PasswordOnlyAccounts.passwordForMail(user) : "N/A"; // You might want to avoid sending
+        String password = user.getPassword() != null ? passwordForMailOf(user, instituteId) : "N/A"; // You might want to avoid sending
         // passwords in email
         String body = NotificationEmailBody.createCredentialsFoundEmailBody(
                 instituteName,
@@ -1168,13 +1172,30 @@ public class AuthService {
         genericEmailRequest.setTo(user.getEmail());
         genericEmailRequest.setBody(LearnerEnrollmentEmailBody.build(instituteName, theme,
                 instituteInfoDTO != null ? instituteInfoDTO.getInstituteLogoUrl() : null, user.getFullName(),
-                user.getUsername(), PasswordOnlyAccounts.passwordForMail(user), normalizePortalUrl(loginUrl),
+                user.getUsername(), passwordForMailOf(user, instituteId), normalizePortalUrl(loginUrl),
                 instituteInfoDTO != null ? instituteInfoDTO.getEmail() : null, false));
         genericEmailRequest.setSubject("Course Enrollment - " + instituteName);
         // Names the event so institute-configured CC/BCC copies can match this send.
         genericEmailRequest.setService(NotificationConstant.EVENT_LEARNER_ENROLL);
         notificationService.sendGenericHtmlMailViaUnified(genericEmailRequest, instituteId,
                 LoginMailPrivacy.appliesTo(user));
+    }
+
+    /**
+     * The password as a mail about an enrolment in this institute shows it. Someone whose login the
+     * institute does not get ({@link UserAccountAccessGuard#loginsKeptFrom}) is told to use the
+     * password they have. The mail must not stop the enrolment, so a check that fails counts as that.
+     */
+    private String passwordForMailOf(User user, String instituteId) {
+        boolean keptBack;
+        try {
+            keptBack = accountAccessGuard.isLoginKeptFrom(LoginUse.ENROLMENT_MAIL, instituteId, null, user.getId());
+        } catch (RuntimeException e) {
+            log.warn("Enrolment mail for userId={} goes out without the password: {}", user.getId(),
+                    e.getClass().getSimpleName());
+            keptBack = true;
+        }
+        return keptBack ? PasswordOnlyAccounts.IN_USE_ALREADY : PasswordOnlyAccounts.passwordForMail(user);
     }
 
     /**
@@ -1228,7 +1249,7 @@ public class AuthService {
         }
         String body = LearnerEnrollmentEmailBody.build(instituteName, theme,
                 instituteInfoDTO != null ? instituteInfoDTO.getInstituteLogoUrl() : null, user.getFullName(),
-                user.getUsername(), PasswordOnlyAccounts.passwordForMail(user), normalizePortalUrl(loginUrl),
+                user.getUsername(), passwordForMailOf(user, instituteId), normalizePortalUrl(loginUrl),
                 instituteInfoDTO != null ? instituteInfoDTO.getEmail() : null, true);
         GenericEmailRequest emailRequest = new GenericEmailRequest();
         emailRequest.setTo(user.getEmail());
@@ -1286,6 +1307,12 @@ public class AuthService {
      * idempotent even if the caller's snapshot is stale.
      *
      * <p>
+     * A child whose login the institute does not get
+     * ({@link UserAccountAccessGuard#loginsKeptFrom}) is left as it is. It counts as neither created nor
+     * skipped: it stays eligible, and the caller goes on for as long as a round creates or skips
+     * someone.
+     *
+     * <p>
      * Does not send any credential notification itself — the caller
      * (admin_core_service) owns that via its configurable template system, using
      * the full guardian/student details returned in {@code createdPairs}.
@@ -1296,6 +1323,8 @@ public class AuthService {
         int created = 0;
         int skipped = 0;
         List<BackfillCreatedPairDTO> createdPairs = new ArrayList<>();
+        Set<String> keptBack = accountAccessGuard.loginsKeptFrom(LoginUse.GUARDIAN_ACCOUNT, instituteId, null,
+                safeItems.stream().map(BackfillParentItemDTO::getChildUserId).toList());
         for (BackfillParentItemDTO item : safeItems) {
             Optional<User> childOpt = userRepository.findById(item.getChildUserId());
             if (childOpt.isEmpty()) {
@@ -1305,6 +1334,9 @@ public class AuthService {
             User child = childOpt.get();
             if (StringUtils.hasText(child.getLinkedParentId()) || Boolean.TRUE.equals(child.getIsParent())) {
                 skipped++;
+                continue;
+            }
+            if (keptBack.contains(child.getId())) {
                 continue;
             }
 

@@ -13,6 +13,7 @@ import vacademy.io.auth_service.feature.user.controller.RoleInternalController;
 import vacademy.io.auth_service.feature.user.controller.UserController;
 import vacademy.io.auth_service.feature.user.controller.UserDetailController;
 import vacademy.io.auth_service.feature.user.dto.ModifyUserRolesDTO;
+import vacademy.io.auth_service.feature.user.service.InstitutePeople;
 import vacademy.io.auth_service.feature.user.service.RoleService;
 import vacademy.io.auth_service.feature.user.service.UserAccountAccessGuard;
 import vacademy.io.auth_service.feature.user.service.UserDetailService;
@@ -110,8 +111,9 @@ class PlatformAccountReachTest {
 
         UserDetailService details = new UserDetailService();
         ReflectionTestUtils.setField(details, "userRepository", users);
-        assertEquals("stored-pw", details.getUserByIdWithPassword(TEACHER).getPassword());
-        assertNull(details.getUserByIdWithPassword(PLATFORM).getPassword());
+        ReflectionTestUtils.setField(details, "accountAccessGuard", InstitutePeople.accessGuardOff());
+        assertEquals("stored-pw", details.getUserByIdWithPassword(TEACHER, "inst-a").getPassword());
+        assertNull(details.getUserByIdWithPassword(PLATFORM, "inst-a").getPassword());
 
         UserOperationService operations = new UserOperationService();
         ReflectionTestUtils.setField(operations, "userRepository", users);

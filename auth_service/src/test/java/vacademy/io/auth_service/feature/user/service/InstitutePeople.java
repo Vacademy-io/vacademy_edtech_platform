@@ -286,6 +286,12 @@ public final class InstitutePeople implements AutoCloseable {
                 mock(InstitutePolicyService.class), modes);
     }
 
+    /** For tests of something else: nobody's login is kept back, and no line is written. */
+    public static UserAccountAccessGuard accessGuardOff() {
+        return new UserAccountAccessGuard(mock(UserInstituteRoleRepository.class), mock(UserInstituteLinkClient.class),
+                mock(InstitutePolicyService.class), MembershipRuleModes.of(Mode.OFF, Mode.OFF, Mode.OFF));
+    }
+
     public AdminRoleGrantGuard grantGuard(Mode roleGrants) {
         return new AdminRoleGrantGuard(userRoles, roleCatalogue, MembershipRuleModes.of(roleGrants, Mode.LOG, Mode.LOG));
     }

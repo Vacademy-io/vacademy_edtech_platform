@@ -9,15 +9,18 @@ import org.springframework.stereotype.Component;
 import vacademy.io.auth_service.feature.admin_core_service.service.InstitutePolicyService;
 import vacademy.io.auth_service.feature.admin_core_service.service.UserInstituteLinkClient;
 import vacademy.io.auth_service.feature.auth.constants.AuthConstants;
+import vacademy.io.auth_service.feature.auth.service.LoginCodeCarriers;
 import vacademy.io.auth_service.feature.auth.service.PublicSignupRoles;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository.InstituteRoleRow;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository.RoleRowTime;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository.UserRoleRow;
 import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.GrantRoute;
+import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.LoginUse;
 import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.Mode;
 import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.TeamRoute;
 import vacademy.io.common.auth.dto.organization.OrgTeamDTO;
+import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.enums.UserRoleStatus;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.auth.service.UserRoleService;
@@ -83,7 +86,8 @@ import java.util.stream.Collectors;
  *       {@link #mayChangeLoginIdentity}) keep counting every row that is not DELETED;</li>
  *   <li>{@code security.login-membership.shared-accounts.mode}: the login of a person with live
  *       rows in more than one institute is managed by an ADMIN of all of them, or by staff of the
- *       institute the person joined first ({@link #firstInstitutes});</li>
+ *       institute the person joined first ({@link #firstInstitutes}). The same goes for a login our
+ *       own services work with for an institute: {@link #loginsKeptFrom}, {@link #codeCarriers};</li>
  *   <li>{@code security.role-grants.mode}: {@link #requireCanAddRoles},
  *       {@link #requireRoleStatusInUse}, {@link #requireNoOwnRoleChange}, and three places that
  *       only write a line: {@link #noteRoleChangeOfColleague}, {@link #noteInviteOfExistingAccount}
@@ -329,13 +333,7 @@ public class UserAccountAccessGuard {
             return ids;
         }
         Memberships callerRoles = callerMemberships(viewerUserId);
-        List<UserRoleRow> all = userInstituteRoleRepository.findInstituteRolesByUserIds(ids);
-        Map<String, List<InstituteRoleRow>> byUser = new HashMap<>();
-        if (all != null) {
-            for (UserRoleRow row : all) {
-                byUser.computeIfAbsent(row.getUserId(), k -> new ArrayList<>()).add(row);
-            }
-        }
+        Map<String, List<InstituteRoleRow>> byUser = rowsByUser(ids);
         Set<String> allowed = new HashSet<>();
         // The other people whose login the rule above gives the viewer: what the two switches look at.
         Map<String, Memberships> given = new LinkedHashMap<>();
@@ -355,6 +353,121 @@ public class UserAccountAccessGuard {
         }
         allowed.removeAll(withheldByLoginSwitches(route, viewerUserId, callerRoles, given, callerRoles::isStaff, true));
         return allowed;
+    }
+
+    /**
+     * Of {@code userIds}, the people whose login {@code instituteId} does not get
+     * ({@code security.login-membership.shared-accounts.mode}), for what one of our services does with
+     * a login in the name of an institute. A login opens every institute its owner belongs to, so
+     * someone with live rows in several is given to the one they joined first
+     * ({@link #firstInstitutes}), and to a viewer who is staff of that one or ADMIN of all of them.
+     * Someone whose only live row is in {@code instituteId}, or who has none anywhere, is not kept
+     * back.
+     *
+     * <p>Nobody is kept back in {@code off} and {@code log}; {@code log} writes the line. At most
+     * three queries, however many people are named.
+     *
+     * @param instituteId  the institute the login is for; when null, everyone who belongs to several
+     *                     is decided by the viewer alone
+     * @param viewerUserId the signed-in person who gets it; null when nobody does, as in an automation
+     */
+    public Set<String> loginsKeptFrom(LoginUse use, String instituteId, String viewerUserId,
+                                      Collection<String> userIds) {
+        Mode mode = modes.sharedAccounts();
+        if (mode == Mode.OFF || userIds == null || SuperAdminAuthUtil.isSuperAdminUserId(viewerUserId)) {
+            return Set.of();
+        }
+        Set<String> ids = userIds.stream().filter(id -> !isBlank(id) && !id.equals(viewerUserId))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        if (ids.isEmpty()) {
+            return Set.of();
+        }
+        Map<String, Integer> kept;
+        try {
+            kept = joinedAnotherFirst(instituteId, viewerUserId, ids);
+        } catch (RuntimeException e) {
+            if (mode == Mode.ENFORCE) {
+                throw e;
+            }
+            modes.sharedAccountsCheckFailed(use.word(), viewerUserId, e);
+            return Set.of();
+        }
+        if (kept.isEmpty()) {
+            return Set.of();
+        }
+        if (ids.size() == 1) {
+            Map.Entry<String, Integer> one = kept.entrySet().iterator().next();
+            modes.loginKept(use, instituteId, viewerUserId, one.getKey(), one.getValue());
+        } else {
+            modes.loginsKept(use, instituteId, viewerUserId, kept.size(), ids.size());
+        }
+        return mode == Mode.ENFORCE ? kept.keySet() : Set.of();
+    }
+
+    /** {@link #loginsKeptFrom} for one person. */
+    public boolean isLoginKeptFrom(LoginUse use, String instituteId, String viewerUserId, String userId) {
+        return !isBlank(userId) && loginsKeptFrom(use, instituteId, viewerUserId, List.of(userId)).contains(userId);
+    }
+
+    /** The people {@link #loginsKeptFrom} names, each with the number of institutes they belong to. */
+    private Map<String, Integer> joinedAnotherFirst(String instituteId, String viewerUserId, Set<String> ids) {
+        Map<String, List<InstituteRoleRow>> byUser = rowsByUser(ids);
+        Map<String, Memberships> toDecide = new LinkedHashMap<>();
+        for (String id : ids) {
+            Memberships person = targetMemberships(byUser.getOrDefault(id, List.of()));
+            Set<String> live = liveInstitutes(person);
+            boolean only = live.size() == 1 && (isBlank(instituteId) || live.contains(instituteId));
+            if (!live.isEmpty() && !only) {
+                toDecide.put(id, person);
+            }
+        }
+        if (toDecide.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, Set<String>> first = firstInstitutes(toDecide.keySet(), toDecide);
+        Memberships viewer = isBlank(viewerUserId) ? new Memberships() : callerMemberships(viewerUserId);
+        Map<String, Integer> kept = new LinkedHashMap<>();
+        toDecide.forEach((id, person) -> {
+            Set<String> live = liveInstitutes(person);
+            Set<String> joinedFirst = first.getOrDefault(id, Set.of());
+            if ((isBlank(instituteId) || !joinedFirst.contains(instituteId))
+                    && joinedFirst.stream().noneMatch(viewer::isStaff) && !live.stream().allMatch(viewer::isAdmin)) {
+                kept.put(id, live.size());
+            }
+        });
+        return kept;
+    }
+
+    /**
+     * The institutes whose own WhatsApp account may carry a sign-in code for this person
+     * ({@link LoginCodeCarriers#of}); for someone who belongs to several, the one they joined first, by
+     * the switch {@link #loginsKeptFrom} follows. Which codes are not accepted is written where they
+     * are checked.
+     */
+    public List<String> codeCarriers(User user) {
+        List<String> all = LoginCodeCarriers.of(user);
+        if (modes.sharedAccounts() != Mode.ENFORCE || all == null || all.size() < 2) {
+            return all;
+        }
+        String userId = user.getId();
+        Memberships person = targetMemberships(rows(userId));
+        if (liveInstitutes(person).size() < 2) {
+            return all;
+        }
+        Set<String> first = firstInstitutes(List.of(userId), Map.of(userId, person)).getOrDefault(userId, Set.of());
+        return all.stream().filter(first::contains).toList();
+    }
+
+    /**
+     * The institute a WhatsApp code goes out from when this person signs in at {@code instituteId}:
+     * that one, or the one they joined first where a code of the other would not be accepted
+     * ({@link #codeCarriers}).
+     */
+    public String codeSender(User user, String instituteId) {
+        List<String> all = LoginCodeCarriers.of(user);
+        List<String> carriers = codeCarriers(user);
+        boolean leftOut = all != null && all.contains(instituteId) && !carriers.contains(instituteId);
+        return leftOut && !carriers.isEmpty() ? carriers.get(0) : instituteId;
     }
 
     /**
@@ -1470,6 +1583,18 @@ public class UserAccountAccessGuard {
             }
         }
         return m;
+    }
+
+    /** The role rows of many people, by user id; nobody without a row is in it. One query. */
+    private Map<String, List<InstituteRoleRow>> rowsByUser(Collection<String> userIds) {
+        List<UserRoleRow> all = userInstituteRoleRepository.findInstituteRolesByUserIds(userIds);
+        Map<String, List<InstituteRoleRow>> byUser = new HashMap<>();
+        if (all != null) {
+            for (UserRoleRow row : all) {
+                byUser.computeIfAbsent(row.getUserId(), k -> new ArrayList<>()).add(row);
+            }
+        }
+        return byUser;
     }
 
     private List<InstituteRoleRow> rows(String userId) {

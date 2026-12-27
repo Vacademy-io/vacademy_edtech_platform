@@ -30,6 +30,7 @@ import vacademy.io.auth_service.feature.auth.service.LoginAttemptLimiter;
 import vacademy.io.auth_service.feature.institute_oauth.service.OAuthClientSecretCipher;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
 import vacademy.io.auth_service.feature.second_step.InMemorySecondStepStore;
+import vacademy.io.auth_service.feature.user.service.InstitutePeople;
 import vacademy.io.common.auth.entity.RefreshToken;
 import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.entity.UserRole;
@@ -103,7 +104,8 @@ class VimotionSignInStepTest {
         SignInStepGate gate = new SignInStepGate(store, roles, mode, from, "");
         ReflectionTestUtils.setField(manager, "signInStepGate", gate);
         SecondStepFactors factors = new SecondStepFactors(store, notifications, mock(AuthManager.class),
-                new OAuthClientSecretCipher(Base64.getEncoder().encodeToString(SecondStepCrypto.randomBytes(32))));
+                new OAuthClientSecretCipher(Base64.getEncoder().encodeToString(SecondStepCrypto.randomBytes(32))),
+                InstitutePeople.accessGuardOff());
         service = new SignInStepService(store, gate, factors, users, refreshTokens, mock(AuthManager.class),
                 mock(LearnerAuthManager.class), mock(AdminOAuth2Manager.class), mock(LearnerOAuth2Manager.class),
                 manager);

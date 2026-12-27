@@ -16,6 +16,7 @@ import vacademy.io.auth_service.feature.second_step.controller.SecondStepSuperAd
 import vacademy.io.auth_service.feature.second_step.controller.SignInStepExceptionAdvice;
 import vacademy.io.auth_service.feature.second_step.dto.SignInStepRequests;
 import vacademy.io.auth_service.feature.second_step.store.SecondStepStore;
+import vacademy.io.auth_service.feature.user.service.InstitutePeople;
 import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.auth.repository.UserRepository;
@@ -73,7 +74,8 @@ class SecondStepSettingsTest {
     @BeforeEach
     void setUp() {
         gate = new SignInStepGate(store, roles, "enforce", "", "");
-        factors = new SecondStepFactors(store, notifications, mock(AuthManager.class), cipher);
+        factors = new SecondStepFactors(store, notifications, mock(AuthManager.class), cipher,
+                InstitutePeople.accessGuardOff());
         self = new SecondStepSelfService(store, gate, factors, "Test");
         admin = new SecondStepAdminService(store, factors, users, roles);
         staff = new User();
@@ -333,7 +335,7 @@ class SecondStepSettingsTest {
     @Test
     void authenticatorNeedsTheEncryptionKey() {
         SecondStepFactors noKey = new SecondStepFactors(store, notifications, mock(AuthManager.class),
-                new OAuthClientSecretCipher(""));
+                new OAuthClientSecretCipher(""), InstitutePeople.accessGuardOff());
         SecondStepSelfService noKeySelf = new SecondStepSelfService(store, gate, noKey, "Test");
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, assertThrows(SignInStepRefusedException.class,
                 () -> noKeySelf.startTotp(staff, "EMAIL", RIGHT)).getStatus());

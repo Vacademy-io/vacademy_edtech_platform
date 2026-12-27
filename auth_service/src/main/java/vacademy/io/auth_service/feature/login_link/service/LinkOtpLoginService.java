@@ -1,7 +1,6 @@
 package vacademy.io.auth_service.feature.login_link.service;
 
 import java.util.List;
-import vacademy.io.auth_service.feature.auth.service.LoginCodeCarriers;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -16,6 +15,7 @@ import vacademy.io.auth_service.feature.auth.manager.AuthManager;
 import vacademy.io.auth_service.feature.auth.manager.LearnerAuthManager;
 import vacademy.io.auth_service.feature.login_link.dto.LinkOtpRequest;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
+import vacademy.io.auth_service.feature.user.service.UserAccountAccessGuard;
 import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.repository.UserRepository;
 import vacademy.io.common.exceptions.VacademyException;
@@ -57,6 +57,7 @@ public class LinkOtpLoginService {
     private final LearnerAuthManager learnerAuthManager;
     private final AuthManager authManager;
     private final LinkOtpLimiter limiter;
+    private final UserAccountAccessGuard accountAccessGuard;
     private final TransactionTemplate transaction;
     private final Executor sender;
     /**
@@ -69,18 +70,22 @@ public class LinkOtpLoginService {
     @Autowired
     public LinkOtpLoginService(UserRepository userRepository, NotificationService notificationService,
                                LearnerAuthManager learnerAuthManager, AuthManager authManager, LinkOtpLimiter limiter,
+                               UserAccountAccessGuard accountAccessGuard,
                                PlatformTransactionManager transactionManager) {
-        this(userRepository, notificationService, learnerAuthManager, authManager, limiter, transactionManager, senderThreads());
+        this(userRepository, notificationService, learnerAuthManager, authManager, limiter, accountAccessGuard,
+                transactionManager, senderThreads());
     }
 
     LinkOtpLoginService(UserRepository userRepository, NotificationService notificationService,
                         LearnerAuthManager learnerAuthManager, AuthManager authManager, LinkOtpLimiter limiter,
+                        UserAccountAccessGuard accountAccessGuard,
                         PlatformTransactionManager transactionManager, Executor sender) {
         this.userRepository = userRepository;
         this.notificationService = notificationService;
         this.learnerAuthManager = learnerAuthManager;
         this.authManager = authManager;
         this.limiter = limiter;
+        this.accountAccessGuard = accountAccessGuard;
         this.transaction = new TransactionTemplate(transactionManager);
         this.sender = sender;
     }
@@ -126,7 +131,10 @@ public class LinkOtpLoginService {
         log.info("LINK_OTP_SENT user={} institute={}", user.getId(), instituteId);
     }
 
-    /** From the institute's own number, so only when the link says which institute it is. */
+    /**
+     * From the institute's own number, so only when the link says which institute it is
+     * ({@link UserAccountAccessGuard#codeSender}).
+     */
     private void sendByWhatsApp(User user, String instituteId) {
         if (!StringUtils.hasText(instituteId)) {
             log.info("LINK_OTP_NOT_SENT user={} reason=no_institute", user.getId());
@@ -138,7 +146,7 @@ public class LinkOtpLoginService {
         }
         AuthRequestDto request = new AuthRequestDto();
         request.setPhoneNumber(phoneOf(user));
-        request.setInstituteId(instituteId);
+        request.setInstituteId(accountAccessGuard.codeSender(user, instituteId));
         authManager.requestGenericWhatsAppOtp(request);
         log.info("LINK_OTP_SENT user={} institute={} by=whatsapp", user.getId(), instituteId);
     }
@@ -151,7 +159,7 @@ public class LinkOtpLoginService {
         String email = user.filter(LinkOtpLoginService::hasEmail).map(u -> u.getEmail().trim()).orElseGet(() ->
                 UUID.nameUUIDFromBytes(request.username().getBytes(StandardCharsets.UTF_8)) + "@no-account.invalid");
         if (!StringUtils.hasText(request.otp()) || !isRightCode(phone, email, request.otp().trim(),
-                LoginCodeCarriers.of(user.orElse(null))) || user.isEmpty()) {
+                accountAccessGuard.codeCarriers(user.orElse(null))) || user.isEmpty()) {
             throw new VacademyException(HttpStatus.UNAUTHORIZED, "Invalid OTP!");
         }
         log.info("LINK_OTP_LOGIN user={} institute={}", user.get().getId(), request.instituteId());

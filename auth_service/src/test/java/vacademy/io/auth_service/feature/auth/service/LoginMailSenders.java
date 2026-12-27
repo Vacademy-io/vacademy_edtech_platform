@@ -12,6 +12,7 @@ import vacademy.io.auth_service.feature.institute.InstituteInfoDTO;
 import vacademy.io.auth_service.feature.institute.InstituteInternalService;
 import vacademy.io.auth_service.feature.notification.constants.NotificationConstant;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
+import vacademy.io.auth_service.feature.user.service.InstitutePeople;
 import vacademy.io.auth_service.feature.user.service.UserOperationService;
 import vacademy.io.common.auth.entity.Role;
 import vacademy.io.common.auth.entity.User;
@@ -123,6 +124,7 @@ final class LoginMailSenders {
             set(sender, "notificationService", notifications);
             set(sender, "instituteInternalService", institutes);
         }
+        set(accounts, "accountAccessGuard", InstitutePeople.accessGuardOff());
         set(learners, "originInstituteResolver", origin);
         set(operations, "originInstituteResolver", origin);
         set(operations, "institutePolicyService", policies);

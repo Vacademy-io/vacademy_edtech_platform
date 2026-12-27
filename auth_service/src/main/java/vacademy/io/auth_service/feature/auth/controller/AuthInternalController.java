@@ -102,10 +102,14 @@ public class AuthInternalController {
         return request.getRemoteAddr();
     }
 
+    /**
+     * @param viewerUserId the signed-in person the session is for (staff, or a guardian); left out
+     *                     when there is none
+     */
     @GetMapping("/generate-token-for-learner")
     public ResponseEntity<UserWithJwtDTO> generateTokenForLearner(@RequestParam String userId,
-            @RequestParam String instituteId) {
-        return ResponseEntity.ok(learnerAuthManager.generateTokenForUserByUserId(userId, instituteId));
+            @RequestParam String instituteId, @RequestParam(required = false) String viewerUserId) {
+        return ResponseEntity.ok(learnerAuthManager.generateTokenForInstitute(userId, instituteId, viewerUserId));
     }
 
 }

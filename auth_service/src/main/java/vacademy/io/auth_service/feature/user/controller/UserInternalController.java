@@ -106,9 +106,11 @@ public class UserInternalController {
         return ResponseEntity.ok(userService.getUsersByInstituteAndRoles(instituteId, roles));
     }
 
+    /** @param instituteId the institute the login is used for; see {@link UserDetailService#getUserByIdWithPassword} */
     @GetMapping("/user-by-id-with-password")
-    public ResponseEntity<UserDTO> getUserByIdWithPassword(String userId) {
-        return ResponseEntity.ok(userDetailService.getUserByIdWithPassword(userId));
+    public ResponseEntity<UserDTO> getUserByIdWithPassword(String userId,
+            @RequestParam(name = "instituteId", required = false) String instituteId) {
+        return ResponseEntity.ok(userDetailService.getUserByIdWithPassword(userId, instituteId));
     }
 
     @PostMapping("/get-users-of-roles-of-institute")

@@ -8,6 +8,7 @@ import org.junit.jupiter.api.function.Executable;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -25,7 +26,9 @@ import vacademy.io.auth_service.feature.institute.service.InstituteSettingsServi
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
 import vacademy.io.auth_service.feature.second_step.service.SignInStepGate;
 import vacademy.io.auth_service.feature.second_step.service.SignInStepRefusedException;
+import vacademy.io.auth_service.feature.user.service.InstitutePeople;
 import vacademy.io.auth_service.feature.user.service.InviteUserService;
+import vacademy.io.auth_service.feature.user.service.UserAccountAccessGuard;
 import vacademy.io.auth_service.feature.user.service.UserOperationService;
 import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.repository.UserPermissionRepository;
@@ -80,6 +83,7 @@ class PasswordOnlyAccountsTest {
     @Mock JwtService jwtService;
     @Mock LearnerPortalAccessGuard learnerPortalAccessGuard;
     @Mock ProductConfigClient productConfigClient;
+    @Spy UserAccountAccessGuard accountAccessGuard = InstitutePeople.accessGuardOff();
 
     @InjectMocks AuthManager authManager;
     @InjectMocks LearnerAuthManager learnerAuthManager;

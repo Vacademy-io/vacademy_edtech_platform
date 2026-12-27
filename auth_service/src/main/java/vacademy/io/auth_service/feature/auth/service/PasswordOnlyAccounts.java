@@ -21,6 +21,8 @@ import java.util.Optional;
 public final class PasswordOnlyAccounts {
 
     static final String NOT_MAILED = "(not sent by email)";
+    /** Instead of the password, in a mail of an institute that does not get this person's login. */
+    static final String IN_USE_ALREADY = "(the one you already use)";
 
     private PasswordOnlyAccounts() {
     }

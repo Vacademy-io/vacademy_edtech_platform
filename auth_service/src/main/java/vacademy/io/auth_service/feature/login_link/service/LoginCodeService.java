@@ -9,6 +9,8 @@ import vacademy.io.auth_service.feature.login_link.enums.LoginLinkRoute;
 import vacademy.io.auth_service.feature.login_link.entity.LearnerLoginCode;
 import vacademy.io.auth_service.feature.login_link.repository.InstituteLoginLinkPolicyRepository;
 import vacademy.io.auth_service.feature.login_link.repository.LearnerLoginCodeRepository;
+import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.LoginUse;
+import vacademy.io.auth_service.feature.user.service.UserAccountAccessGuard;
 import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.repository.UserRepository;
 import vacademy.io.common.auth.repository.UserRoleRepository;
@@ -29,6 +31,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -42,6 +45,8 @@ import java.util.regex.Pattern;
  *       Codes are never minted for anyone else, so a key holder can never sign in as an admin
  *       or teacher this way.</li>
  *   <li>Reusable until {@code expires_at} (at most {@value #MAX_TTL_DAYS} days).</li>
+ *   <li>Not for a learner whose login the institute does not get, because they belong to several and
+ *       joined another one first ({@link UserAccountAccessGuard#loginsKeptFrom}).</li>
  * </ul>
  *
  * The per-institute switch ({@code institute_login_link_policy}, off by default) turns the
@@ -66,17 +71,20 @@ public class LoginCodeService {
     private final InstituteLoginLinkPolicyRepository policyRepository;
     private final UserRepository userRepository;
     private final UserRoleRepository userRoleRepository;
+    private final UserAccountAccessGuard accountAccessGuard;
 
     private Clock clock = Clock.systemUTC();
 
     public LoginCodeService(LearnerLoginCodeRepository codeRepository,
                             InstituteLoginLinkPolicyRepository policyRepository,
                             UserRepository userRepository,
-                            UserRoleRepository userRoleRepository) {
+                            UserRoleRepository userRoleRepository,
+                            UserAccountAccessGuard accountAccessGuard) {
         this.codeRepository = codeRepository;
         this.policyRepository = policyRepository;
         this.userRepository = userRepository;
         this.userRoleRepository = userRoleRepository;
+        this.accountAccessGuard = accountAccessGuard;
     }
 
     void setClock(Clock clock) {
@@ -100,6 +108,10 @@ public class LoginCodeService {
         }
         int days = checkedDays(expiresInDays);
         User user = findLearner(instituteId, username, email, userId);
+        if (accountAccessGuard.isLoginKeptFrom(LoginUse.LOGIN_CODE, instituteId, null, user.getId())) {
+            throw new VacademyException(HttpStatus.FORBIDDEN, "This learner's account is managed by the institute "
+                    + "they joined first, so they sign in themselves instead of with a link");
+        }
 
         String code = newCode();
         Instant now = clock.instant();
@@ -111,8 +123,9 @@ public class LoginCodeService {
     }
 
     /**
-     * A code for each of these users who is a learner of the institute; anyone else is left out of
-     * the answer. For our own senders, which write one link per recipient of a message.
+     * A code for each of these users who is a learner of the institute and whose login it gets; anyone
+     * else is left out of the answer. For our own senders, which write one link per recipient of a
+     * message.
      *
      * @return user id to code, visible only here
      */
@@ -134,7 +147,12 @@ public class LoginCodeService {
         Instant now = clock.instant();
         Map<String, String> codes = new LinkedHashMap<>();
         List<LearnerLoginCode> rows = new ArrayList<>();
-        for (String userId : codeRepository.findLearnerIds(asked, instituteId)) {
+        List<String> learners = codeRepository.findLearnerIds(asked, instituteId);
+        Set<String> kept = accountAccessGuard.loginsKeptFrom(LoginUse.LOGIN_CODE, instituteId, null, learners);
+        for (String userId : learners) {
+            if (kept.contains(userId)) {
+                continue;
+            }
             String code = newCode();
             codes.put(userId, code);
             rows.add(newRow(code, userId, instituteId, now, days, LearnerLoginCode.VIA_INTERNAL, createdBy));
@@ -169,12 +187,14 @@ public class LoginCodeService {
                 asked.stream().map(u -> u.toLowerCase(java.util.Locale.ROOT)).distinct().toList(), instituteId)) {
             userIdByLowerName.putIfAbsent(String.valueOf(row[1]).toLowerCase(java.util.Locale.ROOT), String.valueOf(row[0]));
         }
+        Set<String> kept = accountAccessGuard.loginsKeptFrom(LoginUse.LOGIN_CODE, instituteId, null,
+                userIdByLowerName.values());
         Instant now = clock.instant();
         Map<String, String> codes = new LinkedHashMap<>();
         List<LearnerLoginCode> rows = new ArrayList<>();
         for (String username : asked) {
             String userId = userIdByLowerName.get(username.toLowerCase(java.util.Locale.ROOT));
-            if (userId == null) {
+            if (userId == null || kept.contains(userId)) {
                 continue;
             }
             String code = newCode();
@@ -256,8 +276,9 @@ public class LoginCodeService {
 
     /**
      * The learner the code signs in, or empty when the code is malformed, unknown, revoked,
-     * expired, or does not match the username / institute the request names (both optional).
-     * One answer for all of them, so a caller cannot probe which.
+     * expired, does not match the username / institute the request names (both optional), or when
+     * its institute no longer gets this learner's login. One answer for all of them, so a caller
+     * cannot probe which.
      */
     @Transactional
     public Optional<User> redeem(String code, String username, String instituteId, String clientIp) {
@@ -286,6 +307,9 @@ public class LoginCodeService {
         }
         if (!isLearnerOf(row.getUserId(), row.getInstituteId())) {
             // Removed from the institute after the code was minted.
+            return Optional.empty();
+        }
+        if (accountAccessGuard.isLoginKeptFrom(LoginUse.LOGIN_CODE_REDEEM, row.getInstituteId(), null, row.getUserId())) {
             return Optional.empty();
         }
         codeRepository.recordUse(row.getId(), now, clientIp == null ? null : truncate(clientIp, 64));

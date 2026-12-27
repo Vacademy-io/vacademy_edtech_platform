@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -13,6 +14,8 @@ import vacademy.io.auth_service.feature.auth.dto.AuthRequestDto;
 import vacademy.io.auth_service.feature.auth.dto.JwtResponseDto;
 import vacademy.io.auth_service.feature.auth.service.LearnerPortalAccessGuard;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
+import vacademy.io.auth_service.feature.user.service.InstitutePeople;
+import vacademy.io.auth_service.feature.user.service.UserAccountAccessGuard;
 import vacademy.io.auth_service.feature.user.service.UserSessionService;
 import vacademy.io.common.auth.entity.RefreshToken;
 import vacademy.io.common.auth.entity.Role;
@@ -47,6 +50,7 @@ class AuthManagerSessionLimitTest {
     @Mock RefreshTokenService refreshTokenService;
     @Mock UserPermissionRepository userPermissionRepository;
     @Mock JwtService jwtService;
+    @Spy UserAccountAccessGuard accountAccessGuard = InstitutePeople.accessGuardOff();
 
     @InjectMocks AuthManager authManager;
 

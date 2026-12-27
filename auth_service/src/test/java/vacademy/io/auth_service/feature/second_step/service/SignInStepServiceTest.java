@@ -17,6 +17,7 @@ import vacademy.io.auth_service.feature.auth.manager.VimotionAuthManager;
 import vacademy.io.auth_service.feature.institute_oauth.service.OAuthClientSecretCipher;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
 import vacademy.io.auth_service.feature.second_step.InMemorySecondStepStore;
+import vacademy.io.auth_service.feature.user.service.InstitutePeople;
 import vacademy.io.common.auth.entity.RefreshToken;
 import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.repository.UserRepository;
@@ -77,7 +78,7 @@ class SignInStepServiceTest {
         request.addHeader(SignInStepGate.CLIENT_HEADER, "1");
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
         gate = new SignInStepGate(store, roles, "enforce", "", "");
-        factors = new SecondStepFactors(store, notifications, authManager, cipher);
+        factors = new SecondStepFactors(store, notifications, authManager, cipher, InstitutePeople.accessGuardOff());
         service = new SignInStepService(store, gate, factors, users, refreshTokens, authManager, learnerAuthManager,
                 adminOAuth, learnerOAuth, mock(VimotionAuthManager.class));
         staff = new User();

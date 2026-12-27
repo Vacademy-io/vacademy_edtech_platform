@@ -19,6 +19,7 @@ import vacademy.io.auth_service.feature.notification.service.NotificationService
 import vacademy.io.auth_service.feature.second_step.InMemorySecondStepStore;
 import vacademy.io.auth_service.feature.second_step.InMemorySupportSignInStore;
 import vacademy.io.auth_service.feature.second_step.dto.SignInStepRequests;
+import vacademy.io.auth_service.feature.user.service.InstitutePeople;
 import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.repository.UserRepository;
 import vacademy.io.common.auth.repository.UserRoleRepository;
@@ -71,7 +72,8 @@ abstract class SupportSignInTestBase {
         request.addHeader(SignInStepGate.CLIENT_HEADER, "1");
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
         gate = new SignInStepGate(challenges, roles, "enforce", "", "");
-        factors = new SecondStepFactors(challenges, notifications, authManager, new OAuthClientSecretCipher(""));
+        factors = new SecondStepFactors(challenges, notifications, authManager, new OAuthClientSecretCipher(""),
+                InstitutePeople.accessGuardOff());
         steps = new SignInStepService(challenges, gate, factors, users, mock(RefreshTokenService.class), authManager,
                 learnerAuthManager, mock(AdminOAuth2Manager.class), mock(LearnerOAuth2Manager.class), vimotionAuthManager);
         when(notifications.verifyOTP(any())).thenReturn(false);

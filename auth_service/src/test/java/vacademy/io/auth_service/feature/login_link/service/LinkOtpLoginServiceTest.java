@@ -7,10 +7,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.transaction.PlatformTransactionManager;
 import vacademy.io.auth_service.feature.auth.dto.AuthRequestDto;
 import vacademy.io.auth_service.feature.auth.dto.JwtResponseDto;
+import vacademy.io.auth_service.feature.auth.dto.WhatsAppOTPVerifyRequest;
 import vacademy.io.auth_service.feature.auth.manager.AuthManager;
 import vacademy.io.auth_service.feature.auth.manager.LearnerAuthManager;
 import vacademy.io.auth_service.feature.login_link.dto.LinkOtpRequest;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
+import vacademy.io.auth_service.feature.user.service.InstitutePeople;
+import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.Mode;
 import vacademy.io.common.auth.entity.Role;
 import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.entity.UserRole;
@@ -43,7 +46,7 @@ class LinkOtpLoginServiceTest {
 
     private LinkOtpLoginService service(String mode, int perUsername, int perIp) {
         return new LinkOtpLoginService(users, notifications, learnerAuth, auth, new LinkOtpLimiter(mode, perUsername, perIp),
-                mock(PlatformTransactionManager.class), afterTheAnswer::add);
+                InstitutePeople.accessGuardOff(), mock(PlatformTransactionManager.class), afterTheAnswer::add);
     }
 
     private static User user(String username, String roleName, String email) {
@@ -116,6 +119,37 @@ class LinkOtpLoginServiceTest {
         assertEquals("Invalid OTP!", refused("asha", "123456").getMessage());
         when(notifications.verifyWhatsAppOTP(any())).thenReturn(true);
         assertSame(tokens, login("asha", "123456"));
+    }
+
+    /** Someone who joined another institute first gets the code from that one, whose codes open the account. */
+    @Test
+    void theWhatsAppCodeComesFromTheInstituteTheyJoinedFirst() {
+        try (InstitutePeople people = new InstitutePeople()) {
+            people.role("id-asha", "inst-0", "STUDENT");
+            people.role("id-asha", "inst-1", "STUDENT");
+            LinkOtpLoginService shared = new LinkOtpLoginService(users, notifications, learnerAuth, auth,
+                    new LinkOtpLimiter("log", 5, 200), people.accessGuard(Mode.LOG, Mode.LOG, Mode.ENFORCE),
+                    mock(PlatformTransactionManager.class), afterTheAnswer::add);
+            asha.setEmail(null);
+            asha.setMobileNumber("919876543210");
+            asha.setRoles(Set.of(studentOf("inst-0"), studentOf("inst-1")));
+
+            shared.sendCode("asha", "inst-1", IP);
+            afterTheAnswer.forEach(Runnable::run);
+            verify(auth).requestGenericWhatsAppOtp(argThat((AuthRequestDto sent) -> "inst-0".equals(sent.getInstituteId())));
+
+            when(notifications.verifyWhatsAppOTP(any())).thenAnswer(call -> List.of("inst-0")
+                    .equals(call.getArgument(0, WhatsAppOTPVerifyRequest.class).getCarriers()));
+            assertSame(tokens, shared.login(new LinkOtpRequest("asha", "inst-1", "123456")));
+        }
+    }
+
+    private static UserRole studentOf(String instituteId) {
+        UserRole held = user("asha", "STUDENT", null).getRoles().iterator().next();
+        held.setId("row-" + instituteId);
+        held.setInstituteId(instituteId);
+        held.setStatus("ACTIVE");
+        return held;
     }
 
     @Test

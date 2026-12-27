@@ -25,7 +25,9 @@ import java.util.Set;
  *       {@code LOGIN_MEMBERSHIP_WOULD_REFUSE reason=row_not_live};</li>
  *   <li>{@code security.login-membership.shared-accounts.mode} (env
  *       SECURITY_LOGIN_MEMBERSHIP_SHARED_ACCOUNTS_MODE): the login of a person who belongs to
- *       more than one institute. Line {@code LOGIN_MEMBERSHIP_WOULD_REFUSE reason=later_institute};</li>
+ *       more than one institute, on the login screens and wherever one of our services works with a
+ *       login for an institute ({@link LoginUse}). Line
+ *       {@code LOGIN_MEMBERSHIP_WOULD_REFUSE reason=later_institute};</li>
  *   <li>{@code security.team-writes.mode} (env SECURITY_TEAM_WRITES_MODE): who may change an
  *       institute's teams and its device limit and take roles away with remove-user-roles, and who
  *       may be put in a team. Line {@code TEAM_WRITE_WOULD_REFUSE};</li>
@@ -118,6 +120,35 @@ public class MembershipRuleModes {
 
         public String word() {
             return name().toLowerCase(Locale.ROOT);
+        }
+    }
+
+    /**
+     * What one of our services works with a person's login for, in the name of an institute
+     * ({@link UserAccountAccessGuard#loginsKeptFrom}): the route word of the line it writes.
+     */
+    public enum LoginUse {
+        /** The learner portal, opened for a learner by staff or by a guardian. */
+        LEARNER_SESSION("learnerSession"),
+        /** A personal sign-in link, when it is made. */
+        LOGIN_CODE("loginCode"),
+        /** The same link, when it is opened. */
+        LOGIN_CODE_REDEEM("loginCodeRedeem"),
+        /** The stored username and password, for an enrolment, an admission or an automation. */
+        STORED_LOGIN("storedLogin"),
+        /** The password shown in a mail about an enrolment. */
+        ENROLMENT_MAIL("enrolmentMail"),
+        /** A guardian account that is made for a learner. */
+        GUARDIAN_ACCOUNT("guardianAccount");
+
+        private final String word;
+
+        LoginUse(String word) {
+            this.word = word;
+        }
+
+        public String word() {
+            return word;
         }
     }
 
@@ -231,6 +262,23 @@ public class MembershipRuleModes {
     /** {@code LOGIN_MEMBERSHIP_WOULD_REFUSE reason=later_institute} for a request that names many people. */
     void laterInstitutes(String route, String viewerUserId, int withheld, int of) {
         withheld(route, viewerUserId, withheld, of, "later_institute", sharedAccounts);
+    }
+
+    /**
+     * {@code LOGIN_MEMBERSHIP_WOULD_REFUSE reason=later_institute} for one person whose login an
+     * institute does not get. {@code viewerUserId} is null when no signed-in person asks.
+     */
+    void loginKept(LoginUse use, String instituteId, String viewerUserId, String targetUserId, int institutes) {
+        log.warn("{} route={} institute={} viewer={} target={} reason=later_institute institutes={} mode={}",
+                LOGIN_MARKER, use.word(), plainId(instituteId), plainId(viewerUserId), plainId(targetUserId),
+                institutes, sharedAccounts.word());
+    }
+
+    /** The same for a request that names many people: {@code withheld} of the {@code of} asked for. */
+    void loginsKept(LoginUse use, String instituteId, String viewerUserId, int withheld, int of) {
+        log.warn("{} route={} institute={} viewer={} target=- withheld={} of={} reason=later_institute mode={}",
+                LOGIN_MARKER, use.word(), plainId(instituteId), plainId(viewerUserId), withheld, of,
+                sharedAccounts.word());
     }
 
     private static void withheld(String route, String viewerUserId, int withheld, int of, String reason, Mode mode) {

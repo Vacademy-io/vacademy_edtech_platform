@@ -1,6 +1,5 @@
 package vacademy.io.auth_service.feature.auth.manager;
 
-import vacademy.io.auth_service.feature.auth.service.LoginCodeCarriers;
 import java.util.function.Supplier;
 import vacademy.io.common.core.internal_api_wrapper.ProductConfigClient;
 import vacademy.io.common.product.ProductConfigDTO;
@@ -39,6 +38,7 @@ import vacademy.io.auth_service.feature.second_step.service.SignInContext;
 import vacademy.io.auth_service.feature.second_step.service.SignInRoute;
 import vacademy.io.auth_service.feature.second_step.service.SignInStepDecision;
 import vacademy.io.auth_service.feature.second_step.service.SignInStepGate;
+import vacademy.io.auth_service.feature.user.service.UserAccountAccessGuard;
 import vacademy.io.common.auth.dto.RefreshTokenRequestDTO;
 import vacademy.io.common.auth.entity.*;
 import vacademy.io.common.auth.enums.UserRoleStatus;
@@ -149,6 +149,9 @@ public class AuthManager {
 
     @Autowired
     private vacademy.io.auth_service.feature.user.service.UserSessionService userSessionService;
+
+    @Autowired
+    private UserAccountAccessGuard accountAccessGuard;
 
     /** Optional so unit tests built with @InjectMocks behave as switched off. */
     @Autowired(required = false)
@@ -714,12 +717,13 @@ public class AuthManager {
 
     /**
      * Checks the code for the account it would open. Throws {@code wrongCode} when it is wrong. Empty
-     * when it is right but came through an institute this account does not belong to: such a code
-     * proves the number, not the right to open the account, and is answered as "no account here".
+     * when it is right but came through an institute whose codes do not open this account
+     * ({@link UserAccountAccessGuard#codeCarriers}): such a code proves the number, not the right to
+     * open the account, and is answered as "no account here".
      */
     private Optional<User> checkWhatsAppCode(AuthRequestDto authRequestDTO, Optional<User> found,
             Supplier<? extends RuntimeException> wrongCode) {
-        List<String> carriers = LoginCodeCarriers.of(found.orElse(null));
+        List<String> carriers = accountAccessGuard.codeCarriers(found.orElse(null));
         if (isRightWhatsAppCode(authRequestDTO, carriers)) {
             return found;
         }

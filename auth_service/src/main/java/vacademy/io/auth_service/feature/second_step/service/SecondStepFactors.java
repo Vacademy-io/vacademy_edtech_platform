@@ -1,6 +1,5 @@
 package vacademy.io.auth_service.feature.second_step.service;
 
-import vacademy.io.auth_service.feature.auth.service.LoginCodeCarriers;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -14,6 +13,7 @@ import vacademy.io.auth_service.feature.institute_oauth.service.OAuthClientSecre
 import vacademy.io.auth_service.feature.notification.dto.PlatformEmail;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
 import vacademy.io.auth_service.feature.second_step.store.SecondStepStore;
+import vacademy.io.auth_service.feature.user.service.UserAccountAccessGuard;
 import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.notification.dto.EmailOTPRequest;
 import vacademy.io.common.notification.dto.GenericEmailRequest;
@@ -61,14 +61,16 @@ public class SecondStepFactors {
     private final NotificationService notificationService;
     private final AuthManager authManager;
     private final OAuthClientSecretCipher cipher;
+    private final UserAccountAccessGuard accountAccessGuard;
     Clock clock = Clock.systemUTC();
 
     public SecondStepFactors(SecondStepStore store, NotificationService notificationService, AuthManager authManager,
-                             OAuthClientSecretCipher cipher) {
+                             OAuthClientSecretCipher cipher, UserAccountAccessGuard accountAccessGuard) {
         this.store = store;
         this.notificationService = notificationService;
         this.authManager = authManager;
         this.cipher = cipher;
+        this.accountAccessGuard = accountAccessGuard;
     }
 
     public static String normaliseMethod(String method) {
@@ -122,7 +124,7 @@ public class SecondStepFactors {
             }
             AuthRequestDto request = new AuthRequestDto();
             request.setPhoneNumber(digits(user.getMobileNumber()));
-            request.setInstituteId(instituteId);
+            request.setInstituteId(accountAccessGuard.codeSender(user, instituteId));
             try {
                 authManager.requestGenericWhatsAppOtp(request);
             } catch (RuntimeException e) {
@@ -195,7 +197,8 @@ public class SecondStepFactors {
     private boolean verifyWhatsApp(User user, String otp) {
         try {
             return Boolean.TRUE.equals(notificationService.verifyWhatsAppOTP(WhatsAppOTPVerifyRequest.builder()
-                    .phoneNumber(digits(user.getMobileNumber())).otp(otp).carriers(LoginCodeCarriers.of(user)).build()));
+                    .phoneNumber(digits(user.getMobileNumber())).otp(otp)
+                    .carriers(accountAccessGuard.codeCarriers(user)).build()));
         } catch (RuntimeException e) {
             log.warn("TWO_STEP_CODE_CHECK_FAILED channel=WHATSAPP error={}", e.getClass().getSimpleName());
             return false;

@@ -5,15 +5,20 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.test.util.ReflectionTestUtils;
 import vacademy.io.auth_service.feature.auth.dto.AuthRequestDto;
 import vacademy.io.auth_service.feature.auth.dto.JwtResponseDto;
 import vacademy.io.auth_service.feature.auth.dto.WhatsAppOTPVerifyRequest;
 import vacademy.io.auth_service.feature.auth.service.LearnerPortalAccessGuard;
 import vacademy.io.auth_service.feature.institute.service.InstituteSettingsService;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
+import vacademy.io.auth_service.feature.user.service.InstitutePeople;
+import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.Mode;
+import vacademy.io.auth_service.feature.user.service.UserAccountAccessGuard;
 import vacademy.io.auth_service.feature.user.service.UserSessionService;
 import vacademy.io.common.auth.entity.RefreshToken;
 import vacademy.io.common.auth.entity.Role;
@@ -34,6 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -55,6 +61,7 @@ class WhatsAppCodeCarrierTest {
     @Mock UserPermissionRepository userPermissionRepository;
     @Mock InstituteSettingsService instituteSettingsService;
     @Mock JwtService jwtService;
+    @Spy UserAccountAccessGuard accountAccessGuard = InstitutePeople.accessGuardOff();
 
     @InjectMocks AuthManager authManager;
 
@@ -71,6 +78,7 @@ class WhatsAppCodeCarrierTest {
 
     /** The code "123456" is right; {@code carrier} is the institute whose account sent it, null = ours. */
     private void codeSentBy(String carrier) {
+        reset(notificationService);
         when(notificationService.verifyWhatsAppOTP(any())).thenAnswer(call -> {
             WhatsAppOTPVerifyRequest check = call.getArgument(0);
             boolean mayHaveCarriedIt = carrier == null || check.getCarriers() == null
@@ -142,6 +150,29 @@ class WhatsAppCodeCarrierTest {
             assertTrue(refused.getMessage().toLowerCase().contains("found with phone number"), refused.getMessage());
         }
         verify(refreshTokenService, never()).createRefreshToken(any(), any());
+    }
+
+    /** Someone of two institutes: a code of the one they joined first opens the account, one of the other does not. */
+    @Test
+    void itOpensASharedAccountOnlyFromTheInstituteJoinedFirst() {
+        User both = account("both", "STUDENT", "inst-a", "STUDENT", "inst-b");
+        when(userRepository.findLatestUserByMobileNumberAndInstitute(any(), any())).thenReturn(Optional.of(both));
+        try (InstitutePeople people = new InstitutePeople()) {
+            people.role("both", "inst-a", "STUDENT");
+            people.role("both", "inst-b", "STUDENT");
+            ReflectionTestUtils.setField(authManager, "accountAccessGuard",
+                    people.accessGuard(Mode.LOG, Mode.LOG, Mode.ENFORCE));
+
+            codeSentBy("inst-b");
+            assertTrue(assertThrows(RuntimeException.class,
+                    () -> authManager.verifyGenericWhatsAppOtpAndLogin(request("inst-b", "123456")))
+                    .getMessage().startsWith("No user found"));
+            for (String carrier : new String[]{"inst-a", null}) {
+                codeSentBy(carrier);
+                assertEquals("token-of-both",
+                        token(authManager.verifyGenericWhatsAppOtpAndLogin(request("inst-b", "123456"))));
+            }
+        }
     }
 
     @Test

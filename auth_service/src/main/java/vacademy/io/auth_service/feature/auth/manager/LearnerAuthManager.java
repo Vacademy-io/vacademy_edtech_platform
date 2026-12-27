@@ -30,6 +30,8 @@ import vacademy.io.auth_service.feature.auth.dto.JwtResponseDto;
 import vacademy.io.auth_service.feature.auth.enums.ClientNameEnum;
 import vacademy.io.auth_service.feature.auth.service.AuthService;
 import vacademy.io.auth_service.feature.auth.service.CheckedLogin;
+import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.LoginUse;
+import vacademy.io.auth_service.feature.user.service.UserAccountAccessGuard;
 import vacademy.io.auth_service.feature.user.service.UserSessionService;
 
 import vacademy.io.auth_service.feature.institute.InstituteInfoDTO;
@@ -145,6 +147,9 @@ public class LearnerAuthManager {
 
         @Autowired
         private TrustedLoginEligibility trustedLoginEligibility;
+
+        @Autowired
+        private UserAccountAccessGuard accountAccessGuard;
 
         /** Optional so unit tests built with @InjectMocks behave as switched off. */
         @Autowired(required = false)
@@ -836,7 +841,28 @@ public class LearnerAuthManager {
                                 .build();
         }
 
+        /** A learner's session for an institute whose own proof of who they are has been checked. */
         public UserWithJwtDTO generateTokenForUserByUserId(String userId, String instituteId) {
+                return newLearnerSession(learnerToSignIn(userId, instituteId));
+        }
+
+        /**
+         * A learner's session that one of our services opens for an institute: for its staff, for a
+         * guardian, or right after a sign-up. The session reaches every institute the learner belongs
+         * to, so it is refused where the login is kept back ({@link UserAccountAccessGuard#loginsKeptFrom}).
+         *
+         * @param viewerUserId the signed-in person it is opened for, or null
+         */
+        public UserWithJwtDTO generateTokenForInstitute(String userId, String instituteId, String viewerUserId) {
+                User user = learnerToSignIn(userId, instituteId);
+                if (accountAccessGuard.isLoginKeptFrom(LoginUse.LEARNER_SESSION, instituteId, viewerUserId, user.getId())) {
+                        throw new VacademyException(HttpStatus.FORBIDDEN, "This person's account is managed by the "
+                                        + "institute they joined first, so they need to sign in themselves");
+                }
+                return newLearnerSession(user);
+        }
+
+        private User learnerToSignIn(String userId, String instituteId) {
                 User user = userRepository.findById(userId)
                                 .orElseThrow(() -> new UsernameNotFoundException("User not found!"));
 
@@ -864,7 +890,10 @@ public class LearnerAuthManager {
                         throw new UsernameNotFoundException(
                                         "User does not have active STUDENT role for this institute!");
                 }
+                return user;
+        }
 
+        private UserWithJwtDTO newLearnerSession(User user) {
                 refreshTokenService.beforeNewLogin(user);
 
                 List<String> permissions = userPermissionRepository.findByUserId(user.getId()).stream()
