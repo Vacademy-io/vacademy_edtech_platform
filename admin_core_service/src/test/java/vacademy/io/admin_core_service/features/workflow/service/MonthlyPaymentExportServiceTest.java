@@ -127,6 +127,12 @@ class MonthlyPaymentExportServiceTest {
     }
 
     @Test
+    void csvStartsWithTheByteOrderMarkSoExcelReadsHindiNames() {
+        assertEquals('\uFEFF', MonthlyPaymentExportService.toCsv(List.of(), IST).charAt(0));
+        assertEquals('\uFEFF', MonthlyPaymentExportService.toDueCsv(List.of()).charAt(0));
+    }
+
+    @Test
     void downloadsBlockOnlyShowsLinksThatExistAndEscapesThem() {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("invoiceZipUrl", "https://files.example/a.zip?x=1&y=2");

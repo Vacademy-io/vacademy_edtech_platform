@@ -529,7 +529,7 @@ public class MonthlyPaymentExportService {
     }
 
     static String toDueCsv(List<OutstandingLearnerDTO> rows) {
-        StringBuilder sb = new StringBuilder('﻿');
+        StringBuilder sb = new StringBuilder().append('\uFEFF');
         sb.append("Learner,Email,Mobile Number,Course / Membership,Payment Type,Plan Status,"
                 + "Billed,Paid,Overdue,Upcoming,Next Due Date,Currency\n");
         for (OutstandingLearnerDTO r : rows) {
@@ -644,7 +644,7 @@ public class MonthlyPaymentExportService {
      * invoice uses its own.
      */
     static String toCsv(List<PaymentLogWithUserPlanDTO> rows, ZoneId zone, Map<String, String> invoiceNumbers) {
-        StringBuilder sb = new StringBuilder('﻿'); // BOM so Excel reads UTF-8 names correctly
+        StringBuilder sb = new StringBuilder().append('\uFEFF'); // BOM so Excel reads UTF-8 names correctly
         sb.append("Date & Time,User Name,Email,Mobile Number,Amount,Currency,Payment Status,"
                 + "Payment Method,Payment Reference,Invoice Number,Course / Membership,Transaction ID\n");
         for (PaymentLogWithUserPlanDTO r : rows) {
