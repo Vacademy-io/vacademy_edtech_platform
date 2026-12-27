@@ -52,6 +52,10 @@ interface SearchableSelectProps {
      * fuzzy match.
      */
     filter?: (label: string, search: string, keywords?: string[]) => number;
+    /** Trigger text when `value` is not among `options` (e.g. the list is filtered). */
+    valueLabel?: string;
+    /** Control shown at the end of the search row, e.g. a filter button. */
+    searchAction?: React.ReactNode;
 }
 
 const fold = (s: string) =>
@@ -90,6 +94,8 @@ export function SearchableSelect({
     portal = true,
     modal = false,
     filter,
+    valueLabel,
+    searchAction,
 }: SearchableSelectProps) {
     const [open, setOpen] = React.useState(false);
     const triggerRef = React.useRef<HTMLButtonElement>(null);
@@ -105,8 +111,8 @@ export function SearchableSelect({
 
     // Get the label for the selected value
     const selectedLabel = React.useMemo(() => {
-        return options.find((option) => option.value === value)?.label || '';
-    }, [options, value]);
+        return options.find((option) => option.value === value)?.label || valueLabel || '';
+    }, [options, value, valueLabel]);
 
     const handleSelect = (selectedValue: string) => {
         onChange(selectedValue);
@@ -143,7 +149,17 @@ export function SearchableSelect({
                 collisionPadding={8}
             >
                 <Command className="min-h-0" filter={filter}>
-                    <CommandInput placeholder={searchPlaceholder} />
+                    {searchAction ? (
+                        <div className="flex items-center gap-1 border-b pe-2">
+                            <CommandInput
+                                placeholder={searchPlaceholder}
+                                wrapperClassName="min-w-0 flex-1 border-b-0"
+                            />
+                            {searchAction}
+                        </div>
+                    ) : (
+                        <CommandInput placeholder={searchPlaceholder} />
+                    )}
                     <CommandList className="min-h-0">
                         <CommandEmpty>{emptyText}</CommandEmpty>
                         <CommandGroup className="max-h-64 overflow-auto">
