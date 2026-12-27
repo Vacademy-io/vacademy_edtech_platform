@@ -44,6 +44,8 @@ TEACHER_TTL_SECONDS = 6 * 60 * 60
 # A ticket lets one member of staff run one class from the class screen (it
 # is opened from the admin app, which is signed in; the class screen is not).
 ASSIST_TICKET_TTL_SECONDS = 6 * 60 * 60
+# To come into the room of one look (see `watch.py`). Whoever is in it is kept in by the room server.
+LOOK_TTL_SECONDS = 10 * 60
 _ASSIST_AUDIENCE = "ai-class-assist"
 
 
@@ -127,6 +129,21 @@ def assistant_token(server: RoomServer, room: str, identity: str, *, ttl_seconds
                         "canPublishSources": ["camera", "microphone", "screen_share"]})
 
 
+def look_room(room: str, look_id: str) -> str:
+    return f"{room}_look_{look_id}"
+
+
+def look_token(server: RoomServer, room: str, identity: str, *, sends: bool, ttl_seconds: int = LOOK_TTL_SECONDS) -> str:
+    """A seat in the room where an assistant sees one learner. The learner
+    (`sends`) may send a camera, no sound, and receives nothing; the
+    assistant only watches."""
+    if not is_learner_identity(identity):
+        raise ValueError("not a seat id")
+    return _sign(server, identity=identity, room=room, ttl_seconds=ttl_seconds,
+                 grant={"canPublish": True, "canPublishSources": ["camera"], "canSubscribe": False, "canPublishData": False}
+                 if sends else {"canPublish": False, "canSubscribe": True, "canPublishData": False})
+
+
 def _assist_key(platform_secret: bytes) -> bytes:
     # Its own key, made from the platform's: a ticket can never pass for a sign-in.
     return hmac.new(platform_secret, _ASSIST_AUDIENCE.encode(), hashlib.sha256).digest()
@@ -163,6 +180,6 @@ def room_name(class_id: str) -> str:
 
 __all__: List[str] = [
     "ASSIST_TICKET_TTL_SECONDS", "AVATAR_IDENTITY", "CLASS_TOPIC", "LEARNER_PREFIX", "RoomServer",
-    "TEACHER_IDENTITY", "assist_ticket", "assistant_token", "available", "avatar_token", "read_assist_ticket", "is_learner_identity", "learner_token", "new_identity", "room_name", "room_server",
+    "TEACHER_IDENTITY", "assist_ticket", "assistant_token", "available", "avatar_token", "read_assist_ticket", "is_learner_identity", "learner_token", "look_room", "look_token", "new_identity", "room_name", "room_server",
     "teacher_token",
 ]

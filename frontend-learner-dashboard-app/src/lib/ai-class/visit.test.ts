@@ -31,6 +31,7 @@ describe("ClassVisit", () => {
   let faceStatus: (s: ClassFaceStatus) => void;
   let face: VisitFace & { load: ReturnType<typeof vi.fn> };
   let onJoined: ReturnType<typeof vi.fn>;
+  let looks: { send: ReturnType<typeof vi.fn>; close: ReturnType<typeof vi.fn> }[];
   let visit: ClassVisit;
 
   const wait = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
@@ -59,7 +60,7 @@ describe("ClassVisit", () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: openDoors.server_ms });
     vi.spyOn(Math, "random").mockReturnValue(0);
-    sent = [];
+    [sent, looks] = [[], []];
     unreachable = false;
     api = {
       status: vi.fn(async () => openDoors), join: vi.fn(async () => pass), myReport: vi.fn(async () => reportOf("amit")),
@@ -82,10 +83,15 @@ describe("ClassVisit", () => {
         line = events;
         room = {
           prepare: vi.fn(), connect, setPlayer: vi.fn(), unblockSound: vi.fn(async () => undefined), connected: false,
-          send: vi.fn(async (m: ClassOutgoing) => (sent.push(m), true)),
+          send: vi.fn(async (m: ClassOutgoing) => (sent.push(m), true)), sendPhoto: vi.fn(),
           leave: vi.fn(async () => void (room.connected = false)),
         } as never;
         return room;
+      },
+      openEye: () => ({ photo: async () => new Uint8Array([1]), someoneThere: async () => true, close: () => undefined }),
+      makeLook: () => {
+        looks.push({ send: vi.fn(async () => true), close: vi.fn() });
+        return looks.at(-1) as never;
       },
       makeFace: (_boot, onStatus) => {
         faceStatus = onStatus;
@@ -449,6 +455,8 @@ describe("ClassVisit", () => {
 
   describe("the learner's own camera, in a class that asks for one", () => {
     const cameras = () => said("camera");
+    const open = { getVideoTracks: () => [{ id: "cam" }] } as unknown as MediaStream;
+    const watched = { to: ["u_asha"], every_s: 20, spread_s: 2 };
     beforeEach(() => {
       api.join.mockResolvedValue({ ...pass, class: { ...pass.class, camera: "required", show_names: true } });
     });
@@ -456,26 +464,56 @@ describe("ClassVisit", () => {
     it("says whether it is open, once, and again to a class that meets this seat anew", async () => {
       await comeIn();
       expect(now().details).toMatchObject({ camera: "required", showNames: true });
-      now().tellCamera(false, true);
-      now().tellCamera(false, true);
+      now().tellCamera(null, true);
+      now().tellCamera(null, true);
       await wait(1_000);
       expect(cameras()).toEqual([{ type: "camera", on: false, ask: true }]);
       expect(now().state.cameraOk).toBe(false);
       hear({ type: "camera_ok", t: Date.now() });
       expect(now().state.cameraOk).toBe(true);
-      now().tellCamera(true, false);
+      now().tellCamera(open, false);
       snapshot({ seq: 900, camera_ok: true });
       await wait(1_000);
       expect(cameras().at(-1)).toEqual({ type: "camera", on: true });
       expect(cameras().length).toBeGreaterThan(2);
     });
 
-    it("says nothing where the class asks for none", async () => {
+    it("says nothing and shows nothing where the class asks for none", async () => {
       api.join.mockResolvedValue(pass);
       await comeIn();
-      now().tellCamera(true, false);
+      now().tellCamera(open, false);
+      hear({ type: "watched", t: Date.now(), seq: 901, ...watched });
+      hear({ type: "look", t: Date.now(), id: "L1", on: true, token: "p" });
+      await wait(30_000);
+      expect([cameras(), said("here"), looks, now().seen]).toEqual([[], [], [], false]);
+      expect(room.sendPhoto).not.toHaveBeenCalled();
+    });
+
+    it("is seen by whoever runs the class while they look, and by nobody once the class is over", async () => {
+      await comeIn();
+      now().tellCamera(open, false);
+      snapshot({ seq: 900 });
       await wait(1_000);
-      expect(cameras()).toEqual([]);
+      expect(said("here")).toEqual([{ type: "here", screen: true, face: null }]);
+      hear({ type: "watched", t: Date.now(), seq: 901, ...watched });
+      await wait(1_000);
+      expect(room.sendPhoto).toHaveBeenCalledWith(["u_asha"], new Uint8Array([1]));
+      hear({ type: "look", t: Date.now(), id: "L1", on: true, token: "p" });
+      expect(now().seen).toBe(true);
+      expect(looks[0]!.send).toHaveBeenCalledWith(expect.objectContaining({ url: pass.room.url, token: "p" }), { id: "cam" }, false);
+      // The class moves to another server: nobody can see them until it is back and asks again.
+      line.onTeacherSeat(false);
+      await wait(300);
+      expect([now().seen, looks[0]!.close.mock.calls.length]).toEqual([false, 1]);
+      line.onTeacherSeat(true);
+      snapshot({ seq: 902, watched });
+      const before = vi.mocked(room.sendPhoto!).mock.calls.length;
+      await wait(1_000);
+      expect(vi.mocked(room.sendPhoto!).mock.calls.length).toBeGreaterThan(before);
+      hear({ type: "ended", t: Date.now(), seq: 903, podium: [], people: 1, questions: 0, reason: "completed" });
+      const last = vi.mocked(room.sendPhoto!).mock.calls.length;
+      await wait(60_000);
+      expect(room.sendPhoto).toHaveBeenCalledTimes(last);
     });
 
     it("keeps the names of who is here", async () => {

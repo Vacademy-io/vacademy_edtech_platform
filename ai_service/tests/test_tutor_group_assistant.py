@@ -627,7 +627,7 @@ async def test_only_the_assistant_sees_who_came_how_they_do_and_who_has_answered
     # While the question is open: who has answered it, never what they answered.
     during = [r for r in rosters if any(p["now"] for p in r["people"])]
     assert during and [p["now"] for p in during[0]["people"]] == [True, False, False]
-    assert set(during[0]["people"][0]) == {"identity", "name", "here", "hand", "answered", "correct", "points", "now"}
+    assert set(during[0]["people"][0]) == {"identity", "name", "here", "hand", "answered", "correct", "points", "now", "act"}
     last = rosters[-1]
     assert (last["here"], last["left"]) == (2, 1) and last["people"][-1]["identity"] == "u2" and not last["people"][-1]["here"]
     first = next(p for p in last["people"] if p["identity"] == "u0")

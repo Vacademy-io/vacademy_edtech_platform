@@ -55,10 +55,10 @@ export const AiClassScreen: React.FC<AiClassScreenProps> = ({ controller, onExit
   // Their camera never opened, in a class that needs it: they wait for the assistant's word.
   const cameraMissing = rule === "required" && (camera.failed || !camera.supported) && !camera.opened;
   const held = inClass && cameraMissing && state.snapshotSeen && !state.cameraOk;
-  const cameraOpen = camera.stream !== null;
+  const { stream } = camera;
   useEffect(() => {
-    if (inClass) tellCamera(cameraOpen, cameraMissing);
-  }, [inClass, cameraOpen, cameraMissing, tellCamera]);
+    if (inClass) tellCamera(stream, cameraMissing);
+  }, [inClass, stream, cameraMissing, tellCamera]);
 
   const thisClass = `${details?.title ?? ""}@${details?.startsAtMs ?? ""}`;
   const join = () => {

@@ -60,6 +60,18 @@ describe("a member of staff in the class", () => {
     expect(run(inClass({ assistant: true }), ev(desk)).desk).toEqual(desk);
   });
 
+  it("knows who looks at the learners' photos, until nobody does or the class is over", () => {
+    const watched = { to: ["u_asha"], every_s: 20, spread_s: 2 };
+    expect(inClass().watched).toBeNull();
+    expect(inClass({ watched }).watched).toEqual(watched);
+    const looked = run(inClass(), ev({ type: "watched", t: 1, seq: 11, ...watched }));
+    expect(looked.watched).toEqual(watched);
+    expect(run(looked, ev({ type: "watched", t: 1, seq: 12, to: [] })).watched).toBeNull();
+    expect(run(looked, { type: "over", reason: null, at: 7_000 }).watched).toBeNull();
+    // Nonsense names nobody: a photo sent to no seat would go to every seat.
+    expect(run(looked, ev({ type: "watched", t: 1, seq: 12, to: ["", 7] })).watched).toBeNull();
+  });
+
   it("shows what the teacher answered to a request for a few seconds", () => {
     const refused = run(inClass({ assistant: true }), ev({ type: "control_refused", t: 1, action: "take_floor", reason: "someone_is_speaking" }, 6_000));
     expect(refused.controlNote).toEqual({ action: "take_floor", reason: "someone_is_speaking", at: 6_000 });

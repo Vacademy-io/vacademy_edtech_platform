@@ -4,7 +4,7 @@ import { Switch } from '@/components/ui/switch';
 import { useAiClassText } from '../../-components/ai-class/useAiClassText';
 import { AI_CLASS_CAMERAS, type AiClassCamera } from '../../-services/ai-class';
 
-/** The learners' own cameras, and whether they see the names of who is in the class. */
+/** The learners' own cameras (and who sees them), and whether they see the names of who is in the class. */
 export function AiClassLearnerFields({
     camera,
     showNames,
@@ -42,6 +42,9 @@ export function AiClassLearnerFields({
                     </div>
                 ))}
             </RadioGroup>
+            {camera !== 'off' && (
+                <p className="text-caption text-neutral-600">{t('learners.camera.seen')}</p>
+            )}
             <div className="flex items-start gap-3">
                 <Switch
                     id="ai-class-names"

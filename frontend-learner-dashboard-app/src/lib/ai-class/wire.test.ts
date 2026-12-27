@@ -13,6 +13,8 @@ describe("readClassMessage", () => {
     expect(read()).toEqual(people);
     expect(read({ data: new TextEncoder().encode(JSON.stringify(people)) })).toEqual(people);
     expect(read({ topic: "class.big" })).toEqual(people);
+    const looks = [{ type: "look", t: 1, id: "L", on: false }, { type: "looking", t: 1, id: null, identity: null }, { type: "watched", t: 1, seq: 5, to: [] }];
+    for (const event of looks) expect(read({ data: JSON.stringify(event) })).toEqual(event);
     for (const seat of Object.values(recording.seats)) {
       for (const [, event] of seat.events) expect(read({ data: JSON.stringify(event) })).toEqual(event);
     }
@@ -24,6 +26,7 @@ describe("readClassMessage", () => {
     ["a list", { data: "[1]" }], ["nothing", { data: "null" }], ["a number", { data: "7" }], ["no type", { data: "{}" }],
     ["an unknown type", { data: '{"type":"confetti","t":1,"seq":5}' }], ["a borrowed name", { data: '{"type":"toString","seq":5}' }],
     ["an event for everyone with no number", { data: '{"type":"people","t":1,"count":3}' }],
+    ["a classmate who asks for photos", { from: "u_1234", data: '{"type":"watched","t":1,"seq":5,"to":["u_1234"]}' }],
   ])("drops a message from/with %s", (_name, over) => {
     expect(read(over)).toBeNull();
   });

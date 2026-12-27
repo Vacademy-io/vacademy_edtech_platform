@@ -334,6 +334,12 @@ class LiveKitClassRoom:
     async def allow_voice(self, identity: str, on: bool) -> bool:
         return await room_admin.allow_voice(self.server, self.room_name, identity, on)
 
+    def look_pass(self, look_id: str, identity: str, *, sends: bool) -> str:
+        return tokens.look_token(self.server, tokens.look_room(self.room_name, look_id), identity, sends=sends)
+
+    async def close_look(self, look_id: str) -> None:
+        await room_admin.delete_room(self.server, tokens.look_room(self.room_name, look_id))
+
     # ── what the bridge tells us ─────────────────────────────────────────────
 
     def _bridge_event(self, ev: Dict[str, Any], gen: int) -> None:

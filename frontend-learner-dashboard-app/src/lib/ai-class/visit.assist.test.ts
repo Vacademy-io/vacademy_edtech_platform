@@ -4,6 +4,7 @@ import recording from "./__fixtures__/class-events.json";
 import type { AiClassApi } from "./api";
 import { chooseDevices } from "./devices";
 import type { ListenerOptions } from "./listener";
+import type { LookEvents } from "./look";
 import type { ClassEvent, ClassJoin, ClassOutgoing, ClassStatus } from "./protocol";
 import type { ClassRoomEvents, Publishing } from "./room";
 import { ClassVisit, type VisitRoom } from "./visit";
@@ -25,6 +26,7 @@ describe("a member of staff running the class", () => {
     publish: ReturnType<typeof vi.fn>; setSpeaker: ReturnType<typeof vi.fn>; setGuest: ReturnType<typeof vi.fn>; mountSpeaker: ReturnType<typeof vi.fn>;
     mountOwn: ReturnType<typeof vi.fn>; connected: boolean;
   };
+  let look: { events: LookEvents; watch: ReturnType<typeof vi.fn>; mount: ReturnType<typeof vi.fn>; close: ReturnType<typeof vi.fn> } | null;
   let visit: ClassVisit;
   let seq: number;
   let ears: ListenerOptions | null;
@@ -36,7 +38,7 @@ describe("a member of staff running the class", () => {
   const wait = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
   const now = () => visit.get();
   const hear = (event: object) => line.onEvent(event as ClassEvent);
-  const controls = () => sent.filter((m) => m.type === "control").map(({ type: _type, ...rest }) => rest);
+  const controls = () => sent.filter((m) => m.type === "control").map((said) => ({ ...said, type: undefined }));
   const snapshot = (over: object = {}) =>
     hear({
       ...(recording.seats.amit.events.find(([, e]) => (e as { type: string }).type === "snapshot")![1] as object),
@@ -65,11 +67,12 @@ describe("a member of staff running the class", () => {
     };
     api.classSummary = classSummary;
     api.listen = vi.fn(async () => "");
-    ears = null;
+    [ears, look] = [null, null];
     heardOf = [];
     earsClosed = 0;
     visit = new ClassVisit({
       scheduleId: "s1", api,
+      makeLook: (events) => (look = { events, watch: vi.fn(async () => true), mount: vi.fn(), close: vi.fn() }) as never,
       makeListener: (options) => {
         ears = options;
         return { hear: (track) => void heardOf.push(track), close: () => void (earsClosed += 1) };
@@ -130,6 +133,38 @@ describe("a member of staff running the class", () => {
       { action: "start" }, { action: "pause" }, { action: "resume" }, { action: "skip" }, { action: "repeat" },
       { action: "answer_doubt", doubt_id: "d1" }, { action: "remove_doubt", doubt_id: "d2" }, { action: "goto", topic: 2 },
     ]);
+  });
+
+  it("has the learners on the screen, and one of them live, only in a class that asks for cameras", async () => {
+    await comeIn();
+    expect(now().assist.wall.available).toBe(false);
+    visit.stop();
+    vi.stubGlobal("URL", { createObjectURL: () => "blob:1", revokeObjectURL: () => undefined });
+    pass.class = { ...pass.class, camera: "on" };
+    await comeIn();
+    const amit = { identity: "u_amit", name: "Amit", here: true, hand: false, answered: 0, correct: 0, points: 0, now: null };
+    hear({ type: "roster", t: Date.now(), here: 1, left: 0, people: [amit] });
+    const { wall } = now().assist;
+    wall.setOpen(true);
+    await wait(300);
+    expect(now().assist.wall).toMatchObject({ available: true, open: true });
+    expect(controls()).toEqual([{ action: "watch", on: true }]);
+    const jpeg = new Uint8Array(200);
+    jpeg.set([0xff, 0xd8, 0xff]);
+    line.onPhoto?.("u_amit", jpeg);
+    line.onPhoto?.("u_nobody", jpeg); // no learner of this class
+    expect([wall.photo("u_amit")?.url, wall.photo("u_nobody")]).toEqual(["blob:1", null]);
+    wall.lookAt("u_amit");
+    hear({ type: "looking", t: Date.now(), id: "L1", identity: "u_amit", name: "Amit", token: "p" });
+    expect(look!.watch).toHaveBeenCalledWith(expect.objectContaining({ url: pass.room.url, token: "p" }), "u_amit");
+    look!.events.onPicture?.(true);
+    expect(now().assist.wall.look).toEqual({ identity: "u_amit", name: "Amit", on: true });
+    now().leave();
+    expect(look!.close).toHaveBeenCalled();
+    expect(now().assist.wall).toMatchObject({ open: false, look: null });
+    expect(wall.photo("u_amit")).toBeNull();
+    pass.class = { ...pass.class, camera: undefined };
+    vi.unstubAllGlobals();
   });
 
   it("asks a question on the spot: with choices, as a poll, or for a typed answer", async () => {

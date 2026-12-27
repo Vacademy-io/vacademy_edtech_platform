@@ -260,7 +260,7 @@ export class ClassReplay {
     return {
       controller: {
         stage: "in", connection: "connected", problem: null, refusal: null, door: null, details: this.details, role: "learner",
-        myName: this.myName, state: this.state, reportStatus: "none", summary: null, summaryStatus: "none", signal: "good",
+        myName: this.myName, seen: false, state: this.state, reportStatus: "none", summary: null, summaryStatus: "none", signal: "good",
         ownSound: this.noSound, soundBlocked: false, voiceLeft: false, teacherSpeaking: this.speaking,
         face: { status: "none", mount: nothing },
         speakerView: {

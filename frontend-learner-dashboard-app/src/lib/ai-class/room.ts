@@ -8,7 +8,9 @@
  * plays that seat's sound and video only while the teacher names it as the
  * speaker (`setSpeaker`), and only an assistant's own device may send its
  * microphone, camera and screen (`publish`, `shareScreen`; the room server
- * refuses anyone else's).
+ * refuses anyone else's). A learner's small photo of themselves goes only to
+ * the seats the teacher names (`sendPhoto`); their camera live goes through
+ * a room of its own (`look.ts`), never through this one.
  *
  * It knows nothing of the class itself. It hands over the teacher's messages,
  * says how the line is, plays her voice, and rebuilds the connection when her
@@ -20,7 +22,7 @@ import {
 } from "livekit-client";
 
 import { cameraConstraints, deviceChoice, looksAway, micConstraints, type DeviceChoice } from "./devices";
-import { AVATAR_IDENTITY, CLASS_BIG_TOPIC, CLASS_TOPIC, TEACHER_IDENTITY, type ClassEvent, type ClassOutgoing } from "./protocol";
+import { AVATAR_IDENTITY, CLASS_BIG_TOPIC, CLASS_TOPIC, PHOTO_TOPIC, TEACHER_IDENTITY, type ClassEvent, type ClassOutgoing } from "./protocol";
 import { encodeClassMessage, readClassMessage } from "./wire";
 
 /** Draws the face from what arrives in a room. Must be attached BEFORE the room connects. */
@@ -50,6 +52,8 @@ export interface ClassRoomEvents {
   onSpeakerScreen?(on: boolean): void;
   /** An assistant's own microphone and camera, as they are now being sent. */
   onPublishing?(sending: Publishing): void;
+  /** A small photo from a learner's seat (nothing about it has been checked). Only assistants are sent any. */
+  onPhoto?(from: string, jpeg: Uint8Array): void;
   /** How a line is, as the room measures it: this device's own, or the named speaker's. */
   onLine?(whose: "own" | "speaker", poor: boolean): void;
   /** True once the class is over: a face that leaves then is not coming back. */
@@ -223,6 +227,18 @@ export class ClassRoom {
     } catch {
       return false;
     }
+  }
+
+  /**
+   * This learner's own small photo, to these seats and to nobody else. It may get lost on the way (the
+   * next one follows): it never holds up what the class itself sends.
+   */
+  sendPhoto(to: string[], jpeg: Uint8Array<ArrayBuffer>): void {
+    const { room } = this;
+    if (!room || !this.connected || !to.length) return; // naming no seat would send it to everyone
+    void room.localParticipant
+      .publishData(jpeg, { reliable: false, destinationIdentities: to, topic: PHOTO_TOPIC })
+      .catch(() => undefined);
   }
 
   /**
@@ -655,6 +671,10 @@ export class ClassRoom {
 
     room.on(RoomEvent.DataReceived, (data, participant, _kind, topic) => {
       if (!current()) return;
+      if (topic === PHOTO_TOPIC) {
+        if (participant) this.events.onPhoto?.(participant.identity, data);
+        return;
+      }
       const event = readClassMessage({ from: participant?.identity, topic, data });
       if (event) this.events.onEvent(event);
     });

@@ -30,6 +30,7 @@ import {
   type ClassProgress,
   type ClassReport,
   type ClassSpeaker,
+  type ClassWatched,
   type ClassYou,
   type DeskEvent,
   type OutlineEvent,
@@ -221,6 +222,8 @@ export interface ClassState {
   names: string[];
   /** This person may be here without the camera the class asks for. */
   cameraOk: boolean;
+  /** The assistants who have the learners' photos on their screen now; null = nobody. */
+  watched: ClassWatched | null;
   /** The last few seconds of the room's reactions. */
   reactions: ReactionBurst[];
   /** Staff paused the class. */
@@ -333,6 +336,7 @@ export function initialClassState(): ClassState {
     people: 0,
     names: [],
     cameraOk: false,
+    watched: null,
     reactions: [],
     paused: false,
     assistant: false,
@@ -521,6 +525,7 @@ function fromSnapshot(state: ClassState, snap: SnapshotEvent, at: number): Class
     people: snap.people,
     names: snap.names ?? [],
     cameraOk: snap.camera_ok === true,
+    watched: over ? null : readWatched(snap.watched),
     paused: snap.paused,
     assistant: snap.assistant === true,
     waiting: snap.waiting === true && !over,
@@ -772,6 +777,8 @@ function applyOne(state: ClassState, event: Exclude<ClassEvent, SnapshotEvent>, 
       return { ...state, names: event.names };
     case "camera_ok":
       return { ...state, cameraOk: true };
+    case "watched":
+      return { ...state, watched: readWatched(event) };
     case "reactions":
       return {
         ...state,
@@ -889,6 +896,7 @@ function over(state: ClassState): ClassState {
     waiting: false,
     speaker: null,
     guest: null,
+    watched: null,
     controlNote: null,
     ending: false,
     oneMoment: false,
@@ -912,6 +920,12 @@ function readGuest(guest: ClassGuest | null | undefined): ClassGuest | null {
 
 const sameGuest = (before: ClassGuest | null, now: ClassGuest | null): ClassGuest | null =>
   before && now && before.identity === now.identity && before.name === now.name && before.on === now.on ? before : now;
+
+/** Who looks at the learners' photos now; null = nobody. */
+function readWatched(watched: Partial<ClassWatched> | null | undefined): ClassWatched | null {
+  const to = (Array.isArray(watched?.to) ? watched.to : []).filter((seat) => typeof seat === "string" && seat !== "");
+  return to.length ? { to, every_s: watched?.every_s || 20, spread_s: watched?.spread_s || 2 } : null;
+}
 
 const CALLS: readonly string[] = ["step", "topic", "quiz", "questions", "rest", "say"] satisfies ClassCallKind[];
 

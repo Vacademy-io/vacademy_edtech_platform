@@ -28,7 +28,8 @@ const remember = (on: boolean): void => {
  * The learner's own camera on their own screen. `rule` is what the class asks
  * for: "off" = shut until they open it (remembered on this device), "on" = open
  * until they shut it, "required" = open. It is only open while `active`, and is
- * let go when they leave the class.
+ * let go when they leave the class. `shared` = the class's assistants may see it
+ * too (see `ClassWall`); in a class that asks for no camera nobody else does.
  */
 export function useOwnCamera(rule: ClassCameraRule = "off", active = true) {
   /** What this person chose in this visit; null = nothing yet. */
@@ -84,7 +85,7 @@ export function useOwnCamera(rule: ClassCameraRule = "off", active = true) {
     if (rule === "off") remember(false);
   }, [rule]);
 
-  return { supported, on, stream, failed, opened, locked, turnOn, turnOff };
+  return { supported, on, stream, failed, opened, locked, shared: rule !== "off", turnOn, turnOff };
 }
 
 export type OwnCamera = ReturnType<typeof useOwnCamera>;

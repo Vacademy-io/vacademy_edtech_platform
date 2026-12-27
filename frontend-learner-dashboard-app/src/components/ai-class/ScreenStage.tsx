@@ -6,6 +6,7 @@ import { MyButton } from "@/components/design-system/button";
 import type { AiClassController } from "@/lib/ai-class/controller";
 import { cn } from "@/lib/utils";
 
+import { SeenStrip } from "./Notices";
 import { useSpeakerName } from "./SpeakerTile";
 
 /** A screen is being shared with the class: by this person ("mine"), or by whoever is speaking to it ("theirs"). */
@@ -16,7 +17,7 @@ export function screenShared(controller: Pick<AiClassController, "speakerView" |
 }
 
 interface ScreenStageProps {
-  controller: Pick<AiClassController, "state" | "speakerView" | "assist">;
+  controller: Pick<AiClassController, "state" | "speakerView" | "assist" | "seen">;
   shared: "mine" | "theirs";
   /** The stage has corners (it does not fill the window from edge to edge). */
   rounded?: boolean;
@@ -83,6 +84,8 @@ export const ScreenStage: React.FC<ScreenStageProps> = ({ controller, shared, ro
           {full ? <CornersIn size={20} aria-hidden="true" /> : <CornersOut size={20} aria-hidden="true" />}
         </MyButton>
       )}
+      {/* Nothing else of the class is on the screen now, its notices included. */}
+      {full && controller.seen && <SeenStrip full />}
     </div>
   );
 };

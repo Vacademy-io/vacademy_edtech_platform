@@ -9,17 +9,22 @@ import { classReducer, initialClassState, msUntil, serverNow, type ClassAction, 
 import type { AiClassController, ClassAssist, ClassDoor, ClassFaceStatus, ClassOwnTurn, ReportStatus } from "./controller";
 import { deviceChoice, onDeviceChoice } from "./devices";
 import { canListen, Listener, type ListenerOptions, type ListenProblem } from "./listener";
+import { LookRoom, type LookEvents, type LookLine } from "./look";
+import { openEye, type OwnEye } from "./photos";
 import {
   MAX_ANSWER_CHARS, MAX_DOUBT_CHARS, type ClassJoin, type ClassOutgoing, type ClassReaction, type ClassStatus,
   type ClassCallKind, type QuestionNow,
 } from "./protocol";
-import type { ClassRoom, ClassRoomEvents, Publishing, RoomFacePlayer } from "./room";
+import type { ClassRoom, ClassRoomEvents, Publishing, RoomFacePlayer, RoomPass } from "./room";
+import { OwnSight, WALL_SHUT, WallSight, type SightLink, type WallShown } from "./sight";
 import { LineWatch } from "./signal";
 import { Outbox } from "./wire";
 
 export type VisitRoom = Pick<
   ClassRoom, "prepare" | "connect" | "setPlayer" | "send" | "unblockSound" | "leave" | "connected"
-> & Partial<Pick<ClassRoom, "setSpeaker" | "setGuest" | "mountSpeaker" | "publish" | "mountOwn" | "ownSound" | "mountScreen" | "shareScreen" | "devicesChanged">>;
+> & Partial<Pick<
+  ClassRoom, "setSpeaker" | "setGuest" | "mountSpeaker" | "publish" | "mountOwn" | "ownSound" | "mountScreen" | "shareScreen" | "devicesChanged" | "sendPhoto"
+>>;
 export interface VisitFace extends RoomFacePlayer {
   load(): Promise<boolean>;
   mount(container: HTMLElement | null): void;
@@ -34,6 +39,9 @@ export interface VisitOptions {
   makeFace(boot: NonNullable<ClassJoin["face"]>, onStatus: (status: ClassFaceStatus) => void): VisitFace;
   /** Listens to an assistant for suggestions (a test hands in its own). */
   makeListener?(options: ListenerOptions): Pick<Listener, "hear" | "close">;
+  /** Looks through the learner's own camera, and carries it live to an assistant (a test hands in its own). */
+  openEye?(camera: MediaStream): OwnEye;
+  makeLook?(events: LookEvents): LookLine;
   /** Called once per visit, when this person is let into the class: the moment to mark attendance. */
   onJoined?(join: ClassJoin): void;
 }
@@ -74,14 +82,14 @@ type Shown = Omit<
 > & {
   faceStatus: ClassFaceStatus; speakerVideo: boolean; speakerScreen: boolean; floor: ClassAssist["floor"]; publishing: Publishing;
   comesBack: boolean; floorProblem: ClassAssist["problem"]; turn: ClassOwnTurn["status"]; turnProblem: boolean;
-  suggesting: boolean; suggestProblem: ListenProblem | null;
+  suggesting: boolean; suggestProblem: ListenProblem | null; wall: WallShown;
 };
 
 const NOTHING_YET = (): Shown => ({
   stage: "loading", connection: "idle", problem: null, refusal: null, door: null, details: null, role: null, myName: null,
   state: initialClassState(), reportStatus: "none", summary: null, summaryStatus: "none", soundBlocked: false, signal: "good", voiceLeft: true, teacherSpeaking: false,
   faceStatus: "none", speakerVideo: false, speakerScreen: false, floor: "none", publishing: NOT_PUBLISHING, comesBack: false, floorProblem: null,
-  turn: "none", turnProblem: false, suggesting: false, suggestProblem: null,
+  turn: "none", turnProblem: false, suggesting: false, suggestProblem: null, seen: false, wall: WALL_SHUT,
 });
 
 export class ClassVisit {
@@ -111,6 +119,8 @@ export class ClassVisit {
   private reactedAt = 0;
   /** This device's seat in the room: its own voice is never played back to it. */
   private myIdentity: string | null = null;
+  /** The way to the room server, as the class gave it with the last pass. */
+  private server: Omit<RoomPass, "token"> | null = null;
   /** Whether this assistant was last live with their camera. */
   private liveCamera = false;
   /** Turns what this assistant says into text, while they are live and want suggestions. */
@@ -121,7 +131,28 @@ export class ClassVisit {
   private lines = { own: new LineWatch(), speaker: new LineWatch() };
   private unfollow: (() => void)[] = [];
 
+  /** What an assistant sees of this learner, and what this assistant sees of the learners. */
+  private readonly own: OwnSight;
+  private readonly wall: WallSight;
+
   constructor(private readonly options: VisitOptions) {
+    const link: SightLink = {
+      say: (message) => {
+        if (this.isOver()) return;
+        this.outbox.add(message);
+        this.pump();
+      },
+      sendPhoto: (to, jpeg) => this.room?.sendPhoto?.(to, jpeg),
+      server: () => this.server,
+      makeLook: options.makeLook ?? ((events) => new LookRoom(events)),
+    };
+    this.own = new OwnSight({
+      ...link, openEye: options.openEye ?? openEye, light: () => deviceChoice().light, onSeen: (seen) => this.show({ seen }),
+    });
+    this.wall = new WallSight({
+      ...link, onChange: (wall) => this.show({ wall }),
+      nameOf: (identity) => this.learner(identity)?.name ?? null,
+    });
     this.controller = this.build();
   }
 
@@ -148,6 +179,10 @@ export class ClassVisit {
     if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
       window.addEventListener("online", this.backOnline);
       this.unfollow.push(() => window.removeEventListener("online", this.backOnline));
+    }
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", this.own.screenChanged);
+      this.unfollow.push(() => document.removeEventListener("visibilitychange", this.own.screenChanged));
     }
     void this.askDoor();
   }
@@ -287,6 +322,7 @@ export class ClassVisit {
 
   private takePass(pass: ClassJoin): void {
     this.myIdentity = pass.identity;
+    this.server = { url: pass.room.url, iceServers: pass.room.ice_servers };
     this.readClock(pass.server_ms);
     this.show({
       role: pass.role, myName: pass.name,
@@ -395,8 +431,17 @@ export class ClassVisit {
       onEvent: (event) => {
         if (!live()) return;
         this.dispatch({ type: "event", event, at: Date.now() });
-        // The class has just met this seat (again), and knows nothing of its camera.
-        if (event.type === "snapshot") this.sayCamera();
+        if (event.type === "look") this.own.onLook(event);
+        else if (event.type === "looking") this.wall.onLooking(event);
+        else if (event.type === "snapshot") {
+          // The class has just met this seat (again), and knows nothing of its camera.
+          this.sayCamera();
+          this.own.sayAgain();
+          this.followSight();
+        }
+      },
+      onPhoto: (from, jpeg) => {
+        if (live() && this.learner(from)) this.wall.onPhoto(from, jpeg);
       },
       onConnected: () => {
         if (!live()) return;
@@ -460,6 +505,11 @@ export class ClassVisit {
 
   /** The connection is gone and will not come back by itself: a fresh pass, again and again for a while. */
   private lineLost(why: "dropped" | "elsewhere"): void {
+    this.loseLine(why);
+    this.followSight();
+  }
+
+  private loseLine(why: "dropped" | "elsewhere"): void {
     this.show({ teacherSpeaking: false });
     if (this.isOver()) {
       this.show({ connection: "idle" });
@@ -660,7 +710,9 @@ export class ClassVisit {
 
   private camera: { on: boolean; ask: boolean } | null = null;
 
-  private tellCamera = (on: boolean, ask: boolean): void => {
+  private tellCamera = (camera: MediaStream | null, ask: boolean): void => {
+    this.own.setCamera(camera);
+    const on = camera !== null;
     if (this.camera?.on === on && this.camera.ask === ask) return;
     this.camera = { on, ask };
     this.sayCamera();
@@ -671,6 +723,22 @@ export class ClassVisit {
     if (!this.camera || !state.snapshotSeen || state.staff || this.isOver() || (details?.camera ?? "off") === "off") return;
     this.outbox.add({ type: "camera", on: this.camera.on, ...(this.camera.ask ? { ask: true } : {}) });
     this.pump();
+  }
+
+  /** Somebody who came to the class to learn, as an assistant is told of them. */
+  private learner = (identity: string) => this.shown.state.roster?.people.find((person) => person.identity === identity) ?? null;
+
+  /**
+   * Who sees whom follows how the class stands, however it came to stand so. Nobody is seen while the line
+   * is down, while the class moves to another server, before it knows this seat, or once it is over; and
+   * never in a class that asks for no camera.
+   */
+  private followSight(): void {
+    const { state, connection, details } = this.shown;
+    const on = !this.isOver() && connection === "connected" && state.snapshotSeen && !state.oneMoment && !state.ending
+      && (details?.camera ?? "off") !== "off";
+    this.own.follow(on && !state.staff, state.watched);
+    this.wall.follow(on && state.assistant, state.watched, this.myIdentity);
   }
 
   private react = (emoji: ClassReaction): void => {
@@ -938,6 +1006,14 @@ export class ClassVisit {
     mountOwn: this.mountOwn,
   };
 
+  private readonly wallActions = {
+    setOpen: (open: boolean) => this.wall.setOpen(open),
+    photo: (identity: string) => this.wall.photos.get(identity),
+    onPhoto: (identity: string, listener: () => void) => this.wall.photos.subscribe(identity, listener),
+    lookAt: (identity: string | null) => this.wall.lookAt(identity),
+    mount: (container: HTMLElement | null) => this.wall.mount(container),
+  };
+
   private mountFace = (container: HTMLElement | null): void => {
     this.faceContainer = container;
     this.face?.mount(container);
@@ -948,6 +1024,7 @@ export class ClassVisit {
   private tick(): void {
     const now = Date.now();
     this.dispatch({ type: "tick", at: now });
+    this.followSight();
     this.pump();
     this.bringLateFace(now);
     this.listen();
@@ -1041,12 +1118,17 @@ export class ClassVisit {
   private now = (): number => serverNow(this.shown.state, Date.now());
 
   private build(): AiClassController {
-    const { faceStatus, speakerVideo, speakerScreen, floor, publishing, comesBack, floorProblem, turn, turnProblem, suggesting, suggestProblem, ...rest } = this.shown;
+    const { faceStatus, speakerVideo, speakerScreen, floor, publishing, comesBack, floorProblem, turn, turnProblem, suggesting, suggestProblem, wall, ...rest } = this.shown;
     return {
       ...rest,
       face: { status: faceStatus, mount: this.mountFace },
       speakerView: { video: speakerVideo, mount: this.mountSpeaker, screen: speakerScreen, mountScreen: this.mountScreen },
-      assist: { floor, publishing, comesBack, problem: floorProblem, suggest: { available: Boolean(this.options.api.listen) && canListen(), on: suggesting, problem: suggestProblem }, ...this.assistActions },
+      assist: {
+        floor, publishing, comesBack, problem: floorProblem,
+        suggest: { available: Boolean(this.options.api.listen) && canListen(), on: suggesting, problem: suggestProblem },
+        wall: { available: rest.state.assistant && (rest.details?.camera ?? "off") !== "off", ...wall, ...this.wallActions },
+        ...this.assistActions,
+      },
       ownTurn: { status: turn, problem: turnProblem, accept: this.acceptTurn, finish: this.finishTurn },
       serverNow: this.now,
       join: this.join,
@@ -1095,6 +1177,8 @@ export class ClassVisit {
     this.cancel("goodbye");
     this.listener?.close();
     this.listener = null;
+    this.own.close();
+    this.wall.close();
     this.outbox.clear();
     this.answerMessage = null;
     this.connectedAt = null;

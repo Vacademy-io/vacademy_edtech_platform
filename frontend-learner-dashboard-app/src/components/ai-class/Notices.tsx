@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowClockwise, CircleNotch, DeviceMobile, Info, Microphone, Pause, SpeakerSlash, WifiLow, WifiSlash } from "@phosphor-icons/react";
+import { ArrowClockwise, CircleNotch, DeviceMobile, Info, Microphone, Pause, SpeakerSlash, VideoCamera, WifiLow, WifiSlash } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
 import { MyButton } from "@/components/design-system/button";
@@ -21,6 +21,21 @@ const Strip: React.FC<{ icon: React.ReactNode; children: React.ReactNode; action
     {action}
   </div>
 );
+
+/** An assistant has this learner's camera open. `full`: drawn over a shared screen that fills the whole screen. */
+export const SeenStrip: React.FC<{ full?: boolean }> = ({ full }) => {
+  const { t } = useTranslation("aiClass");
+  const icon = <VideoCamera size={18} weight="fill" className="text-warning-600" />;
+  if (!full) return <Strip icon={icon}>{t("camera.seen")}</Strip>;
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-2 flex justify-center px-14">
+      <p role="status" className="flex items-center gap-2 rounded-full border border-warning-200 bg-warning-50 px-4 py-2 text-body font-semibold text-foreground shadow-sm">
+        {icon}
+        {t("camera.seen")}
+      </p>
+    </div>
+  );
+};
 
 /** A learner speaking aloud to the class: to that learner their own microphone, to everyone else who it is. */
 const TurnStrip: React.FC<{ controller: AiClassController }> = ({ controller }) => {
@@ -133,6 +148,7 @@ export const NoticeStrips: React.FC<{ controller: AiClassController }> = ({ cont
           {t(state.led ? "notice.floorMineLed" : "notice.floorMine")}
         </Strip>
       )}
+      {controller.seen && <SeenStrip />}
       {inClass && connection === "connected" && <LineStrip controller={controller} />}
       {inClass && connection !== "lost" && <TurnStrip controller={controller} />}
       {state.paused && !state.oneMoment && connection !== "lost" && pauseWaits(state) && (

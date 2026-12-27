@@ -5,12 +5,15 @@ import { initReactI18next } from "react-i18next";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { classReducer, initialClassState, type ClassState } from "@/lib/ai-class/class-state";
-import { NO_ASSIST, NO_SPEAKER_VIEW, NO_TURN, type AiClassController, type ClassAssist, type ClassOwnTurn } from "@/lib/ai-class/controller";
+import {
+  NO_ASSIST, NO_SPEAKER_VIEW, NO_TURN, NO_WALL, type AiClassController, type ClassAssist, type ClassOwnTurn, type ClassWall as Wall,
+} from "@/lib/ai-class/controller";
 import type { ClassEvent, DeskEvent, SnapshotEvent } from "@/lib/ai-class/protocol";
 import en from "@/locales/en/aiClass.json";
 
 import { AssistantPanel } from "./AssistantPanel";
 import { ClassSummaryCard } from "./ClassSummaryCard";
+import { ClassWall } from "./ClassWall";
 import { LobbyCard } from "./LobbyCard";
 import { NoticeStrips } from "./Notices";
 import { sortDevices } from "./use-devices";
@@ -70,6 +73,59 @@ describe("what staff who run a class are shown", () => {
     // A learner's device keeps no such list, whatever it is sent; an older server sends none.
     expect(state({}, roster).roster).toBeNull();
     expect(renderToStaticMarkup(<AssistantPanel controller={controller(state(staff, desk))} camera={camera()} />)).not.toContain("Here now");
+  });
+
+  describe("the learners' photos", () => {
+    const person = { hand: false, answered: 0, correct: 0, points: 0, now: null, here: true, camera: true, act: "active" };
+    const people = [
+      { ...person, identity: "u_c", name: "Chetan Das", act: "away", why: "screen", since: 6_000 - 130_000 },
+      { ...person, identity: "u_a", name: "Amit Shah", hand: true },
+      { ...person, identity: "u_b", name: "Bela Rao", act: "quiet", why: "missed", n: 3, camera: false },
+      { ...person, identity: "u_d", name: "Divya Nair", here: false },
+      { ...person, identity: "u_e", name: "Esha Jain", camera: false, asks_in: true },
+    ];
+    const roster = { type: "roster", t: 6_000, here: 4, left: 1, people };
+    const wall = (over: Partial<Wall>, s = state(staff, desk, roster), assist: Partial<ClassAssist> = {}) =>
+      renderToStaticMarkup(<ClassWall controller={controller(s, { ...assist, wall: { ...NO_WALL, available: true, open: true, ...over } })} />);
+
+    it("shows who is in the class in the order of their names, and who needs an eye and why", () => {
+      const html = wall({ photo: (identity) => (identity === "u_a" ? { url: "blob:amit", at: 1 } : null) });
+      expect(html).toContain('src="blob:amit"');
+      const at = ["Amit Shah", "Bela Rao", "Chetan Das"].map((name) => html.indexOf(name));
+      expect(at).toEqual([...at].sort((a, b) => a - b));
+      expect(at[0]).toBeGreaterThan(0);
+      for (const text of ["Away 2 min", en.active.screen, "Quiet", "Missed 3 questions in a row", "Hand raised"]) expect(html).toContain(text);
+      // Not somebody who has left, nor somebody who is still to be let in.
+      expect(html).not.toContain("Divya");
+      expect(html).not.toContain("Esha");
+      expect(wall({}, state(staff, desk))).toContain(en.assist.roster.empty);
+    });
+
+    it("shows the learner who was opened, with the way to let them speak and to stop", () => {
+      const look = { identity: "u_a", name: "Amit Shah", on: false };
+      expect(wall({ look })).toContain("Opening Amit Shah&#x27;s camera");
+      const live = wall({ look: { ...look, on: true } }, undefined, { floor: "mine" });
+      expect(live).toContain(en.wall.look.told.replace("{{name}}", "Amit Shah"));
+      expect(live).toContain("Let Amit Shah speak to the class");
+      expect(live).toContain(en.wall.look.close);
+      expect(wall({ problem: { name: "Bela", reason: "camera_off" } })).toContain("Bela&#x27;s camera is off.");
+      expect(wall({ problem: { name: "Bela", reason: "something new" } })).toContain("The video of Bela was lost");
+    });
+
+    it("is offered in the panel where the class asks for cameras, beside the same words in the list of people", () => {
+      const panel = (available: boolean) =>
+        renderToStaticMarkup(<AssistantPanel controller={controller(state(staff, desk, roster), { wall: { ...NO_WALL, available } })} camera={camera()} />);
+      expect(panel(true)).toContain(en.wall.open);
+      expect(panel(false)).not.toContain(en.wall.open);
+      expect(panel(false)).toContain("Away 2 min");
+    });
+
+    it("tells the learner on their own screen, while they are seen", () => {
+      const strip = (seen: boolean) =>
+        renderToStaticMarkup(<NoticeStrips controller={{ ...controller(state({})), connection: "connected", seen } as AiClassController} />);
+      expect(strip(true)).toContain(en.camera.seen);
+      expect(strip(false)).not.toContain(en.camera.seen);
+    });
   });
 
   it("puts whoever asks to come in without a camera first, with the way to let them in", () => {

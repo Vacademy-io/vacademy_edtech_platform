@@ -103,6 +103,21 @@ export const LiveClass: React.FC<{ controller: AiClassController; camera: OwnCam
     if (calls && !runs) setSheet(null);
   }, [calls, runs]);
 
+  // Being seen is said on the browser's tab too, for a learner who has another one in front.
+  const { seen } = controller;
+  useEffect(() => {
+    if (!seen) return;
+    const before = document.title;
+    document.title = t("camera.seen");
+    return () => void (document.title = before);
+  }, [seen, t]);
+
+  // On a phone the photos are behind the sheet they were asked for in.
+  const wall = controller.assist.wall.open;
+  useEffect(() => {
+    if (wall) setSheet(null);
+  }, [wall]);
+
   const doubts = <DoubtsPanel controller={controller} teacherName={teacherName} draft={draft} setDraft={setDraft} />;
   const scores = <Scores state={state} myName={controller.myName} />;
 
@@ -133,7 +148,7 @@ export const LiveClass: React.FC<{ controller: AiClassController; camera: OwnCam
           </main>
           <aside className="flex w-80 shrink-0 flex-col gap-4 overflow-y-auto xl:w-96">
             <TeacherSpot controller={controller} teacherName={teacherName} size="wide" />
-            {runs ? <AssistantPanel controller={controller} camera={camera} /> : <OwnCameraTile camera={camera} quiet={taught} />}
+            {runs ? <AssistantPanel controller={controller} camera={camera} /> : <OwnCameraTile camera={camera} seen={controller.seen} quiet={taught} />}
             {taught && (
               <section className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3 shadow-sm">
                 <h2 className="px-2 text-subtitle font-semibold text-foreground">{t("scores.title")}</h2>
@@ -157,9 +172,9 @@ export const LiveClass: React.FC<{ controller: AiClassController; camera: OwnCam
   const asking = moment === "question";
   // On a phone the top row is too small for a person's camera: it gets a corner of the stage,
   // except while a question or a turn to speak needs every bit of it.
-  // A shared screen needs the whole stage too: their camera then stays in the top row.
+  // A shared screen needs the whole stage too, and so do the learners' photos: their camera then stays in the top row.
   const floating =
-    speakerName !== null && speakerSeen(controller) && moment !== "question" && moment !== "my_turn" && !screenShared(controller);
+    speakerName !== null && speakerSeen(controller) && moment !== "question" && moment !== "my_turn" && !screenShared(controller) && !wall;
   return (
     <div className="flex h-full flex-col bg-canvas">
       <ClassHeader controller={controller} cameraInUse={camera.on} />
@@ -180,7 +195,7 @@ export const LiveClass: React.FC<{ controller: AiClassController; camera: OwnCam
               // Three whole lines of each size: never the top half of a fourth.
               className="h-20 min-w-0 flex-1 py-1 text-body sm:py-px sm:text-subtitle"
             />
-            {!runs && <OwnCameraThumb camera={camera} />}
+            {!runs && <OwnCameraThumb camera={camera} seen={controller.seen} />}
           </>
         )}
       </div>
@@ -270,7 +285,7 @@ export const LiveClass: React.FC<{ controller: AiClassController; camera: OwnCam
               <TabsContent value="scores" className="mt-0 flex flex-col gap-5">
                 {scores}
                 {!runs && <NamesHere controller={controller} className="border-0 p-0 shadow-none" />}
-                {!runs && <OwnCameraTile camera={camera} />}
+                {!runs && <OwnCameraTile camera={camera} seen={controller.seen} />}
               </TabsContent>
             </div>
           </Tabs>

@@ -7,6 +7,7 @@ import { whiteboardProps } from "@/lib/ai-class/class-state";
 import type { AiClassController } from "@/lib/ai-class/controller";
 import { cn } from "@/lib/utils";
 
+import { ClassWall } from "./ClassWall";
 import { DoubtsOnStage } from "./Doubts";
 import { LobbyCard } from "./LobbyCard";
 import { stageMoment } from "./moment";
@@ -89,13 +90,15 @@ interface ClassStageProps {
 /**
  * The big part of the screen. The whiteboard is always there (what is written
  * on it is never drawn twice) and steps back while something else needs the room:
- * a question, the scores, or the screen that whoever is speaking shares.
+ * a question, the scores, or the screen that whoever is speaking shares; and, for
+ * whoever runs the class, the learners' photos for as long as they want them there.
  */
 export const ClassStage: React.FC<ClassStageProps> = ({ controller, teacherName, camera, runCamera, edgeToEdge }) => {
   const { t } = useTranslation("aiClass");
   const { state } = controller;
   const moment = stageMoment(state);
-  const onBoard = moment === "board";
+  const wall = controller.assist.wall.open;
+  const onBoard = moment === "board" && !wall;
   // A shared screen takes the board's place, except while a question or a learner's turn needs every bit of the stage.
   const shared = moment === "question" || moment === "my_turn" || moment === "settling" ? null : screenShared(controller);
   const act = <Act controller={controller} teacherName={teacherName} camera={camera} runCamera={runCamera} />;
@@ -117,12 +120,13 @@ export const ClassStage: React.FC<ClassStageProps> = ({ controller, teacherName,
           </p>
         )}
       </div>
-      {!onBoard && (
+      {!onBoard && !wall && (
         <div className={cn("absolute inset-0 overflow-y-auto bg-primary-50", !edgeToEdge && "rounded-2xl")}>
           <div className="flex min-h-full flex-col justify-center p-4 sm:p-6 lg:px-10">{act}</div>
         </div>
       )}
-      {shared && <ScreenStage controller={controller} shared={shared} rounded={!edgeToEdge} />}
+      {shared && !wall && <ScreenStage controller={controller} shared={shared} rounded={!edgeToEdge} />}
+      {wall && <ClassWall controller={controller} rounded={!edgeToEdge} />}
       <FloatingReactions bursts={state.reactions} />
       <StageCover controller={controller} />
     </div>

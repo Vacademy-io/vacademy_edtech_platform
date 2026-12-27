@@ -64,6 +64,14 @@ class RoomPort(Protocol):
         longer. True = done. Optional: without it no learner can be given a
         turn to speak to the class."""
 
+    def look_pass(self, look_id: str, identity: str, *, sends: bool) -> str:
+        """A pass for the room of one look (see `watch.py`), where an assistant
+        sees one learner: the learner `sends` their camera, the assistant
+        watches. Optional: without it no learner's camera can be opened."""
+
+    async def close_look(self, look_id: str) -> None:
+        """Shut that room, and put out whoever is still in it. Optional."""
+
     async def hush(self) -> None:
         """Stop the voice at once (the class is ending or moving to another
         server); a `speak` that is waiting returns. Optional."""

@@ -1,5 +1,5 @@
 import {
-  ArrowLeft, CalendarX, ChatCircleDots, DoorOpen, EyeSlash, Faders, Info, Lightning, Microphone, Play, Presentation, Record,
+  ArrowLeft, CalendarX, ChatCircleDots, DoorOpen, EyeSlash, Faders, Info, Lightning, Microphone, Play, Presentation, Record, VideoCamera,
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
@@ -73,7 +73,7 @@ const ClassIntro: React.FC<{ controller: AiClassController }> = ({ controller })
   );
 };
 
-const Expect: React.FC<{ runs: boolean; names: boolean }> = ({ runs, names }) => {
+const Expect: React.FC<{ runs: boolean; names: boolean; cameras: boolean }> = ({ runs, names, cameras }) => {
   const { t } = useTranslation("aiClass");
   // Staff who run the class are told what they can do, not what a learner can.
   const lines = runs
@@ -81,7 +81,7 @@ const Expect: React.FC<{ runs: boolean; names: boolean }> = ({ runs, names }) =>
         { icon: Play, text: t("door.expectRun.start") },
         { icon: Microphone, text: t("door.expectRun.speak") },
         { icon: Faders, text: t("door.expectRun.steer") },
-        { icon: EyeSlash, text: t("door.expectRun.private") },
+        { icon: EyeSlash, text: t(cameras ? "door.expectRun.sees" : "door.expectRun.private") },
       ]
     : [
         { icon: Presentation, text: t("door.expect.watch") },
@@ -242,6 +242,8 @@ export const DoorScreen: React.FC<DoorScreenProps> = (props) => {
 
   if (checking && (stage === "ready" || stage === "joining")) return <CheckPage {...props} />;
 
+  // The class asks for cameras: whoever runs it sees the learners, who are told so before they come in.
+  const cameras = (controller.details?.camera ?? "off") !== "off";
   const opensBefore = door?.opensAtMs && door.startsAtMs ? Math.round((door.startsAtMs - door.opensAtMs) / MINUTE_MS) : 0;
   return (
     <DoorPage onExit={onExit} exitLabel={back}>
@@ -273,7 +275,13 @@ export const DoorScreen: React.FC<DoorScreenProps> = (props) => {
           {t("replay.notice")}
         </p>
       )}
-      <Expect runs={controller.role === "assistant"} names={controller.details?.showNames === true} />
+      {cameras && controller.role === "learner" && (
+        <p className="flex w-full items-start gap-2 rounded-xl bg-muted px-4 py-3 text-start text-body text-foreground">
+          <VideoCamera size={20} weight="fill" className="mt-0.5 shrink-0 text-primary-500" aria-hidden="true" />
+          {t("door.seen")}
+        </p>
+      )}
+      <Expect runs={controller.role === "assistant"} names={controller.details?.showNames === true} cameras={cameras} />
     </DoorPage>
   );
 };

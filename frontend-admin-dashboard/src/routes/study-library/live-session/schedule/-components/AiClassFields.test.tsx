@@ -375,6 +375,11 @@ describe('scheduling a new AI class', () => {
             showNames: false,
             lead: 'ai',
         });
+        // Whoever schedules it reads what the assistant then sees of the learners.
+        expect(text()).toContain(english.learners.camera.seen);
+        fireEvent.click(screen.getByRole('radio', { name: english.learners.camera.off }));
+        expect(form.getValues('aiClass')).toMatchObject({ camera: 'off' });
+        expect(text()).not.toContain(english.learners.camera.seen);
         // One of them may lead it instead: it then always waits for them.
         fireEvent.click(screen.getByRole('radio', { name: english.assistants.lead.person }));
         expect(form.getValues('aiClass')).toMatchObject({ lead: 'person' });

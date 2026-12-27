@@ -280,7 +280,8 @@
             "required": "Camera required",
             "requiredHint": "A learner needs their camera on to come in. An assistant can let someone in without one. If no assistant is there, they are let in.",
             "off": "Camera optional",
-            "offHint": "The camera stays off unless the learner turns it on."
+            "offHint": "The camera stays off unless the learner turns it on, and only they see it.",
+            "seen": "The assistant sees a small photo of each learner every 20 seconds, and can open one learner’s live video at a time. Learners are told this before they join. None of it is kept."
         },
         "names": "Show learners who is in the class",
         "namesHint": "They see names only. Learners never see each other’s video."

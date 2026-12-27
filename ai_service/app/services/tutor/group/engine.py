@@ -30,6 +30,7 @@ from . import lines, rounds, scoring
 from .doubts import DoubtBoard
 from .ports import BrainPort, RoomPort, StorePort, VoiceDown
 from .scoring import Scoreboard, first_name
+from .watch import ClassWatch, activeness
 
 logger = logging.getLogger(__name__)
 
@@ -92,6 +93,8 @@ HELLO_EVERY_MS = 1000
 # turn came; a stamp older than this is not believed.
 ARRIVAL_MAX_AGE_MS = 30_000
 REACTIONS = ("👍", "👏", "❤️", "😮", "🤔", "😂")
+# What a learner sends that shows they are taking part.
+ACTS = ("answer", "doubt", "upvote", "hand", "guest_mic", "floor_say", "reaction")
 HIGHLIGHT_MAX_CHARS = 120
 # With unsaved changes (a new doubt, someone joining) the class is saved at
 # most this often; it is always saved when the lesson moves on a step.
@@ -157,7 +160,8 @@ class ClassConfig:
     # every screen to show it, before her first words.
     call_settle_seconds: float = 3.0
     # The learners' own cameras: off (theirs to show themselves, nobody is told)
-    # | on (open unless they turn it off) | required (needed to come in).
+    # | on (open unless they turn it off) | required (needed to come in). Unless
+    # it is off, the class's assistants may see them (see `watch.py`).
     camera: str = "off"
     # Learners are shown the names of who is here (never a picture).
     show_names: bool = False
@@ -177,6 +181,13 @@ class Member:
     camera: Optional[bool] = None    # their own camera is open, as their device says; None = not said
     asks_in: bool = False            # has no camera, and asks to be let in without one
     excused: bool = False            # may be here without a camera
+    # How active they are is told from these (see `watch.activeness`).
+    acted_ms: int = 0                # the last time they did something in the class
+    missed: int = 0                  # questions in a row they left unanswered since
+    screen: Optional[bool] = None    # the class is on their screen, as their device says; None = not said
+    screen_ms: int = 0               # ... since then
+    face: Optional[bool] = None      # somebody sits at their camera, as their device says
+    face_ms: int = 0
     _since_ms: int = 0
 
 
@@ -292,6 +303,7 @@ class ClassEngine:
         self._suggest_sent: Dict[str, Any] = {}
         self._names_sent: Optional[List[str]] = None
         self._names_ms = -NAMES_EVERY_MS
+        self.watch = ClassWatch(self)      # what the assistants see of the learners
         self._save_lock = asyncio.Lock()   # saves reach the store one at a time, newest last
         if resume:
             self._restore(resume)
@@ -351,12 +363,14 @@ class ClassEngine:
             m.staff, m.assistant = staff, runs
             if name:
                 m.name = name
-        m.camera, m.asks_in = None, False  # said again by the screen that is there now
+        # Said again by the screen that is there now.
+        m.camera, m.asks_in, m.screen, m.face = None, False, None, None
         if identity == self._speaker:
             self._speaker_gone_ms = None
         if identity == self._guest:
             # Came in anew: the new seat may send nothing, so their turn is over.
             await self._end_guest()
+        await self.watch.gone(identity, "again")
         self._forget_desk(identity)        # a reloaded screen starts empty: it is sent everything again
         if not m.staff:
             self.scores.ensure(identity, first_name(m.name))
@@ -372,6 +386,7 @@ class ClassEngine:
         self._dirty = True
         if identity == self._guest:
             await self._end_guest("guest_left")
+        await self.watch.gone(identity)
         if identity in self.hands:
             self.hands.remove(identity)
         if self._floor == identity:
@@ -422,6 +437,8 @@ class ClassEngine:
             if kind == "control" and m.assistant:
                 await self.control(str(msg.get("action") or ""), doubt_id=msg.get("doubt_id"), by=identity, data=msg)
             return
+        if kind in ACTS and msg.get("up") is not False:
+            m.acted_ms, m.missed = now, 0
         if kind == "answer":
             await self._on_answer(identity, msg, now)
         elif kind == "doubt":
@@ -450,6 +467,10 @@ class ClassEngine:
                                         "position": (self.hands.index(identity) + 1) if identity in self.hands else 0})
         elif kind == "camera":
             await self._on_camera(m, msg)
+        elif kind == "here":
+            self._on_here(m, msg, now)
+        elif kind == "look":
+            await self.watch.said(identity, msg)
         elif kind == "guest_mic":
             if identity != self._guest:
                 return
@@ -551,9 +572,22 @@ class ClassEngine:
             return
         m.camera = msg.get("on") is True
         m.asks_in = msg.get("ask") is True and not m.camera and not m.excused and self.cfg.camera == "required"
+        if not m.camera:
+            await self.watch.camera_shut(m.identity)
         if m.excused and msg.get("ask") is True:
             await self._send(m.identity, {"type": "camera_ok"})      # let in before: told once more
         await self._let_in_unattended()
+
+    def _on_here(self, m: Member, msg: Dict[str, Any], now: int) -> None:
+        """A device says whether the class is on its screen, and whether
+        somebody sits at its camera (it looked itself; None = it cannot tell)."""
+        if self.cfg.camera == "off":
+            return                         # nobody was told of it in this class
+        for what in ("screen", "face"):
+            said = msg.get(what) if isinstance(msg.get(what), bool) else None
+            if said != getattr(m, what):
+                setattr(m, what, said)
+                setattr(m, what + "_ms", now)
 
     async def _excuse(self, m: Member) -> None:
         m.excused, m.asks_in, self._dirty = True, False, True
@@ -661,6 +695,12 @@ class ClassEngine:
         if action == "stop_speak":
             if by == self._speaker:
                 await self._end_guest()
+            return
+        if action == "watch":
+            await self.watch.photos(by, data.get("on") is True and not self._stop)
+            return
+        if action == "look":
+            await self.watch.look(by, None if self._stop else data.get("identity"))
             return
         if action == "heard":
             self._hear(data)
@@ -802,6 +842,7 @@ class ClassEngine:
             return                         # already over: only the goodbye is left
         self._stop, self._paused, self._suspended = True, False, False
         self._reason = reason
+        await self.watch.end()
         self._drop_guest()
         self._count_live()
         self._speaker, self._speaker_camera, self._waiting = None, False, False
@@ -827,6 +868,7 @@ class ClassEngine:
             return                         # over and stored: there is nothing to hand over
         self._suspended, self._stop, self._paused = True, True, False
         # Whoever was speaking to the room is asked to begin again on the next server.
+        await self.watch.end()
         self._drop_guest()
         self._count_live()
         self._speaker, self._speaker_camera = None, False
@@ -1543,6 +1585,7 @@ class ClassEngine:
                         and self.room.now_ms() - self._guest_since_ms >= GUEST_WAIT_MS:
                     await self._end_guest("guest_no_answer")
                 await self._let_in_unattended()
+                await self.watch.pulse()
                 await self._send_names()
                 await self._send_desks()
                 # Not before this server has begun to teach again: until then the
@@ -1603,6 +1646,7 @@ class ClassEngine:
         answered the question that is open; None when none is."""
         came = sorted((m for m in self.members.values() if not m.staff), key=lambda m: (not m.present, m.joined_ms))
         rnd = self.round if self.round is not None and not self.round.closed else None
+        now = self.room.now_ms()
         people = []
         for m in came[:ROSTER_PEOPLE]:
             st = self.scores.get(m.identity)
@@ -1610,7 +1654,8 @@ class ClassEngine:
                            "answered": st.answered if st else 0, "correct": st.correct if st else 0,
                            "points": st.points if st else 0,
                            "now": (m.identity in rnd.answers) if rnd is not None else None,
-                           **({"camera": m.camera, "asks_in": m.asks_in} if self.cfg.camera != "off" else {})})
+                           **({"camera": m.camera, "asks_in": m.asks_in} if self.cfg.camera != "off" else {}),
+                           **(activeness(m, now) if m.present else {})})
         here = sum(1 for m in came if m.present)
         return {"type": "roster", "people": people, "here": here, "left": len(came) - here}
 
@@ -1748,6 +1793,8 @@ class ClassEngine:
             "camera_ok": bool(m and (m.staff or m.excused)),
             # who is here, by name (empty in a class that does not show it)
             "names": self.names_here(),
+            # the assistants' seats this device sends its small photos to (None: nobody is looking)
+            "watched": self.watch.public(),
         }
 
     # ── the class ────────────────────────────────────────────────────────────
@@ -2240,6 +2287,10 @@ class ClassEngine:
         if not cut_short and self.room.now_ms() >= rnd.closes_at_ms:
             await self.room.sleep(rounds.GRACE_MS / 1000.0)    # taps already on their way
         rnd.closed = True
+        if not cut_short:
+            for m in self.learners_present():
+                if m.identity not in rnd.answers and m._since_ms <= now and not m.asks_in:
+                    m.missed += 1          # they were in the class all the while it was open
         await self._emit({"type": "quiz_close", "round_id": rnd.round_id, "void": cut_short})
         return not cut_short
 
@@ -2637,6 +2688,7 @@ class ClassEngine:
         podium = self._podium()
         self.round = None
         reason = self._reason or ("completed" if self.done >= self.plan.total_concepts else "stopped")
+        await self.watch.end()
         await self._set_phase(ENDED)
         # `given`: whether any of it was taught. A screen says "did not take place" only when none was.
         await self._emit({"type": "ended", "podium": podium, "people": self.people(), "questions": self.marked,

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowCounterClockwise, ChalkboardTeacher, ChatCircleDots, Check, EyeSlash, HandPalm, Info, Lightbulb, ListNumbers, Microphone, MicrophoneSlash, Pause, Play, PlayCircle, Question, Screencast,
-  SkipForward, Stop, Trash, UsersThree, VideoCamera, VideoCameraSlash, WarningCircle,
+  SkipForward, SquaresFour, Stop, Trash, UsersThree, VideoCamera, VideoCameraSlash, WarningCircle,
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
@@ -18,6 +18,7 @@ import { looksAway } from "@/lib/ai-class/devices";
 import type { DeskDoubt, RosterEvent, RosterPerson } from "@/lib/ai-class/protocol";
 import { cn } from "@/lib/utils";
 
+import { useActiveness } from "./activeness";
 import { DeviceCheck } from "./DeviceCheck";
 import { goLive, startClass } from "./go-live";
 import { LeadCard } from "./LeadCard";
@@ -33,7 +34,7 @@ import type { OwnCamera } from "./use-own-camera";
 const REFUSALS = new Set(["someone_is_speaking", "not_in_class", "no_question", "bad_options", "too_many_waiting", "bad_topic", "not_live", "guest_left",
   "guest_declined", "guest_no_answer", "guest_failed", "not_led", "busy", "no_questions", "nothing_left"]);
 
-const Line: React.FC<{ tone: "problem" | "note"; children: React.ReactNode }> = ({ tone, children }) => (
+export const Line: React.FC<{ tone: "problem" | "note"; children: React.ReactNode }> = ({ tone, children }) => (
   <p
     role={tone === "problem" ? "alert" : "status"}
     className={cn(
@@ -62,7 +63,7 @@ const ControlNote: React.FC<{ controller: AiClassController }> = ({ controller }
 };
 
 /** Give one learner a turn to speak aloud. Only somebody who is live can: the learner talks with them. */
-const LetSpeak: React.FC<{ controller: AiClassController; identity: string; name: string }> = ({ controller, identity, name }) => {
+export const LetSpeak: React.FC<{ controller: AiClassController; identity: string; name: string }> = ({ controller, identity, name }) => {
   const { t } = useTranslation("aiClass");
   const { assist, state } = controller;
   if (assist.floor !== "mine") return null;
@@ -129,6 +130,7 @@ const Person: React.FC<{ controller: AiClassController; person: RosterPerson }> 
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
   const { here, hand, now, answered } = person;
+  const acts = useActiveness(controller.serverNow)(person);
   return (
     <li className="flex items-center gap-2 px-3 py-2">
       <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", here ? "bg-success-500" : "bg-border")} />
@@ -141,6 +143,12 @@ const Person: React.FC<{ controller: AiClassController; person: RosterPerson }> 
             ? t("assist.roster.score", { correct: number(person.correct), answered: number(answered), points: number(person.points) })
             : t("assist.roster.noAnswers")}
         </p>
+        {acts && !person.asks_in && (
+          <p className="text-caption text-muted-foreground">
+            <span className="font-semibold text-foreground">{acts.label}</span>
+            {acts.why && <span> · {acts.why}</span>}
+          </p>
+        )}
       </div>
       {hand && <HandPalm size={18} weight="fill" role="img" aria-label={t("assist.roster.hand")} className="shrink-0 text-warning-600" />}
       {here && now === true && (
@@ -475,6 +483,18 @@ export const AssistantPanel: React.FC<{ controller: AiClassController; camera: O
       </header>
       <ControlNote controller={controller} />
       <AskingIn controller={controller} />
+      {assist.wall.available && (
+        <MyButton
+          type="button"
+          buttonType="secondary"
+          aria-pressed={assist.wall.open}
+          onClick={() => assist.wall.setOpen(!assist.wall.open)}
+          className={cn("min-h-11 w-full gap-2", assist.wall.open && "border-primary-500 bg-primary-100")}
+        >
+          <SquaresFour size={18} weight={assist.wall.open ? "fill" : "regular"} />
+          {t("wall.open")}
+        </MyButton>
+      )}
 
       {lobby && (
         <div className="flex flex-col gap-2">

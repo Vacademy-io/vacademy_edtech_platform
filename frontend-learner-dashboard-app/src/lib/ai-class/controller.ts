@@ -10,6 +10,7 @@
 import type { ClassState } from "./class-state";
 import type { ClassCallKind, ClassCameraRule, ClassDoorState, ClassReaction, ClassRefusalDetail, ClassRole, QuestionNow, ClassSummary } from "./protocol";
 import type { ListenProblem } from "./listener";
+import type { ClassPhoto } from "./photos";
 import type { Publishing } from "./room";
 
 /** Where this visit stands. */
@@ -113,6 +114,31 @@ export interface ClassSpeakerView {
 }
 
 /**
+ * The learners as an assistant sees them, in a class that asks for cameras: a small photo of each, a new
+ * one every so often, and one of them live at a time. Who is there and how active they are is in
+ * `state.roster`. Learners are told of it before they come in, and the one who is seen live is told then.
+ */
+export interface ClassWall {
+  /** This class has it. */
+  available: boolean;
+  /** It is on this person's screen: photos are only taken while it is on somebody's. */
+  open: boolean;
+  setOpen(open: boolean): void;
+  /** The newest photo of this learner; null = none yet. */
+  photo(identity: string): ClassPhoto | null;
+  /** Called when that photo changes; returns the way to stop it. */
+  onPhoto(identity: string, listener: () => void): () => void;
+  /** The learner whose camera was opened; `on` once their picture has arrived. */
+  look: { identity: string; name: string; on: boolean } | null;
+  /** Why the last look came to nothing, or ended by itself: left | camera_off | no_answer | failed | again. */
+  problem: { name: string; reason: string } | null;
+  /** Open this learner's camera, in place of the one that is open; null = close it. */
+  lookAt(identity: string | null): void;
+  /** Put the live picture into this element (shown whole); null to take it out. */
+  mount(container: HTMLElement | null): void;
+}
+
+/**
  * What an assistant can do: staff who run the class with the AI teacher
  * (`state.assistant`). For everyone else every function does nothing.
  */
@@ -187,6 +213,7 @@ export interface ClassAssist {
   dropSuggestion(id: string): void;
   /** Where this person sees their own camera; null to take it out. */
   mountOwn(container: HTMLElement | null): void;
+  wall: ClassWall;
 }
 
 /** This learner's own turn to speak aloud to the class, given by the assistant. */
@@ -206,13 +233,16 @@ export const NO_TURN: ClassOwnTurn = { status: "none", problem: false, accept: a
 
 /** For a screen with no room behind it (a recording): nobody is speaking, and nothing can be run. */
 export const NO_SPEAKER_VIEW: ClassSpeakerView = { video: false, mount: nothing, screen: false, mountScreen: nothing };
+export const NO_WALL: ClassWall = {
+  available: false, open: false, setOpen: nothing, photo: () => null, onPhoto: () => nothing, look: null, problem: null, lookAt: nothing, mount: nothing,
+};
 export const NO_ASSIST: ClassAssist = {
   floor: "none", publishing: { mic: false, camera: false, screen: false, problem: null }, problem: null,
   start: nothing, pause: nothing, resume: nothing, end: nothing, takeFloor: async () => undefined,
   setCamera: async () => undefined, setScreen: async () => undefined, giveBack: nothing, skip: nothing, repeat: nothing, goTo: nothing, lead: nothing, call: nothing, stopCall: nothing,
   comesBack: false, setComesBack: nothing, letSpeak: nothing, stopSpeak: nothing, excuseCamera: nothing, answerDoubt: nothing,
   suggest: { available: false, on: false, problem: null }, setSuggest: nothing, pickSuggestion: nothing, dropSuggestion: nothing,
-  removeDoubt: nothing, askNow: nothing, mountOwn: nothing,
+  removeDoubt: nothing, askNow: nothing, mountOwn: nothing, wall: NO_WALL,
 };
 
 /** How the line is: weak = this person's own; speaker = that of whoever of the staff is speaking to the class. */
@@ -229,6 +259,8 @@ export interface AiClassController {
   role: ClassRole | null;
   /** This person's name as the class knows it. Known after joining. */
   myName: string | null;
+  /** An assistant of the class sees this learner's camera live now. */
+  seen: boolean;
   /** The class itself, see `class-state.ts`. */
   state: ClassState;
   reportStatus: ReportStatus;
@@ -268,8 +300,11 @@ export interface AiClassController {
   setHand(up: boolean): void;
   /** What this learner asks when it is their turn (`state.floor.mine`). Once per turn. */
   sayOnFloor(text: string): void;
-  /** Whether this learner's own camera is open; `ask` = they have none, and ask to be let in without it. */
-  tellCamera(on: boolean, ask: boolean): void;
+  /**
+   * This learner's own camera as it is open on their screen (null = shut); `ask` = they have none, and ask
+   * to be let in without it. A class that asks for no camera is told nothing, and sees nothing of it.
+   */
+  tellCamera(camera: MediaStream | null, ask: boolean): void;
   /** At most one a second is sent. */
   react(emoji: ClassReaction): void;
   /**

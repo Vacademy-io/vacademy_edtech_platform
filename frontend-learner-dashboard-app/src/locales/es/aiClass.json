@@ -21,15 +21,17 @@
             "watch": "Listen and watch the board",
             "answer": "Answer quick questions for points",
             "ask": "Ask the teacher anything, any time",
-            "private": "Nobody in the class can see or hear you",
-            "names": "Others in the class see your name, never your video"
+            "private": "Classmates never see you, and hear you only if you choose to speak",
+            "names": "Classmates see your name, never your video"
         },
         "expectRun": {
             "start": "You start the class when you are ready",
             "speak": "Speak to everyone with your voice, and your camera if you like",
             "steer": "Pause, skip a part, or ask a quick question",
-            "private": "Learners never see or hear each other"
-        }
+            "private": "Learners never see or hear each other",
+            "sees": "You can see your learners. They never see each other."
+        },
+        "seen": "Your teacher can see you in this class. They get a small photo of you every 20 seconds, can open your live video, and are told when you are away from the class. Classmates never see you. None of this is saved."
     },
     "refused": {
         "title": "You cannot join this class",
@@ -219,7 +221,9 @@
         "failed": "We could not open your camera. You do not need it for the class.",
         "needed": "This class needs your camera",
         "neededBody": "We could not open it, so we asked your teacher to let you in without one. Please wait a moment.",
-        "again": "Try my camera again"
+        "again": "Try my camera again",
+        "shared": "Only you and your teacher can see this",
+        "seen": "Your teacher can see you now"
     },
     "notice": {
         "paused": "Paused by your teacher",
@@ -608,5 +612,39 @@
     },
     "names": {
         "title": "In the class now"
+    },
+    "wall": {
+        "open": "See your class",
+        "close": "Back to the board",
+        "title": "Your class",
+        "hint": "A new photo of each learner comes every 20 seconds. Select one to see their live video.",
+        "show": "Who to show",
+        "all": "Everyone",
+        "away": "Away",
+        "quiet": "Quiet",
+        "hand": "Hand up",
+        "none": "Nobody here right now.",
+        "look": {
+            "label": "Live video of {{name}}",
+            "opening": "Opening {{name}}'s camera",
+            "told": "{{name}} is told that you can see them now.",
+            "close": "Stop watching"
+        },
+        "problem": {
+            "left": "{{name}} has left the class.",
+            "camera_off": "{{name}}'s camera is off.",
+            "no_answer": "{{name}}'s device did not answer. Please try again.",
+            "fallback": "The video of {{name}} was lost. Please try again."
+        }
+    },
+    "active": {
+        "active": "Active",
+        "away": "Away",
+        "awayFor": "Away {{minutes}} min",
+        "quiet": "Quiet",
+        "screen": "The class is not on their screen",
+        "face": "No face in view",
+        "missed_one": "Missed {{count}} question",
+        "missed_other": "Missed {{count}} questions in a row"
     }
 }

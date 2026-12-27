@@ -53,7 +53,7 @@ class FakeRoom {
       if (on && this.refuse === "screen") throw new Error("NotAllowedError");
       this.localParticipant.isScreenShareEnabled = on;
     }),
-    publishData: async () => undefined,
+    publishData: vi.fn(async () => undefined),
     setMicrophoneEnabled: vi.fn(async (on: boolean) => {
       if (on && this.refuse === "mic") throw new Error("NotAllowedError");
       this.localParticipant.isMicrophoneEnabled = on;
@@ -110,7 +110,7 @@ describe("ClassRoom, with staff who speak to the class", () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     events = {
       onEvent: vi.fn(), onConnected: vi.fn(), onReconnecting: vi.fn(), onLost: vi.fn(), onTeacherSeat: vi.fn(), onSpeaking: vi.fn(),
-      onSoundBlocked: vi.fn(), onFaceTrouble: vi.fn(), onSpeakerVideo: vi.fn(), onSpeakerScreen: vi.fn(), onPublishing: vi.fn(), onLine: vi.fn(), isOver: vi.fn(() => false),
+      onSoundBlocked: vi.fn(), onFaceTrouble: vi.fn(), onSpeakerVideo: vi.fn(), onSpeakerScreen: vi.fn(), onPublishing: vi.fn(), onLine: vi.fn(), onPhoto: vi.fn(), isOver: vi.fn(() => false),
     };
     fake = new FakeRoom();
     room = new ClassRoom(events as unknown as ClassRoomEvents, () => fake as unknown as Room);
@@ -120,6 +120,23 @@ describe("ClassRoom, with staff who speak to the class", () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it("sends a learner's photo to the seats that are named, and to no seat at all rather than to everyone", () => {
+    const jpeg = new Uint8Array([1]);
+    room.sendPhoto([], jpeg);
+    expect(fake.localParticipant.publishData).not.toHaveBeenCalled();
+    room.sendPhoto(["u_asha"], jpeg);
+    expect(fake.localParticipant.publishData).toHaveBeenCalledWith(jpeg, { reliable: false, destinationIdentities: ["u_asha"], topic: "class.photo" });
+  });
+
+  it("hands over a photo with whose seat it came from, and never takes one for a word of the teacher", () => {
+    const bytes = new TextEncoder().encode('{"type":"people","t":1,"seq":4,"count":3}');
+    fake.say(RoomEvent.DataReceived, bytes, { identity: "u_amit" }, 1, "class.photo");
+    fake.say(RoomEvent.DataReceived, bytes, { identity: "teacher" }, 1, "class.photo");
+    fake.say(RoomEvent.DataReceived, bytes, undefined, 1, "class.photo");
+    expect(events.onPhoto.mock.calls).toEqual([["u_amit", bytes], ["teacher", bytes]]);
+    expect(events.onEvent).not.toHaveBeenCalled();
   });
 
   it("never plays a seat the teacher has not named", () => {

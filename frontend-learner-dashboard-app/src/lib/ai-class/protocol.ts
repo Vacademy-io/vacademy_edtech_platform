@@ -86,6 +86,15 @@
  *   other seat, or from that seat at any other time, is never played or shown:
  *   learners never see each other (at most their names, where the class shows
  *   them), and hear only the one who has a turn.
+ * - In a class that asks for cameras (`ClassJoin.class.camera` is not "off";
+ *   learners are told before they come in) its assistants may see the
+ *   learners. While an assistant looks, `watched` names their seats, and each
+ *   learner's device sends them a small photo of itself every `every_s`
+ *   seconds: straight to those seats (topic `class.photo`), never to the
+ *   teacher or a classmate. One learner at a time can be seen live (`look` to
+ *   the learner, `looking` to the assistant): that video goes through a room of
+ *   its own, for which only those two have a pass. The learner's screen says
+ *   so before anything is sent. None of it is kept.
  * - Times are server times in milliseconds. `snapshot.server_ms` (and `t` on
  *   every event) give the offset to the device clock; count a question down
  *   to `closes_at_ms` on the server clock, never from the moment it arrived.
@@ -99,6 +108,8 @@ export const TEACHER_IDENTITY = "teacher";
 export const AVATAR_IDENTITY = "spatius-avatar-agent";
 export const CLASS_TOPIC = "class";
 export const CLASS_BIG_TOPIC = "class.big";
+/** A learner's small photo, on its way to an assistant's seat (JPEG bytes, no JSON). */
+export const PHOTO_TOPIC = "class.photo";
 /** `link_type` of a live session that is an AI class. */
 export const AI_CLASS_LINK_TYPE = "ai_class";
 
@@ -329,6 +340,21 @@ export interface ClassCall {
   on: boolean;
 }
 
+/** The assistants who have the learners' photos on their screen now. */
+export interface ClassWatched {
+  /** Their seats: the only ones a photo is sent to. */
+  to: string[];
+  every_s: number;
+  /** The first photo comes at a moment of its own within this time, so that a whole class does not send at once. */
+  spread_s: number;
+}
+
+export interface WatchedEvent extends ForEveryone, Partial<ClassWatched> {
+  type: "watched";
+  /** Empty: nobody is looking any more. */
+  to: string[];
+}
+
 export interface ControlEvent extends ForEveryone {
   type: "control";
   /** Staff paused the class. */
@@ -412,6 +438,8 @@ export interface SnapshotEvent {
   camera_ok?: boolean;
   /** Who is here, by name; empty in a class that does not show it. */
   names?: string[];
+  /** Null or absent = nobody looks at the learners' photos. */
+  watched?: ClassWatched | null;
   /** See `ControlEvent`. */
   waiting?: boolean;
   speaker?: ClassSpeaker | null;
@@ -575,6 +603,13 @@ export interface RosterPerson {
   camera?: boolean | null;
   /** Has no camera, in a class that needs one, and asks to be let in. */
   asks_in?: boolean;
+  /** How active they are, for somebody who is here (absent from an older server): from what they do, never a guess. */
+  act?: "active" | "quiet" | "away";
+  /** missed = questions left unanswered (`n` in a row); screen = the class is off their screen; face = nobody at the camera. */
+  why?: string;
+  n?: number;
+  /** When it began (server time). */
+  since?: number;
 }
 
 /** Who came to the class, by name. Sent to assistants only. */
@@ -599,6 +634,28 @@ export interface NamesEvent {
 export interface CameraOkEvent {
   type: "camera_ok";
   t: number;
+}
+
+/** To one learner: an assistant opens their camera live (`token`: a pass for a room of the two of them), or is done. */
+export interface LookEvent {
+  type: "look";
+  t: number;
+  id: string;
+  on: boolean;
+  token?: string;
+}
+
+/** To an assistant: the learner's camera they asked for, or why there is none (any more). */
+export interface LookingEvent {
+  type: "looking";
+  t: number;
+  id: string | null;
+  /** null = it is closed. */
+  identity: string | null;
+  name?: string;
+  token?: string;
+  /** left | camera_off | no_answer | failed | again (the line was made anew: ask once more). */
+  reason?: string | null;
 }
 
 /** Something the class could be given next. It reaches the class only when the assistant picks it. */
@@ -649,6 +706,7 @@ export type ClassBroadcastEvent =
   | ProgressEvent
   | ControlEvent
   | NamesEvent
+  | WatchedEvent
   | EndedEvent;
 
 export type ClassPrivateEvent =
@@ -664,6 +722,8 @@ export type ClassPrivateEvent =
   | OutlineEvent
   | SuggestionsEvent
   | CameraOkEvent
+  | LookEvent
+  | LookingEvent
   | ControlRefusedEvent
   | ControlDoneEvent;
 
@@ -685,6 +745,10 @@ export type ClassOutgoing =
   | { type: "reaction"; emoji: ClassReaction }
   /** This learner's own camera is open or not (no picture goes with it); `ask` = let me in without one. */
   | { type: "camera"; on: boolean; ask?: boolean }
+  /** The class is on this learner's screen, and somebody sits at the camera (null = this device cannot tell). */
+  | { type: "here"; screen: boolean; face: boolean | null }
+  /** The camera an assistant opened (`LookEvent.id`) is being sent, or cannot be. */
+  | { type: "look"; id: string; on: boolean }
   /** From an assistant only; ignored from anyone else. */
   | { type: "control"; action: "pause" | "resume" | "end" | "start" | "give_back" | "skip" | "repeat" }
   | { type: "control"; action: "remove_doubt" | "answer_doubt"; doubt_id: string }
@@ -702,6 +766,10 @@ export type ClassOutgoing =
   | { type: "control"; action: "stop_speak" }
   /** Let this learner in without the camera the class asks for. */
   | { type: "control"; action: "excuse_camera"; identity: string }
+  /** This person has the learners' photos on their screen, or no longer. */
+  | { type: "control"; action: "watch"; on: boolean }
+  /** Open this learner's camera live, in place of the one that was open; null = close it. */
+  | { type: "control"; action: "look"; identity: string | null }
   /** Speak to the room in place of the AI teacher (`camera`: be seen too). Sent again to switch the camera. */
   | { type: "control"; action: "take_floor"; camera: boolean }
   /** A question put to the room on the spot: 2 to 6 options (with or without a right one), or none for a typed answer. */

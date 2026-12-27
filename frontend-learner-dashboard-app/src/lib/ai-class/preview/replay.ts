@@ -188,6 +188,7 @@ export class ReplayController {
     return {
       ...this.shown,
       role: "learner",
+      seen: false,
       soundBlocked: false,
       signal: "good",
       ownSound: () => null,
