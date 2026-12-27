@@ -129,6 +129,8 @@ describe('the saved setup', () => {
             assistants: [],
             wait_for_assistant: false,
             record: true,
+            camera: 'off',
+            show_names: false,
             lead: 'ai',
             package_session_id: saved.package_session_id,
             language: saved.language,
@@ -190,6 +192,11 @@ describe('the saved setup', () => {
         expect(sent.wait_for_assistant).toBe(true);
         // A class saved before classes were recorded says nothing of it: saved again, it is recorded.
         expect(sent.record).toBe(true);
+        // ... and one saved before the learners' cameras were a choice leaves them as they were.
+        expect(sent.camera).toBe('off');
+        expect(setupRequest(picksFromSetup({ ...saved, camera: 'required' })).camera).toBe(
+            'required'
+        );
         expect(setupRequest(picksFromSetup({ ...saved, record: false })).record).toBe(false);
         expect(sent).not.toHaveProperty('package_session_id');
     });
@@ -219,7 +226,9 @@ describe('the saved setup', () => {
         expect(picksFromSetup({ ...saved, locked: false })).not.toHaveProperty('locked');
         expect(picksFromSetup(saved)).not.toHaveProperty('locked');
         // never sent: it is the server's to say
-        expect(setupRequest(picksFromSetup({ ...saved, locked: true }))).not.toHaveProperty('locked');
+        expect(setupRequest(picksFromSetup({ ...saved, locked: true }))).not.toHaveProperty(
+            'locked'
+        );
     });
 
     it('keeps the saved language only while the teacher offers it', () => {

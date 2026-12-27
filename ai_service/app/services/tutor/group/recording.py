@@ -191,14 +191,14 @@ class ClassRecorder:
         kind = event.get("type")
         if kind == "control":
             self._people(event)
-        if self._stopped or self.engine.started_ms is None:
+        if self._stopped or self.engine.started_ms is None or kind == "names":     # who was there is not kept
             return                                                  # the waiting before the class is not part of it
         now = int(event.get("t") or self.room.now_ms())
         if not self._begun:
             # The class as it stands: from here a screen can follow the events. After a
             # restart there is one more, from the server that carries the class on.
             self._begun = True
-            self._add(now, {**self.engine.snapshot(""), "t": now})
+            self._add(now, {**self.engine.snapshot(""), "names": [], "t": now})
         if kind == "say":
             event = {**event, "voice": self.voice.kept_as(str(event.get("text") or ""))}
         self._add(now, event)

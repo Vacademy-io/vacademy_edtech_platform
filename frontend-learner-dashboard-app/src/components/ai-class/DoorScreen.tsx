@@ -9,9 +9,10 @@ import { TeacherAvatar } from "@/components/tutor/TeacherAvatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AiClassController } from "@/lib/ai-class/controller";
 
-import { DeviceCheck } from "./DeviceCheck";
+import { DeviceCheck, DeviceParts } from "./DeviceCheck";
 import { countdown } from "./format";
 import { useNumbers } from "./use-numbers";
+import type { OwnCamera } from "./use-own-camera";
 import { useServerClock } from "./use-server-clock";
 
 /** Refusals that staff can put right in a moment: worth asking again. */
@@ -72,7 +73,7 @@ const ClassIntro: React.FC<{ controller: AiClassController }> = ({ controller })
   );
 };
 
-const Expect: React.FC<{ runs: boolean }> = ({ runs }) => {
+const Expect: React.FC<{ runs: boolean; names: boolean }> = ({ runs, names }) => {
   const { t } = useTranslation("aiClass");
   // Staff who run the class are told what they can do, not what a learner can.
   const lines = runs
@@ -86,7 +87,7 @@ const Expect: React.FC<{ runs: boolean }> = ({ runs }) => {
         { icon: Presentation, text: t("door.expect.watch") },
         { icon: Lightning, text: t("door.expect.answer") },
         { icon: ChatCircleDots, text: t("door.expect.ask") },
-        { icon: EyeSlash, text: t("door.expect.private") },
+        { icon: EyeSlash, text: t(names ? "door.expect.names" : "door.expect.private") },
       ];
   return (
     <ul className="grid w-full gap-3 border-t border-border pt-6 text-start sm:grid-cols-2">
@@ -119,8 +120,60 @@ const StartsIn: React.FC<{ controller: AiClassController }> = ({ controller }) =
   );
 };
 
+interface DoorScreenProps {
+  controller: AiClassController;
+  onExit(): void;
+  exitLabel?: string;
+  /** This person's own camera, as it goes with them into the class. */
+  camera: OwnCamera;
+  /** Trying sound, microphone and camera, the last step before the class. */
+  checking: boolean;
+  onChecking(on: boolean): void;
+  /** Come in, from the first page or from the check. Straight from the tap: it unlocks sound. */
+  onJoin(): void;
+}
+
+/** Sound, microphone and camera, tried once before coming in. Nothing but a camera the class needs holds anyone up. */
+const CheckPage: React.FC<DoorScreenProps> = ({ controller, camera, onChecking, onJoin }) => {
+  const { t } = useTranslation("aiClass");
+  const joining = controller.stage === "joining";
+  const learner = controller.role !== "assistant";
+  const missing = learner && camera.locked && !camera.stream;
+  const cannot = camera.failed || !camera.supported;
+  return (
+    <DoorPage onExit={() => onChecking(false)} exitLabel={t("check.back")}>
+      <div className="flex flex-col gap-2">
+        <h1 className="text-balance text-h2 text-foreground">{t("check.title")}</h1>
+        <p className="text-subtitle text-muted-foreground">{t("check.body")}</p>
+      </div>
+      <div className="w-full text-start">
+        <DeviceParts controller={controller} own={learner ? camera : undefined} />
+      </div>
+      <div className="flex w-full flex-col gap-3">
+        {missing && (
+          <p role="status" className="rounded-xl bg-warning-50 px-4 py-3 text-start text-body text-foreground">
+            {t(cannot ? "check.cameraCannot" : "check.cameraNeeded")}
+          </p>
+        )}
+        {controller.problem === "unreachable" && <ErrorState variant="inline" message={t("door.joinFailed")} className="text-start" />}
+        {/* The same tap that comes in lets the browser play her voice. */}
+        <MyButton
+          type="button"
+          scale="large"
+          disable={joining || (missing && !cannot)}
+          onClick={onJoin}
+          className="h-14 w-full rounded-xl text-title"
+        >
+          {t(joining ? "door.joining" : missing && cannot ? "check.askIn" : "door.join")}
+        </MyButton>
+      </div>
+    </DoorPage>
+  );
+};
+
 /** Every moment outside the class itself: waiting for the doors, coming in, and not being able to. */
-export const DoorScreen: React.FC<{ controller: AiClassController; onExit(): void; exitLabel?: string }> = ({ controller, onExit, exitLabel }) => {
+export const DoorScreen: React.FC<DoorScreenProps> = (props) => {
+  const { controller, onExit, exitLabel, checking, onJoin } = props;
   const { t } = useTranslation("aiClass");
   const { stage, door, refusal, problem } = controller;
   const back = exitLabel ?? t("back");
@@ -187,6 +240,8 @@ export const DoorScreen: React.FC<{ controller: AiClassController; onExit(): voi
     );
   }
 
+  if (checking && (stage === "ready" || stage === "joining")) return <CheckPage {...props} />;
+
   const opensBefore = door?.opensAtMs && door.startsAtMs ? Math.round((door.startsAtMs - door.opensAtMs) / MINUTE_MS) : 0;
   return (
     <DoorPage onExit={onExit} exitLabel={back}>
@@ -204,7 +259,7 @@ export const DoorScreen: React.FC<{ controller: AiClassController; onExit(): voi
             type="button"
             scale="large"
             disable={stage === "joining"}
-            onClick={() => void controller.join()}
+            onClick={onJoin}
             className="h-14 w-full rounded-xl text-title"
           >
             {t(stage === "joining" ? "door.joining" : "door.join")}
@@ -218,7 +273,7 @@ export const DoorScreen: React.FC<{ controller: AiClassController; onExit(): voi
           {t("replay.notice")}
         </p>
       )}
-      <Expect runs={controller.role === "assistant"} />
+      <Expect runs={controller.role === "assistant"} names={controller.details?.showNames === true} />
     </DoorPage>
   );
 };

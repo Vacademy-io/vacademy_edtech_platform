@@ -11,8 +11,10 @@ import { canChooseSpeaker, chooseDevices, looksAway } from "@/lib/ai-class/devic
 import { cn } from "@/lib/utils";
 
 import { playChime } from "./chime";
+import { OwnCameraTile } from "./OwnCameraTile";
 import { VoiceLevel } from "./SpeakButton";
 import { useCameraTest, useDeviceChoice, useDeviceList, useMicTest, type DeviceItem } from "./use-devices";
+import type { OwnCamera } from "./use-own-camera";
 
 /** The entry for "whatever the device itself uses": a list entry cannot be empty. */
 const OWN = "own";
@@ -77,8 +79,11 @@ const Problem: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 
 type CheckController = Pick<AiClassController, "role" | "ownSound" | "unblockSound" | "assist" | "ownTurn">;
 
-/** The parts of the check; only there while it is open, so nothing stays switched on behind it. */
-const Parts: React.FC<{ controller: CheckController; cameraInUse: boolean }> = ({ controller, cameraInUse }) => {
+/**
+ * The parts of the check; only there while it is open, so nothing stays switched on behind it. `own` = the
+ * learner's camera as it goes with them into the class: it is shown in place of a try-out.
+ */
+export const DeviceParts: React.FC<{ controller: CheckController; cameraInUse?: boolean; own?: OwnCamera }> = ({ controller, cameraInUse = false, own }) => {
   const { t } = useTranslation("aiClass");
   const choice = useDeviceChoice();
   const { list, again } = useDeviceList();
@@ -92,7 +97,7 @@ const Parts: React.FC<{ controller: CheckController; cameraInUse: boolean }> = (
   useEffect(() => {
     if (video.current) video.current.srcObject = stream;
   }, [stream]);
-  const cameraBusy = cameraInUse || controller.assist.publishing.camera;
+  const cameraBusy = own !== undefined || cameraInUse || controller.assist.publishing.camera;
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
@@ -148,6 +153,7 @@ const Parts: React.FC<{ controller: CheckController; cameraInUse: boolean }> = (
       <Part icon={<VideoCamera size={18} aria-hidden="true" />} title={t("devices.camera")}>
         <Pick label={t("devices.camera")} items={list.videoinput} chosen={choice.cameraId} fallback="devices.usualCamera" onPick={(cameraId) => chooseDevices({ cameraId })} />
         {/* It is on the screen behind already; opening it a second time stops it on some phones. */}
+        {own && <OwnCameraTile camera={own} />}
         {!cameraBusy &&
           (camera.on ? (
             <div className="aspect-video w-full overflow-hidden rounded-xl border border-border bg-muted">
@@ -167,7 +173,7 @@ const Parts: React.FC<{ controller: CheckController; cameraInUse: boolean }> = (
             </MyButton>
           ))}
         {camera.problem && <Problem>{t(camera.problem === "blocked" ? "devices.cameraBlocked" : "devices.cameraNone")}</Problem>}
-        <p className="text-caption text-muted-foreground">{t(runs ? "assist.speak.previewNote" : "camera.private")}</p>
+        {!own && <p className="text-caption text-muted-foreground">{t(runs ? "assist.speak.previewNote" : "camera.private")}</p>}
       </Part>
 
       <Part icon={<Leaf size={18} aria-hidden="true" />} title={t("devices.internet")}>
@@ -214,7 +220,7 @@ export const DeviceCheck: React.FC<DeviceCheckProps> = ({ controller, cameraInUs
             <DialogTitle>{t("devices.title")}</DialogTitle>
             <DialogDescription>{t("devices.body")}</DialogDescription>
           </DialogHeader>
-          {open && <Parts controller={controller} cameraInUse={cameraInUse} />}
+          {open && <DeviceParts controller={controller} cameraInUse={cameraInUse} />}
         </DialogContent>
       </Dialog>
     </>

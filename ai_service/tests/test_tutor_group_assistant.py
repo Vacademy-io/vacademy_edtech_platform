@@ -651,6 +651,53 @@ async def test_an_assistant_who_reloads_the_screen_is_sent_the_lists_again():
     assert len(room.to("s-run", "roster")) == len(room.to("s-run", "desk")) == 2
 
 
+# ── the learners' cameras, and the names of who is here ──────────────────────
+
+@pytest.mark.asyncio
+async def test_a_learner_without_a_camera_waits_for_the_assistant_to_let_them_in():
+    room, _store, e = _class(camera="required")
+    await _join(e, 2)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+    await e.on_message("u0", {"type": "camera", "on": True})
+    await e.on_message("u1", {"type": "camera", "on": False, "ask": True})
+    await e._send_desks()
+    people = {p["identity"]: (p["camera"], p["asks_in"]) for p in room.to("s-run", "roster")[-1]["people"]}
+    assert people == {"u0": (True, False), "u1": (False, True)}
+    assert e.snapshot("u1")["camera_ok"] is False and room.to("u1", "camera_ok") == []
+    await e.on_message("u0", {"type": "control", "action": "excuse_camera", "identity": "u1"})      # not a learner's to give
+    assert room.to("u1", "camera_ok") == []
+    await e.on_message("s-run", {"type": "control", "action": "excuse_camera", "identity": "u1"})
+    assert len(room.to("u1", "camera_ok")) == 1 and e.snapshot("u1")["camera_ok"] is True
+    # Let in once is let in: also after the line dropped, and on another server.
+    await e.on_leave("u1")
+    await e.on_join("u1", "Name1 Surname1")
+    assert e.snapshot("u1")["camera_ok"] is True
+    assert {m["identity"]: m["excused"] for m in e.checkpoint()["members"]}["u1"] is True
+
+
+@pytest.mark.asyncio
+async def test_with_nobody_there_to_ask_a_missing_camera_keeps_no_one_out():
+    room, _store, e = _class(camera="required")
+    await _join(e, 1)
+    await e.on_message("u0", {"type": "camera", "on": False, "ask": True})
+    assert len(room.to("u0", "camera_ok")) == 1
+
+
+@pytest.mark.asyncio
+async def test_learners_see_names_only_in_a_class_that_shows_them():
+    room, _store, e = _class()
+    await _join(e, 2)
+    await e._send_names()
+    assert room.all("names") == [] and e.snapshot("u0")["names"] == []
+    room, _store, e = _class(show_names=True)
+    await _join(e, 2)
+    await e.on_join("s-run", "Asha Rao", staff=True)
+    await e._send_names()
+    await e._send_names()                                  # nothing changed: nothing sent
+    assert [n["names"] for n in room.all("names")] == [["Name0 Surname0", "Name1 Surname1"]]
+    assert e.snapshot("u0")["names"] == ["Name0 Surname0", "Name1 Surname1"]
+
+
 # ── a question asked on the spot ─────────────────────────────────────────────
 
 @pytest.mark.asyncio

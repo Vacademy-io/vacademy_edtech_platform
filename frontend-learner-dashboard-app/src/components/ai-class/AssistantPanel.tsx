@@ -90,6 +90,41 @@ const LetSpeak: React.FC<{ controller: AiClassController; identity: string; name
   );
 };
 
+const LetIn: React.FC<{ controller: AiClassController; person: RosterPerson }> = ({ controller, person }) => {
+  const { t } = useTranslation("aiClass");
+  return (
+    <MyButton
+      type="button"
+      scale="small"
+      aria-label={t("assist.roster.letInName", { name: person.name })}
+      onClick={() => controller.assist.excuseCamera(person.identity)}
+      className="min-h-11 min-w-0 shrink-0"
+    >
+      {t("assist.roster.letIn")}
+    </MyButton>
+  );
+};
+
+/** Learners waiting outside a class that needs a camera, because theirs does not open: first thing in the panel. */
+const AskingIn: React.FC<{ controller: AiClassController }> = ({ controller }) => {
+  const { t } = useTranslation("aiClass");
+  const asking = controller.state.roster?.people.filter((p) => p.here && p.asks_in) ?? [];
+  if (asking.length === 0) return null;
+  return (
+    <ul role="status" className="flex max-h-60 flex-col gap-2 overflow-y-auto rounded-xl bg-warning-50 p-3">
+      {asking.map((person) => (
+        <li key={person.identity} className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-body font-semibold text-foreground">{person.name}</p>
+            <p className="text-caption text-foreground">{t("assist.roster.asksIn")}</p>
+          </div>
+          <LetIn controller={controller} person={person} />
+        </li>
+      ))}
+    </ul>
+  );
+};
+
 const Person: React.FC<{ controller: AiClassController; person: RosterPerson }> = ({ controller, person }) => {
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
@@ -101,6 +136,7 @@ const Person: React.FC<{ controller: AiClassController; person: RosterPerson }> 
         <p className={cn("truncate text-body", here ? "text-foreground" : "text-muted-foreground")}>{person.name}</p>
         <p className="text-caption text-muted-foreground">
           {!here && <span>{t("assist.roster.gone")} · </span>}
+          {here && person.asks_in && <span className="font-semibold text-foreground">{t("assist.roster.asksIn")} · </span>}
           {answered > 0
             ? t("assist.roster.score", { correct: number(person.correct), answered: number(answered), points: number(person.points) })
             : t("assist.roster.noAnswers")}
@@ -110,7 +146,13 @@ const Person: React.FC<{ controller: AiClassController; person: RosterPerson }> 
       {here && now === true && (
         <Check size={18} weight="bold" role="img" aria-label={t("assist.roster.answeredNow")} className="shrink-0 text-success-600" />
       )}
-      {here && <LetSpeak controller={controller} identity={person.identity} name={person.name} />}
+      {here && person.camera === false && !person.asks_in && (
+        <VideoCameraSlash size={18} role="img" aria-label={t("assist.roster.noCamera")} className="shrink-0 text-muted-foreground" />
+      )}
+      {here && person.asks_in && (
+        <LetIn controller={controller} person={person} />
+      )}
+      {here && !person.asks_in && <LetSpeak controller={controller} identity={person.identity} name={person.name} />}
     </li>
   );
 };
@@ -432,6 +474,7 @@ export const AssistantPanel: React.FC<{ controller: AiClassController; camera: O
         )}
       </header>
       <ControlNote controller={controller} />
+      <AskingIn controller={controller} />
 
       {lobby && (
         <div className="flex flex-col gap-2">

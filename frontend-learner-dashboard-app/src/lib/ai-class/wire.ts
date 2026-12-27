@@ -13,11 +13,11 @@ import {
 const FOR_EVERYONE: Record<ClassBroadcastEvent["type"], true> = {
   phase: true, board: true, say: true, quiz_open: true, quiz_progress: true, quiz_close: true, quiz_reveal: true,
   leaderboard: true, doubts: true, doubt_answer: true, floor: true, people: true, reactions: true, progress: true,
-  control: true, ended: true,
+  control: true, ended: true, names: true,
 };
 const FOR_ME: Record<ClassPrivateEvent["type"], true> = {
   snapshot: true, quiz_ack: true, quiz_result: true, doubt_ack: true, hand: true, floor_yours: true, report: true,
-  desk: true, roster: true, outline: true, suggestions: true, control_refused: true, control_done: true,
+  desk: true, roster: true, outline: true, suggestions: true, control_refused: true, control_done: true, camera_ok: true,
 };
 const knows = (table: object, key: string) => Object.prototype.hasOwnProperty.call(table, key);
 

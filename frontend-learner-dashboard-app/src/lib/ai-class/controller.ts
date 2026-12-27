@@ -8,7 +8,7 @@
  * sense) and keeps its identity between renders.
  */
 import type { ClassState } from "./class-state";
-import type { ClassCallKind, ClassDoorState, ClassReaction, ClassRefusalDetail, ClassRole, QuestionNow, ClassSummary } from "./protocol";
+import type { ClassCallKind, ClassCameraRule, ClassDoorState, ClassReaction, ClassRefusalDetail, ClassRole, QuestionNow, ClassSummary } from "./protocol";
 import type { ListenProblem } from "./listener";
 import type { Publishing } from "./room";
 
@@ -57,6 +57,10 @@ export interface ClassDetails {
   recorded: boolean;
   /** It is over, and can be watched again now. */
   replay: boolean;
+  /** What the class asks of the learners' own cameras. */
+  camera: ClassCameraRule;
+  /** Learners see the names of who is in the class. */
+  showNames: boolean;
 }
 
 export interface ClassDoor {
@@ -164,6 +168,8 @@ export interface ClassAssist {
   letSpeak(identity: string): void;
   /** End the turn that is on (`state.guest`). */
   stopSpeak(): void;
+  /** Let this learner in without the camera the class asks for. */
+  excuseCamera(identity: string): void;
   /** This doubt was answered aloud by the assistant. */
   answerDoubt(doubtId: string): void;
   /** Take a doubt off the room's list. */
@@ -204,7 +210,7 @@ export const NO_ASSIST: ClassAssist = {
   floor: "none", publishing: { mic: false, camera: false, screen: false, problem: null }, problem: null,
   start: nothing, pause: nothing, resume: nothing, end: nothing, takeFloor: async () => undefined,
   setCamera: async () => undefined, setScreen: async () => undefined, giveBack: nothing, skip: nothing, repeat: nothing, goTo: nothing, lead: nothing, call: nothing, stopCall: nothing,
-  comesBack: false, setComesBack: nothing, letSpeak: nothing, stopSpeak: nothing, answerDoubt: nothing,
+  comesBack: false, setComesBack: nothing, letSpeak: nothing, stopSpeak: nothing, excuseCamera: nothing, answerDoubt: nothing,
   suggest: { available: false, on: false, problem: null }, setSuggest: nothing, pickSuggestion: nothing, dropSuggestion: nothing,
   removeDoubt: nothing, askNow: nothing, mountOwn: nothing,
 };
@@ -262,6 +268,8 @@ export interface AiClassController {
   setHand(up: boolean): void;
   /** What this learner asks when it is their turn (`state.floor.mine`). Once per turn. */
   sayOnFloor(text: string): void;
+  /** Whether this learner's own camera is open; `ask` = they have none, and ask to be let in without it. */
+  tellCamera(on: boolean, ask: boolean): void;
   /** At most one a second is sent. */
   react(emoji: ClassReaction): void;
   /**

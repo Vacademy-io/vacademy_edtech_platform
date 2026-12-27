@@ -1,5 +1,6 @@
 import type {
     AiClassAgendaEntry,
+    AiClassCamera,
     AiClassChapter,
     AiClassDoubt,
     AiClassItem,
@@ -44,6 +45,8 @@ export interface AiClassPicks {
     assistants: string[];
     waitForAssistant: boolean;
     record: boolean;
+    camera: AiClassCamera;
+    showNames: boolean;
     /** Who leads the class. A person can only when there are assistants. */
     lead: 'ai' | 'person';
     /** Not editable here; carried so that saving again does not lose it. */
@@ -200,6 +203,9 @@ export const picksFromSetup = (setup: AiClassSetup): AiClassPicks => ({
     assistants: setup.assistants ?? [],
     waitForAssistant: !!setup.wait_for_assistant,
     record: setup.record !== false,
+    // A class saved before there was a choice keeps what it had.
+    camera: setup.camera ?? 'off',
+    showNames: setup.show_names === true,
     lead: setup.lead === 'person' ? 'person' : 'ai',
     quizSeconds: setup.quiz_seconds,
     ...(setup.locked ? { locked: true } : {}),
@@ -215,6 +221,8 @@ export const setupRequest = (picks: AiClassPicks): AiClassSetupRequest => ({
     assistants: picks.assistants,
     wait_for_assistant: picks.assistants.length > 0 && picks.waitForAssistant,
     record: picks.record,
+    camera: picks.camera,
+    show_names: picks.showNames,
     lead: picks.assistants.length > 0 ? picks.lead : 'ai',
     ...(picks.packageSessionId ? { package_session_id: picks.packageSessionId } : {}),
     language: picks.language,

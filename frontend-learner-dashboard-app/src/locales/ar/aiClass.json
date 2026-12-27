@@ -21,7 +21,8 @@
             "watch": "Listen and watch the board",
             "answer": "Answer quick questions for points",
             "ask": "Ask the teacher anything, any time",
-            "private": "Nobody in the class can see or hear you"
+            "private": "Nobody in the class can see or hear you",
+            "names": "Others in the class see your name, never your video"
         },
         "expectRun": {
             "start": "You start the class when you are ready",
@@ -215,7 +216,10 @@
         "show": "Show my camera",
         "hide": "Turn off my camera",
         "private": "Only you can see this",
-        "failed": "We could not open your camera. You do not need it for the class."
+        "failed": "We could not open your camera. You do not need it for the class.",
+        "needed": "This class needs your camera",
+        "neededBody": "We could not open it, so we asked your teacher to let you in without one. Please wait a moment.",
+        "again": "Try my camera again"
     },
     "notice": {
         "paused": "Paused by your teacher",
@@ -402,7 +406,11 @@
             "score": "{{correct}} of {{answered}} right · {{points}} points",
             "hand": "Hand raised",
             "answeredNow": "Has answered",
-            "more": "And {{more}} more"
+            "more": "And {{more}} more",
+            "noCamera": "Camera is off",
+            "asksIn": "No camera, asks to come in",
+            "letIn": "Let in",
+            "letInName": "Let {{name}} in without a camera"
         },
         "guest": {
             "let": "Let speak",
@@ -589,5 +597,16 @@
         "failed": "We could not get the recording. Check your internet and try again.",
         "none": "There is no recording of this class",
         "noneBody": "It was not recorded, or it ended before anything was taught."
+    },
+    "check": {
+        "title": "Check your sound and camera",
+        "body": "Try them now, so the class goes well. If something does not work, you can still come in.",
+        "back": "Back",
+        "cameraNeeded": "This class needs your camera. Allow it in your browser to come in.",
+        "cameraCannot": "This class needs a camera and we could not open yours. Allow it in your browser and try again, or ask your teacher to let you in without one.",
+        "askIn": "Ask to come in without a camera"
+    },
+    "names": {
+        "title": "In the class now"
     }
 }

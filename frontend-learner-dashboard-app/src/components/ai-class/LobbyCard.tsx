@@ -8,6 +8,7 @@ import type { AiClassController } from "@/lib/ai-class/controller";
 import { playChime } from "./chime";
 import { countdown } from "./format";
 import { startClass } from "./go-live";
+import { NamesHere } from "./NamesHere";
 import { OwnCameraTile } from "./OwnCameraTile";
 import { useNumbers } from "./use-numbers";
 import type { OwnCamera } from "./use-own-camera";
@@ -72,6 +73,7 @@ export const LobbyCard: React.FC<{
         )}
         {camera && <OwnCameraTile camera={camera} />}
       </div>
+      {!state.assistant && <NamesHere controller={controller} className="w-full" />}
     </section>
   );
 };

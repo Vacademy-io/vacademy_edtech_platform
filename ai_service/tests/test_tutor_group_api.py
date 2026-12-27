@@ -289,7 +289,7 @@ def test_a_learner_comes_in_with_a_pass_that_can_watch_and_answer_but_never_be_s
     assert (body["state"], body["role"], body["name"], body["face"]) == ("open", "learner", "Amit Shah", None)
     assert body["class"] == {"id": row["id"], "title": "Forces and motion", "teacher_name": "Asha",
                              "teacher_avatar_file_id": None, "language": "en", "starts_at_ms": status["starts_at_ms"],
-                             "minutes": status["minutes"], "recorded": True}
+                             "minutes": status["minutes"], "recorded": True, "camera": "off", "show_names": False}
     assert (body["teacher_identity"], body["avatar_identity"], body["topic"], body["big_topic"]) == \
         ("teacher", "spatius-avatar-agent", "class", "class.big")
     assert body["room"]["url"] == "wss://rtc.example"
@@ -677,3 +677,21 @@ def test_what_a_class_teaches_can_be_changed_until_it_begins_and_not_while_it_is
     store.save_final(cid, "pod-a", {"reason": "completed", "learners": []})
     r = world.client.put(url, json={"slide_ids": slides})
     assert r.status_code == 200 and r.json()["locked"] is False
+
+
+# ── the learners' cameras and names ──────────────────────────────────────────
+
+def test_the_camera_and_names_settings_are_kept_and_told_at_the_door_and_inside(world):
+    ls, ss, slides = scheduled(world)
+    url = f"/tutor-class/v1/setup/{ls}"
+    before = world.as_staff().get(url).json()
+    assert (before["camera"], before["show_names"]) == ("off", False)      # set up before there was a choice
+    r = world.client.put(url, json={"slide_ids": slides, "camera": "required", "show_names": True})
+    assert r.status_code == 200, r.text
+    assert (r.json()["camera"], r.json()["show_names"]) == ("required", True)
+    assert world.client.put(url, json={"slide_ids": slides, "camera": "always"}).status_code == 422
+    world.client.put(url, json={"slide_ids": slides, "camera": "required", "show_names": True})
+    door = world.as_learner("amit").get(f"/tutor-class/v1/classes/{ss}/status").json()
+    assert (door["camera"], door["show_names"]) == ("required", True)
+    inside = world.client.post(f"/tutor-class/v1/classes/{ss}/join").json()["class"]
+    assert (inside["camera"], inside["show_names"]) == ("required", True)

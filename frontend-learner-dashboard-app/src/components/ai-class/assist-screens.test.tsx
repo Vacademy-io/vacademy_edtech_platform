@@ -72,6 +72,22 @@ describe("what staff who run a class are shown", () => {
     expect(renderToStaticMarkup(<AssistantPanel controller={controller(state(staff, desk))} camera={camera()} />)).not.toContain("Here now");
   });
 
+  it("puts whoever asks to come in without a camera first, with the way to let them in", () => {
+    const person = { hand: false, answered: 0, correct: 0, points: 0, now: null, here: true };
+    const roster = (over: object) => ({
+      type: "roster", t: 6_000, here: 1, left: 0, people: [{ ...person, identity: "u_b", name: "Bela Rao", ...over }],
+    });
+    const html = (over: object) =>
+      renderToStaticMarkup(<AssistantPanel controller={controller(state(staff, desk, roster(over)))} camera={camera()} />);
+    const asks = html({ camera: false, asks_in: true });
+    expect(asks).toContain("Let Bela Rao in without a camera");
+    expect(asks.indexOf("Bela Rao")).toBeLessThan(asks.indexOf("Go live with my voice"));
+    const off = html({ camera: false, asks_in: false });
+    expect(off).toContain("Camera is off");
+    expect(off).not.toContain("Let Bela Rao in");
+    expect(html({ camera: true, asks_in: false })).not.toContain("Camera is off");
+  });
+
   it("shows what is suggested to them, and what each would give the class", () => {
     const items = {
       type: "suggestions", t: 6_000,

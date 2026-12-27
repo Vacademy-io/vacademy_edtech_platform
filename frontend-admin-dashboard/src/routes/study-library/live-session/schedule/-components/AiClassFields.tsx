@@ -39,6 +39,7 @@ import { PickedLessons } from './AiClassAgenda';
 import { AiClassAssistants } from './AiClassAssistants';
 import { AiClassCoursePicker } from './AiClassCoursePicker';
 import { AiClassItemDialog, type ItemEditor } from './AiClassItemDialog';
+import { AiClassLearnerFields } from './AiClassLearnerFields';
 import { AiClassTeacherFields } from './AiClassTeacherFields';
 import { SectionCard } from './SectionCard';
 
@@ -51,6 +52,8 @@ const NOTHING_PICKED: AiClassPicks = {
     assistants: [],
     waitForAssistant: false,
     record: true,
+    camera: 'on',
+    showNames: false,
     lead: 'ai',
 };
 const DEFAULT_MAX_AGENDA = 12;
@@ -257,6 +260,11 @@ export function AiClassFields({
                 waitForAssistant={picks.waitForAssistant}
                 lead={picks.lead}
                 max={availability.data?.max_assistants ?? DEFAULT_MAX_ASSISTANTS}
+                onChange={update}
+            />
+            <AiClassLearnerFields
+                camera={picks.camera}
+                showNames={picks.showNames}
                 onChange={update}
             />
             <div className="flex items-start gap-3 border-t border-neutral-100 pt-4">

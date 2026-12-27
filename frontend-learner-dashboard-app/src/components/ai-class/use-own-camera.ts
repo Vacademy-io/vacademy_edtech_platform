@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { cameraConstraints, deviceChoice } from "@/lib/ai-class/devices";
+import type { ClassCameraRule } from "@/lib/ai-class/protocol";
 
 import { useDeviceChoice } from "./use-devices";
 
@@ -24,21 +25,33 @@ const remember = (on: boolean): void => {
 };
 
 /**
- * The learner's own camera, shown to them alone: a local picture, never sent
- * anywhere and never recorded. Off until they ask for it, remembered on this
- * device, and let go when they leave the class.
+ * The learner's own camera on their own screen. `rule` is what the class asks
+ * for: "off" = shut until they open it (remembered on this device), "on" = open
+ * until they shut it, "required" = open. It is only open while `active`, and is
+ * let go when they leave the class.
  */
-export function useOwnCamera() {
-  const [wanted, setWanted] = useState(remembered);
+export function useOwnCamera(rule: ClassCameraRule = "off", active = true) {
+  /** What this person chose in this visit; null = nothing yet. */
+  const [chosen, setChosen] = useState<boolean | null>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [failed, setFailed] = useState(false);
+  /** It was open at some time in this visit. */
+  const [opened, setOpened] = useState(false);
   const { cameraId } = useDeviceChoice();
   const supported = typeof navigator !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia);
-  const streamRef = useRef<MediaStream | null>(null);
+  const locked = rule === "required";
+  const wanted = locked || (chosen ?? (rule === "on" || remembered()));
+  const on = wanted && supported && !failed;
 
   useEffect(() => {
-    if (!wanted || !supported) return;
+    if (!on || !active) return;
     let gone = false;
+    let own: MediaStream | null = null;
+    const lost = () => {
+      if (gone) return;
+      setFailed(true);
+      if (rule === "off") remember(false);
+    };
     navigator.mediaDevices
       .getUserMedia({ video: { ...cameraConstraints(deviceChoice()), width: { ideal: 480 } }, audio: false })
       .then((s) => {
@@ -46,34 +59,32 @@ export function useOwnCamera() {
           s.getTracks().forEach((track) => track.stop());
           return;
         }
-        streamRef.current = s;
+        own = s;
+        // Unplugged, or taken away by the browser.
+        s.getVideoTracks()[0]?.addEventListener("ended", lost);
         setStream(s);
+        setOpened(true);
       })
-      .catch(() => {
-        if (gone) return;
-        setFailed(true);
-        remember(false);
-        setWanted(false);
-      });
+      .catch(lost);
     return () => {
       gone = true;
-      streamRef.current?.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
+      own?.getTracks().forEach((track) => track.stop());
       setStream(null);
     };
-  }, [wanted, supported, cameraId]);
+  }, [on, active, rule, cameraId]);
 
   const turnOn = useCallback(() => {
     setFailed(false);
-    remember(true);
-    setWanted(true);
-  }, []);
+    setChosen(true);
+    if (rule === "off") remember(true);
+  }, [rule]);
   const turnOff = useCallback(() => {
-    remember(false);
-    setWanted(false);
-  }, []);
+    if (rule === "required") return;
+    setChosen(false);
+    if (rule === "off") remember(false);
+  }, [rule]);
 
-  return { supported, on: wanted, stream, failed, turnOn, turnOff };
+  return { supported, on, stream, failed, opened, locked, turnOn, turnOff };
 }
 
 export type OwnCamera = ReturnType<typeof useOwnCamera>;

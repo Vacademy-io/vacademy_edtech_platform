@@ -251,6 +251,11 @@ class SetupRequest(BaseModel):
     face: bool = True
     # Keep the class to be watched again. Everyone who comes in is told.
     record: bool = True
+    # The learners' own cameras: open unless they turn it off, needed to come in, or left to them.
+    # Left out (an older admin app) = as before: left to them.
+    camera: str = Field(default="off", pattern=r"^(off|on|required)$")
+    # Learners see the names of who is in the class (never a picture).
+    show_names: bool = False
     # Seconds a question stays open, by kind (mcq, numeric, open, poll); missing = the usual time.
     quiz_seconds: Optional[Dict[str, int]] = None
 
@@ -283,6 +288,7 @@ def _setup_view(db: Session, institute_id: str, setup: Dict[str, Any]) -> Dict[s
         "agenda": _agenda_view(db, institute_id, setup),
         "assistants": runner.assistants_of(setup), "wait_for_assistant": bool(options.get("wait_for_assistant")),
         "lead": "person" if runner.led_by_person(setup) else "ai", "record": runner.records(setup),
+        "camera": runner.camera_of(setup), "show_names": runner.shows_names(setup),
         "package_session_id": setup.get("package_session_id"), "language": setup.get("language"),
         "face": options.get("face", True) is not False, "quiz_seconds": options.get("quiz_seconds") or {},
         "ready": False, "lessons": [], "not_ready": list(setup["slide_ids"]), "estimate": None, "teacher": None,
@@ -386,6 +392,9 @@ def save_setup(live_session_id: str, body: SetupRequest, caller: Caller = Depend
     options: Dict[str, Any] = {"face": bool(body.face), "agenda": agenda}
     if not body.record:
         options["record"] = False
+    options["camera"] = body.camera
+    if body.show_names:
+        options["show_names"] = True
     if assistants:
         options["assistants"] = assistants
         if body.wait_for_assistant:
@@ -611,7 +620,7 @@ def _planned(db: Session, facts: store.ScheduleFacts) -> Dict[str, Any]:
             cfg = plan["config"]
             out = {"ready": True, "teacher_name": cfg["teacher_name"], "minutes": plan["minutes"],
                    "teacher_avatar_file_id": cfg.get("teacher_avatar_file_id"), "language": plan["language"],
-                   "recorded": bool(cfg.get("record"))}
+                   "recorded": bool(cfg.get("record")), "camera": cfg["camera"], "show_names": cfg["show_names"]}
         except CannotGive:
             pass
     if len(_plan_cache) > 2000:
@@ -626,7 +635,9 @@ def _class_view(row: Dict[str, Any]) -> Dict[str, Any]:
             "teacher_avatar_file_id": cfg.get("teacher_avatar_file_id"), "language": row["language"],
             "starts_at_ms": _ms(row["starts_at"]), "minutes": cfg.get("est_minutes"),
             # Said at the door, and shown all through the class.
-            "recorded": recording.wanted(cfg)}
+            "recorded": recording.wanted(cfg),
+            # Whether their camera is asked for, and whether their name is shown to the others.
+            "camera": cfg.get("camera") or "off", "show_names": bool(cfg.get("show_names"))}
 
 
 def _status(db: Session, facts: store.ScheduleFacts) -> Dict[str, Any]:
@@ -657,12 +668,12 @@ def _status(db: Session, facts: store.ScheduleFacts) -> Dict[str, Any]:
         view = _class_view(row)
         out.update({"teacher_name": view["teacher_name"], "teacher_avatar_file_id": view["teacher_avatar_file_id"],
                     "minutes": view["minutes"], "language": view["language"], "class_id": row["id"],
-                    "end_reason": row["end_reason"], "recorded": view["recorded"],
+                    "end_reason": row["end_reason"], "recorded": view["recorded"], "camera": view["camera"], "show_names": view["show_names"],
                     # It can be watched again.
                     "replay": row["status"] == store.ENDED and store.has_timeline(db, row["id"])})
     elif state in ("open", "not_open"):
         planned = _planned(db, facts)
-        out.update({k: planned.get(k) for k in ("teacher_name", "teacher_avatar_file_id", "minutes", "language", "recorded")})
+        out.update({k: planned.get(k) for k in ("teacher_name", "teacher_avatar_file_id", "minutes", "language", "recorded", "camera", "show_names")})
         if not planned["ready"]:
             state, out["reason"] = "unavailable", "no_lesson"
     out["state"] = state

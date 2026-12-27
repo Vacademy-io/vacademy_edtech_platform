@@ -117,6 +117,8 @@ const aiClassPicksSchema = z.object({
     assistants: z.array(z.string()),
     waitForAssistant: z.boolean(),
     record: z.boolean(),
+    camera: z.enum(['on', 'required', 'off']),
+    showNames: z.boolean(),
     lead: z.enum(['ai', 'person']),
     quizSeconds: z.record(z.number()).optional(),
     // The class is being given: its lessons can no longer be changed (nor found wanting).

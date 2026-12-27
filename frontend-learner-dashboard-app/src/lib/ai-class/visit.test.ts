@@ -447,6 +447,45 @@ describe("ClassVisit", () => {
     });
   });
 
+  describe("the learner's own camera, in a class that asks for one", () => {
+    const cameras = () => said("camera");
+    beforeEach(() => {
+      api.join.mockResolvedValue({ ...pass, class: { ...pass.class, camera: "required", show_names: true } });
+    });
+
+    it("says whether it is open, once, and again to a class that meets this seat anew", async () => {
+      await comeIn();
+      expect(now().details).toMatchObject({ camera: "required", showNames: true });
+      now().tellCamera(false, true);
+      now().tellCamera(false, true);
+      await wait(1_000);
+      expect(cameras()).toEqual([{ type: "camera", on: false, ask: true }]);
+      expect(now().state.cameraOk).toBe(false);
+      hear({ type: "camera_ok", t: Date.now() });
+      expect(now().state.cameraOk).toBe(true);
+      now().tellCamera(true, false);
+      snapshot({ seq: 900, camera_ok: true });
+      await wait(1_000);
+      expect(cameras().at(-1)).toEqual({ type: "camera", on: true });
+      expect(cameras().length).toBeGreaterThan(2);
+    });
+
+    it("says nothing where the class asks for none", async () => {
+      api.join.mockResolvedValue(pass);
+      await comeIn();
+      now().tellCamera(true, false);
+      await wait(1_000);
+      expect(cameras()).toEqual([]);
+    });
+
+    it("keeps the names of who is here", async () => {
+      await comeIn();
+      expect(now().state.names).toEqual([]);
+      hear({ type: "names", t: Date.now(), seq: 901, names: ["Amit Shah", "Bela Rao"] });
+      expect(now().state.names).toEqual(["Amit Shah", "Bela Rao"]);
+    });
+  });
+
   it("releases everything when it is left or stopped, and can be started again", async () => {
     await comeIn();
     now().leave();

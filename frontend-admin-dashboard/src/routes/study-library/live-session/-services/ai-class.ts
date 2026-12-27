@@ -157,6 +157,10 @@ export interface AiClassEstimate {
     enough: boolean;
 }
 
+/** The learners' own cameras: left to them, open unless they turn it off, or needed to come in. */
+export const AI_CLASS_CAMERAS = ['on', 'required', 'off'] as const;
+export type AiClassCamera = (typeof AI_CLASS_CAMERAS)[number];
+
 export interface AiClassSetup {
     live_session_id: string;
     slide_ids: string[];
@@ -173,6 +177,9 @@ export interface AiClassSetup {
     wait_for_assistant?: boolean;
     /** Absent from a server that does not record yet. */
     record?: boolean;
+    camera?: AiClassCamera;
+    /** Learners see the names of who is in the class. */
+    show_names?: boolean;
     /** Who leads: the AI teacher, or one of the assistants, who calls the AI teacher when needed. */
     lead?: 'ai' | 'person';
     /** Slide ids that were picked but have no prepared lesson any more: the class skips them. */
@@ -190,6 +197,8 @@ export interface AiClassSetupRequest {
     assistants: string[];
     wait_for_assistant: boolean;
     record: boolean;
+    camera: AiClassCamera;
+    show_names: boolean;
     lead: 'ai' | 'person';
     package_session_id?: string;
     language?: string;

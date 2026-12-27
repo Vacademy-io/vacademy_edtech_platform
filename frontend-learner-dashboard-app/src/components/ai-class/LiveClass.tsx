@@ -16,6 +16,7 @@ import { ClassStage } from "./ClassStage";
 import { DoubtsPanel } from "./Doubts";
 import { HandButton } from "./HandButton";
 import { stageMoment, waitingDoubts } from "./moment";
+import { NamesHere } from "./NamesHere";
 import { NoticeStrips } from "./Notices";
 import { OwnCameraThumb, OwnCameraTile } from "./OwnCameraTile";
 import { ReactionButtons } from "./Reactions";
@@ -25,7 +26,7 @@ import { speakerSeen, SpeakerTile, TeacherSpot, useSpeakerName } from "./Speaker
 import { SpeakingBars } from "./TeacherTile";
 import { useDoubtDraft } from "./use-doubt-draft";
 import { useNumbers } from "./use-numbers";
-import { useOwnCamera } from "./use-own-camera";
+import type { OwnCamera } from "./use-own-camera";
 import { useScreenAwake } from "./use-screen-awake";
 
 type SheetTab = "ask" | "scores" | "run";
@@ -80,11 +81,10 @@ export const Caption: React.FC<{ controller: AiClassController; teacherName: str
 };
 
 /** In the class: a wide screen has everything side by side, a phone keeps doubts and scores in a sheet. */
-export const LiveClass: React.FC<{ controller: AiClassController; onLeave(): void }> = ({ controller, onLeave }) => {
+export const LiveClass: React.FC<{ controller: AiClassController; camera: OwnCamera; onLeave(): void }> = ({ controller, camera, onLeave }) => {
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
   const wide = useMediaQuery("(min-width: 1024px)");
-  const camera = useOwnCamera();
   const [draft, setDraft] = useDoubtDraft();
   const [sheet, setSheet] = useState<SheetTab | null>(null);
   useScreenAwake(true);
@@ -140,6 +140,7 @@ export const LiveClass: React.FC<{ controller: AiClassController; onLeave(): voi
                 {scores}
               </section>
             )}
+            {taught && !runs && <NamesHere controller={controller} />}
             {!runs && (
               <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
                 <h2 className="text-subtitle font-semibold text-foreground">{t("doubts.title")}</h2>
@@ -152,7 +153,7 @@ export const LiveClass: React.FC<{ controller: AiClassController; onLeave(): voi
     );
   }
 
-  const waiting = runs ? (state.desk?.doubts_open ?? 0) : waitingDoubts(state.doubts).length;
+  const waiting = runs ? (state.desk?.doubts_open ?? 0) + (state.roster?.people.filter((p) => p.asks_in).length ?? 0) : waitingDoubts(state.doubts).length;
   const asking = moment === "question";
   // On a phone the top row is too small for a person's camera: it gets a corner of the stage,
   // except while a question or a turn to speak needs every bit of it.
@@ -268,6 +269,7 @@ export const LiveClass: React.FC<{ controller: AiClassController; onLeave(): voi
               )}
               <TabsContent value="scores" className="mt-0 flex flex-col gap-5">
                 {scores}
+                {!runs && <NamesHere controller={controller} className="border-0 p-0 shadow-none" />}
                 {!runs && <OwnCameraTile camera={camera} />}
               </TabsContent>
             </div>

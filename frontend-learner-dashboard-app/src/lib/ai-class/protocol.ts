@@ -84,7 +84,8 @@
  *   plays it ONLY while the teacher's own messages name that seat as the
  *   speaker (`control.speaker` / `snapshot.speaker`). Sound or video from any
  *   other seat, or from that seat at any other time, is never played or shown:
- *   learners never see each other, and hear only the one who has a turn.
+ *   learners never see each other (at most their names, where the class shows
+ *   them), and hear only the one who has a turn.
  * - Times are server times in milliseconds. `snapshot.server_ms` (and `t` on
  *   every event) give the offset to the device clock; count a question down
  *   to `closes_at_ms` on the server clock, never from the moment it arrived.
@@ -407,6 +408,10 @@ export interface SnapshotEvent {
   handover: boolean;
   /** This seat runs the class with the AI teacher (start, pause, speak, ask a question, end). */
   assistant?: boolean;
+  /** This person may be here without the camera the class asks for. Absent from an older server. */
+  camera_ok?: boolean;
+  /** Who is here, by name; empty in a class that does not show it. */
+  names?: string[];
   /** See `ControlEvent`. */
   waiting?: boolean;
   speaker?: ClassSpeaker | null;
@@ -566,9 +571,13 @@ export interface RosterPerson {
   points: number;
   /** Has answered the question that is open now; null when none is. */
   now: boolean | null;
+  /** Their own camera is open; null = not known. Absent in a class that asks for no camera. */
+  camera?: boolean | null;
+  /** Has no camera, in a class that needs one, and asks to be let in. */
+  asks_in?: boolean;
 }
 
-/** Who came to the class, by name. Sent to assistants only: learners never see each other. */
+/** Who came to the class, by name. Sent to assistants only. */
 export interface RosterEvent {
   type: "roster";
   t: number;
@@ -576,6 +585,20 @@ export interface RosterEvent {
   people: RosterPerson[];
   here: number;
   left: number;
+}
+
+/** To everyone, in a class that shows it: who is here, by name. */
+export interface NamesEvent {
+  type: "names";
+  t: number;
+  seq: number;
+  names: string[];
+}
+
+/** This learner may be in the class without the camera it asks for. */
+export interface CameraOkEvent {
+  type: "camera_ok";
+  t: number;
 }
 
 /** Something the class could be given next. It reaches the class only when the assistant picks it. */
@@ -625,6 +648,7 @@ export type ClassBroadcastEvent =
   | ReactionsEvent
   | ProgressEvent
   | ControlEvent
+  | NamesEvent
   | EndedEvent;
 
 export type ClassPrivateEvent =
@@ -639,6 +663,7 @@ export type ClassPrivateEvent =
   | RosterEvent
   | OutlineEvent
   | SuggestionsEvent
+  | CameraOkEvent
   | ControlRefusedEvent
   | ControlDoneEvent;
 
@@ -658,6 +683,8 @@ export type ClassOutgoing =
   /** From the learner who has a turn to speak aloud: my microphone is on; `false` = I am done, or would rather not. */
   | { type: "guest_mic"; on: boolean }
   | { type: "reaction"; emoji: ClassReaction }
+  /** This learner's own camera is open or not (no picture goes with it); `ask` = let me in without one. */
+  | { type: "camera"; on: boolean; ask?: boolean }
   /** From an assistant only; ignored from anyone else. */
   | { type: "control"; action: "pause" | "resume" | "end" | "start" | "give_back" | "skip" | "repeat" }
   | { type: "control"; action: "remove_doubt" | "answer_doubt"; doubt_id: string }
@@ -673,6 +700,8 @@ export type ClassOutgoing =
   /** While speaking to the room: give this learner a turn to speak aloud, or end the turn that is on. */
   | { type: "control"; action: "let_speak"; identity: string }
   | { type: "control"; action: "stop_speak" }
+  /** Let this learner in without the camera the class asks for. */
+  | { type: "control"; action: "excuse_camera"; identity: string }
   /** Speak to the room in place of the AI teacher (`camera`: be seen too). Sent again to switch the camera. */
   | { type: "control"; action: "take_floor"; camera: boolean }
   /** A question put to the room on the spot: 2 to 6 options (with or without a right one), or none for a typed answer. */
@@ -711,6 +740,9 @@ export type ClassDoorState =
   /** AI classes are off, or this one has no lesson. */
   | "unavailable";
 
+/** The learners' own cameras: theirs to open, open until they shut it, or needed to come in. */
+export type ClassCameraRule = "off" | "on" | "required";
+
 /** `GET /classes/{schedule_id}/status` */
 export interface ClassStatus {
   schedule_id: string;
@@ -735,6 +767,9 @@ export interface ClassStatus {
   given?: boolean;
   /** The class is recorded. Absent from an older server. */
   recorded?: boolean | null;
+  camera?: ClassCameraRule | null;
+  /** Learners see the names of who is in the class. */
+  show_names?: boolean | null;
   /** It is over, and its recording can be watched. */
   replay?: boolean;
 }
@@ -757,6 +792,8 @@ export interface ClassJoin {
     starts_at_ms: number | null;
     minutes: number;
     recorded?: boolean;
+    camera?: ClassCameraRule;
+    show_names?: boolean;
   };
   /** null = this class has no animated face: show the teacher's picture and play her voice. */
   face: { provider: "spatius"; app_id: string; avatar_id: string } | null;

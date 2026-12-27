@@ -9,6 +9,8 @@ const picked = (over: Record<string, unknown> = {}) => ({
     assistants: [],
     waitForAssistant: false,
     record: true,
+    camera: 'on',
+    showNames: false,
     lead: 'ai',
     ...over,
 });

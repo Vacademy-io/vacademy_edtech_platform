@@ -76,7 +76,7 @@ export class ClassReplay {
     const c = recording.class;
     this.details = {
       title: c.title, teacherName: c.teacher_name, teacherAvatarFileId: c.teacher_avatar_file_id, language: c.language,
-      minutes: c.minutes, startsAtMs: c.starts_at_ms, recorded: true, replay: true,
+      minutes: c.minutes, startsAtMs: c.starts_at_ms, recorded: true, replay: true, camera: "off", showNames: false,
     };
     this.catchUp();
     this.view = this.build();
@@ -268,7 +268,7 @@ export class ClassReplay {
           screen: this.screen && this.state.speaker !== null, mountScreen: this.mountScreen,
         },
         assist: NO_ASSIST, ownTurn: NO_TURN, serverNow: this.now, join: nothingYet, retry: nothing, answer: this.answer,
-        askDoubt: nothing, upvote: nothing, setHand: nothing, sayOnFloor: nothing, react: nothing, transcribe: this.noWords,
+        askDoubt: nothing, upvote: nothing, setHand: nothing, sayOnFloor: nothing, tellCamera: nothing, react: nothing, transcribe: this.noWords,
         unblockSound: nothingYet, leave: nothing,
       },
       clock: {

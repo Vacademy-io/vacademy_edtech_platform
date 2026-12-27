@@ -217,6 +217,10 @@ export interface ClassState {
   floor: ClassFloor;
   hand: ClassHand;
   people: number;
+  /** Who is here, by name; empty in a class that does not show it. */
+  names: string[];
+  /** This person may be here without the camera the class asks for. */
+  cameraOk: boolean;
   /** The last few seconds of the room's reactions. */
   reactions: ReactionBurst[];
   /** Staff paused the class. */
@@ -327,6 +331,8 @@ export function initialClassState(): ClassState {
     floor: NO_FLOOR,
     hand: HAND_DOWN,
     people: 0,
+    names: [],
+    cameraOk: false,
     reactions: [],
     paused: false,
     assistant: false,
@@ -513,6 +519,8 @@ function fromSnapshot(state: ClassState, snap: SnapshotEvent, at: number): Class
       ? { up: true, position: state.hand.up ? state.hand.position : null, asking: null }
       : HAND_DOWN,
     people: snap.people,
+    names: snap.names ?? [],
+    cameraOk: snap.camera_ok === true,
     paused: snap.paused,
     assistant: snap.assistant === true,
     waiting: snap.waiting === true && !over,
@@ -760,6 +768,10 @@ function applyOne(state: ClassState, event: Exclude<ClassEvent, SnapshotEvent>, 
       return { ...state, hand: { up: event.up, position: event.position, asking: null } };
     case "people":
       return { ...state, people: event.count };
+    case "names":
+      return { ...state, names: event.names };
+    case "camera_ok":
+      return { ...state, cameraOk: true };
     case "reactions":
       return {
         ...state,

@@ -271,6 +271,20 @@
             "summary": "An assistant leads, and calls the AI teacher when needed."
         }
     },
+    "learners": {
+        "title": "Learners",
+        "camera": {
+            "label": "Learners’ cameras",
+            "on": "Camera on",
+            "onHint": "Each learner’s camera opens when they come in. They can turn it off.",
+            "required": "Camera required",
+            "requiredHint": "A learner needs their camera on to come in. An assistant can let someone in without one. If no assistant is there, they are let in.",
+            "off": "Camera optional",
+            "offHint": "The camera stays off unless the learner turns it on."
+        },
+        "names": "Show learners who is in the class",
+        "namesHint": "They see names only. Learners never see each other’s video."
+    },
     "run": {
         "action": "Run this class",
         "failed": "The class could not be opened. Please try again.",

@@ -58,6 +58,9 @@ SAVE_FINAL_RETRY_SECONDS = (1.0,) * 5 + (2.0,) * 25 + (5.0,) * 25
 # for the rest of it (a stuck button must not flood the room).
 RATE_WINDOW_MS = 5000
 RATE_MAX = 12
+# The names of who is here go to every screen: when they change, and no oftener than this.
+NAMES_EVERY_MS = 5_000
+NAMES_SHOWN = 300
 # Questions an assistant asks on the spot: this many may wait their turn, and
 # each is this long and has this many options at most.
 ASKED_NOW_MAX_WAITING = 3
@@ -153,6 +156,11 @@ class ClassConfig:
     # Called after a silence, her face was just brought back: this long for
     # every screen to show it, before her first words.
     call_settle_seconds: float = 3.0
+    # The learners' own cameras: off (theirs to show themselves, nobody is told)
+    # | on (open unless they turn it off) | required (needed to come in).
+    camera: str = "off"
+    # Learners are shown the names of who is here (never a picture).
+    show_names: bool = False
 
 
 @dataclass
@@ -166,6 +174,9 @@ class Member:
     assistant: bool = False
     joined_ms: int = 0
     seen_ms: int = 0                 # total time present, for attendance
+    camera: Optional[bool] = None    # their own camera is open, as their device says; None = not said
+    asks_in: bool = False            # has no camera, and asks to be let in without one
+    excused: bool = False            # may be here without a camera
     _since_ms: int = 0
 
 
@@ -279,6 +290,8 @@ class ClassEngine:
         self._suggest_times = 0
         self._suggest_task: Optional["asyncio.Future"] = None
         self._suggest_sent: Dict[str, Any] = {}
+        self._names_sent: Optional[List[str]] = None
+        self._names_ms = -NAMES_EVERY_MS
         self._save_lock = asyncio.Lock()   # saves reach the store one at a time, newest last
         if resume:
             self._restore(resume)
@@ -338,6 +351,7 @@ class ClassEngine:
             m.staff, m.assistant = staff, runs
             if name:
                 m.name = name
+        m.camera, m.asks_in = None, False  # said again by the screen that is there now
         if identity == self._speaker:
             self._speaker_gone_ms = None
         if identity == self._guest:
@@ -434,6 +448,8 @@ class ClassEngine:
             self._dirty = True
             await self._send(identity, {"type": "hand", "up": identity in self.hands,
                                         "position": (self.hands.index(identity) + 1) if identity in self.hands else 0})
+        elif kind == "camera":
+            await self._on_camera(m, msg)
         elif kind == "guest_mic":
             if identity != self._guest:
                 return
@@ -526,6 +542,45 @@ class ClassEngine:
             await self._send(self._speaker, {"type": "control_refused", "action": "let_speak", "reason": reason})
         await self._emit(self._control_event())
 
+    # ── the learners' own cameras, and who is here ───────────────────────────
+
+    async def _on_camera(self, m: Member, msg: Dict[str, Any]) -> None:
+        """A device says whether its camera is open, and asks to be let in
+        without one. No picture comes with it."""
+        if self.cfg.camera == "off":
+            return
+        m.camera = msg.get("on") is True
+        m.asks_in = msg.get("ask") is True and not m.camera and not m.excused and self.cfg.camera == "required"
+        if m.excused and msg.get("ask") is True:
+            await self._send(m.identity, {"type": "camera_ok"})      # let in before: told once more
+        await self._let_in_unattended()
+
+    async def _excuse(self, m: Member) -> None:
+        m.excused, m.asks_in, self._dirty = True, False, True
+        await self._send(m.identity, {"type": "camera_ok"})
+
+    async def _let_in_unattended(self) -> None:
+        """With nobody there to ask, a broken camera keeps no one out."""
+        if any(x.present and x.assistant for x in self.members.values()):
+            return
+        for m in [x for x in self.members.values() if x.present and x.asks_in]:
+            await self._excuse(m)
+
+    def names_here(self) -> List[str]:
+        """Who is here, by name, for the learners: only in a class set to show it."""
+        if not self.cfg.show_names:
+            return []
+        return sorted((m.name for m in self.learners_present()), key=str.casefold)[:NAMES_SHOWN]
+
+    async def _send_names(self) -> None:
+        now = self.room.now_ms()
+        if not self.cfg.show_names or now - self._names_ms < NAMES_EVERY_MS:
+            return
+        names = self.names_here()
+        if names != self._names_sent:
+            self._names_sent, self._names_ms = names, now
+            await self._emit({"type": "names", "names": names})
+
     async def _let_speak(self, by: Optional[str], identity: Any) -> None:
         """The assistant who is speaking to the class gives one learner a turn
         to speak aloud. Nothing is heard until the learner turns their own
@@ -596,6 +651,12 @@ class ClassEngine:
             return
         if action == "let_speak":
             await self._let_speak(by, data.get("identity"))
+            return
+        if action == "excuse_camera":
+            m = self.members.get(data.get("identity")) if isinstance(data.get("identity"), str) else None
+            if m is not None and not m.staff:
+                await self._excuse(m)
+                await self._send_desks()
             return
         if action == "stop_speak":
             if by == self._speaker:
@@ -1481,6 +1542,8 @@ class ClassEngine:
                 if self._guest is not None and not self._guest_on \
                         and self.room.now_ms() - self._guest_since_ms >= GUEST_WAIT_MS:
                     await self._end_guest("guest_no_answer")
+                await self._let_in_unattended()
+                await self._send_names()
                 await self._send_desks()
                 # Not before this server has begun to teach again: until then the
                 # save of the server before it stands (it may be storing an ending).
@@ -1546,7 +1609,8 @@ class ClassEngine:
             people.append({"identity": m.identity, "name": m.name, "here": m.present, "hand": m.identity in self.hands,
                            "answered": st.answered if st else 0, "correct": st.correct if st else 0,
                            "points": st.points if st else 0,
-                           "now": (m.identity in rnd.answers) if rnd is not None else None})
+                           "now": (m.identity in rnd.answers) if rnd is not None else None,
+                           **({"camera": m.camera, "asks_in": m.asks_in} if self.cfg.camera != "off" else {})})
         here = sum(1 for m in came if m.present)
         return {"type": "roster", "people": people, "here": here, "left": len(came) - here}
 
@@ -1680,6 +1744,10 @@ class ClassEngine:
             "guest": self._guest_public(),
             # a person leads the class, and what the AI teacher was called for (if anything)
             "led": self._led, "call": self._call_public(),
+            # may be here without the camera this class asks for
+            "camera_ok": bool(m and (m.staff or m.excused)),
+            # who is here, by name (empty in a class that does not show it)
+            "names": self.names_here(),
         }
 
     # ── the class ────────────────────────────────────────────────────────────
@@ -2027,7 +2095,7 @@ class ClassEngine:
         """Everything another server needs to carry this class on."""
         now = self.room.now_ms()
         members = [{"identity": m.identity, "name": m.name, "staff": m.staff, "assistant": m.assistant,
-                    "joined_ms": m.joined_ms,
+                    "joined_ms": m.joined_ms, "excused": m.excused,
                     "seen_ms": m.seen_ms + (max(now - m._since_ms, 0) if m.present else 0)}
                    for m in self.members.values()]
         out = {"v": 1, "plan_id": self.plan.plan_id, "plan_version": self.plan.version, **self._stable,
@@ -2074,7 +2142,7 @@ class ClassEngine:
                 self.members[str(row["identity"])] = Member(
                     identity=str(row["identity"]), name=str(row.get("name") or "Learner"), present=False,
                     staff=bool(row.get("staff")), assistant=bool(row.get("assistant", row.get("staff"))),
-                    joined_ms=_as_int(row.get("joined_ms")),
+                    joined_ms=_as_int(row.get("joined_ms")), excused=bool(row.get("excused")),
                     seen_ms=_as_int(row.get("seen_ms")))
         self.hands = [h for h in (state.get("hands") or []) if isinstance(h, str)]
         self.done, self.questions = _as_int(state.get("done")), _as_int(state.get("questions"))

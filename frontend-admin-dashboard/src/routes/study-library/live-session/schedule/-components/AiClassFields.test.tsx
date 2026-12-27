@@ -294,6 +294,8 @@ describe('scheduling a new AI class', () => {
             assistants: [],
             wait_for_assistant: false,
             record: true,
+            camera: 'on',
+            show_names: false,
             lead: 'ai',
             language: 'en',
             face: true,
@@ -369,6 +371,8 @@ describe('scheduling a new AI class', () => {
             assistants: ['u1'],
             waitForAssistant: true,
             record: true,
+            camera: 'on',
+            showNames: false,
             lead: 'ai',
         });
         // One of them may lead it instead: it then always waits for them.

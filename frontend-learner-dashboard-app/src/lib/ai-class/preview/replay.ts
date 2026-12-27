@@ -57,7 +57,7 @@ export class ReplayController {
     const { class: c } = recording;
     const details: ClassDetails = {
       title: c.title, teacherName: c.teacher_name, teacherAvatarFileId: c.teacher_avatar_file_id, language: c.language,
-      minutes: c.minutes, startsAtMs: c.starts_at_ms, recorded: false, replay: false,
+      minutes: c.minutes, startsAtMs: c.starts_at_ms, recorded: false, replay: false, camera: "off", showNames: false,
     };
     this.shown = {
       stage: "in", connection: "connected", problem: null, refusal: null, door: null, details,
@@ -206,6 +206,7 @@ export class ReplayController {
       upvote: this.upvote,
       setHand: this.setHand,
       sayOnFloor: this.sayOnFloor,
+      tellCamera: () => undefined,
       react: this.react,
       transcribe: this.transcribe,
       unblockSound: this.nothingYet,

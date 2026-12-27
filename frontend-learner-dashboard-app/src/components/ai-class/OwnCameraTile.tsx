@@ -30,33 +30,35 @@ export const OwnCameraTile: React.FC<{ camera: OwnCamera; quiet?: boolean; class
       <div className={cn("flex flex-col gap-1", className)}>
         <MyButton type="button" buttonType="secondary" onClick={camera.turnOn} className="min-h-11 w-full gap-2">
           <VideoCamera size={18} />
-          {t("camera.show")}
+          {t(camera.failed ? "camera.again" : "camera.show")}
         </MyButton>
         <p className="flex items-center justify-center gap-1 text-caption text-muted-foreground">
           <EyeSlash size={14} aria-hidden="true" />
-          {t(camera.failed ? "camera.failed" : "camera.private")}
+          {t(camera.failed ? (camera.locked ? "devices.cameraNone" : "camera.failed") : "camera.private")}
         </p>
       </div>
     );
   }
   return (
-    <div className={cn("relative aspect-video w-full overflow-hidden rounded-2xl border border-border bg-muted", className)}>
+    <div className={cn("relative aspect-video w-full shrink-0 overflow-hidden rounded-2xl border border-border bg-muted", className)}>
       <video ref={video} autoPlay muted playsInline aria-label={t("camera.private")} className={cn("size-full object-cover", !looksAway(stream?.getVideoTracks()[0]) && "-scale-x-100")} />
       <p className="absolute bottom-2 start-2 flex items-center gap-1 rounded-full bg-card px-3 py-1 text-caption text-foreground shadow-sm">
         <EyeSlash size={14} aria-hidden="true" />
         {t("camera.private")}
       </p>
-      <MyButton
-        type="button"
-        buttonType="secondary"
-        layoutVariant="icon"
-        aria-label={t("camera.hide")}
-        title={t("camera.hide")}
-        onClick={camera.turnOff}
-        className="absolute end-2 top-2 size-11 rounded-full"
-      >
-        <X size={16} />
-      </MyButton>
+      {!camera.locked && (
+        <MyButton
+          type="button"
+          buttonType="secondary"
+          layoutVariant="icon"
+          aria-label={t("camera.hide")}
+          title={t("camera.hide")}
+          onClick={camera.turnOff}
+          className="absolute end-2 top-2 size-11 rounded-full"
+        >
+          <X size={16} />
+        </MyButton>
+      )}
     </div>
   );
 };

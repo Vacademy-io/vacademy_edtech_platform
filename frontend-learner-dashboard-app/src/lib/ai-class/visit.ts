@@ -69,7 +69,7 @@ const saidNo = (e: unknown): e is ClassRefusedError => e instanceof ClassRefused
 type AnswerMessage = Extract<ClassOutgoing, { type: "answer" }>;
 type Shown = Omit<
   AiClassController,
-  "face" | "serverNow" | "join" | "retry" | "answer" | "askDoubt" | "upvote" | "setHand" | "sayOnFloor" | "react" | "transcribe"
+  "face" | "serverNow" | "join" | "retry" | "answer" | "askDoubt" | "upvote" | "setHand" | "sayOnFloor" | "tellCamera" | "react" | "transcribe"
   | "unblockSound" | "leave" | "ownSound" | "speakerView" | "assist" | "ownTurn"
 > & {
   faceStatus: ClassFaceStatus; speakerVideo: boolean; speakerScreen: boolean; floor: ClassAssist["floor"]; publishing: Publishing;
@@ -187,6 +187,7 @@ export class ClassVisit {
         title: status.title, teacherName: status.teacher_name ?? null, teacherAvatarFileId: status.teacher_avatar_file_id ?? null,
         language: status.language ?? null, minutes: status.minutes ?? null, startsAtMs: status.starts_at_ms,
         recorded: status.recorded === true, replay: status.replay === true,
+        camera: status.camera ?? "off", showNames: status.show_names === true,
       },
     });
     switch (status.state) {
@@ -293,6 +294,7 @@ export class ClassVisit {
         title: pass.class.title, teacherName: pass.class.teacher_name, teacherAvatarFileId: pass.class.teacher_avatar_file_id,
         language: pass.class.language, minutes: pass.class.minutes, startsAtMs: pass.class.starts_at_ms,
         recorded: pass.class.recorded === true, replay: false,
+        camera: pass.class.camera ?? "off", showNames: pass.class.show_names === true,
       },
     });
   }
@@ -391,7 +393,10 @@ export class ClassVisit {
     const live = () => life === this.life && this.room !== null;
     return {
       onEvent: (event) => {
-        if (live()) this.dispatch({ type: "event", event, at: Date.now() });
+        if (!live()) return;
+        this.dispatch({ type: "event", event, at: Date.now() });
+        // The class has just met this seat (again), and knows nothing of its camera.
+        if (event.type === "snapshot") this.sayCamera();
       },
       onConnected: () => {
         if (!live()) return;
@@ -653,6 +658,21 @@ export class ClassVisit {
     this.pump();
   };
 
+  private camera: { on: boolean; ask: boolean } | null = null;
+
+  private tellCamera = (on: boolean, ask: boolean): void => {
+    if (this.camera?.on === on && this.camera.ask === ask) return;
+    this.camera = { on, ask };
+    this.sayCamera();
+  };
+
+  private sayCamera(): void {
+    const { state, details } = this.shown;
+    if (!this.camera || !state.snapshotSeen || state.staff || this.isOver() || (details?.camera ?? "off") === "off") return;
+    this.outbox.add({ type: "camera", on: this.camera.on, ...(this.camera.ask ? { ask: true } : {}) });
+    this.pump();
+  }
+
   private react = (emoji: ClassReaction): void => {
     const now = Date.now();
     if (this.isOver() || !this.room?.connected || now - this.reactedAt < REACTION_EVERY_MS) return;
@@ -892,6 +912,7 @@ export class ClassVisit {
     skip: () => this.control({ type: "control", action: "skip" }),
     repeat: () => this.control({ type: "control", action: "repeat" }),
     letSpeak: (identity: string) => this.control({ type: "control", action: "let_speak", identity }),
+    excuseCamera: (identity: string) => this.control({ type: "control", action: "excuse_camera", identity }),
     stopSpeak: () => this.control({ type: "control", action: "stop_speak" }),
     goTo: (topic: number, step?: number) =>
       this.control({ type: "control", action: "goto", topic, ...(step === undefined ? {} : { step }) }),
@@ -1035,6 +1056,7 @@ export class ClassVisit {
       upvote: this.upvote,
       setHand: this.setHand,
       sayOnFloor: this.sayOnFloor,
+      tellCamera: this.tellCamera,
       react: this.react,
       transcribe: this.transcribe,
       unblockSound: this.unblockSound,

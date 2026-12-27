@@ -225,6 +225,21 @@ def records(setup: Dict[str, Any]) -> bool:
     return options.get("record", True) is not False
 
 
+CAMERA_CHOICES = ("off", "on", "required")
+
+
+def camera_of(setup: Dict[str, Any]) -> str:
+    """The learners' own cameras (see `ClassConfig.camera`). A class set up
+    before there was a choice stays as it was: off."""
+    options = setup.get("options") if isinstance(setup.get("options"), dict) else {}
+    return options.get("camera") if options.get("camera") in CAMERA_CHOICES else "off"
+
+
+def shows_names(setup: Dict[str, Any]) -> bool:
+    options = setup.get("options") if isinstance(setup.get("options"), dict) else {}
+    return options.get("show_names") is True
+
+
 def plan_class(db: Session, *, institute_id: str, live_session_id: str, setup: Dict[str, Any]) -> Dict[str, Any]:
     """Everything decided about a class before it is given: the lesson
     versions, the teacher (name, voice, face), the language and how long it
@@ -274,6 +289,7 @@ def plan_class(db: Session, *, institute_id: str, live_session_id: str, setup: D
         "led": led_by_person(setup),
         # Kept to be watched again. Everyone who comes in is told, so it is settled with the class.
         "record": records(setup),
+        "camera": camera_of(setup), "show_names": shows_names(setup),
         # A class that overruns badly (a pause nobody ended) stops by itself.
         "max_minutes": MAX_CLASS_MINUTES if led_by_person(setup) else min(MAX_CLASS_MINUTES, max(minutes * 2 + 20, 45)),
     }
@@ -369,6 +385,7 @@ def class_config(row: Dict[str, Any]) -> ClassConfig:
         lobby_seconds=LOBBY_SECONDS, quiz_seconds=clean_quiz_seconds(c.get("quiz_seconds")),
         start_wait_seconds=ASSISTANT_WAIT_SECONDS
         if (c.get("wait_for_assistant") or c.get("led")) and c.get("assistants") else 0.0,
+        camera=c.get("camera") if c.get("camera") in CAMERA_CHOICES else "off", show_names=c.get("show_names") is True,
         led=bool(c.get("led") and c.get("assistants")), led_max_minutes=MAX_CLASS_MINUTES,
         max_minutes=int(cap) if isinstance(cap, (int, float)) and not isinstance(cap, bool) and cap > 0 else MAX_CLASS_MINUTES,
         starts_at_ms=ms(row["starts_at"]))

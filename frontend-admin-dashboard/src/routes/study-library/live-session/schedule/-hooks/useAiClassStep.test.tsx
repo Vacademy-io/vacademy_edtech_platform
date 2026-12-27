@@ -35,6 +35,8 @@ const picks = {
     assistants: [],
     waitForAssistant: false,
     record: true,
+    camera: 'on',
+    showNames: false,
     lead: 'ai',
 };
 const saved = samples.setup_put.body;
@@ -141,6 +143,8 @@ describe('saving what the class teaches', () => {
             assistants: [],
             wait_for_assistant: false,
             record: true,
+            camera: 'on',
+            show_names: false,
             lead: 'ai',
             package_session_id: 'batch-1',
             language: 'en',
