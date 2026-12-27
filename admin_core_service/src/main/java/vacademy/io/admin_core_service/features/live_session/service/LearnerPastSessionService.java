@@ -74,6 +74,7 @@ public class LearnerPastSessionService {
     private final LearnerPublicSessionVisibilityService publicSessionVisibilityService;
     private final LiveSessionAttendanceOnlyModeService attendanceOnlyModeService;
     private final ObjectMapper objectMapper;
+    private final vacademy.io.admin_core_service.features.learner_study_library.util.LearnerPeopleAnswer learnerPeople;
     /** Recordings / class materials a learner on a pause keeps (Breaks and holds, journey status rules). */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private vacademy.io.admin_core_service.features.enrolment_break.service.EnrolmentBreakGuard breakGuard;
@@ -343,7 +344,7 @@ public class LearnerPastSessionService {
 
         List<LiveSessionInstructorDTO> instructors = instructorsBySessionId.get(projection.getSessionId());
         if (instructors != null && !instructors.isEmpty()) {
-            builder.instructors(instructors);
+            builder.instructors(learnerPeople.classTeachers(instructors));
         }
 
         if (flags.showRecordings()) {

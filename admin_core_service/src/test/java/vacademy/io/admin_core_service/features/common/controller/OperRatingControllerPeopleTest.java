@@ -13,11 +13,14 @@ import org.springframework.http.MediaType;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import vacademy.io.admin_core_service.core.security.ReadRule;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.admin_core_service.features.common.dto.RatingFilterDTO;
 import vacademy.io.admin_core_service.features.common.entity.Rating;
 import vacademy.io.admin_core_service.features.common.repository.RatingRepository;
+import vacademy.io.admin_core_service.features.common.service.RatingChangeRule;
 import vacademy.io.admin_core_service.features.common.service.RatingService;
+import vacademy.io.admin_core_service.features.learner_study_library.util.LearnerPeopleAnswer;
 import vacademy.io.admin_core_service.features.learner_study_library.util.OpenPeopleDeployment;
 import vacademy.io.admin_core_service.features.learner_study_library.util.OpenPeopleDeployment.Answered;
 import vacademy.io.common.auth.dto.UserDTO;
@@ -120,7 +123,9 @@ class OperRatingControllerPeopleTest {
 
     /** The open ratings and the ratings behind a login, on one service. */
     private MockMvc routes(OpenPeopleDeployment deployment) {
-        return deployment.collaborator(ratingService).serve(OperRatingController.class, RatingController.class);
+        return deployment.collaborator(ratingService).collaborator(mock(RatingChangeRule.class))
+                .collaborator(new ReadRule("off")).collaborator(new LearnerPeopleAnswer())
+                .serve(OperRatingController.class, RatingController.class);
     }
 
     private static MockHttpServletRequestBuilder ask(String route) {

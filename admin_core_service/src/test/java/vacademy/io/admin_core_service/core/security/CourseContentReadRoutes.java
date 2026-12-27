@@ -14,11 +14,15 @@ import org.slf4j.LoggerFactory;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import vacademy.io.admin_core_service.features.audience.service.AudienceRoleAccessService;
+import vacademy.io.admin_core_service.features.counselor_pool.repository.CounselorPoolRepository;
+import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingService;
 import vacademy.io.admin_core_service.features.learner_quiz.answerkey.AuthoringAnswerAccess;
-import vacademy.io.admin_core_service.features.learner_quiz.repository.LearnerQuizAttemptRepository;
 import vacademy.io.admin_core_service.features.learner_quiz.repository.LearnerQuizAttemptRepository.CourseOwnerRow;
 import vacademy.io.admin_core_service.features.learner_quiz.repository.LearnerQuizAttemptRepository.SlideMembershipRow;
+import vacademy.io.admin_core_service.features.learner_quiz.repository.LearnerQuizAttemptRepository;
 import vacademy.io.admin_core_service.features.learner_quiz.service.LearnerQuizAccessService;
+import vacademy.io.admin_core_service.features.learner_study_library.util.LearnerPeopleAnswer;
 import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 
 import java.util.ArrayList;
@@ -78,9 +82,14 @@ abstract class CourseContentReadRoutes {
     static final SignedInCaller ADMIN_OF_THE_SECOND_INSTITUTE =
             SignedInCaller.of("admin-2").with(ALSO, "ADMIN").selecting(ALSO);
 
+    /** Works where the course is, with an app that selects no institute: the token says so. */
+    static final SignedInCaller ADMIN_WITH_NO_INSTITUTE_SELECTED =
+            SignedInCaller.of("admin-4").with(HERE, "ADMIN").selecting(null);
+
     /** Who writes the course: staff where it is, in either institute, and its creator. */
     static final List<SignedInCaller> AUTHORS = List.of(ADMIN, TEACHER, OWN_ROLE, ENROLLED_COUNSELLOR,
-            ENROLLED_OWN_ROLE, CREATOR, CREATOR_IN_THE_SECOND_INSTITUTE, ADMIN_OF_THE_SECOND_INSTITUTE);
+            ENROLLED_OWN_ROLE, CREATOR, CREATOR_IN_THE_SECOND_INSTITUTE, ADMIN_OF_THE_SECOND_INSTITUTE,
+            ADMIN_WITH_NO_INSTITUTE_SELECTED);
     /** The authors who are staff. */
     static final List<SignedInCaller> STAFF_OF_THE_COURSE = List.of(ADMIN, TEACHER, OWN_ROLE, ENROLLED_COUNSELLOR,
             ENROLLED_OWN_ROLE, ADMIN_OF_THE_SECOND_INSTITUTE);
@@ -97,18 +106,20 @@ abstract class CourseContentReadRoutes {
     static final SignedInCaller PARENT = SignedInCaller.of("parent-1").with(HERE, "PARENT").selecting(HERE);
     static final SignedInCaller SHOP_STAFF =
             SignedInCaller.of("shop-1").with(HERE, "COMMERCE_POS_CASHIER").selecting(HERE);
-    /** Works where the course is, with the app in another institute, or in none. */
+    /** Works where the course is, with the app in another institute. */
     static final SignedInCaller ADMIN_WITH_ANOTHER_INSTITUTE_SELECTED =
             SignedInCaller.of("admin-3").with(HERE, "ADMIN").with(ELSEWHERE, "ADMIN").selecting(ELSEWHERE);
-    static final SignedInCaller ADMIN_WITH_NO_INSTITUTE_SELECTED =
-            SignedInCaller.of("admin-4").with(HERE, "ADMIN").selecting(null);
+    static final SignedInCaller STAFF_ELSEWHERE_WITH_NO_INSTITUTE_SELECTED =
+            SignedInCaller.of("other-3").with(ELSEWHERE, "ADMIN").with(HERE, "STUDENT").selecting(null);
+    static final SignedInCaller LEARNER_WITH_NO_INSTITUTE_SELECTED =
+            SignedInCaller.of("learner-4").with(HERE, "STUDENT").selecting(null);
     static final SignedInCaller STAFF_ELSEWHERE_LEARNER_HERE =
             SignedInCaller.of("other-2").with(ELSEWHERE, "ADMIN").with(HERE, "STUDENT").selecting(HERE);
 
     /** Everyone else who can sign in, the learners of the batch aside. */
     static final List<SignedInCaller> NOT_AUTHORS = List.of(STAFF_ELSEWHERE, LEARNER, LEARNER_WITH_OWN_COURSES,
-            PARENT, SHOP_STAFF, ADMIN_WITH_ANOTHER_INSTITUTE_SELECTED, ADMIN_WITH_NO_INSTITUTE_SELECTED,
-            STAFF_ELSEWHERE_LEARNER_HERE);
+            PARENT, SHOP_STAFF, ADMIN_WITH_ANOTHER_INSTITUTE_SELECTED, STAFF_ELSEWHERE_WITH_NO_INSTITUTE_SELECTED,
+            LEARNER_WITH_NO_INSTITUTE_SELECTED, STAFF_ELSEWHERE_LEARNER_HERE);
 
     static final SignedInCaller SUPER_ADMIN = SignedInCaller.of("platform-1").with(ELSEWHERE, "ADMIN").selecting(ELSEWHERE);
 
@@ -177,6 +188,8 @@ abstract class CourseContentReadRoutes {
         when(links.findLiveMemberships(ENROLLED.userId(), SLIDE)).thenReturn(List.of(mock(SlideMembershipRow.class)));
         when(resolver.institutesOf(InstituteRecord.CHAPTER, List.of(CHAPTER)))
                 .thenReturn(Map.of(CHAPTER, Set.of(HERE, ALSO)));
+        when(resolver.institutesOf(InstituteRecord.BATCH, List.of(BATCH)))
+                .thenReturn(Map.of(BATCH, Set.of(HERE, ALSO)));
         when(resolver.institutesOf(InstituteRecord.SLIDE, List.of(SLIDE)))
                 .thenReturn(Map.of(SLIDE, Set.of(HERE, ALSO)));
         levelBefore = ruleLog.getLevel();
@@ -202,9 +215,11 @@ abstract class CourseContentReadRoutes {
 
     private RuleDeployment start(String mode) {
         List<Class<?>> classes = new ArrayList<>(List.of(ReadRule.class, AuthoringAnswerAccess.class,
-                LearnerQuizAccessService.class, ReadTestsCourseContent.class));
+                LearnerQuizAccessService.class, ReadTestsCourseContent.class, InstituteStaffCheck.class,
+                AudienceRoleAccessService.class, LearnerPeopleAnswer.class));
         classes.addAll(List.of(handlers()));
         return RuleDeployment.readingIn(mode).given(links, resolver, validator).given(behind())
+                .given(mock(InstituteSettingService.class), mock(CounselorPoolRepository.class))
                 .start(classes.toArray(Class<?>[]::new));
     }
 

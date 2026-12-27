@@ -5,9 +5,11 @@ import vacademy.io.admin_core_service.features.learner_quiz.answerkey.WithoutAns
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.core.security.InstituteStaffCheck;
 import vacademy.io.admin_core_service.core.security.ReadRule;
 import vacademy.io.admin_core_service.core.security.ReadTestsCourseContent;
 import vacademy.io.admin_core_service.features.course.dto.CourseDTOWithDetails;
+import vacademy.io.admin_core_service.features.learner_study_library.util.LearnerPeopleAnswer;
 import vacademy.io.admin_core_service.features.study_library.dto.ChapterDTOWithDetails;
 import vacademy.io.admin_core_service.features.study_library.dto.ModuleDTOWithDetails;
 import vacademy.io.admin_core_service.features.study_library.service.StudyLibraryService;
@@ -31,13 +33,28 @@ public class StudyLibraryController {
     @Autowired
     private ReadTestsCourseContent readTests;
 
+    @Autowired
+    private InstituteStaffCheck staffCheck;
+
+    @Autowired
+    private LearnerPeopleAnswer learnerPeople;
+
     @GetMapping("/init")
     public ResponseEntity<List<CourseDTOWithDetails>> initStudyLibrary(String instituteId,
             @RequestAttribute(name = "user", required = false) CustomUserDetails user) {
         // "Teachers see only their assigned batches": only assigned courses and batches.
-        return ResponseEntity.ok(vacademy.io.admin_core_service.features.teacher_scope.service.TeacherScopeCourses.narrow(
-                studyLibraryService.getStudyLibraryInitDetails(instituteId),
-                teacherScopeService.scopeFor(user, instituteId)));
+        return ResponseEntity.ok(peopleFor(user, instituteId,
+                vacademy.io.admin_core_service.features.teacher_scope.service.TeacherScopeCourses.narrow(
+                        studyLibraryService.getStudyLibraryInitDetails(instituteId),
+                        teacherScopeService.scopeFor(user, instituteId))));
+    }
+
+    /**
+     * Staff get each instructor as the account record: the course editor saves what it was answered. Someone who
+     * surely is not staff gets what the learner's pages print.
+     */
+    private List<CourseDTOWithDetails> peopleFor(CustomUserDetails user, String instituteId, List<CourseDTOWithDetails> courses) {
+        return staffCheck.mayWorkIn(user, instituteId) ? courses : learnerPeople.inCourses(courses);
     }
 
     @GetMapping("/course-init")
@@ -60,7 +77,7 @@ public class StudyLibraryController {
                         studyLibraryService.findCourseCreatedByUserId(courseId));
             }
         }
-        return ResponseEntity.ok(courses);
+        return ResponseEntity.ok(peopleFor(user, instituteId, courses));
     }
 
     @GetMapping("/modules-with-chapters")

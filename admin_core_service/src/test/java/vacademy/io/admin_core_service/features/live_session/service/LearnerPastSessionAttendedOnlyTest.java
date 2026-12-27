@@ -52,7 +52,8 @@ class LearnerPastSessionAttendedOnlyTest {
                 mock(LiveSessionLearnerDisplaySettingsService.class), mock(PackageSessionRepository.class),
                 mock(StudentSessionInstituteGroupMappingRepository.class), mock(LiveSessionInstructorService.class),
                 mock(LearnerPublicSessionVisibilityService.class), mock(LiveSessionAttendanceOnlyModeService.class),
-                new ObjectMapper());
+                new ObjectMapper(),
+                new vacademy.io.admin_core_service.features.learner_study_library.util.LearnerPeopleAnswer());
     }
 
     private static LearnerPastSessionDTO classWithRecording(String scheduleId) {

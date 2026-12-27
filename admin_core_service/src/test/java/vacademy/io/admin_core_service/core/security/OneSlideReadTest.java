@@ -128,11 +128,14 @@ class OneSlideReadTest extends CourseContentReadRoutes {
             }
             RequestContextHolder.resetRequestAttributes();
             boolean creator = caller.userId().equals(CREATOR.userId());
-            assertEquals(graded || creator, answered, caller.toString());
+            // The grading routes want the institute selected; a read takes it from the token.
+            boolean staffByToken = caller == ADMIN_WITH_NO_INSTITUTE_SELECTED;
+            assertEquals(graded || creator || staffByToken, answered, caller.toString());
             letIn += graded ? 1 : 0;
         }
-        // Staff of both institutes of the course and the enrolled learner; not the creator, a learner there.
-        assertEquals(AUTHORS.size() - 2 + 1, letIn);
+        // Staff of both institutes of the course and the enrolled learner; not the creator, a learner there,
+        // and not staff whose app selects no institute.
+        assertEquals(AUTHORS.size() - 3 + 1, letIn);
     }
 
     // ── a slide nobody reads ───────────────────────────────────────────────────────────────

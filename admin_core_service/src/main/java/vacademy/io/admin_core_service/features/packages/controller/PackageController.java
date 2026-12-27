@@ -27,6 +27,13 @@ public class PackageController {
     @Autowired
     private vacademy.io.admin_core_service.features.teacher_scope.service.TeacherScopeService teacherScopeService;
 
+    @Autowired
+    private vacademy.io.admin_core_service.core.security.InstituteStaffCheck staffCheck;
+
+    /** Someone who surely is not staff gets each instructor as the learner's pages print one. */
+    @Autowired
+    private vacademy.io.admin_core_service.features.learner_study_library.util.LearnerPeopleAnswer learnerPeople;
+
     @PostMapping("/search")
     public ResponseEntity<Page<PackageDetailDTO>> getLearnerPackages(
             @RequestBody LearnerPackageFilterDTO filterDTO,
@@ -43,6 +50,9 @@ public class PackageController {
             filterDTO.setPackageSessionIds(teacherScope.narrowBatchFilter(filterDTO.getPackageSessionIds()));
         }
         Page<PackageDetailDTO> result = packageService.getcourseCatalogDetail(filterDTO,instituteId, page, size);
+        if (result != null && learnerPeople.minimal() && !staffCheck.mayWorkIn(user, instituteId)) {
+            result.forEach(course -> course.setInstructors(learnerPeople.instructors(course.getInstructors())));
+        }
         return ResponseEntity.ok(result);
     }
 
@@ -58,6 +68,9 @@ public class PackageController {
                     packageService.findCreatedByUserId(packageId));
         }
         PackageDetailDTO result = packageService.getPackageDetailById(packageId);
+        if (result != null && learnerPeople.minimal() && !staffCheck.mayWorkIn(user, null)) {
+            result.setInstructors(learnerPeople.instructors(result.getInstructors()));
+        }
         return ResponseEntity.ok(result);
     }
 

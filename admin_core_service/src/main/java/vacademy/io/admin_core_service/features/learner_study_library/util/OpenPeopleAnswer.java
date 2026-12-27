@@ -61,14 +61,21 @@ public class OpenPeopleAnswer {
      * show ({@link PublicCourseInstructors#publicProfile}).
      */
     public List<UserDTO> instructors(List<UserDTO> people) {
-        return each(people, person -> named(PublicCourseInstructors.publicProfile(person), NAMELESS_INSTRUCTOR));
+        return each(people, OpenPeopleAnswer::instructorProfile);
     }
 
     /** The writer of a rating. minimal: id, name and picture. A rating without a writer keeps none. */
     public UserDTO rater(UserDTO person) {
-        if (person == null || !minimal()) {
-            return person;
-        }
+        return person == null || !minimal() ? person : raterProfile(person);
+    }
+
+    /** An instructor as the course pages print one. */
+    static UserDTO instructorProfile(UserDTO person) {
+        return named(PublicCourseInstructors.publicProfile(person), NAMELESS_INSTRUCTOR);
+    }
+
+    /** The writer of a rating as the course pages print one: id, name and picture. */
+    static UserDTO raterProfile(UserDTO person) {
         UserDTO kept = idAndName(person);
         kept.setProfilePicFileId(person.getProfilePicFileId());
         return named(kept, NAMELESS_LEARNER);

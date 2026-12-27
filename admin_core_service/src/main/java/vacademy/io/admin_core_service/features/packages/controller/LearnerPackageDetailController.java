@@ -8,6 +8,7 @@ import vacademy.io.admin_core_service.core.security.InstituteRecord;
 import vacademy.io.admin_core_service.core.security.ReadRule;
 import vacademy.io.admin_core_service.core.security.ReadTestsD;
 import vacademy.io.admin_core_service.features.institute_learner.enums.LearnerSessionStatusEnum;
+import vacademy.io.admin_core_service.features.learner_study_library.util.LearnerPeopleAnswer;
 import vacademy.io.admin_core_service.features.learner_study_library.util.PublicCourseInstructors;
 import vacademy.io.admin_core_service.features.packages.dto.PackageDetailDTO;
 import vacademy.io.admin_core_service.features.packages.dto.LearnerPackageFilterDTO;
@@ -32,6 +33,9 @@ public class LearnerPackageDetailController {
     @Autowired
     private ReadTestsD readTests;
 
+    @Autowired
+    private LearnerPeopleAnswer learnerPeople;
+
     @PostMapping("/search")
     @ClientCacheable(maxAgeSeconds = 60, scope = CacheScope.PRIVATE, varyHeaders = { "X-Institute-Id", "X-User-Id" })
     public ResponseEntity<Page<PackageDetailDTO>> getLearnerPackages(
@@ -47,6 +51,9 @@ public class LearnerPackageDetailController {
         filterDTO.setExcludeChargePackages(true);
         Page<PackageDetailDTO> result = learnerPackageService.getLearnerPackageDetail(filterDTO, authUserId,
                 instituteId, page, size);
+        if (result != null) {
+            result.forEach(course -> course.setInstructors(learnerPeople.instructors(course.getInstructors())));
+        }
         return ResponseEntity.ok(result);
     }
 

@@ -17,7 +17,8 @@ import java.util.Set;
  * <p>An author of a record is staff of the institute in use (the {@code clientId} header) when a
  * course of that institute holds the record, or the creator of such a course: the people
  * {@link AuthoringAnswerAccess} keeps answers for. A course linked to several institutes has
- * authors in each of them. A platform super admin passes every test.
+ * authors in each of them. A request that selects no institute carries no roles; there the caller's
+ * token says where they work. A platform super admin passes every test.
  */
 @Component
 @RequiredArgsConstructor
@@ -27,25 +28,29 @@ public class ReadTestsCourseContent {
     private final AuthoringAnswerAccess authoringAnswerAccess;
     private final RecordInstituteResolver recordInstituteResolver;
     private final LearnerQuizAccessService learnerQuizAccessService;
+    private final InstituteStaffCheck staffCheck;
 
     /** An author of the chapter. A request that names no chapter reads none. */
     public boolean authorsChapter(CustomUserDetails user, String chapterId) {
         return !StringUtils.hasText(chapterId) || instituteAccessValidator.isPlatformSuperAdmin(user)
                 || worksWhereItIs(user, InstituteRecord.CHAPTER, chapterId)
-                || authoringAnswerAccess.keepsAnswersOnChapter(user, chapterId);
+                || authoringAnswerAccess.keepsAnswersOnChapter(user, chapterId)
+                || worksWhereItIsByToken(user, InstituteRecord.CHAPTER, chapterId);
     }
 
     /** An author of the batch's course. A request that names no batch reads none. */
     public boolean authorsBatch(CustomUserDetails user, String packageSessionId) {
         return !StringUtils.hasText(packageSessionId) || instituteAccessValidator.isPlatformSuperAdmin(user)
-                || authoringAnswerAccess.keepsAnswersOnBatch(user, packageSessionId);
+                || authoringAnswerAccess.keepsAnswersOnBatch(user, packageSessionId)
+                || worksWhereItIsByToken(user, InstituteRecord.BATCH, packageSessionId);
     }
 
     /** An author of the slide. */
     public boolean authorsSlide(CustomUserDetails user, String slideId) {
         return instituteAccessValidator.isPlatformSuperAdmin(user)
                 || worksWhereItIs(user, InstituteRecord.SLIDE, slideId)
-                || authoringAnswerAccess.keepsAnswersOnSlide(user, slideId);
+                || authoringAnswerAccess.keepsAnswersOnSlide(user, slideId)
+                || worksWhereItIsByToken(user, InstituteRecord.SLIDE, slideId);
     }
 
     /**
@@ -81,5 +86,12 @@ public class ReadTestsCourseContent {
                 && StringUtils.hasText(institute) && instituteAccessValidator.isStaffOfInstitute(user, institute)
                 && recordInstituteResolver.institutesOf(kind, List.of(id)).getOrDefault(id, Set.of())
                         .contains(institute);
+    }
+
+    /** For a request without the header: staff, by the caller's token, of an institute that has the record. */
+    private boolean worksWhereItIsByToken(CustomUserDetails user, InstituteRecord kind, String id) {
+        return !StringUtils.hasText(instituteAccessValidator.clientInstituteId()) && user != null && StringUtils.hasText(id)
+                && recordInstituteResolver.institutesOf(kind, List.of(id)).getOrDefault(id, Set.of()).stream()
+                        .anyMatch(institute -> staffCheck.worksIn(user, institute));
     }
 }

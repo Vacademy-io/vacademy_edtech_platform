@@ -73,6 +73,28 @@ public class InstituteStaffCheck {
     }
 
     /**
+     * Whether the caller may be one of the staff here: any role that is not a learner's, in the selected
+     * institute or in this one. Wider than {@link #worksIn}: a learner who also holds TEACHER counts,
+     * whatever the institute lets learners do. For answers that are shortened only for people who surely
+     * are not staff, because a staff screen saves what it was answered. Reads nothing but the token.
+     */
+    public boolean mayWorkIn(CustomUserDetails user, String instituteId) {
+        if (user == null) {
+            return false;
+        }
+        if (validator.isStaffPrincipal(user)) {
+            return true;
+        }
+        if (!StringUtils.hasText(instituteId) || instituteId.equals(validator.clientInstituteId())) {
+            return false;
+        }
+        Set<String> names = new HashSet<>(tokenRoles.currentRequestRoles(instituteId));
+        names.removeIf(InstituteAccessValidator::isCommerceRoleName);
+        names.removeAll(LEARNER_ROLES);
+        return !names.isEmpty();
+    }
+
+    /**
      * Whether the caller is an ADMIN of this institute, which need not be the selected one: for the
      * selected institute the roles loaded for the request decide, for any other, and when no header
      * was sent, the entry for it in the caller's own token. A platform super admin passes. Costs

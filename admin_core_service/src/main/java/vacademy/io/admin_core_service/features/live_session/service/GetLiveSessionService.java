@@ -60,6 +60,9 @@ public class GetLiveSessionService {
     @Autowired
     private LearnerPublicSessionVisibilityService publicSessionVisibilityService;
 
+    @Autowired
+    private vacademy.io.admin_core_service.features.learner_study_library.util.LearnerPeopleAnswer learnerPeople;
+
         private GroupedSessionsByDateDTO createGroupedSessionsByDateDTO(java.util.Date date, List<LiveSessionListDTO> sessions) {
                 String defaultLink = null;
                 String defaultName = null;
@@ -365,6 +368,7 @@ public class GetLiveSessionService {
         enrichWithPackageSessionDetails(flatList);
         enrichWithInstructors(flatList);
         classTimetableService.addPlaces(flatList);
+        learnerPeople.inClasses(flatList);
 
         // Group by date
         return flatList.stream()
@@ -433,6 +437,7 @@ public class GetLiveSessionService {
                 enrichWithPackageSessionDetails(flatList);
                 enrichWithInstructors(flatList);
                 classTimetableService.addPlaces(flatList);
+                learnerPeople.inClasses(flatList);
 
                 // Group by date
                 return flatList.stream()

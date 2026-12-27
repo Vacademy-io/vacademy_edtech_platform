@@ -32,20 +32,23 @@ public class RatingService {
     @Autowired
     private AuthService authService;
 
-    public String addRating(RatingDTO ratingDTO){
-        Rating rating = new Rating(ratingDTO);
+    @Autowired
+    private RatingChangeRule changeRule;
+
+    public String addRating(RatingDTO ratingDTO, CustomUserDetails user){
+        Rating rating = new Rating(changeRule.forNew(ratingDTO, user));
         ratingRepository.save(rating);
         return rating.getId();
     }
 
-    public String updateRating(RatingDTO ratingDTO){
+    public String updateRating(RatingDTO ratingDTO, CustomUserDetails user){
         Rating rating = ratingRepository.findById(ratingDTO.getId()).orElseThrow(()->new VacademyException("Rating not found"));
-        rating.setPoints(ratingDTO.getPoints());
-        rating.setText(ratingDTO.getText());
-        rating.setStatus(ratingDTO.getStatus());
-        rating.setLikes(ratingDTO.getLikes());
-        rating.setDislikes(ratingDTO.getDislikes());
-        rating.setStatus(ratingDTO.getStatus());
+        RatingDTO kept = changeRule.forChange(rating, ratingDTO, user);
+        rating.setPoints(kept.getPoints());
+        rating.setText(kept.getText());
+        rating.setStatus(kept.getStatus());
+        rating.setLikes(kept.getLikes());
+        rating.setDislikes(kept.getDislikes());
         ratingRepository.save(rating);
         return rating.getId();
     }
