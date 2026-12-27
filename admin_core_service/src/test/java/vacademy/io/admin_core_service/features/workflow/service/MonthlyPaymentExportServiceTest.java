@@ -136,6 +136,26 @@ class MonthlyPaymentExportServiceTest {
     }
 
     @Test
+    void csvCanPrintTheDateWithoutTheTime() {
+        PaymentLogDTO log = new PaymentLogDTO();
+        // 23:45 IST on the 10th is still the 10th, not the UTC day.
+        log.setCreatedAt(Date.from(java.time.Instant.parse("2026-11-10T18:15:00Z")));
+        log.setPaymentAmount(1500.0);
+        PaymentLogWithUserPlanDTO row = PaymentLogWithUserPlanDTO.builder().paymentLog(log).build();
+
+        String withTime = MonthlyPaymentExportService.toCsv(List.of(row), IST, Map.of(),
+                new MonthlyPaymentExportService.CsvColumns(true, "", Map.of()));
+        String dateOnly = MonthlyPaymentExportService.toCsv(List.of(row), IST, Map.of(),
+                new MonthlyPaymentExportService.CsvColumns(false, "", Map.of()));
+
+        assertTrue(withTime.split("\n")[0].contains("Date & Time,User Name"));
+        assertTrue(withTime.split("\n")[1].startsWith("2026-11-10 23:45:00,"));
+        assertTrue(dateOnly.split("\n")[0].contains("Date,User Name"));
+        assertFalse(dateOnly.contains("Date & Time"));
+        assertTrue(dateOnly.split("\n")[1].startsWith("2026-11-10,"));
+    }
+
+    @Test
     void csvShowsCourseFormatAndHsnSacInsteadOfPaymentMethodAndReference() {
         PaymentLogDTO log = new PaymentLogDTO();
         log.setId("log-1");
@@ -156,7 +176,7 @@ class MonthlyPaymentExportServiceTest {
                 .build();
 
         String csv = MonthlyPaymentExportService.toCsv(List.of(single, grouped), IST, Map.of(),
-                new MonthlyPaymentExportService.CsvColumns("999299",
+                new MonthlyPaymentExportService.CsvColumns(true, "999299",
                         Map.of("inv-ebook", "E-books", "inv-live", "Live sessions, E-books", "inv-none", "")));
 
         String[] lines = csv.split("\n");

@@ -85,6 +85,7 @@ public class MonthlyPaymentExportService {
     private static final int CSV_MAX_PAGES = 20;
 
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private static final DateTimeFormatter DATE_ONLY = DateTimeFormatter.ofPattern("yyyy-MM-dd");
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
     private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH);
     private static final DateTimeFormatter MONTH_SHORT = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH);
@@ -256,6 +257,8 @@ public class MonthlyPaymentExportService {
                 today, zone);
         boolean wantZip = flag(params.get("includeInvoiceZip"), report.zipByDefault);
         boolean wantCsv = flag(params.get("includePaymentsCsv"), true);
+        // The automation form's "show the time" tick; off = the CSV's date column has the day only.
+        boolean withTime = flag(params.get("includeTime"), true);
 
         out.put("periodLabel", window.label());
         out.put("periodStart", window.allTime() ? "" : window.startDate().toString());
@@ -285,7 +288,7 @@ public class MonthlyPaymentExportService {
                             .groupPayments(true)
                             .statusBucket(report.bucket)
                             .build();
-            addPaymentsCsv(out, listFilter, instituteId, window);
+            addPaymentsCsv(out, listFilter, instituteId, window, withTime);
         }
         out.put("hasPaymentsCsv", str(out.get("paymentsCsvUrl")) != null);
         out.put("downloadsHtml", downloadsHtml(out));
@@ -627,7 +630,7 @@ public class MonthlyPaymentExportService {
     // ── Payments CSV ────────────────────────────────────────────────────────
 
     private void addPaymentsCsv(Map<String, Object> out, PaymentLogFilterRequestDTO filter,
-                                String instituteId, Window window) {
+                                String instituteId, Window window, boolean withTime) {
         File tmp = null;
         try {
             List<PaymentLogWithUserPlanDTO> rows = new ArrayList<>();
@@ -647,7 +650,7 @@ public class MonthlyPaymentExportService {
             if (rows.isEmpty()) return;
 
             Institute institute = findInstitute(instituteId);
-            CsvColumns columns = new CsvColumns(hsnSacCodeOf(institute), courseFormatsFor(institute, rows));
+            CsvColumns columns = new CsvColumns(withTime, hsnSacCodeOf(institute), courseFormatsFor(institute, rows));
             tmp = File.createTempFile("report-payments-", ".csv");
             Files.writeString(tmp.toPath(),
                     toCsv(rows, window.zone(), invoiceNumbers, columns), StandardCharsets.UTF_8);
@@ -690,13 +693,13 @@ public class MonthlyPaymentExportService {
     }
 
     /**
-     * What the payments CSV needs beyond the rows. {@code hsnSacCode} is the institute's invoice
-     * HSN/SAC code (blank when it has none);
+     * What the payments CSV needs beyond the rows. {@code withTime} false prints the day only;
+     * {@code hsnSacCode} is the institute's invoice HSN/SAC code (blank when it has none);
      * {@code formatByInvite} maps an enroll invite id to its course format label (empty unless the
      * institute set INVOICE_SETTING.courseFormatSiteTag).
      */
-    record CsvColumns(String hsnSacCode, Map<String, String> formatByInvite) {
-        static final CsvColumns DEFAULT = new CsvColumns("", Map.of());
+    record CsvColumns(boolean withTime, String hsnSacCode, Map<String, String> formatByInvite) {
+        static final CsvColumns DEFAULT = new CsvColumns(true, "", Map.of());
     }
 
     static String toCsv(List<PaymentLogWithUserPlanDTO> rows, ZoneId zone) {
@@ -715,8 +718,9 @@ public class MonthlyPaymentExportService {
     static String toCsv(List<PaymentLogWithUserPlanDTO> rows, ZoneId zone, Map<String, String> invoiceNumbers,
                         CsvColumns columns) {
         StringBuilder sb = new StringBuilder().append('\uFEFF'); // BOM so Excel reads UTF-8 names correctly
-        sb.append("Date & Time,User Name,Email,Mobile Number,Amount,Currency,Payment Status,"
-                + "Course Format,Invoice Number,HSN/SAC,Course / Membership,Transaction ID\n");
+        sb.append(columns.withTime() ? "Date & Time" : "Date")
+                .append(",User Name,Email,Mobile Number,Amount,Currency,Payment Status,"
+                        + "Course Format,Invoice Number,HSN/SAC,Course / Membership,Transaction ID\n");
         for (PaymentLogWithUserPlanDTO r : rows) {
             PaymentLogDTO log = r.getPaymentLog();
             String status = r.getCurrentPaymentStatus() != null ? r.getCurrentPaymentStatus()
@@ -724,8 +728,9 @@ public class MonthlyPaymentExportService {
             String course = r.getUserPlan() != null && r.getUserPlan().getEnrollInvite() != null
                     ? nz(r.getUserPlan().getEnrollInvite().getName()) : "";
             String invoiceNumber = invoiceNumberOf(r, invoiceNumbers);
+            Date when = log == null ? null : log.getCreatedAt() != null ? log.getCreatedAt() : log.getDate();
             appendRow(sb,
-                    log == null ? "" : stamp(log.getCreatedAt() != null ? log.getCreatedAt() : log.getDate(), zone),
+                    columns.withTime() ? stamp(when, zone) : day(when, zone),
                     r.getUser() == null ? "" : nz(r.getUser().getFullName()),
                     r.getUser() == null ? "" : nz(r.getUser().getEmail()),
                     r.getUser() == null ? "" : nz(r.getUser().getMobileNumber()),
@@ -772,6 +777,10 @@ public class MonthlyPaymentExportService {
 
     private static String stamp(Date d, ZoneId zone) {
         return d == null ? "" : STAMP.format(d.toInstant().atZone(zone));
+    }
+
+    private static String day(Date d, ZoneId zone) {
+        return d == null ? "" : DATE_ONLY.format(d.toInstant().atZone(zone));
     }
 
     /** A payment of exactly 0 (a free course). A row with no amount is not one. */
