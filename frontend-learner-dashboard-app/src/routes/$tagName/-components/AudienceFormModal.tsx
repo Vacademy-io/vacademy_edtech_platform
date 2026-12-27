@@ -89,9 +89,10 @@ export const AudienceFormModal: React.FC<AudienceFormModalProps> = ({
 
   if (!isOpen || !audienceId) return null;
 
+  // z-60: above the phone's fixed action bar (z-50), which would cover the submit button.
   return (
     <div
-      className="fixed inset-0 z-catalogue-fixed flex items-end justify-center sm:items-center"
+      className="fixed inset-0 z-60 flex items-end justify-center sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-label={shownTitle || t("audienceFormModal.registrationForm")}
