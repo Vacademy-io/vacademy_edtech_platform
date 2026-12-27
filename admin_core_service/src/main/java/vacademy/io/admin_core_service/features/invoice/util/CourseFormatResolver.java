@@ -87,10 +87,31 @@ public class CourseFormatResolver {
      * site defines no formats, the course matches none, or anything cannot be read.
      */
     public String labelFor(Institute institute, String siteTag, PaymentLog paymentLog) {
+        if (institute == null || !StringUtils.hasText(siteTag)) {
+            return "";
+        }
+        String enrollInviteId;
         try {
-            if (institute == null || !StringUtils.hasText(siteTag) || paymentLog == null
-                    || paymentLog.getUserPlan() == null || paymentLog.getUserPlan().getEnrollInvite() == null
-                    || paymentLog.getUserPlan().getEnrollInvite().getId() == null) {
+            if (paymentLog == null || paymentLog.getUserPlan() == null
+                    || paymentLog.getUserPlan().getEnrollInvite() == null) {
+                return "";
+            }
+            enrollInviteId = paymentLog.getUserPlan().getEnrollInvite().getId();
+        } catch (Exception e) {
+            log.warn("Could not resolve the course format for payment log {}: {}",
+                    paymentLog != null ? paymentLog.getId() : null, e.getMessage());
+            return "";
+        }
+        return labelForEnrollInvite(institute, siteTag, enrollInviteId);
+    }
+
+    /**
+     * The same label for the courses an enroll invite sells, for callers that hold the invite id
+     * rather than the payment (the payments report). Blank in the same cases; never throws.
+     */
+    public String labelForEnrollInvite(Institute institute, String siteTag, String enrollInviteId) {
+        try {
+            if (institute == null || !StringUtils.hasText(siteTag) || !StringUtils.hasText(enrollInviteId)) {
                 return "";
             }
             CourseFormats.Resolved formats = formatsOf(institute.getId(), siteTag);
@@ -99,7 +120,7 @@ public class CourseFormatResolver {
             }
             List<CourseSource> sources = new ArrayList<>();
             var rows = packageSessionInvitationRepository.findByEnrollInviteIdAndStatusWithPackageSession(
-                    paymentLog.getUserPlan().getEnrollInvite().getId(), List.of("ACTIVE"));
+                    enrollInviteId, List.of("ACTIVE"));
             for (var row : rows) {
                 var packageSession = row.getPackageSession();
                 if (packageSession == null) {
@@ -112,8 +133,8 @@ public class CourseFormatResolver {
             }
             return String.join(", ", labels(formats, sources));
         } catch (Exception e) {
-            log.warn("Could not resolve the course format for payment log {}: {}",
-                    paymentLog != null ? paymentLog.getId() : null, e.getMessage());
+            log.warn("Could not resolve the course format for enroll invite {}: {}", enrollInviteId,
+                    e.getMessage());
             return "";
         }
     }

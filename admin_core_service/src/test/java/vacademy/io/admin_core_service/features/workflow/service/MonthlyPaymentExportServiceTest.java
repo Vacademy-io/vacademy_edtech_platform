@@ -5,6 +5,8 @@ import vacademy.io.admin_core_service.features.user_subscription.dto.Outstanding
 import vacademy.io.admin_core_service.features.user_subscription.dto.PaymentLogDTO;
 import vacademy.io.admin_core_service.features.user_subscription.dto.PaymentLogSummaryResponseDTO;
 import vacademy.io.admin_core_service.features.user_subscription.dto.PaymentLogWithUserPlanDTO;
+import vacademy.io.admin_core_service.features.user_subscription.dto.UserPlanDTO;
+import vacademy.io.admin_core_service.features.enroll_invite.dto.EnrollInviteDTO;
 import vacademy.io.common.auth.dto.UserDTO;
 
 import java.time.LocalDate;
@@ -16,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -120,7 +123,7 @@ class MonthlyPaymentExportServiceTest {
                 invoiceRow), IST, Map.of("log-1", "INV-2026-001"));
 
         String[] lines = csv.split("\n");
-        assertTrue(lines[0].contains("Payment Reference,Invoice Number,Course / Membership"));
+        assertTrue(lines[0].contains("Course Format,Invoice Number,HSN/SAC,Course / Membership"));
         assertTrue(lines[1].contains(",INV-2026-001,"));
         assertTrue(!lines[2].contains("INV-"));
         assertTrue(lines[3].contains(",INV-9,"));
@@ -130,6 +133,62 @@ class MonthlyPaymentExportServiceTest {
     void csvStartsWithTheByteOrderMarkSoExcelReadsHindiNames() {
         assertEquals('\uFEFF', MonthlyPaymentExportService.toCsv(List.of(), IST).charAt(0));
         assertEquals('\uFEFF', MonthlyPaymentExportService.toDueCsv(List.of()).charAt(0));
+    }
+
+    @Test
+    void csvShowsCourseFormatAndHsnSacInsteadOfPaymentMethodAndReference() {
+        PaymentLogDTO log = new PaymentLogDTO();
+        log.setId("log-1");
+        log.setPaymentAmount(236.0);
+        log.setVendor("RAZORPAY");
+        log.setPaymentReference("pay_ref_123");
+        PaymentLogWithUserPlanDTO single = PaymentLogWithUserPlanDTO.builder()
+                .paymentLog(log).currentPaymentStatus("PAID").userPlan(plan("inv-ebook")).build();
+
+        PaymentLogDTO groupLog = new PaymentLogDTO();
+        groupLog.setPaymentAmount(900.0);
+        PaymentLogWithUserPlanDTO grouped = PaymentLogWithUserPlanDTO.builder()
+                .paymentLog(groupLog).currentPaymentStatus("PAID").userPlan(plan("inv-ebook"))
+                .groupLines(List.of(
+                        PaymentLogWithUserPlanDTO.builder().userPlan(plan("inv-ebook")).build(),
+                        PaymentLogWithUserPlanDTO.builder().userPlan(plan("inv-live")).build(),
+                        PaymentLogWithUserPlanDTO.builder().userPlan(plan("inv-none")).build()))
+                .build();
+
+        String csv = MonthlyPaymentExportService.toCsv(List.of(single, grouped), IST, Map.of(),
+                new MonthlyPaymentExportService.CsvColumns("999299",
+                        Map.of("inv-ebook", "E-books", "inv-live", "Live sessions, E-books", "inv-none", "")));
+
+        String[] lines = csv.split("\n");
+        assertFalse(lines[0].contains("Payment Method"));
+        assertFalse(lines[0].contains("Payment Reference"));
+        assertFalse(csv.contains("RAZORPAY"));
+        assertFalse(csv.contains("pay_ref_123"));
+        assertTrue(lines[1].contains(",PAID,E-books,,999299,"));
+        assertTrue(lines[2].contains(",PAID,\"E-books, Live sessions\",,999299,"));
+    }
+
+    @Test
+    void courseFormatIsBlankForAnInstituteWithoutFormats() {
+        PaymentLogWithUserPlanDTO row = PaymentLogWithUserPlanDTO.builder().userPlan(plan("inv-1")).build();
+        assertEquals("", MonthlyPaymentExportService.courseFormatOf(row, Map.of()));
+        assertEquals("", MonthlyPaymentExportService.courseFormatOf(row, null));
+    }
+
+    @Test
+    void enrollInviteFallsBackToThePlanColumnWhenTheInviteIsNotLoaded() {
+        UserPlanDTO p = new UserPlanDTO();
+        p.setEnrollInviteId("inv-7");
+        PaymentLogWithUserPlanDTO row = PaymentLogWithUserPlanDTO.builder().userPlan(p).build();
+        assertEquals(java.util.Set.of("inv-7"), MonthlyPaymentExportService.enrollInviteIdsOf(row));
+    }
+
+    private static UserPlanDTO plan(String enrollInviteId) {
+        EnrollInviteDTO invite = new EnrollInviteDTO();
+        invite.setId(enrollInviteId);
+        UserPlanDTO p = new UserPlanDTO();
+        p.setEnrollInvite(invite);
+        return p;
     }
 
     @Test
