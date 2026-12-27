@@ -183,6 +183,45 @@ class MonthlyPaymentExportServiceTest {
         assertEquals(java.util.Set.of("inv-7"), MonthlyPaymentExportService.enrollInviteIdsOf(row));
     }
 
+    @Test
+    void onlyAPaymentOfExactlyZeroIsLeftOut() {
+        PaymentLogDTO zero = new PaymentLogDTO();
+        zero.setPaymentAmount(0.0);
+        PaymentLogDTO paid = new PaymentLogDTO();
+        paid.setPaymentAmount(23.6);
+        PaymentLogDTO unknown = new PaymentLogDTO();
+
+        assertTrue(MonthlyPaymentExportService.isZeroAmount(
+                PaymentLogWithUserPlanDTO.builder().paymentLog(zero).build()));
+        assertFalse(MonthlyPaymentExportService.isZeroAmount(
+                PaymentLogWithUserPlanDTO.builder().paymentLog(paid).build()));
+        assertFalse(MonthlyPaymentExportService.isZeroAmount(
+                PaymentLogWithUserPlanDTO.builder().paymentLog(unknown).build()));
+        assertFalse(MonthlyPaymentExportService.isZeroAmount(PaymentLogWithUserPlanDTO.builder().build()));
+    }
+
+    @Test
+    void aZeroPaymentThatHasAnInvoiceStaysInTheList() {
+        PaymentLogDTO free = new PaymentLogDTO();
+        free.setId("log-free");
+        free.setPaymentAmount(0.0);
+        PaymentLogDTO invoicedZero = new PaymentLogDTO();
+        invoicedZero.setId("log-inv");
+        invoicedZero.setPaymentAmount(0.0);
+        PaymentLogWithUserPlanDTO zeroInvoiceRow = PaymentLogWithUserPlanDTO.builder()
+                .paymentLog(free)
+                .invoice(vacademy.io.admin_core_service.features.invoice.dto.PaymentLogInvoiceDTO.builder()
+                        .invoiceNumber("INV-0").build())
+                .build();
+        Map<String, String> numbers = Map.of("log-inv", "INV-7");
+
+        assertTrue(MonthlyPaymentExportService.isUninvoicedZero(
+                PaymentLogWithUserPlanDTO.builder().paymentLog(free).build(), numbers));
+        assertFalse(MonthlyPaymentExportService.isUninvoicedZero(
+                PaymentLogWithUserPlanDTO.builder().paymentLog(invoicedZero).build(), numbers));
+        assertFalse(MonthlyPaymentExportService.isUninvoicedZero(zeroInvoiceRow, numbers));
+    }
+
     private static UserPlanDTO plan(String enrollInviteId) {
         EnrollInviteDTO invite = new EnrollInviteDTO();
         invite.setId(enrollInviteId);

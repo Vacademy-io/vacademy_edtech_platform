@@ -638,6 +638,10 @@ public class MonthlyPaymentExportService {
                 if (page + 1 >= p.getTotalPages()) break;
                 if (page + 1 == CSV_MAX_PAGES) partial = true;
             }
+            Map<String, String> invoiceNumbers = invoiceNumbersFor(instituteId, rows);
+            // A free course (amount 0) gets no invoice, so it is not a sale to list. A 0 row that
+            // does have an invoice stays, so the list always matches the Invoices ZIP.
+            rows.removeIf(r -> isUninvoicedZero(r, invoiceNumbers));
             out.put("paymentsCsvRows", rows.size());
             out.put("paymentsCsvPartial", partial);
             if (rows.isEmpty()) return;
@@ -646,7 +650,7 @@ public class MonthlyPaymentExportService {
             CsvColumns columns = new CsvColumns(hsnSacCodeOf(institute), courseFormatsFor(institute, rows));
             tmp = File.createTempFile("report-payments-", ".csv");
             Files.writeString(tmp.toPath(),
-                    toCsv(rows, window.zone(), invoiceNumbersFor(instituteId, rows), columns), StandardCharsets.UTF_8);
+                    toCsv(rows, window.zone(), invoiceNumbers, columns), StandardCharsets.UTF_8);
             String name = "payments-" + window.fileRange() + ".csv";
             out.put("paymentsCsvUrl", uploadAndLink(tmp, name, "text/csv"));
         } catch (Exception e) {
@@ -719,8 +723,7 @@ public class MonthlyPaymentExportService {
                     : log == null ? "" : nz(log.getPaymentStatus());
             String course = r.getUserPlan() != null && r.getUserPlan().getEnrollInvite() != null
                     ? nz(r.getUserPlan().getEnrollInvite().getName()) : "";
-            String invoiceNumber = r.getInvoice() != null ? nz(r.getInvoice().getInvoiceNumber())
-                    : log == null || log.getId() == null ? "" : nz(invoiceNumbers.get(log.getId()));
+            String invoiceNumber = invoiceNumberOf(r, invoiceNumbers);
             appendRow(sb,
                     log == null ? "" : stamp(log.getCreatedAt() != null ? log.getCreatedAt() : log.getDate(), zone),
                     r.getUser() == null ? "" : nz(r.getUser().getFullName()),
@@ -769,6 +772,24 @@ public class MonthlyPaymentExportService {
 
     private static String stamp(Date d, ZoneId zone) {
         return d == null ? "" : STAMP.format(d.toInstant().atZone(zone));
+    }
+
+    /** A payment of exactly 0 (a free course). A row with no amount is not one. */
+    static boolean isZeroAmount(PaymentLogWithUserPlanDTO r) {
+        PaymentLogDTO log = r == null ? null : r.getPaymentLog();
+        return log != null && log.getPaymentAmount() != null && log.getPaymentAmount() == 0d;
+    }
+
+    /** The row's invoice number: its own when the row is an invoice, else the looked-up one; blank when none. */
+    static String invoiceNumberOf(PaymentLogWithUserPlanDTO r, Map<String, String> invoiceNumbers) {
+        if (r.getInvoice() != null) return nz(r.getInvoice().getInvoiceNumber());
+        PaymentLogDTO log = r.getPaymentLog();
+        return log == null || log.getId() == null || invoiceNumbers == null ? "" : nz(invoiceNumbers.get(log.getId()));
+    }
+
+    /** A 0 payment with no invoice: a free course, left out of the payments list. */
+    static boolean isUninvoicedZero(PaymentLogWithUserPlanDTO r, Map<String, String> invoiceNumbers) {
+        return isZeroAmount(r) && invoiceNumberOf(r, invoiceNumbers).isEmpty();
     }
 
     /** The enroll invites a row paid for: each course of a grouped payment, else its own plan's. */
