@@ -87,5 +87,9 @@
         "label": "Envoyer les alertes de l'équipe par",
         "wordingNote": "Les destinataires, les mots et le moment d'envoi viennent de Paramètres → Suivi des absences. L'équipe doit avoir un numéro de mobile dans son profil.",
         "whatsappNote": "WhatsApp nécessite d'abord d'enregistrer le modèle absence_staff_alert (et absence_staff_risk) dans votre compte WhatsApp Business. Voir Paramètres → Suivi des absences → Modèles WhatsApp."
+    },
+    "reportTime": {
+        "label": "Afficher l'heure avec chaque date",
+        "hint": "Dans la liste des paiements. Décochez pour n'afficher que la date."
     }
 }

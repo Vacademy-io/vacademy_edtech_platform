@@ -168,6 +168,29 @@ describe('payment report recipes', () => {
         }
     });
 
+    it('asks for date-only payment lists only when "show the time" is unticked', () => {
+        const paramsOf = (id: string, includeTime?: boolean) => {
+            const recipe = findRecipeById(id)!.recipe;
+            const dto = buildRecipeWorkflow(
+                recipe,
+                { templateName: 'T', schedule: sched({}), ...(includeTime === undefined ? {} : { includeTime }) },
+                'inst-1',
+            );
+            return (dto.nodes.find((n) => (n.config as any).prebuiltKey === 'fetch_monthly_payment_export')!
+                .config as any).params;
+        };
+        for (const id of PAYMENT_REPORT_RECIPE_IDS) {
+            const recipe = findRecipeById(id)!.recipe;
+            expect(recipe.reportTimeChoice).toBe(id !== 'admin_payment_report_due');
+            expect(paramsOf(id)).not.toHaveProperty('includeTime');
+            expect(paramsOf(id, true)).not.toHaveProperty('includeTime');
+        }
+        expect(paramsOf('admin_payment_report_paid', false).includeTime).toBe(false);
+        expect(paramsOf('admin_monthly_payment_export', false).includeTime).toBe(false);
+        // The instalments-due list has no payment dates to trim.
+        expect(paramsOf('admin_payment_report_due', false)).not.toHaveProperty('includeTime');
+    });
+
     it('builds a scheduled workflow in the chosen timezone for the ticked members only', () => {
         const recipe = findRecipeById('admin_payment_report_failed')!.recipe;
         const dto = buildRecipeWorkflow(

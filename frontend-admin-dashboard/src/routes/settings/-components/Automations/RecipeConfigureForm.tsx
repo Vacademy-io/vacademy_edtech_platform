@@ -39,6 +39,7 @@ import {
 import type { AutomationRecipe } from './automation-recipes';
 import { buildRecipeWorkflow, type RecipeFormAnswers, type ScheduleFrequency } from './buildRecipeWorkflow';
 import { ScheduleFields, type ScheduleFieldsValue } from './ScheduleFields';
+import { ReportTimeOption } from './ReportTimeOption';
 import type { ReportCovers } from './schedule-model';
 
 function useBatchOptions(instituteId: string) {
@@ -197,6 +198,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
     const [everyDays, setEveryDays] = useState(15);
     const [dailyCovers, setDailyCovers] = useState<'TODAY' | 'PREVIOUS_DAY'>('PREVIOUS_DAY');
     const [covers, setCovers] = useState<ReportCovers>('AUTO');
+    const [includeTime, setIncludeTime] = useState(true);
     const [daysAfter, setDaysAfter] = useState(3);
     const [daysBefore, setDaysBefore] = useState(7);
     const [selectedBatches, setSelectedBatches] = useState<string[]>([]);
@@ -267,6 +269,7 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                 : undefined,
             batchIds: recipe.target ? selectedBatches : undefined,
             channels: recipe.channelChoice ? channels : undefined,
+            includeTime: recipe.reportTimeChoice ? includeTime : undefined,
         };
         setSaving(true);
         try {
@@ -587,6 +590,9 @@ export function RecipeConfigureForm({ recipe, onCancel, onSaved }: Props) {
                     showCovers={recipe.id !== 'admin_payment_report_due'}
                     hideCoverText={recipe.id === 'admin_payment_report_due'}
                 />
+            )}
+            {recipe.reportTimeChoice && (
+                <ReportTimeOption checked={includeTime} onChange={setIncludeTime} disabled={saving} />
             )}
             {/* Schedule question (only for scheduled recipes) */}
             {recipe.mode === 'scheduled' && !recipe.frequencies && (

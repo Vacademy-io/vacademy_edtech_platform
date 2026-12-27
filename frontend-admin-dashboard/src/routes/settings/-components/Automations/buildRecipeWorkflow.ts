@@ -45,6 +45,11 @@ export interface RecipeFormAnswers {
      * `recipientUserIds` is empty the report goes out on WhatsApp only.
      */
     whatsapp?: RecipeWhatsApp;
+    /**
+     * Recipes with `reportTimeChoice` (payment reports): false = the payments list shows the date
+     * without the time. Unset or true keeps the time.
+     */
+    includeTime?: boolean;
     /** Recipes with `channelChoice` (fee reminders): which channels to send on. Default both. */
     channels?: { email: boolean; whatsapp: boolean };
 }

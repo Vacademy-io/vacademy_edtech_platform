@@ -53,6 +53,8 @@ export interface AutomationRecipe {
     defaultFrequency?: ScheduleFrequency;
     /** Daily schedules: let the admin choose between "the day so far" and "the day before". */
     dailyCoverChoice?: boolean;
+    /** Payment reports with a payments list: let the admin drop the time from its dates. */
+    reportTimeChoice?: boolean;
     /**
      * Payment reports: what a WhatsApp template for this report should say and the order its
      * variables arrive in (the variable keys of PAYMENT_REPORT_VARIABLES). Meta approves templates
@@ -415,6 +417,8 @@ function paymentReportRecipe(spec: PaymentReportSpec): AutomationRecipe {
         frequencies: PAYMENT_REPORT_FREQUENCIES,
         defaultFrequency: spec.defaultFrequency,
         dailyCoverChoice: spec.report !== 'DUE',
+        // The instalments-due list has no payment dates, only a next due date (already date-only).
+        reportTimeChoice: spec.report !== 'DUE',
         defaultSampleTemplateKey: spec.sampleTemplateKey,
         whatsappSuggestion: WHATSAPP_SUGGESTIONS[spec.report],
         customGenerator: (form) => {
@@ -426,6 +430,9 @@ function paymentReportRecipe(spec: PaymentReportSpec): AutomationRecipe {
                     // would cover Kolkata's days.
                     period: periodFor(form.schedule),
                     timezone: form.schedule?.timezone || DEFAULT_TIMEZONE,
+                    // Only written when the admin unticked "show the time", so every other
+                    // automation saves exactly the params it did before.
+                    ...(spec.report !== 'DUE' && form.includeTime === false ? { includeTime: false } : {}),
                 },
             }, 250, 50, true);
             const nodes = [fetchReport];
