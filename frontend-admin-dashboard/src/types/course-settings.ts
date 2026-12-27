@@ -287,6 +287,12 @@ export interface CourseSettingsData {
      * Optional + defaults to false so existing institutes are unaffected.
      */
     quizTranslationEnabled?: boolean;
+    /**
+     * Teacher filter in the search row of the Session picker on Course Details: pick teachers
+     * to list only the sessions they are assigned to. Optional + defaults to false so existing
+     * institutes are unaffected.
+     */
+    sessionTeacherFilterEnabled?: boolean;
 }
 
 export interface CourseSettings {
@@ -369,4 +375,5 @@ export const DEFAULT_COURSE_SETTINGS: CourseSettingsData = {
     copiedSlideStatus: 'KEEP_DRAFT',
     newSlidePosition: 'BOTTOM',
     quizTranslationEnabled: false,
+    sessionTeacherFilterEnabled: false,
 };

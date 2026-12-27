@@ -201,6 +201,13 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
         }));
     };
 
+    const updateSessionTeacherFilterEnabled = (value: boolean) => {
+        setFormData((prev) => ({
+            ...prev,
+            sessionTeacherFilterEnabled: value,
+        }));
+    };
+
     const updatePermissions = (
         key: keyof typeof formData.permissions,
         value: boolean | 'PARENTS_ONLY' | 'CHILDREN_ONLY' | null
@@ -810,6 +817,22 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
                                 id="quiz-translation-enabled"
                                 checked={formData.quizTranslationEnabled === true}
                                 onCheckedChange={updateQuizTranslationEnabled}
+                            />
+                        </div>
+
+                        <div className="flex items-center justify-between gap-4">
+                            <div className="space-y-1">
+                                <Label htmlFor="session-teacher-filter-enabled">
+                                    {t('viewSettings.sessionTeacherFilter')}
+                                </Label>
+                                <p className="text-caption text-neutral-500">
+                                    {t('viewSettings.sessionTeacherFilterHint')}
+                                </p>
+                            </div>
+                            <Switch
+                                id="session-teacher-filter-enabled"
+                                checked={formData.sessionTeacherFilterEnabled === true}
+                                onCheckedChange={updateSessionTeacherFilterEnabled}
                             />
                         </div>
                     </CardContent>

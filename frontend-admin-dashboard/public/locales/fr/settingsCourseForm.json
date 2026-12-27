@@ -63,7 +63,9 @@
         "showContentDescriptions": "Afficher les descriptions de module et de chapitre",
         "showContentDescriptionsHint": "Afficher la description saisie pour un module ou un chapitre sous son titre sur les cartes de contenu — dans les détails du cours et dans l'application apprenant. Désactivez pour garder ces cartes uniquement avec un titre.",
         "quizTranslation": "Traduction des quiz côte à côte",
-        "quizTranslationHint": "Afficher la traduction d’un quiz à côté de ses questions, dans une langue choisie pour chaque cours. Ajoute le bouton « Traduction des quiz » aux cours et l’option « Afficher la traduction » dans chaque quiz. Désactivé : les apprenants ne voient aucune traduction."
+        "quizTranslationHint": "Afficher la traduction d’un quiz à côté de ses questions, dans une langue choisie pour chaque cours. Ajoute le bouton « Traduction des quiz » aux cours et l’option « Afficher la traduction » dans chaque quiz. Désactivé : les apprenants ne voient aucune traduction.",
+        "sessionTeacherFilter": "Filtre par enseignant sur les sessions",
+        "sessionTeacherFilterHint": "Ajoute une icône de filtre à côté du champ de recherche du sélecteur de session dans les détails du cours. Choisissez un ou plusieurs enseignants pour n’afficher que les sessions qui leur sont attribuées, puis recherchez parmi elles."
     },
     "permissions": {
         "heading": "Autorisations utilisateur et contrôle d'accès",

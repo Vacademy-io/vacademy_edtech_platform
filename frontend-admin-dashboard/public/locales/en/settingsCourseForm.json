@@ -62,7 +62,9 @@
         "showContentDescriptions": "Show Module & Chapter Descriptions",
         "showContentDescriptionsHint": "Display the description entered for a module or chapter under its title on the content cards — in Course Details and in the learner app. Turn off to keep those cards title-only.",
         "quizTranslation": "Side-by-side quiz translation",
-        "quizTranslationHint": "Show a quiz's translation next to its questions, in a language you choose per course. Adds the “Quiz translation” button on courses and the “Show translation” switch in each quiz. Off: learners see no translations."
+        "quizTranslationHint": "Show a quiz's translation next to its questions, in a language you choose per course. Adds the “Quiz translation” button on courses and the “Show translation” switch in each quiz. Off: learners see no translations.",
+        "sessionTeacherFilter": "Teacher filter on sessions",
+        "sessionTeacherFilterHint": "Adds a filter icon next to the search box in the Session picker on Course Details. Pick one or more teachers to list only the sessions they are assigned to, then search within them."
     },
     "permissions": {
         "heading": "User Permissions & Access Control",
