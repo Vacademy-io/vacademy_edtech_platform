@@ -1,6 +1,7 @@
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { GET_LEARNER_PORTAL_ACCESS } from '@/constants/urls';
+import { serverMessage } from '@/services/fee-controls';
 
 export interface LearnerPortalAccessResponse {
     redirect_url: string;
@@ -37,4 +38,11 @@ export const getLearnerPortalAccess = async (
     );
 
     return response.data;
+};
+
+/** Why the portal was not opened, when the server refused it with a reason (403). */
+export const portalRefusalReason = (error: unknown): string | null => {
+    const status = (error as { response?: { status?: number } } | null | undefined)?.response
+        ?.status;
+    return status === 403 ? serverMessage(error) : null;
 };

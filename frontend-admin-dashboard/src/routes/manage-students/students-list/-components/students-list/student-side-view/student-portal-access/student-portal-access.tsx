@@ -29,7 +29,7 @@ import {
     type LearnerManagementSettings,
 } from '@/types/display-settings';
 import { isUserAdmin } from '@/utils/userDetails';
-import { getLearnerPortalAccess } from '@/services/learner-portal-access';
+import { getLearnerPortalAccess, portalRefusalReason } from '@/services/learner-portal-access';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { BatchPicker } from '../BatchPicker';
 import { EditCredentialsDialog } from './edit-credentials-dialog';
@@ -161,8 +161,8 @@ export const StudentPortalAccess = ({ isSubmissionTab }: { isSubmissionTab?: boo
             return;
         }
 
+        const opening = toast.loading(t('toast.accessingPortal'));
         try {
-            toast.loading(t('toast.accessingPortal'));
             const response = await getLearnerPortalAccess(selectedStudent.user_id, packageId);
 
             if (response.redirect_url) {
@@ -174,9 +174,10 @@ export const StudentPortalAccess = ({ isSubmissionTab }: { isSubmissionTab?: boo
             }
         } catch (error) {
             console.error('Error accessing learner portal:', error);
-            toast.error(t('toast.accessPortalFailed'));
+            toast.error(portalRefusalReason(error) ?? t('toast.accessPortalFailed'));
         } finally {
-            toast.dismiss();
+            // Only the "opening" note: the result stays on screen.
+            toast.dismiss(opening);
         }
     };
 
