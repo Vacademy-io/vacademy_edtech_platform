@@ -39,6 +39,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
@@ -361,8 +362,10 @@ public class UserAccountAccessGuard {
      * a login in the name of an institute. A login opens every institute its owner belongs to, so
      * someone with live rows in several is given to the one they joined first
      * ({@link #firstInstitutes}), and to a viewer who is staff of that one or ADMIN of all of them.
-     * Someone whose only live row is in {@code instituteId}, or who has none anywhere, is not kept
-     * back.
+     * Whoever works in another institute is kept back also from the one they joined first, unless the
+     * viewer is ADMIN wherever they work: as with {@link #requireCanViewCredentials}, a login that
+     * opens an institute's staff screens is not another institute's to give away. Someone whose only
+     * live row is in {@code instituteId}, or who has none anywhere, is not kept back.
      *
      * <p>Nobody is kept back in {@code off} and {@code log}; {@code log} writes the line. At most
      * three queries, however many people are named.
@@ -382,9 +385,9 @@ public class UserAccountAccessGuard {
         if (ids.isEmpty()) {
             return Set.of();
         }
-        Map<String, Integer> kept;
+        Map<String, KeptBack> kept;
         try {
-            kept = joinedAnotherFirst(instituteId, viewerUserId, ids);
+            kept = keptBack(instituteId, viewerUserId, ids);
         } catch (RuntimeException e) {
             if (mode == Mode.ENFORCE) {
                 throw e;
@@ -396,10 +399,12 @@ public class UserAccountAccessGuard {
             return Set.of();
         }
         if (ids.size() == 1) {
-            Map.Entry<String, Integer> one = kept.entrySet().iterator().next();
-            modes.loginKept(use, instituteId, viewerUserId, one.getKey(), one.getValue());
+            Map.Entry<String, KeptBack> one = kept.entrySet().iterator().next();
+            modes.loginKept(use, instituteId, viewerUserId, one.getKey(), one.getValue().reason(),
+                    one.getValue().institutes());
         } else {
-            modes.loginsKept(use, instituteId, viewerUserId, kept.size(), ids.size());
+            modes.loginsKept(use, instituteId, viewerUserId, kept.size(), ids.size(),
+                    kept.values().stream().map(KeptBack::reason).distinct().sorted().collect(Collectors.joining(",")));
         }
         return mode == Mode.ENFORCE ? kept.keySet() : Set.of();
     }
@@ -409,8 +414,12 @@ public class UserAccountAccessGuard {
         return !isBlank(userId) && loginsKeptFrom(use, instituteId, viewerUserId, List.of(userId)).contains(userId);
     }
 
-    /** The people {@link #loginsKeptFrom} names, each with the number of institutes they belong to. */
-    private Map<String, Integer> joinedAnotherFirst(String instituteId, String viewerUserId, Set<String> ids) {
+    /** Why {@link #loginsKeptFrom} names a person, and the number of institutes they belong to. */
+    private record KeptBack(String reason, int institutes) {
+    }
+
+    /** The people {@link #loginsKeptFrom} names. */
+    private Map<String, KeptBack> keptBack(String instituteId, String viewerUserId, Set<String> ids) {
         Map<String, List<InstituteRoleRow>> byUser = rowsByUser(ids);
         Map<String, Memberships> toDecide = new LinkedHashMap<>();
         for (String id : ids) {
@@ -426,23 +435,30 @@ public class UserAccountAccessGuard {
         }
         Map<String, Set<String>> first = firstInstitutes(toDecide.keySet(), toDecide);
         Memberships viewer = isBlank(viewerUserId) ? new Memberships() : callerMemberships(viewerUserId);
-        Map<String, Integer> kept = new LinkedHashMap<>();
+        Map<String, KeptBack> kept = new LinkedHashMap<>();
         toDecide.forEach((id, person) -> {
             Set<String> live = liveInstitutes(person);
             Set<String> joinedFirst = first.getOrDefault(id, Set.of());
             if ((isBlank(instituteId) || !joinedFirst.contains(instituteId))
                     && joinedFirst.stream().noneMatch(viewer::isStaff) && !live.stream().allMatch(viewer::isAdmin)) {
-                kept.put(id, live.size());
+                kept.put(id, new KeptBack("later_institute", live.size()));
+            } else if (worksOutside(person, instituteId, viewer)) {
+                kept.put(id, new KeptBack("staff_elsewhere", live.size()));
             }
         });
         return kept;
     }
 
+    /** Whether the person works in an institute other than {@code instituteId} the viewer is not ADMIN of. */
+    private static boolean worksOutside(Memberships person, String instituteId, Memberships viewer) {
+        return person.liveStaff.stream().anyMatch(i -> i != null && !i.equals(instituteId) && !viewer.isAdmin(i));
+    }
+
     /**
      * The institutes whose own WhatsApp account may carry a sign-in code for this person
-     * ({@link LoginCodeCarriers#of}); for someone who belongs to several, the one they joined first, by
-     * the switch {@link #loginsKeptFrom} follows. Which codes are not accepted is written where they
-     * are checked.
+     * ({@link LoginCodeCarriers#of}); for someone who belongs to several, the one they joined first, and
+     * not that one either when they work in another, by the switch {@link #loginsKeptFrom} follows.
+     * Which codes are not accepted is written where they are checked.
      */
     public List<String> codeCarriers(User user) {
         List<String> all = LoginCodeCarriers.of(user);
@@ -455,19 +471,20 @@ public class UserAccountAccessGuard {
             return all;
         }
         Set<String> first = firstInstitutes(List.of(userId), Map.of(userId, person)).getOrDefault(userId, Set.of());
-        return all.stream().filter(first::contains).toList();
+        Memberships nobody = new Memberships();
+        return all.stream().filter(i -> first.contains(i) && !worksOutside(person, i, nobody)).toList();
     }
 
     /**
      * The institute a WhatsApp code goes out from when this person signs in at {@code instituteId}:
      * that one, or the one they joined first where a code of the other would not be accepted
-     * ({@link #codeCarriers}).
+     * ({@link #codeCarriers}). Empty when no institute's code would be: then none is sent.
      */
-    public String codeSender(User user, String instituteId) {
+    public Optional<String> codeSender(User user, String instituteId) {
         List<String> all = LoginCodeCarriers.of(user);
         List<String> carriers = codeCarriers(user);
         boolean leftOut = all != null && all.contains(instituteId) && !carriers.contains(instituteId);
-        return leftOut && !carriers.isEmpty() ? carriers.get(0) : instituteId;
+        return leftOut ? carriers.stream().findFirst() : Optional.of(instituteId);
     }
 
     /**

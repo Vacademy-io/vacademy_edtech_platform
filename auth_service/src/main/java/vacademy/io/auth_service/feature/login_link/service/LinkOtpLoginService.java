@@ -132,12 +132,17 @@ public class LinkOtpLoginService {
     }
 
     /**
-     * From the institute's own number, so only when the link says which institute it is
-     * ({@link UserAccountAccessGuard#codeSender}).
+     * From the institute's own number, so only when the link says which institute it is, and not to
+     * someone no institute's code would sign in ({@link UserAccountAccessGuard#codeSender}).
      */
     private void sendByWhatsApp(User user, String instituteId) {
         if (!StringUtils.hasText(instituteId)) {
             log.info("LINK_OTP_NOT_SENT user={} reason=no_institute", user.getId());
+            return;
+        }
+        Optional<String> sender = accountAccessGuard.codeSender(user, instituteId);
+        if (sender.isEmpty()) {
+            log.info("LINK_OTP_NOT_SENT user={} reason=no_sender", user.getId());
             return;
         }
         if (whatsAppCodes.get(user.getId(), id -> new AtomicInteger()).incrementAndGet() > WHATSAPP_CODES) {
@@ -146,7 +151,7 @@ public class LinkOtpLoginService {
         }
         AuthRequestDto request = new AuthRequestDto();
         request.setPhoneNumber(phoneOf(user));
-        request.setInstituteId(accountAccessGuard.codeSender(user, instituteId));
+        request.setInstituteId(sender.get());
         authManager.requestGenericWhatsAppOtp(request);
         log.info("LINK_OTP_SENT user={} institute={} by=whatsapp", user.getId(), instituteId);
     }

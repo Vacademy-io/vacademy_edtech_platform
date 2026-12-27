@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -133,6 +134,60 @@ class LoginForAnInstituteTest {
     }
 
     @Test
+    void whoeverWorksInAnotherInstituteIsKeptBackFromTheOneTheyJoinedFirstToo() {
+        people.role("works-b", A, "STUDENT");
+        people.role("works-b", B, "ADMIN");
+        assertTrue(kept(A, null, "works-b"));
+        assertTrue(kept(B, null, "works-b"));
+        assertTrue(kept(A, "admin-a", "works-b"));
+        assertTrue(kept(null, "admin-a", "works-b"));
+        assertTrue(kept(A, "teacher-ab", "works-b"), "staff there, but not an ADMIN");
+        assertFalse(kept(A, "admin-ab", "works-b"));
+        assertFalse(kept(A, "works-b", "works-b"), "their own");
+        for (String status : List.of("INVITED", "DISABLED", "INACTIVE")) {
+            people.role("held-" + status, A, "STUDENT");
+            people.role("held-" + status, B, "TEACHER", status);
+            assertTrue(kept(A, null, "held-" + status), status);
+        }
+    }
+
+    @Test
+    void whereTheyWorkIsWhatCounts() {
+        people.role("works-a", A, "TEACHER");
+        people.role("works-a", B, "STUDENT");
+        assertFalse(kept(A, null, "works-a"), "the institute they joined first and work in");
+        people.role("left-b", A, "STUDENT");
+        people.role("left-b", B, "TEACHER", "DELETED");
+        people.role("left-b", B, "STUDENT");
+        assertFalse(kept(A, null, "left-b"), "no longer staff there");
+        people.role("cancelled-b", A, "STUDENT");
+        people.role("cancelled-b", B, "STUDENT");
+        people.role("cancelled-b", B, "TEACHER", "CANCEL");
+        assertFalse(kept(A, null, "cancelled-b"), "an invitation that was withdrawn");
+        people.role("teacher-only-a", A, "TEACHER");
+        assertFalse(kept(A, null, "teacher-only-a"), "one institute only");
+    }
+
+    @Test
+    void theLineSaysWhichOfTheTwoItWas() {
+        people.role("works-b", A, "STUDENT");
+        people.role("works-b", B, "TEACHER");
+        people.role("b-first", B, "STUDENT");
+        people.role("b-first", A, "STUDENT");
+        UserAccountAccessGuard guard = guard(Mode.ENFORCE);
+        assertTrue(guard.isLoginKeptFrom(LoginUse.STORED_LOGIN, A, null, "works-b"));
+        assertEquals(Set.of("works-b"), guard.loginsKeptFrom(LoginUse.LOGIN_CODE, A, null, List.of("works-b", "both")));
+        assertEquals(Set.of("works-b", "b-first"),
+                guard.loginsKeptFrom(LoginUse.LOGIN_CODE, A, null, List.of("works-b", "both", "b-first")));
+        assertEquals(List.of("LOGIN_MEMBERSHIP_WOULD_REFUSE route=storedLogin institute=inst-a viewer=- target=works-b "
+                        + "reason=staff_elsewhere institutes=2 mode=enforce",
+                "LOGIN_MEMBERSHIP_WOULD_REFUSE route=loginCode institute=inst-a viewer=- target=- withheld=1 of=2 "
+                        + "reason=staff_elsewhere mode=enforce",
+                "LOGIN_MEMBERSHIP_WOULD_REFUSE route=loginCode institute=inst-a viewer=- target=- withheld=2 of=3 "
+                        + "reason=later_institute,staff_elsewhere mode=enforce"), people.lines());
+    }
+
+    @Test
     void aPlatformAdminIsNotAskedAbout() {
         InstitutePeople.withPlatformAccounts(Set.of("platform"), () -> assertFalse(kept(B, "platform", "both")));
         assertEquals(List.of(), people.lines());
@@ -228,12 +283,12 @@ class LoginForAnInstituteTest {
     @Test
     void aCodeGoesOutFromAnInstituteWhoseCodesCount() {
         UserAccountAccessGuard guard = guard(Mode.ENFORCE);
-        assertEquals(A, guard.codeSender(account("both"), B));
-        assertEquals(A, guard.codeSender(account("both"), A));
-        assertEquals(B, guard.codeSender(account("only-b"), B));
-        assertEquals(C, guard.codeSender(account("both"), C), "not one of theirs: answered as before");
-        assertEquals(B, guard.codeSender(account("nobody-yet"), B));
-        assertEquals(B, guard(Mode.LOG).codeSender(account("both"), B));
+        assertEquals(Optional.of(A), guard.codeSender(account("both"), B));
+        assertEquals(Optional.of(A), guard.codeSender(account("both"), A));
+        assertEquals(Optional.of(B), guard.codeSender(account("only-b"), B));
+        assertEquals(Optional.of(C), guard.codeSender(account("both"), C), "not one of theirs: answered as before");
+        assertEquals(Optional.of(B), guard.codeSender(account("nobody-yet"), B));
+        assertEquals(Optional.of(B), guard(Mode.LOG).codeSender(account("both"), B));
     }
 
     @Test
@@ -242,6 +297,24 @@ class LoginForAnInstituteTest {
         people.role("held", B, "STUDENT");
         people.role("held", C, "STUDENT");
         assertEquals(List.of(), guard(Mode.ENFORCE).codeCarriers(account("held")));
-        assertEquals(B, guard(Mode.ENFORCE).codeSender(account("held"), B));
+        assertEquals(Optional.empty(), guard(Mode.ENFORCE).codeSender(account("held"), B), "none is sent in vain");
+    }
+
+    @Test
+    void noInstituteCarriesACodeForSomeoneWhoWorksInAnother() {
+        people.role("works-b", A, "STUDENT");
+        people.role("works-b", B, "ADMIN");
+        people.role("works-in-both", A, "TEACHER");
+        people.role("works-in-both", B, "TEACHER");
+        for (String id : List.of("works-b", "works-in-both")) {
+            assertEquals(List.of(), guard(Mode.ENFORCE).codeCarriers(account(id)), id);
+            assertEquals(Optional.empty(), guard(Mode.ENFORCE).codeSender(account(id), A), id);
+            assertEquals(Set.of(A, B), Set.copyOf(guard(Mode.LOG).codeCarriers(account(id))), id);
+        }
+        people.role("works-a", A, "TEACHER");
+        people.role("works-a", B, "STUDENT");
+        assertEquals(List.of(A), guard(Mode.ENFORCE).codeCarriers(account("works-a")));
+        people.role("teacher-only-a", A, "TEACHER");
+        assertEquals(List.of(A), guard(Mode.ENFORCE).codeCarriers(account("teacher-only-a")));
     }
 }

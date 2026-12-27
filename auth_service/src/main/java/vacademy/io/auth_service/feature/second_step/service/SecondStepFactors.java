@@ -124,7 +124,8 @@ public class SecondStepFactors {
             }
             AuthRequestDto request = new AuthRequestDto();
             request.setPhoneNumber(digits(user.getMobileNumber()));
-            request.setInstituteId(accountAccessGuard.codeSender(user, instituteId));
+            request.setInstituteId(accountAccessGuard.codeSender(user, instituteId)
+                    .orElseThrow(() -> notSent(user, channel, instituteId, "NOT_SET_UP")));
             try {
                 authManager.requestGenericWhatsAppOtp(request);
             } catch (RuntimeException e) {

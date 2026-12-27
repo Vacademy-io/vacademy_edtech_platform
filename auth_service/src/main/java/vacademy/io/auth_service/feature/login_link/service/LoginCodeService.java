@@ -46,7 +46,7 @@ import java.util.regex.Pattern;
  *       or teacher this way.</li>
  *   <li>Reusable until {@code expires_at} (at most {@value #MAX_TTL_DAYS} days).</li>
  *   <li>Not for a learner whose login the institute does not get, because they belong to several and
- *       joined another one first ({@link UserAccountAccessGuard#loginsKeptFrom}).</li>
+ *       joined another one first or work in it ({@link UserAccountAccessGuard#loginsKeptFrom}).</li>
  * </ul>
  *
  * The per-institute switch ({@code institute_login_link_policy}, off by default) turns the
@@ -109,8 +109,8 @@ public class LoginCodeService {
         int days = checkedDays(expiresInDays);
         User user = findLearner(instituteId, username, email, userId);
         if (accountAccessGuard.isLoginKeptFrom(LoginUse.LOGIN_CODE, instituteId, null, user.getId())) {
-            throw new VacademyException(HttpStatus.FORBIDDEN, "This learner's account is managed by the institute "
-                    + "they joined first, so they sign in themselves instead of with a link");
+            throw new VacademyException(HttpStatus.FORBIDDEN, "This learner also belongs to another institute, "
+                    + "so they sign in themselves instead of with a link");
         }
 
         String code = newCode();

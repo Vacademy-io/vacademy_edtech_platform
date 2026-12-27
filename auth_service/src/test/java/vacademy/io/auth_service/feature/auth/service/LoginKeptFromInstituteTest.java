@@ -18,6 +18,7 @@ import vacademy.io.auth_service.feature.login_link.repository.LearnerLoginCodeRe
 import vacademy.io.auth_service.feature.login_link.service.LoginCodeService;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
 import vacademy.io.auth_service.feature.second_step.service.SecondStepFactors;
+import vacademy.io.auth_service.feature.second_step.service.SignInStepRefusedException;
 import vacademy.io.auth_service.feature.second_step.store.SecondStepStore;
 import vacademy.io.auth_service.feature.user.controller.UserInternalController;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository;
@@ -188,7 +189,9 @@ class LoginKeptFromInstituteTest {
     @Test
     void aLinkIsMadeOnlyByTheInstituteThatGetsTheLogin() {
         LoginCodeService codes = codes();
-        refused(() -> codes.mint(LATER, null, null, "shared", 7, LearnerLoginCode.VIA_API_KEY, "key-1"));
+        assertEquals("This learner also belongs to another institute, so they sign in themselves instead of with a link",
+                refused(() -> codes.mint(LATER, null, null, "shared", 7, LearnerLoginCode.VIA_API_KEY, "key-1"))
+                        .getMessage());
         assertEquals(List.of(), savedCodes);
         assertEquals("shared", codes.mint(FIRST, null, null, "shared", 7, LearnerLoginCode.VIA_API_KEY, "key-1").userId());
         assertEquals("own", codes.mint(LATER, null, null, "own", 7, LearnerLoginCode.VIA_API_KEY, "key-1").userId());
@@ -238,6 +241,9 @@ class LoginKeptFromInstituteTest {
         assertEquals(LoginMailSenders.PASSWORD, route.getUserByIdWithPassword("shared", FIRST).getBody().getPassword());
         assertEquals(LoginMailSenders.PASSWORD, route.getUserByIdWithPassword("own", LATER).getBody().getPassword());
         assertEquals(LoginMailSenders.PASSWORD, route.getUserByIdWithPassword("own", null).getBody().getPassword());
+
+        people.role("shared", LATER, "TEACHER");
+        assertNull(route.getUserByIdWithPassword("shared", FIRST).getBody().getPassword(), "works in the other one");
     }
 
     // ── Mails about an enrolment ──
@@ -328,6 +334,25 @@ class LoginKeptFromInstituteTest {
 
         verify(senders).requestGenericWhatsAppOtp(argThat((AuthRequestDto asked) -> FIRST.equals(asked.getInstituteId())));
         assertNotNull(factors.check(person, "WHATSAPP", "123456"));
+    }
+
+    /** No institute's code would count, so none is sent and the person is told to choose another way. */
+    @Test
+    void aSecondStepCodeByWhatsAppIsNotSentToSomeoneWhoWorksInAnotherInstitute() {
+        people.role("shared", LATER, "TEACHER");
+        AuthManager senders = mock(AuthManager.class);
+        SecondStepFactors factors = new SecondStepFactors(mock(SecondStepStore.class), mock(NotificationService.class),
+                senders, new OAuthClientSecretCipher(""), guard);
+        User person = account("shared");
+        person.setRoles(Set.of(role(FIRST), role(LATER)));
+
+        for (String instituteId : List.of(FIRST, LATER)) {
+            SignInStepRefusedException refusal = assertThrows(SignInStepRefusedException.class,
+                    () -> factors.sendCode(person, "WHATSAPP", instituteId));
+            assertEquals("WhatsApp codes are not available at your institute. Please choose another way.",
+                    refusal.getMessage());
+        }
+        verify(senders, never()).requestGenericWhatsAppOtp(any());
     }
 
     private static UserRole role(String instituteId) {

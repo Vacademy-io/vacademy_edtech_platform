@@ -27,7 +27,8 @@ import java.util.Set;
  *       SECURITY_LOGIN_MEMBERSHIP_SHARED_ACCOUNTS_MODE): the login of a person who belongs to
  *       more than one institute, on the login screens and wherever one of our services works with a
  *       login for an institute ({@link LoginUse}). Line
- *       {@code LOGIN_MEMBERSHIP_WOULD_REFUSE reason=later_institute};</li>
+ *       {@code LOGIN_MEMBERSHIP_WOULD_REFUSE reason=later_institute}, for a {@link LoginUse} also
+ *       {@code reason=staff_elsewhere};</li>
  *   <li>{@code security.team-writes.mode} (env SECURITY_TEAM_WRITES_MODE): who may change an
  *       institute's teams and its device limit and take roles away with remove-user-roles, and who
  *       may be put in a team. Line {@code TEAM_WRITE_WOULD_REFUSE};</li>
@@ -265,19 +266,23 @@ public class MembershipRuleModes {
     }
 
     /**
-     * {@code LOGIN_MEMBERSHIP_WOULD_REFUSE reason=later_institute} for one person whose login an
-     * institute does not get. {@code viewerUserId} is null when no signed-in person asks.
+     * {@code LOGIN_MEMBERSHIP_WOULD_REFUSE} for one person whose login an institute does not get.
+     * {@code viewerUserId} is null when no signed-in person asks.
+     *
+     * @param reason {@code later_institute}, or {@code staff_elsewhere} for someone who joined the
+     *               institute first and works in another
      */
-    void loginKept(LoginUse use, String instituteId, String viewerUserId, String targetUserId, int institutes) {
-        log.warn("{} route={} institute={} viewer={} target={} reason=later_institute institutes={} mode={}",
+    void loginKept(LoginUse use, String instituteId, String viewerUserId, String targetUserId, String reason,
+                   int institutes) {
+        log.warn("{} route={} institute={} viewer={} target={} reason={} institutes={} mode={}",
                 LOGIN_MARKER, use.word(), plainId(instituteId), plainId(viewerUserId), plainId(targetUserId),
-                institutes, sharedAccounts.word());
+                reason, institutes, sharedAccounts.word());
     }
 
     /** The same for a request that names many people: {@code withheld} of the {@code of} asked for. */
-    void loginsKept(LoginUse use, String instituteId, String viewerUserId, int withheld, int of) {
-        log.warn("{} route={} institute={} viewer={} target=- withheld={} of={} reason=later_institute mode={}",
-                LOGIN_MARKER, use.word(), plainId(instituteId), plainId(viewerUserId), withheld, of,
+    void loginsKept(LoginUse use, String instituteId, String viewerUserId, int withheld, int of, String reasons) {
+        log.warn("{} route={} institute={} viewer={} target=- withheld={} of={} reason={} mode={}",
+                LOGIN_MARKER, use.word(), plainId(instituteId), plainId(viewerUserId), withheld, of, reasons,
                 sharedAccounts.word());
     }
 

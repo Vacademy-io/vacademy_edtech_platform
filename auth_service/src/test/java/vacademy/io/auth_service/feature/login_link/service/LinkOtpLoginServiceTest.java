@@ -144,6 +144,25 @@ class LinkOtpLoginServiceTest {
         }
     }
 
+    @Test
+    void noWhatsAppCodeIsSentWhenNoInstitutesCodeWouldOpenTheAccount() {
+        try (InstitutePeople people = new InstitutePeople()) {
+            people.role("id-asha", "inst-0", "STUDENT", "DISABLED");
+            people.role("id-asha", "inst-1", "STUDENT");
+            people.role("id-asha", "inst-2", "STUDENT");
+            LinkOtpLoginService shared = new LinkOtpLoginService(users, notifications, learnerAuth, auth,
+                    new LinkOtpLimiter("log", 5, 200), people.accessGuard(Mode.LOG, Mode.LOG, Mode.ENFORCE),
+                    mock(PlatformTransactionManager.class), afterTheAnswer::add);
+            asha.setEmail(null);
+            asha.setMobileNumber("919876543210");
+            asha.setRoles(Set.of(studentOf("inst-1"), studentOf("inst-2")));
+
+            shared.sendCode("asha", "inst-1", IP);
+            afterTheAnswer.forEach(Runnable::run);
+            verifyNoInteractions(auth);
+        }
+    }
+
     private static UserRole studentOf(String instituteId) {
         UserRole held = user("asha", "STUDENT", null).getRoles().iterator().next();
         held.setId("row-" + instituteId);
