@@ -63,7 +63,9 @@
         "showContentDescriptions": "Mostrar descripciones de módulos y capítulos",
         "showContentDescriptionsHint": "Muestra la descripción introducida para un módulo o capítulo bajo su título en las tarjetas de contenido, tanto en los detalles del curso como en la app del estudiante. Desactívalo para que esas tarjetas muestren solo el título.",
         "quizTranslation": "Traducción de cuestionarios lado a lado",
-        "quizTranslationHint": "Muestra la traducción de un cuestionario junto a sus preguntas, en un idioma elegido para cada curso. Añade el botón «Traducción de cuestionarios» en los cursos y la opción «Mostrar traducción» en cada cuestionario. Desactivado: los estudiantes no ven traducciones."
+        "quizTranslationHint": "Muestra la traducción de un cuestionario junto a sus preguntas, en un idioma elegido para cada curso. Añade el botón «Traducción de cuestionarios» en los cursos y la opción «Mostrar traducción» en cada cuestionario. Desactivado: los estudiantes no ven traducciones.",
+        "sessionTeacherFilter": "Filtro de profesores en sesiones",
+        "sessionTeacherFilterHint": "Añade un icono de filtro junto al cuadro de búsqueda del selector de sesión en Detalles del curso. Elige uno o más profesores para ver solo las sesiones que tienen asignadas y luego busca entre ellas."
     },
     "permissions": {
         "heading": "Permisos de usuario y control de acceso",

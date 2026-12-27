@@ -396,6 +396,7 @@ export const mergeWithDefaults = (settings: Partial<CourseSettingsData>): Course
         copiedSlideStatus: settings.copiedSlideStatus ?? DEFAULT_COURSE_SETTINGS.copiedSlideStatus,
         newSlidePosition: settings.newSlidePosition === 'TOP' ? 'TOP' : 'BOTTOM',
         quizTranslationEnabled: settings.quizTranslationEnabled === true,
+        sessionTeacherFilterEnabled: settings.sessionTeacherFilterEnabled === true,
     };
 };
 
