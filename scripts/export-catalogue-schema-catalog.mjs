@@ -286,7 +286,7 @@ const DATA_BOUND = {
     sitePlan:
         "Renders a housing colony's LIVE plot layout (which plots are available or booked). The layout is chosen by the " +
         "admin, so NEVER ADD this section (one without a planId renders as nothing). When a page already has one, keep " +
-        "planId/phone/whatsapp/audienceId/directionsUrl exactly as they are; you may change only headerText/subheading/note/whatsappMessage.",
+        "planId/phone/whatsapp/audienceId/directionsUrl and every *3d setting exactly as they are; you may change only headerText/subheading/note/whatsappMessage.",
     accessPassGrid:
         "Renders the institute's LIVE published Access Passes (one purchase that unlocks several courses) " +
         "as cards with a details dialog and a Buy button into the pass's checkout. Passes are created by the " +

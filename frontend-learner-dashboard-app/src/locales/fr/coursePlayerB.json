@@ -614,6 +614,29 @@
             "SW": "Sud-ouest",
             "W": "Ouest",
             "NW": "Nord-ouest"
+        },
+        "v3d": {
+            "open": "Voir en 3D",
+            "canvas": "Vue 3D du lotissement",
+            "show": "Affichage",
+            "withHouses": "Avec maisons",
+            "plotsOnly": "Parcelles seules",
+            "close": "Fermer",
+            "loading": "Ouverture de la vue 3D…",
+            "failed": "La vue 3D n'a pas pu s'ouvrir sur cet appareil. Veuillez utiliser le plan.",
+            "backToMap": "Retour au plan",
+            "north": "N",
+            "view": {
+                "all": "Vue d'ensemble",
+                "top": "Vue de dessus",
+                "gate": "Entrée",
+                "park": "Parc"
+            },
+            "tryHouse": "Voir une maison ici",
+            "removeHouse": "Retirer la maison",
+            "fromRoad": "Voir depuis la route",
+            "imagined": "Vue d'artiste.",
+            "imaginedNote": "Les maisons et les arbres sont illustratifs ; la réalisation peut différer."
         }
     },
     "jobOpenings": {

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { MagnifyingGlassMinus, MagnifyingGlassPlus } from "@phosphor-icons/react";
+import { Cube, MagnifyingGlassMinus, MagnifyingGlassPlus } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import {
   getSitePlan,
@@ -18,6 +18,7 @@ import {
   telHref,
   type SizeRangeId,
 } from "../../-utils/site-plan";
+import { SitePlan3D } from "./SitePlan3D";
 import { SitePlanCompare } from "./SitePlanCompare";
 import { SitePlanPlotCard } from "./SitePlanPlotCard";
 import { PLOT_CLASS, SWATCH_CLASS, usePlotText } from "./site-plan-look";
@@ -47,6 +48,14 @@ export interface SitePlanComponentProps {
   audienceId?: string;
   /** Google Maps link to the site. */
   directionsUrl?: string;
+  /** Offers the layout as a 3D colony (see SitePlan3D). */
+  show3d?: boolean;
+  /** 3D: name on the entrance gate. */
+  gateSign3d?: string;
+  /** 3D: the park nearest the gate has a stage, a fountain and a play area. */
+  parkAmenities3d?: boolean;
+  /** 3D: opens with sample houses on the booked plots; false = plots only. */
+  houses3d?: boolean;
   /** False where no institute is known, so a form could not be sent. */
   canEnquire?: boolean;
   isPreviewMode?: boolean;
@@ -81,6 +90,10 @@ export const SitePlanComponent: React.FC<SitePlanComponentProps> = ({
   note,
   audienceId,
   directionsUrl,
+  show3d = false,
+  gateSign3d,
+  parkAmenities3d = false,
+  houses3d = true,
   canEnquire = true,
   isPreviewMode = false,
 }) => {
@@ -92,6 +105,8 @@ export const SitePlanComponent: React.FC<SitePlanComponentProps> = ({
   const [selected, setSelected] = useState<string | null>(null);
   const [zoom, setZoom] = useState(0);
   const [compared, setCompared] = useState<string[]>([]);
+  /** The site's theme root while the 3D view is open. */
+  const [in3d, setIn3d] = useState<HTMLElement | null>(null);
   const compareRef = useRef<HTMLDivElement>(null);
   const text = usePlotText();
   const mapRef = useRef<HTMLDivElement>(null);
@@ -121,6 +136,13 @@ export const SitePlanComponent: React.FC<SitePlanComponentProps> = ({
   const available = useMemo(
     () => (plan?.units || []).filter((u) => u.status === "AVAILABLE" && matchesFilter(u, null, size)),
     [plan, size]
+  );
+  const matching = useMemo(
+    () =>
+      plan && (status || size)
+        ? new Set(plan.units.filter((u) => matchesFilter(u, status, size)).map((u) => u.code))
+        : null,
+    [plan, status, size]
   );
 
   if (!planId) {
@@ -155,6 +177,12 @@ export const SitePlanComponent: React.FC<SitePlanComponentProps> = ({
       })
     );
 
+  const seeCompare = () => {
+    setIn3d(null);
+    // After the 3D view has let go of the page's scrolling.
+    window.setTimeout(() => compareRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" }), 50);
+  };
+
   const chip = (active: boolean) =>
     cn(
       "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors",
@@ -162,6 +190,36 @@ export const SitePlanComponent: React.FC<SitePlanComponentProps> = ({
         ? "border-primary-500 bg-primary-500 text-white"
         : "border-catalogue-border bg-catalogue-bg-elevated text-catalogue-text-primary hover:border-primary-300"
     );
+
+  const statusChips = PLOT_STATUSES.filter((s) => counts[s] > 0).map((s) => (
+    <button
+      key={s}
+      type="button"
+      aria-pressed={status === s}
+      onClick={() => setStatus(status === s ? null : s)}
+      className={chip(status === s)}
+    >
+      <span className={cn("size-4 rounded border-2", SWATCH_CLASS[s])} aria-hidden />
+      {text.status(s)} <span className="tabular-nums">{counts[s]}</span>
+    </button>
+  ));
+  const plotCard = plan && current && (
+    <SitePlanPlotCard
+      // A new plot starts with its details closed and nothing "copied".
+      key={current.code}
+      plan={plan}
+      plot={current}
+      phone={phone}
+      whatsapp={whatsapp}
+      whatsappMessage={whatsappMessage}
+      directionsUrl={directionsUrl}
+      onEnquire={audienceId && canEnquire ? () => enquire(current.code) : undefined}
+      compared={compared}
+      onToggleCompare={() => toggleCompare(current.code)}
+      onSeeCompare={seeCompare}
+      onClose={() => setSelected(null)}
+    />
+  );
 
   return (
     <section className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8" data-site-plan>
@@ -191,18 +249,7 @@ export const SitePlanComponent: React.FC<SitePlanComponentProps> = ({
       {plan && (
         <>
           <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label={t("sitePlan.filterStatus")}>
-            {PLOT_STATUSES.filter((s) => counts[s] > 0).map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={status === s}
-                onClick={() => setStatus(status === s ? null : s)}
-                className={chip(status === s)}
-              >
-                <span className={cn("size-4 rounded border-2", SWATCH_CLASS[s])} aria-hidden />
-                {text.status(s)} <span className="tabular-nums">{counts[s]}</span>
-              </button>
-            ))}
+            {statusChips}
           </div>
           <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label={t("sitePlan.filterSize")}>
             {SIZE_RANGES.map((r) => (
@@ -217,6 +264,32 @@ export const SitePlanComponent: React.FC<SitePlanComponentProps> = ({
               </button>
             ))}
           </div>
+
+          {show3d && (
+            <button
+              type="button"
+              onClick={(e) => setIn3d(e.currentTarget.closest<HTMLElement>("[data-catalogue-theme]") ?? document.body)}
+              className="mb-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary-500 px-6 text-base font-semibold text-white sm:w-auto"
+            >
+              <Cube className="size-6" weight="fill" /> {t("sitePlan.v3d.open")}
+            </button>
+          )}
+          {in3d && (
+            <SitePlan3D
+              plan={plan}
+              title={plan.name}
+              gateSign={gateSign3d}
+              parkAmenities={parkAmenities3d}
+              startWithHouses={houses3d}
+              matching={matching}
+              picked={current}
+              onPick={setSelected}
+              onClose={() => setIn3d(null)}
+              filters={statusChips}
+              card={plotCard}
+              container={in3d}
+            />
+          )}
 
           <div ref={mapRef} className="scroll-mt-24 lg:grid lg:grid-cols-3 lg:gap-6">
             <div className="relative lg:col-span-2">
@@ -333,23 +406,7 @@ export const SitePlanComponent: React.FC<SitePlanComponentProps> = ({
                 className="rounded-xl border border-catalogue-border bg-catalogue-bg-elevated p-5 shadow-lg lg:sticky lg:top-24 lg:shadow-none"
                 aria-live="polite"
               >
-                {current ? (
-                  <SitePlanPlotCard
-                    // A new plot starts with its details closed and nothing "copied".
-                    key={current.code}
-                    plan={plan}
-                    plot={current}
-                    phone={phone}
-                    whatsapp={whatsapp}
-                    whatsappMessage={whatsappMessage}
-                    directionsUrl={directionsUrl}
-                    onEnquire={audienceId && canEnquire ? () => enquire(current.code) : undefined}
-                    compared={compared}
-                    onToggleCompare={() => toggleCompare(current.code)}
-                    onSeeCompare={() => compareRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" })}
-                    onClose={() => setSelected(null)}
-                  />
-                ) : (
+                {plotCard ?? (
                   <p className="text-base text-catalogue-text-secondary">{t("sitePlan.tapHint")}</p>
                 )}
               </div>

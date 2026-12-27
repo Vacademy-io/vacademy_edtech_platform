@@ -59,6 +59,11 @@
         "showAvailableList": "List available plots under the map",
         "audienceId": "Lead list for \"Request a call back\"",
         "audienceHint": "The plot number goes into the form's message box, so the list needs a long-text field. Choose none to hide the button.",
-        "directionsUrl": "Google Maps link for directions"
+        "directionsUrl": "Google Maps link for directions",
+        "show3d": "Offer a 3D view of the colony",
+        "gateSign3d": "Name on the entrance gate (3D)",
+        "parkAmenities3d": "The park nearest the gate has a stage, a fountain and a play area (3D)",
+        "houses3d": "Open the 3D view with sample houses on booked plots",
+        "hint3d": "Houses are shown as an artist's impression, and the page says so."
     }
 }

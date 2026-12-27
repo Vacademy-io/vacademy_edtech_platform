@@ -59,6 +59,11 @@
         "showAvailableList": "Lister les parcelles disponibles sous le plan",
         "audienceId": "Liste de prospects pour « Être rappelé »",
         "audienceHint": "Le numéro de parcelle va dans la zone de message du formulaire : la liste doit avoir un champ de texte long. Ne choisissez rien pour masquer le bouton.",
-        "directionsUrl": "Lien Google Maps pour l'itinéraire"
+        "directionsUrl": "Lien Google Maps pour l'itinéraire",
+        "show3d": "Proposer une vue 3D du lotissement",
+        "gateSign3d": "Nom sur le portail d'entrée (3D)",
+        "parkAmenities3d": "Le parc le plus proche de l'entrée a une scène, une fontaine et une aire de jeux (3D)",
+        "houses3d": "Ouvrir la vue 3D avec des maisons types sur les parcelles réservées",
+        "hint3d": "Les maisons sont une vue d'artiste, et la page le précise."
     }
 }

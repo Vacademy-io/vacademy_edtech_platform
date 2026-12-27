@@ -603,6 +603,10 @@ export const buildComponentTemplates = (t: TFunction): Record<string, Omit<Compo
             directionsUrl: '',
             note: '',
             showAvailableList: true,
+            show3d: false,
+            gateSign3d: '',
+            parkAmenities3d: false,
+            houses3d: true,
         },
     },
 

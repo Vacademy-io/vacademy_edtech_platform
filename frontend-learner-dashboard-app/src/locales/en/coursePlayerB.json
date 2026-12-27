@@ -800,6 +800,29 @@
             "SW": "South-west",
             "W": "West",
             "NW": "North-west"
+        },
+        "v3d": {
+            "open": "See it in 3D",
+            "canvas": "3D view of the colony",
+            "show": "What to show",
+            "withHouses": "With houses",
+            "plotsOnly": "Plots only",
+            "close": "Close",
+            "loading": "Opening the 3D view…",
+            "failed": "The 3D view could not open on this device. Please use the map.",
+            "backToMap": "Back to the map",
+            "north": "N",
+            "view": {
+                "all": "Whole colony",
+                "top": "From above",
+                "gate": "Gate",
+                "park": "Park"
+            },
+            "tryHouse": "See a house here",
+            "removeHouse": "Remove house",
+            "fromRoad": "See from the road",
+            "imagined": "Artist's impression.",
+            "imaginedNote": "Houses and trees are for illustration; what is built may differ."
         }
     },
     "jobOpenings": {

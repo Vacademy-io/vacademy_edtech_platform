@@ -6,6 +6,8 @@ import en from "@/locales/en/coursePlayerB.json";
 
 const api = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("../../-services/site-plan-service", () => ({ getSitePlan: api.get }));
+const scene = vi.hoisted(() => ({ create: vi.fn() }));
+vi.mock("../../-utils/site-plan-3d/scene", () => ({ createColony: scene.create }));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, vars: Record<string, unknown> = {}) => {
@@ -53,6 +55,78 @@ const links = () => [...box.querySelectorAll("a")].map((a) => a.getAttribute("hr
 afterEach(() => {
   act(() => root.unmount());
   box.remove();
+});
+
+describe("3D view", () => {
+  const colony = () => ({
+    hasGate: true,
+    hasPark: false,
+    intro: vi.fn(),
+    view: vi.fn(),
+    select: vi.fn(),
+    showHouses: vi.fn(),
+    tryHouse: vi.fn(),
+    fromRoad: vi.fn(),
+    highlight: vi.fn(),
+    dispose: vi.fn(),
+  });
+  const button = (name: string) =>
+    [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === name) as HTMLButtonElement;
+  const press = (name: string) => act(async () => button(name).click());
+  const view = () => document.querySelector("[data-site-plan-3d]");
+
+  it("is offered only when switched on, and loads nothing before it is opened", async () => {
+    api.get.mockResolvedValue(PLAN);
+    await show({ planId: "p" });
+    expect(button("See it in 3D")).toBeUndefined();
+    act(() => root.unmount());
+    box.remove();
+    await show({ planId: "p", show3d: true });
+    expect(button("See it in 3D")).toBeDefined();
+    expect(scene.create).not.toHaveBeenCalled();
+  });
+
+  it("shares the picked plot and filters with the map, offers a house on free plots only, and cleans up", async () => {
+    const c = colony();
+    scene.create.mockResolvedValue(c);
+    api.get.mockResolvedValue(PLAN);
+    await show({ planId: "p", show3d: true, houses3d: false });
+    await press("See it in 3D");
+    await vi.waitFor(() => expect(c.intro).toHaveBeenCalled());
+    const options = scene.create.mock.calls.at(-1)![2];
+    expect(options.houses).toBe(false);
+    expect(view()!.textContent).toContain("Artist's impression.");
+    expect(button("Park")).toBeUndefined();
+
+    await act(async () => options.onPick("A-1"));
+    expect(c.select).toHaveBeenLastCalledWith("A-1");
+    await press("See a house here");
+    expect(c.tryHouse).toHaveBeenLastCalledWith(true);
+    await act(async () => options.onPick("A-2"));
+    expect(button("See a house here")).toBeUndefined();
+    // the same plot again puts it down
+    await act(async () => options.onPick("A-2"));
+    expect(c.select).toHaveBeenLastCalledWith(null);
+
+    await act(async () => view()!.querySelector<HTMLButtonElement>('button[aria-pressed="false"].rounded-full')!.click());
+    expect([...c.highlight.mock.calls.at(-1)![0]]).toEqual(["A-1"]);
+
+    await act(async () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
+    expect(view()).toBeNull();
+    expect(c.dispose).toHaveBeenCalledTimes(1);
+    expect(document.body.style.overflow).toBe("");
+  });
+
+  it("sends the visitor back to the map when 3D cannot start", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    scene.create.mockRejectedValue(new Error("no WebGL"));
+    api.get.mockResolvedValue(PLAN);
+    await show({ planId: "p", show3d: true });
+    await press("See it in 3D");
+    await vi.waitFor(() => expect(view()!.textContent).toContain("could not open"));
+    await press("Back to the map");
+    expect(view()).toBeNull();
+  });
 });
 
 describe("sitePlan section", () => {

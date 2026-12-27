@@ -29,6 +29,12 @@ export const SitePlanEditor = ({ component, pageId, updateComponent }: SitePlanE
             <Input id={`sp-${key}`} value={props[key] ?? ''} onChange={(e) => set(key, e.target.value)} />
         </div>
     );
+    const toggle = (key: string, on: boolean) => (
+        <div className="flex items-center justify-between gap-3" key={key}>
+            <Label htmlFor={`sp-${key}`}>{t(`editor.${key}`)}</Label>
+            <Switch id={`sp-${key}`} checked={on} onCheckedChange={(v) => set(key, v)} />
+        </div>
+    );
     return (
         <div className="space-y-4" data-site-plan-editor>
             <div className="space-y-1">
@@ -85,14 +91,16 @@ export const SitePlanEditor = ({ component, pageId, updateComponent }: SitePlanE
             </div>
             {field('directionsUrl')}
             {field('note')}
-            <div className="flex items-center justify-between">
-                <Label htmlFor="sp-list">{t('editor.showAvailableList')}</Label>
-                <Switch
-                    id="sp-list"
-                    checked={props.showAvailableList !== false}
-                    onCheckedChange={(v) => set('showAvailableList', v)}
-                />
-            </div>
+            {toggle('showAvailableList', props.showAvailableList !== false)}
+            {toggle('show3d', props.show3d === true)}
+            {props.show3d === true && (
+                <>
+                    {field('gateSign3d')}
+                    {toggle('parkAmenities3d', props.parkAmenities3d === true)}
+                    {toggle('houses3d', props.houses3d !== false)}
+                    <p className="text-caption text-neutral-500">{t('editor.hint3d')}</p>
+                </>
+            )}
         </div>
     );
 };
