@@ -16,11 +16,16 @@ Logs go to stderr. When stdin closes (the parent is gone) the bridge leaves
 the room and ends the avatar session, so nothing keeps running unattended.
 
     ops:  connect, data, people, avatar_start, avatar_stop, audio, forget,
-          interrupt, ping, close
+          interrupt, listen, ping, close
     evs:  connected, join, leave, data, people, avatar_ready, avatar_error,
-          avatar_closed, avatar_joined, avatar_left, avatar_track,
-          play_started, played, reconnecting, reconnected, disconnected,
+          avatar_closed, avatar_joined, avatar_left, avatar_track, picture,
+          clip, play_started, played, reconnecting, reconnected, disconnected,
           pong, error, closed
+
+"listen" (only when the class is recorded) names the seats whose microphone
+is written down, for as long as the class hears them; each stretch becomes a
+sound file in the folder given, announced with "clip". "picture" says that a
+person's camera or shared screen came on or went off.
 
 A pong also says how the seat is doing: `dropped` (messages from learners
 refused at the door for coming too fast, in all), and since the ping before
@@ -69,6 +74,70 @@ LEAVE_AFTER_DATA_SECONDS = 0.4
 AVATAR_CHUNK_MS = 200
 RPC_STARTED, RPC_FINISHED = "lk.playback_started", "lk.playback_finished"
 DEFAULT_AVATAR_IDENTITY = "spatius-avatar-agent"
+# Writing down a person's voice for the recording.
+CLIP_RATE = 24_000
+CLIP_BITRATE = "48k"
+CLIP_LAG_SECONDS = 0.3       # sound this far behind the clock: the gap is filled with silence
+CLIP_BREAK_SECONDS = 5.0     # ... and this far behind (the microphone was off): a new file
+# One file is this long at most, so that a crash loses little. It is ended in
+# a quiet moment once it is SPLIT long, so the join is not heard.
+CLIP_SPLIT_SECONDS = 240.0
+CLIP_MAX_SECONDS = 300.0
+CLIP_QUIET_PEAK = 400
+CLIP_ENCODER_SECONDS = 10.0
+
+
+class Clip:
+    """One sound file being written: raw sound into ffmpeg, AAC out."""
+
+    def __init__(self, folder: str, seat: str) -> None:
+        self.folder, self.seat = folder, seat
+        self.began = time.monotonic()
+        self.began_ms = int(time.time() * 1000)
+        self.samples = 0
+        self._part = os.path.join(folder, f"{self.began_ms}-{seat}.part")
+        self._proc: Any = None
+
+    @property
+    def seconds(self) -> float:
+        return self.samples / CLIP_RATE
+
+    @property
+    def behind(self) -> float:
+        """How much later the clock is than the sound written so far."""
+        return time.monotonic() - self.began - self.seconds
+
+    async def open(self) -> None:
+        self._proc = await asyncio.create_subprocess_exec(
+            "ffmpeg", "-nostdin", "-loglevel", "error", "-f", "s16le", "-ar", str(CLIP_RATE), "-ac", "1", "-i", "pipe:0",
+            "-c:a", "aac", "-b:a", CLIP_BITRATE, "-movflags", "+faststart", "-f", "ipod", "-y", self._part,
+            stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+
+    async def write(self, pcm: bytes) -> None:
+        self.samples += len(pcm) // 2
+        self._proc.stdin.write(pcm)
+        await asyncio.wait_for(self._proc.stdin.drain(), timeout=CLIP_ENCODER_SECONDS)
+
+    async def close(self) -> Optional[Dict[str, Any]]:
+        """The finished file, or None when there is none."""
+        proc = self._proc
+        if proc is None:
+            return None
+        try:
+            proc.stdin.close()
+            await asyncio.wait_for(proc.wait(), timeout=CLIP_ENCODER_SECONDS)
+        except Exception:  # noqa: BLE001
+            try:
+                proc.kill()
+            except ProcessLookupError:
+                pass
+            return None
+        if proc.returncode != 0 or self.seconds < 0.3:
+            return None
+        ms = int(self.seconds * 1000)
+        path = os.path.join(self.folder, f"{self.began_ms}-{ms}-{self.seat}.m4a")
+        os.replace(self._part, path)       # a finished file always has its whole name: the parent can find it alone
+        return {"path": path, "identity": self.seat, "from_ms": self.began_ms, "ms": ms}
 
 
 class Out:
@@ -133,6 +202,10 @@ class Bridge:
         # since the last ping: how many messages went out, and the slowest
         self._sends = 0
         self._send_ms_max = 0.0
+        # the recording: seats to write down, where to, and the ones being written (by track)
+        self._hear: set = set()
+        self._folder = ""
+        self._writing: Dict[str, "asyncio.Future"] = {}
 
     # ── plumbing ─────────────────────────────────────────────────────────────
 
@@ -160,6 +233,8 @@ class Bridge:
                 self.out.emit("people", people=self._people(), avatar_present=self._avatar_present())
             elif op == "interrupt":
                 await self.interrupt()
+            elif op == "listen":
+                self.listen(cmd)
             elif op == "connect":
                 await self.connect(cmd)
             elif op == "avatar_start":
@@ -188,11 +263,14 @@ class Bridge:
         room.on("participant_disconnected", self._on_leave)
         room.on("data_received", self._on_data)
         room.on("track_published", self._on_track_published)
+        room.on("track_unpublished", self._on_track_unpublished)
+        room.on("track_subscribed", self._on_track_subscribed)
         room.on("reconnecting", lambda *a: self.out.emit("reconnecting"))
         room.on("reconnected", lambda *a: self.out.emit("reconnected"))
         room.on("disconnected", self._on_disconnected)
-        # The teacher listens to no one: learners publish nothing, and the
-        # avatar's own stream is for the learners' devices.
+        # The teacher listens to no one by itself: learners publish nothing,
+        # and the avatar's own stream is for the learners' devices. (For the
+        # recording it asks for one person's microphone at a time: `listen`.)
         await room.connect(str(cmd["url"]), str(cmd["token"]), rtc.RoomOptions(auto_subscribe=False))
         self.room = room
         lp = room.local_participant
@@ -200,6 +278,9 @@ class Bridge:
         lp.register_rpc_method(RPC_FINISHED, self._rpc_finished)
         self.out.emit("connected", identity=lp.identity, room=room.name, people=self._people(),
                       avatar_present=self._avatar_present())
+        for p in room.remote_participants.values():        # already on when this seat was taken (again)
+            for publication in p.track_publications.values():
+                self._tell_picture(publication, p, True)
 
     def _person(self, p: Any) -> Dict[str, Any]:
         return {"identity": p.identity, "name": p.name or "", "metadata": p.metadata or ""}
@@ -242,6 +323,93 @@ class Bridge:
         if participant is not None and participant.identity == self.avatar_identity:
             self.out.emit("avatar_track", name=str(getattr(publication, "name", "") or ""),
                           kind=int(getattr(publication, "kind", 0) or 0))
+            return
+        self._tell_picture(publication, participant, True)
+        self._choose(publication, participant)
+
+    def _on_track_unpublished(self, publication: Any, participant: Any) -> None:
+        self._tell_picture(publication, participant, False)
+
+    # ── the recording ────────────────────────────────────────────────────────
+
+    def _tell_picture(self, publication: Any, participant: Any, on: bool) -> None:
+        if participant is None or participant.identity == self.avatar_identity:
+            return
+        source = getattr(publication, "source", None)
+        what = {self.rtc.TrackSource.SOURCE_CAMERA: "camera",
+                self.rtc.TrackSource.SOURCE_SCREENSHARE: "screen"}.get(source)
+        if what:
+            self.out.emit("picture", identity=participant.identity, track=publication.sid, source=what, on=on)
+
+    def listen(self, cmd: Dict[str, Any]) -> None:
+        self._hear = {str(x) for x in (cmd.get("people") or []) if x}
+        self._folder = str(cmd.get("folder") or "")
+        if self.room is None:
+            return
+        for p in self.room.remote_participants.values():
+            for publication in p.track_publications.values():
+                self._choose(publication, p)
+
+    def _choose(self, publication: Any, participant: Any) -> None:
+        """Ask the room for this microphone, or no longer."""
+        if getattr(publication, "source", None) != self.rtc.TrackSource.SOURCE_MICROPHONE \
+                or participant is None or participant.identity == self.avatar_identity:
+            return
+        want = participant.identity in self._hear
+        if want != bool(publication.subscribed) or not want:
+            publication.set_subscribed(want)
+        task = self._writing.get(publication.sid)
+        if task is not None and not want:
+            task.cancel()
+        elif want and task is None and publication.track is not None:
+            self._write_down(publication.sid, publication.track, participant.identity)
+
+    def _on_track_subscribed(self, track: Any, publication: Any, participant: Any) -> None:
+        if participant.identity in self._hear and publication.sid not in self._writing:
+            self._write_down(publication.sid, track, participant.identity)
+
+    def _write_down(self, sid: str, track: Any, seat: str) -> None:
+        task = asyncio.ensure_future(self._write_voice(track, seat, self._folder))
+        self._writing[sid] = task
+
+        def ended(t: "asyncio.Future") -> None:
+            if self._writing.get(sid) is t:
+                del self._writing[sid]
+        task.add_done_callback(ended)
+
+    async def _write_voice(self, track: Any, seat: str, folder: str) -> None:
+        """One person's microphone, from now until they are no longer heard."""
+        stream = self.rtc.AudioStream.from_track(track=track, sample_rate=CLIP_RATE, num_channels=1)
+        clip: Optional[Clip] = None
+        try:
+            async for event in stream:
+                pcm = bytes(event.frame.data)
+                if clip is not None:
+                    quiet = max(memoryview(pcm).cast("h"), default=0) < CLIP_QUIET_PEAK
+                    if clip.behind > CLIP_BREAK_SECONDS or clip.seconds > CLIP_MAX_SECONDS \
+                            or (quiet and clip.seconds > CLIP_SPLIT_SECONDS):
+                        self.spawn(self._finish_clip(clip))
+                        clip = None
+                    elif clip.behind > CLIP_LAG_SECONDS:
+                        await clip.write(b"\x00\x00" * int(clip.behind * CLIP_RATE))
+                if clip is None:
+                    clip = Clip(folder, seat)
+                    await clip.open()
+                await clip.write(pcm)
+        except asyncio.CancelledError:
+            pass                           # no longer heard: what there is, is kept (below)
+        except Exception as e:  # noqa: BLE001 - the class goes on without this piece of its recording
+            log.warning("a voice could not be written down", exc_info=True)
+            self.out.emit("error", op="listen", message=str(e)[:200])
+        finally:
+            if clip is not None:
+                self.spawn(self._finish_clip(clip))
+            self.spawn(stream.aclose())
+
+    async def _finish_clip(self, clip: Clip) -> None:
+        done = await clip.close()
+        if done is not None:
+            self.out.emit("clip", **done)
 
     def _on_disconnected(self, *args: Any) -> None:
         if not self._closing:
@@ -506,6 +674,9 @@ class Bridge:
         if self._closing:
             return
         self._closing = True
+        writing = list(self._writing.values())
+        for task in writing:
+            task.cancel()
         session, self.avatar = self.avatar, None
         if session is not None:
             try:
@@ -520,6 +691,9 @@ class Bridge:
                 await asyncio.wait_for(self.room.disconnect(), timeout=5)
             except Exception:  # noqa: BLE001
                 log.warning("room disconnect failed", exc_info=True)
+        if writing:                        # the last voices: their files are finished in a moment
+            await asyncio.gather(*writing, return_exceptions=True)
+            await asyncio.wait({asyncio.ensure_future(asyncio.sleep(0)), *self._tasks}, timeout=2)
         for task in list(self._tasks):
             task.cancel()
         self.out.emit("closed")

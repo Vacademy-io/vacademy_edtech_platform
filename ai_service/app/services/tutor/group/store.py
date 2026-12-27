@@ -477,6 +477,71 @@ def save_final(class_id: str, me: str, summary: Dict[str, Any]) -> None:
                    for l in learners])
 
 
+# ── the recording (see recording.py) ─────────────────────────────────────────
+
+def save_timeline(class_id: str, from_ms: int, to_ms: int, events_json: str) -> None:
+    with db_session() as db:
+        db.execute(text(f"""
+            INSERT INTO tutor_class_timeline (id, class_id, from_ms, to_ms, events_json, created_at)
+            VALUES (:id, :c, :a, :b, CAST(:e AS jsonb), {_UTC_NOW})
+        """), {"id": str(uuid4()), "c": class_id, "a": int(from_ms), "b": int(to_ms), "e": events_json})
+
+
+def timeline(db: Session, class_id: str) -> List[Dict[str, Any]]:
+    """Every event of a class, in the order it was sent."""
+    rows = db.execute(text("SELECT events_json FROM tutor_class_timeline WHERE class_id = :c ORDER BY from_ms, created_at"),
+                      {"c": class_id}).fetchall()
+    events = [e for r in rows for e in (r[0] or []) if isinstance(e, dict)]
+    return sorted(events, key=lambda e: e.get("t") or 0)       # stable: events of one moment stay as they came
+
+
+def save_recording(class_id: str, *, kind: str, from_ms: int, file_key: str, mime: str, status: str = "READY",
+                   to_ms: Optional[int] = None, size: Optional[int] = None, source_id: Optional[str] = None) -> str:
+    rid = str(uuid4())
+    with db_session() as db:
+        db.execute(text(f"""
+            INSERT INTO tutor_class_recording (id, class_id, kind, status, from_ms, to_ms, file_key, mime, bytes, source_id,
+                                               created_at)
+            VALUES (:id, :c, :k, :st, :a, :b, :f, :m, :n, :src, {_UTC_NOW})
+        """), {"id": rid, "c": class_id, "k": kind, "st": status, "a": int(from_ms), "b": to_ms, "f": file_key, "m": mime,
+               "n": size, "src": source_id})
+    return rid
+
+
+def finish_recording(recording_id: str, *, status: str, from_ms: Optional[int] = None, to_ms: Optional[int] = None,
+                     file_key: Optional[str] = None, mime: Optional[str] = None, size: Optional[int] = None) -> None:
+    """What the recording server says of a file once it is whole."""
+    with db_session() as db:
+        db.execute(text("""
+            UPDATE tutor_class_recording SET status = :st, from_ms = COALESCE(:a, from_ms), to_ms = COALESCE(:b, to_ms),
+                   file_key = COALESCE(:f, file_key), mime = COALESCE(:m, mime), bytes = COALESCE(:n, bytes)
+            WHERE id = :id AND status = 'RECORDING'
+        """), {"id": recording_id, "st": status, "a": from_ms, "b": to_ms, "f": file_key, "m": mime, "n": size})
+
+
+def recordings(db: Session, class_id: str) -> List[Dict[str, Any]]:
+    rows = db.execute(text("""
+        SELECT id, kind, status, from_ms, to_ms, file_key, mime, source_id FROM tutor_class_recording
+        WHERE class_id = :c ORDER BY from_ms
+    """), {"c": class_id}).fetchall()
+    keys = ("id", "kind", "status", "from_ms", "to_ms", "file_key", "mime", "source_id")
+    return [dict(zip(keys, r)) for r in rows]
+
+
+_recording_tables = False
+
+
+def has_timeline(db: Session, class_id: str) -> bool:
+    """Asked whenever anybody looks at a class that is over. The tables come
+    with admin_core's migration, which may land after this service does."""
+    global _recording_tables
+    if not _recording_tables:
+        _recording_tables = db.execute(text("SELECT to_regclass('tutor_class_recording')")).scalar() is not None
+        if not _recording_tables:
+            return False
+    return db.execute(text("SELECT 1 FROM tutor_class_timeline WHERE class_id = :c LIMIT 1"), {"c": class_id}).first() is not None
+
+
 class ClassStore:
     """`StorePort` for one class run by this server."""
 
@@ -529,8 +594,9 @@ def _public_round(record: Dict[str, Any]) -> Dict[str, Any]:
 
 __all__ = [
     "AI_CLASS_LINK_TYPE", "ClassStore", "ENDED", "LIVE", "ScheduleFacts", "WAITING", "claim", "class_by_id",
-    "class_by_schedule", "create_class", "end_unstartable", "get_setup", "heartbeat", "is_member",
+    "class_by_schedule", "create_class", "end_unstartable", "finish_recording", "get_setup", "has_timeline", "heartbeat", "is_member",
     "learner_may_attend", "live_session_institute", "load_class", "may_reopen", "my_result", "owed", "person_name",
+    "recordings", "save_recording", "save_timeline", "timeline",
     "release", "reopen_unattended", "replan_waiting", "save_checkpoint", "save_final", "save_round", "save_setup",
     "schedule_facts", "seat_for", "seat_of", "session_batches", "set_minutes", "set_starts_at", "staff_report",
     "unowned", "watch",

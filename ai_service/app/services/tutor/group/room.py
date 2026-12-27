@@ -189,6 +189,9 @@ class LiveKitClassRoom:
         self._keep_seat = keep_seat
         self._engine: Any = None
         self._bridge: Any = None
+        # Keeps what the class sends and who speaks to it (see recording.py); None = not recorded.
+        self.recorder: Any = None
+        self._listening: Tuple[List[str], str] = ([], "")
         self._events: "asyncio.Queue[Dict[str, Any]]" = asyncio.Queue()
         self._tasks: List["asyncio.Future"] = []
         # Lines whose voice is being made ahead of their turn (make_ahead).
@@ -274,6 +277,8 @@ class LiveKitClassRoom:
             tail = getattr(bridge, "stderr_tail", "")
             await bridge.stop(timeout=2)
             raise RuntimeError(f"the class room could not be reached{(': ' + tail[-300:]) if tail else ''}")
+        if self._listening[0]:
+            self.listen(*self._listening)
 
     async def close(self) -> None:
         """Leave the room: the face is ended, the bridge stops."""
@@ -310,7 +315,16 @@ class LiveKitClassRoom:
         if bridge is None or self._down_since is not None or not bridge.send("data", text=text_, to=to):
             self._dropped += 1            # everyone gets the class as it stands when the room is back
 
+    def listen(self, identities: List[str], folder: str) -> None:
+        """For the recording: write down the voices of exactly these seats,
+        each into files of its own in `folder`. Nobody = stop."""
+        self._listening = (identities, folder)
+        if self._bridge is not None:
+            self._bridge.send("listen", people=identities, folder=folder)
+
     async def broadcast(self, event: Dict[str, Any]) -> None:
+        if self.recorder is not None:
+            self.recorder.note(event)
         self._data(event, [])
 
     async def send(self, identity: str, event: Dict[str, Any]) -> None:
@@ -367,6 +381,12 @@ class LiveKitClassRoom:
             self._face_in_room = True
         elif kind == "avatar_left":
             self._face_in_room = False
+        elif kind == "clip":
+            if self.recorder is not None:
+                self.recorder.clip(ev)
+        elif kind == "picture":
+            if self.recorder is not None:
+                self.recorder.picture(ev)
         elif kind == "error":
             logger.warning("class %s: bridge error on %s: %s", self.class_id, ev.get("op"), str(ev.get("message"))[:200])
         elif kind in ("connected", "join", "leave", "people", "disconnected", "exit", "reconnecting", "reconnected"):

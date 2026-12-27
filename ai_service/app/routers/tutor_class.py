@@ -28,11 +28,13 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import gzip
+import json
 import logging
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
-from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, Request, Response, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -46,7 +48,7 @@ from ..services.audio_utils import base_mime
 from ..services.sarvam_service import SarvamService, SarvamSTTError
 from ..services.tutor import ai_session, class_items, plan_store
 from ..services.tutor import languages as tutor_langs
-from ..services.tutor.group import billing, lessons, relay, runner, store, tokens
+from ..services.tutor.group import billing, lessons, recording, relay, runner, store, tokens
 from ..services.tutor.group.runner import CannotGive
 from ..services.tutor.roles import is_staff, normalize_roles
 from ..services.tutor.runtime import session_service as svc
@@ -89,6 +91,7 @@ _SENTENCES = {
     "not_open": "This class has not opened yet.",
     "closed": "This class is over.",
     "ended": "This class is over.",
+    "not_over": "This class can be watched again once it is over.",
     "no_lesson": "This class has no prepared lesson yet. Please tell your teacher.",
     "credits": "This class cannot start right now. Please tell your teacher.",
     "started": "This class has already begun, so its lessons can no longer be changed.",
@@ -246,6 +249,8 @@ class SetupRequest(BaseModel):
     package_session_id: Optional[str] = Field(default=None, max_length=255)
     language: Optional[str] = Field(default=None, pattern=r"^(en|hi|bn|kn)$")
     face: bool = True
+    # Keep the class to be watched again. Everyone who comes in is told.
+    record: bool = True
     # Seconds a question stays open, by kind (mcq, numeric, open, poll); missing = the usual time.
     quiz_seconds: Optional[Dict[str, int]] = None
 
@@ -277,7 +282,7 @@ def _setup_view(db: Session, institute_id: str, setup: Dict[str, Any]) -> Dict[s
         "live_session_id": setup["live_session_id"], "slide_ids": list(setup["slide_ids"]),
         "agenda": _agenda_view(db, institute_id, setup),
         "assistants": runner.assistants_of(setup), "wait_for_assistant": bool(options.get("wait_for_assistant")),
-        "lead": "person" if runner.led_by_person(setup) else "ai",
+        "lead": "person" if runner.led_by_person(setup) else "ai", "record": runner.records(setup),
         "package_session_id": setup.get("package_session_id"), "language": setup.get("language"),
         "face": options.get("face", True) is not False, "quiz_seconds": options.get("quiz_seconds") or {},
         "ready": False, "lessons": [], "not_ready": list(setup["slide_ids"]), "estimate": None, "teacher": None,
@@ -379,6 +384,8 @@ def save_setup(live_session_id: str, body: SetupRequest, caller: Caller = Depend
     if len(assistants) > runner.MAX_ASSISTANTS:
         raise HTTPException(status_code=422, detail=f"A class can have at most {runner.MAX_ASSISTANTS} assistants.")
     options: Dict[str, Any] = {"face": bool(body.face), "agenda": agenda}
+    if not body.record:
+        options["record"] = False
     if assistants:
         options["assistants"] = assistants
         if body.wait_for_assistant:
@@ -603,7 +610,8 @@ def _planned(db: Session, facts: store.ScheduleFacts) -> Dict[str, Any]:
             plan = runner.plan_class(db, institute_id=facts.institute_id, live_session_id=facts.live_session_id, setup=setup)
             cfg = plan["config"]
             out = {"ready": True, "teacher_name": cfg["teacher_name"], "minutes": plan["minutes"],
-                   "teacher_avatar_file_id": cfg.get("teacher_avatar_file_id"), "language": plan["language"]}
+                   "teacher_avatar_file_id": cfg.get("teacher_avatar_file_id"), "language": plan["language"],
+                   "recorded": bool(cfg.get("record"))}
         except CannotGive:
             pass
     if len(_plan_cache) > 2000:
@@ -616,7 +624,9 @@ def _class_view(row: Dict[str, Any]) -> Dict[str, Any]:
     cfg = row["config"]
     return {"id": row["id"], "title": row["title"] or "", "teacher_name": cfg.get("teacher_name"),
             "teacher_avatar_file_id": cfg.get("teacher_avatar_file_id"), "language": row["language"],
-            "starts_at_ms": _ms(row["starts_at"]), "minutes": cfg.get("est_minutes")}
+            "starts_at_ms": _ms(row["starts_at"]), "minutes": cfg.get("est_minutes"),
+            # Said at the door, and shown all through the class.
+            "recorded": recording.wanted(cfg)}
 
 
 def _status(db: Session, facts: store.ScheduleFacts) -> Dict[str, Any]:
@@ -647,10 +657,12 @@ def _status(db: Session, facts: store.ScheduleFacts) -> Dict[str, Any]:
         view = _class_view(row)
         out.update({"teacher_name": view["teacher_name"], "teacher_avatar_file_id": view["teacher_avatar_file_id"],
                     "minutes": view["minutes"], "language": view["language"], "class_id": row["id"],
-                    "end_reason": row["end_reason"]})
+                    "end_reason": row["end_reason"], "recorded": view["recorded"],
+                    # It can be watched again.
+                    "replay": row["status"] == store.ENDED and store.has_timeline(db, row["id"])})
     elif state in ("open", "not_open"):
         planned = _planned(db, facts)
-        out.update({k: planned[k] for k in ("teacher_name", "teacher_avatar_file_id", "minutes", "language")})
+        out.update({k: planned.get(k) for k in ("teacher_name", "teacher_avatar_file_id", "minutes", "language", "recorded")})
         if not planned["ready"]:
             state, out["reason"] = "unavailable", "no_lesson"
     out["state"] = state
@@ -950,6 +962,44 @@ def class_report(schedule_id: str, caller: Caller = Depends(_staff), db: Session
 def assist_report(body: AssistJoinRequest, db: Session = Depends(db_dependency)) -> Dict[str, Any]:
     caller, schedule_id = _ticket_caller(body.ticket)
     return _report(db, caller, schedule_id)
+
+
+def _replay(caller: Caller, schedule_id: str) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
+    with db_session() as db:
+        facts = _facts(db, caller, schedule_id)
+        row = store.class_by_schedule(db, schedule_id)
+        if row is None:
+            raise _refuse(404, "not_found")
+        if row["status"] != store.ENDED:
+            raise _refuse(409, "not_over")
+        body = {**recording.playback(db, row), "class": {**_class_view(row), "title": facts.title or row["title"] or ""}}
+        return body, [f for f in store.recordings(db, row["id"]) if f["status"] == "RECORDING"]
+
+
+async def _replay_answer(caller: Caller, schedule_id: str, request: Request) -> Response:
+    """Whoever could be in the class may watch it again, whether they were there or not."""
+    body, making = await asyncio.to_thread(_replay, caller, schedule_id)
+    server = tokens.room_server()
+    if making and server is not None:
+        await recording.settle_pictures(making, server)
+        body, _ = await asyncio.to_thread(_replay, caller, schedule_id)
+    # A long class is a few megabytes of text, which packs very well.
+    raw = await asyncio.to_thread(lambda: json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+    headers = {"Cache-Control": "private, no-store", "Vary": "Accept-Encoding"}
+    if "gzip" in (request.headers.get("accept-encoding") or ""):
+        raw, headers["Content-Encoding"] = await asyncio.to_thread(gzip.compress, raw, 5), "gzip"
+    return Response(content=raw, media_type="application/json", headers=headers)
+
+
+@router.get("/classes/{schedule_id}/replay", summary="An AI class that is over, to be watched again")
+async def class_replay(schedule_id: str, request: Request, caller: Caller = Depends(_caller)) -> Response:
+    return await _replay_answer(caller, schedule_id, request)
+
+
+@router.post("/assist/replay", summary="An AI class that is over, asked with a ticket by the staff who ran it")
+async def assist_replay(body: AssistJoinRequest, request: Request) -> Response:
+    caller, schedule_id = _ticket_caller(body.ticket)
+    return await _replay_answer(caller, schedule_id, request)
 
 
 def _report(db: Session, caller: Caller, schedule_id: str) -> Dict[str, Any]:

@@ -8,7 +8,7 @@ import { z } from "zod";
 import { AiClassScreen } from "@/components/ai-class/AiClassScreen";
 import { EmptyState } from "@/components/design-system/states";
 import { useAiClass } from "@/hooks/useAiClass";
-import { createAssistApi } from "@/lib/ai-class/api";
+import { createAssistApi, replayOf } from "@/lib/ai-class/api";
 
 /**
  * Where a member of staff runs an AI class with the AI teacher. They come from
@@ -69,6 +69,7 @@ function AssistClass({ scheduleId, ticket }: { scheduleId: string; ticket: strin
   // One object for the whole visit: another one would start it over.
   const api = useMemo(() => createAssistApi(ticket, axios), [ticket]);
   const controller = useAiClass({ scheduleId, api });
+  const loadReplay = useCallback(() => replayOf(api, scheduleId), [api, scheduleId]);
   const [gone, setGone] = useState(false);
   const inClass = controller.stage === "in";
 
@@ -82,5 +83,5 @@ function AssistClass({ scheduleId, ticket }: { scheduleId: string; ticket: strin
   }, []);
 
   if (gone) return <Plain icon={SignOut} title={t("assist.closed.title")} body={t("assist.closed.body")} />;
-  return <AiClassScreen controller={controller} onExit={exit} exitLabel={t("assist.close")} />;
+  return <AiClassScreen controller={controller} onExit={exit} exitLabel={t("assist.close")} loadReplay={loadReplay} />;
 }

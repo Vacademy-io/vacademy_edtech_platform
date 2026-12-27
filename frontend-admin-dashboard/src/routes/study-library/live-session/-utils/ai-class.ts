@@ -43,6 +43,7 @@ export interface AiClassPicks {
     /** User ids of the staff who run the class. */
     assistants: string[];
     waitForAssistant: boolean;
+    record: boolean;
     /** Who leads the class. A person can only when there are assistants. */
     lead: 'ai' | 'person';
     /** Not editable here; carried so that saving again does not lose it. */
@@ -198,6 +199,7 @@ export const picksFromSetup = (setup: AiClassSetup): AiClassPicks => ({
     face: setup.face,
     assistants: setup.assistants ?? [],
     waitForAssistant: !!setup.wait_for_assistant,
+    record: setup.record !== false,
     lead: setup.lead === 'person' ? 'person' : 'ai',
     quizSeconds: setup.quiz_seconds,
     ...(setup.locked ? { locked: true } : {}),
@@ -212,6 +214,7 @@ export const setupRequest = (picks: AiClassPicks): AiClassSetupRequest => ({
     agenda: teachableLessons(picks.lessons).map(agendaEntry),
     assistants: picks.assistants,
     wait_for_assistant: picks.assistants.length > 0 && picks.waitForAssistant,
+    record: picks.record,
     lead: picks.assistants.length > 0 ? picks.lead : 'ai',
     ...(picks.packageSessionId ? { package_session_id: picks.packageSessionId } : {}),
     language: picks.language,

@@ -59,7 +59,7 @@ function useFollowSpeech(text: string) {
 }
 
 /** The sentence being said. It keeps its height, so the board above does not jump with every line. */
-const Caption: React.FC<{ controller: AiClassController; teacherName: string; className?: string }> = ({ controller, teacherName, className }) => {
+export const Caption: React.FC<{ controller: AiClassController; teacherName: string; className?: string }> = ({ controller, teacherName, className }) => {
   const { t } = useTranslation("aiClass");
   const { state } = controller;
   const speakerName = useSpeakerName(controller);

@@ -289,7 +289,7 @@ def test_a_learner_comes_in_with_a_pass_that_can_watch_and_answer_but_never_be_s
     assert (body["state"], body["role"], body["name"], body["face"]) == ("open", "learner", "Amit Shah", None)
     assert body["class"] == {"id": row["id"], "title": "Forces and motion", "teacher_name": "Asha",
                              "teacher_avatar_file_id": None, "language": "en", "starts_at_ms": status["starts_at_ms"],
-                             "minutes": status["minutes"]}
+                             "minutes": status["minutes"], "recorded": True}
     assert (body["teacher_identity"], body["avatar_identity"], body["topic"], body["big_topic"]) == \
         ("teacher", "spatius-avatar-agent", "class", "class.big")
     assert body["room"]["url"] == "wss://rtc.example"

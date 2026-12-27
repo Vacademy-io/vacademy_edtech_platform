@@ -109,6 +109,8 @@ class ClassVoice:
         self._memory: "OrderedDict[str, bytes]" = OrderedDict()
         self._memory_bytes = 0
         self._inflight: Dict[str, "asyncio.Future"] = {}
+        # Pieces another engine had to make: where their sound is kept (for the recording).
+        self._stood_in: Dict[str, str] = {}
         self._background: set = set()
         self.stats = {"memory": 0, "prepared": 0, "live": 0, "failed": 0, "chars_live": 0}
 
@@ -129,6 +131,15 @@ class ClassVoice:
         pace = effective_pace(self.base_pace, "normal", piece)
         spoken = spoken_form(piece, self.lang)      # what the engine hears: "9/16" as "9 by 16"
         return cache_key(self.provider, voice, self.locale, str(pace), spoken), spoken, pace
+
+    def kept_as(self, piece: str) -> Optional[str]:
+        """Where the sound of this piece is in the prepared voice store: what a
+        recording of the class plays when it comes to this line."""
+        piece = (piece or "").strip()
+        if not piece or not self._use_store:
+            return None
+        key = self._key(piece, self.voice_name())[0]
+        return self._stood_in.get(key, key)
 
     def _remember(self, key: str, pcm: bytes) -> None:
         if key in self._memory:
@@ -205,8 +216,12 @@ class ClassVoice:
         self.stats["live"] += 1
         self.stats["chars_live"] += len(piece)
         self._later(self._usage(characters=len(piece), provider=provider_used, voice=voice))
-        if self._use_store and provider_used == self.provider:
-            self._later(voice_cache.store(key, provider=self.provider, voice=voice, lang=self.locale,
+        if self._use_store:
+            kept = key
+            if provider_used != self.provider:
+                # Not the voice this line should have: kept beside it, only for this class's recording.
+                kept = self._stood_in[key] = cache_key(provider_used, "stood-in", self.locale, str(pace), spoken)
+            self._later(voice_cache.store(kept, provider=provider_used, voice=voice, lang=self.locale,
                                           pace=str(pace), text_=spoken, audio=audio, mime=mime))
         return await to_pcm(audio)
 

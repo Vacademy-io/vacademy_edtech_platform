@@ -50,7 +50,7 @@ from .. import languages as tutor_langs
 from ..runtime import session_service as svc
 from ..runtime import state as sm
 from ..runtime.settings import resolve_settings
-from . import billing, bridge_proc, lessons, room_admin, rounds, store, tokens
+from . import billing, bridge_proc, lessons, recording, room_admin, rounds, store, tokens
 from .brain import ClassBrain
 from .engine import ENDED as PHASE_ENDED
 from .engine import ClassConfig, ClassEngine
@@ -219,6 +219,12 @@ def led_by_person(setup: Dict[str, Any]) -> bool:
     return options.get("lead") == "person" and bool(assistants_of(setup))
 
 
+def records(setup: Dict[str, Any]) -> bool:
+    """Classes are recorded unless staff said not to."""
+    options = setup.get("options") if isinstance(setup.get("options"), dict) else {}
+    return options.get("record", True) is not False
+
+
 def plan_class(db: Session, *, institute_id: str, live_session_id: str, setup: Dict[str, Any]) -> Dict[str, Any]:
     """Everything decided about a class before it is given: the lesson
     versions, the teacher (name, voice, face), the language and how long it
@@ -266,6 +272,8 @@ def plan_class(db: Session, *, institute_id: str, live_session_id: str, setup: D
         "assistants": assistants_of(setup), "wait_for_assistant": bool(options.get("wait_for_assistant")),
         # One of them leads it, and the AI teacher only comes when called.
         "led": led_by_person(setup),
+        # Kept to be watched again. Everyone who comes in is told, so it is settled with the class.
+        "record": records(setup),
         # A class that overruns badly (a pause nobody ended) stops by itself.
         "max_minutes": MAX_CLASS_MINUTES if led_by_person(setup) else min(MAX_CLASS_MINUTES, max(minutes * 2 + 20, 45)),
     }
@@ -411,6 +419,7 @@ class ClassRun:
         self.class_id = class_id
         self.engine: Optional[ClassEngine] = None
         self.room: Optional[LiveKitClassRoom] = None
+        self.recorder: Optional[recording.ClassRecorder] = None
         self.task: Optional["asyncio.Future"] = None
         self.lost = False                  # another server has this class now
         self.minutes = 0                   # minutes that are on the books
@@ -691,6 +700,12 @@ class ClassRun:
             engine.before_teaching = self._before_teaching
             room.attach(engine)
             self.engine, self.room = engine, room
+            if recording.wanted(c):
+                try:
+                    self.recorder = room.recorder = recording.ClassRecorder(
+                        class_id=cid, institute_id=row["institute_id"], engine=engine, room=room, voice=voice, server=server)
+                except Exception:  # noqa: BLE001 - a class is given even when it cannot be recorded
+                    logger.warning("class %s: it cannot be recorded", cid, exc_info=True)
             await room.open()
             logger.info("class %s: teaching from this server (%s, %s concepts%s)", cid, cfg.language,
                         lesson.total_concepts, ", carried on" if row["checkpoint"] else "")
@@ -752,6 +767,8 @@ class ClassRun:
                 _runs.pop(cid, None)
             if self._restart and outcome == "suspended" and not self.lost and not _stopping:
                 asyncio.ensure_future(ensure_running(cid))     # planned again: begin afresh, here, now
+            if self.recorder is not None:                      # last: another server may have the class by now
+                await self.recorder.close()
 
     async def hand_over(self) -> None:
         """This server is stopping: step down so another carries the class on."""
@@ -916,5 +933,5 @@ __all__ = [
     "ASSISTANT_WAIT_SECONDS", "CannotGive", "ClassRun", "MAX_AGENDA", "MAX_ASSISTANTS", "POD_ID", "SETTING_INSTITUTES",
     "agenda_of", "agenda_slide_ids", "assistants_of", "class_config", "class_for_entry",
     "clean_quiz_seconds", "db_now", "doors", "enabled_for", "ensure_running", "face_config", "led_by_person", "max_classes", "ms",
-    "pass_seconds", "plan_class", "running", "server_ready", "settle_owed", "shutdown", "start",
+    "pass_seconds", "plan_class", "records", "running", "server_ready", "settle_owed", "shutdown", "start",
 ]

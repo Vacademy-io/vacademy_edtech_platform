@@ -100,6 +100,8 @@ def scratch_database():
             c.exec_driver_sql(v866_sql())
         with engine.begin() as c:
             c.exec_driver_sql(v869_sql())
+            c.exec_driver_sql(next(MIGRATIONS.glob("V873__*.sql")).read_text(encoding="utf-8"))
+            c.exec_driver_sql("CREATE TABLE tutor_tts_cache (cache_key varchar(64) PRIMARY KEY, url text NOT NULL)")
     except BaseException:
         close()
         raise

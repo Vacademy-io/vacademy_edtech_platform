@@ -171,6 +171,8 @@ export interface AiClassSetup {
     /** User ids of the staff who run this class. */
     assistants?: string[];
     wait_for_assistant?: boolean;
+    /** Absent from a server that does not record yet. */
+    record?: boolean;
     /** Who leads: the AI teacher, or one of the assistants, who calls the AI teacher when needed. */
     lead?: 'ai' | 'person';
     /** Slide ids that were picked but have no prepared lesson any more: the class skips them. */
@@ -187,6 +189,7 @@ export interface AiClassSetupRequest {
     agenda: AiClassAgendaEntry[];
     assistants: string[];
     wait_for_assistant: boolean;
+    record: boolean;
     lead: 'ai' | 'person';
     package_session_id?: string;
     language?: string;

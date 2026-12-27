@@ -36,6 +36,8 @@
         "language": "Class language",
         "face": "Show the teacher’s animated face",
         "faceHint": "When off, learners hear the teacher and see the whiteboard only.",
+        "record": "Record this class",
+        "recordHint": "The batch can watch it again afterwards. Learners are told before they join. If a learner speaks aloud, their voice is in it.",
         "inThisClass": "In this class",
         "nothingYet": "Nothing yet. Add the first thing below.",
         "addLessons": "Lessons from a course",

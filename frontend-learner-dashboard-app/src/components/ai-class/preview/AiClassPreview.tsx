@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import recording from "@/lib/ai-class/__fixtures__/class-events.json";
 import { useAiClass } from "@/hooks/useAiClass";
+import { replayOf } from "@/lib/ai-class/api";
 import { readPreviewHash, type LiveSettings, type ReplaySettings } from "@/lib/ai-class/preview/hash";
 import { createPreviewApi } from "@/lib/ai-class/preview/preview-api";
 import { ReplayController, type Recording } from "@/lib/ai-class/preview/replay";
@@ -41,6 +42,7 @@ const Live: React.FC<{ settings: LiveSettings }> = ({ settings }) => {
   const api = useMemo(() => createPreviewApi(settings.api, settings.user), [settings]);
   // No attendance here: the real route marks it.
   const controller = useAiClass({ scheduleId: settings.schedule, api });
+  const loadReplay = useCallback(() => replayOf(api, settings.schedule), [api, settings.schedule]);
   const errors = useRef<string[]>([]);
   const { stage, connection, problem, refusal, soundBlocked, state, face, join } = controller;
 
@@ -71,7 +73,7 @@ const Live: React.FC<{ settings: LiveSettings }> = ({ settings }) => {
     if (settings.autojoin && stage === "ready" && !problem) void join();
   }, [settings.autojoin, stage, problem, join]);
 
-  return <AiClassScreen controller={controller} onExit={stay} />;
+  return <AiClassScreen controller={controller} onExit={stay} loadReplay={loadReplay} />;
 };
 
 /** Development only: the class screen from a recording, or against a test server. See `hash.ts` for the address. */

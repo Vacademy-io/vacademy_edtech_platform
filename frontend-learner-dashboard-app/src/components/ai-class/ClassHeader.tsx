@@ -1,4 +1,4 @@
-import { Fire, Star, UsersThree } from "@phosphor-icons/react";
+import { Fire, Record, Star, UsersThree } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
 import type { AiClassController } from "@/lib/ai-class/controller";
@@ -6,8 +6,8 @@ import type { AiClassController } from "@/lib/ai-class/controller";
 import { DeviceCheck } from "./DeviceCheck";
 import { useNumbers } from "./use-numbers";
 
-/** The class, the topic, how far the lesson is, and this learner's points. */
-export const ClassHeader: React.FC<{ controller: AiClassController; cameraInUse?: boolean; children?: React.ReactNode }> = ({ controller, cameraInUse, children }) => {
+/** The class, the topic, how far the lesson is, and this learner's points. `replay`: it is over and watched again. */
+export const ClassHeader: React.FC<{ controller: AiClassController; cameraInUse?: boolean; replay?: boolean; children?: React.ReactNode }> = ({ controller, cameraInUse, replay, children }) => {
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
   const { state, details } = controller;
@@ -50,7 +50,14 @@ export const ClassHeader: React.FC<{ controller: AiClassController; cameraInUse?
             <span className="sr-only">{t("header.people", { count: people })}</span>
           </span>
         )}
-        <DeviceCheck controller={controller} cameraInUse={cameraInUse} compact />
+        {!replay && details?.recorded && (
+          <span className="inline-flex items-center gap-1 text-caption font-semibold text-muted-foreground" title={t("replay.notice")}>
+            <Record size={16} weight="fill" className="text-danger-500" aria-hidden="true" />
+            <span className="hidden sm:inline" aria-hidden="true">{t("replay.on")}</span>
+            <span className="sr-only">{t("replay.notice")}</span>
+          </span>
+        )}
+        {!replay && <DeviceCheck controller={controller} cameraInUse={cameraInUse} compact />}
         {children}
       </div>
       <div

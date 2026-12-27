@@ -7,6 +7,7 @@ the pipe backs up. The pipe tests start a small stand-in child process."""
 import asyncio
 import importlib.util
 import json
+import shutil
 import sys
 import textwrap
 import time
@@ -239,3 +240,71 @@ async def test_a_bridge_that_stops_reading_cannot_make_the_service_hold_messages
     t0 = time.monotonic()
     await proc.stop(timeout=0.3)                                   # it does not answer "close" either: it is ended
     assert not proc.running and time.monotonic() - t0 < 5
+
+
+# ── writing a person's voice down for the recording ──────────────────────────
+
+class _Mic:
+    """A microphone's sound as the room kit gives it: 10 ms at a time, off for a while in the middle."""
+    def __init__(self, gaps=()):
+        self.gaps = dict(gaps)
+        self.closed = False
+
+    def __aiter__(self):
+        return self._go()
+
+    async def _go(self):
+        began = time.monotonic()
+        lost = 0.0
+        for i in range(120):
+            if i in self.gaps:
+                lost += self.gaps[i]
+            await asyncio.sleep(max(began + lost + i * 0.01 - time.monotonic(), 0))
+            loud = b"\x00\x20" * 240
+            yield SimpleNamespace(frame=SimpleNamespace(data=memoryview(loud).cast("h")))
+        await asyncio.sleep(60)
+
+    async def aclose(self):
+        self.closed = True
+
+
+@pytest.mark.asyncio
+async def test_a_voice_is_written_down_on_the_clock_and_a_long_silence_begins_a_new_file(tmp_path, monkeypatch):
+    if shutil.which("ffmpeg") is None:
+        pytest.skip("no ffmpeg here")
+    monkeypatch.setattr(bridge_mod, "CLIP_BREAK_SECONDS", 1.0)
+    b, out = _bridge()
+    mic = _Mic({40: 0.6, 80: 1.3})
+    b.rtc = SimpleNamespace(AudioStream=SimpleNamespace(from_track=lambda **kw: mic))
+    task = asyncio.ensure_future(b._write_voice(object(), "u_1", str(tmp_path)))
+    await asyncio.sleep(3.6)
+    task.cancel()                                    # no longer heard: what was said is kept
+    await asyncio.gather(task, return_exceptions=True)
+    await asyncio.sleep(0.6)
+    one, two = sorted(out.of("clip"), key=lambda e: e["from_ms"])
+    assert 1300 <= one["ms"] <= 1500                 # 0.8 s of sound with 0.6 s of silence kept in its place
+    assert 380 <= two["ms"] <= 420 and two["from_ms"] - one["from_ms"] >= 2600
+    assert sorted(p.name for p in tmp_path.iterdir()) == sorted(
+        f"{e['from_ms']}-{e['ms']}-u_1.m4a" for e in (one, two)) and mic.closed
+
+
+def test_only_the_microphones_named_are_asked_for():
+    b, out = _bridge()
+    src = SimpleNamespace(SOURCE_CAMERA=1, SOURCE_MICROPHONE=2, SOURCE_SCREENSHARE=3)
+    b.rtc = SimpleNamespace(TrackSource=src)
+
+    def pub(sid, source):
+        p = SimpleNamespace(sid=sid, source=source, subscribed=False, track=None, asked=[])
+        p.set_subscribed = lambda on, p=p: p.asked.append(on)
+        return p
+    mic, cam, other = pub("M", 2), pub("C", 1), pub("O", 2)
+    staff = SimpleNamespace(identity="u_s", track_publications={"M": mic, "C": cam})
+    kid = SimpleNamespace(identity="u_k", track_publications={"O": other})
+    b.room = SimpleNamespace(remote_participants={"u_s": staff, "u_k": kid})
+    b.listen({"people": ["u_s"], "folder": "/x"})
+    assert mic.asked == [True] and cam.asked == [] and True not in other.asked
+    b.listen({"people": []})
+    assert mic.asked[-1] is False
+    b._on_track_published(cam, staff)
+    b._on_track_unpublished(cam, staff)
+    assert [(e["track"], e["source"], e["on"]) for e in out.of("picture")] == [("C", "camera", True), ("C", "camera", False)]

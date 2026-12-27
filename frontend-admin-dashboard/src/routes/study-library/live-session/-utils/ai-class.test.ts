@@ -128,6 +128,7 @@ describe('the saved setup', () => {
             agenda: saved.slide_ids.map((slide_id) => ({ kind: 'lesson', slide_id })),
             assistants: [],
             wait_for_assistant: false,
+            record: true,
             lead: 'ai',
             package_session_id: saved.package_session_id,
             language: saved.language,
@@ -187,6 +188,9 @@ describe('the saved setup', () => {
         ]);
         expect(sent.assistants).toEqual(['u1']);
         expect(sent.wait_for_assistant).toBe(true);
+        // A class saved before classes were recorded says nothing of it: saved again, it is recorded.
+        expect(sent.record).toBe(true);
+        expect(setupRequest(picksFromSetup({ ...saved, record: false })).record).toBe(false);
         expect(sent).not.toHaveProperty('package_session_id');
     });
 

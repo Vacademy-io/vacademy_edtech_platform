@@ -564,5 +564,30 @@
         "internet": "Weak internet",
         "light": "Light mode",
         "lightHint": "You keep the voice, the board and a small copy of any shared screen. Cameras and the moving face are left out, so the class needs much less data."
+    },
+    "replay": {
+        "open": "Watch the class again",
+        "watch": "Watch",
+        "notice": "This class is recorded, so the batch can watch it again. If you speak aloud, your voice is in it.",
+        "on": "Recorded",
+        "close": "Close",
+        "controls": "Replay controls",
+        "play": "Play",
+        "pause": "Pause",
+        "again": "Watch from the start",
+        "back": "Back 10 seconds",
+        "ahead": "Ahead 10 seconds",
+        "place": "Place in the class",
+        "speed": "Speed",
+        "times": "{{speed}}×",
+        "loading": "Loading",
+        "chapters": "In this class",
+        "start": "Start",
+        "with": "with {{name}}",
+        "fetching": "Getting the class ready",
+        "soon": "The recording is being finished. Try again in a minute.",
+        "failed": "We could not get the recording. Check your internet and try again.",
+        "none": "There is no recording of this class",
+        "noneBody": "It was not recorded, or it ended before anything was taught."
     }
 }

@@ -53,6 +53,10 @@ export interface ClassDetails {
   language: string | null;
   minutes: number | null;
   startsAtMs: number | null;
+  /** The class is kept to be watched again: everyone who comes in is told. */
+  recorded: boolean;
+  /** It is over, and can be watched again now. */
+  replay: boolean;
 }
 
 export interface ClassDoor {

@@ -57,7 +57,7 @@ export class ReplayController {
     const { class: c } = recording;
     const details: ClassDetails = {
       title: c.title, teacherName: c.teacher_name, teacherAvatarFileId: c.teacher_avatar_file_id, language: c.language,
-      minutes: c.minutes, startsAtMs: c.starts_at_ms,
+      minutes: c.minutes, startsAtMs: c.starts_at_ms, recorded: false, replay: false,
     };
     this.shown = {
       stage: "in", connection: "connected", problem: null, refusal: null, door: null, details,

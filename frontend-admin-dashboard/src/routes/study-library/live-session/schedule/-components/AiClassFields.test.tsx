@@ -293,6 +293,7 @@ describe('scheduling a new AI class', () => {
             agenda: [{ kind: 'quiz', item_id: 'q1' }],
             assistants: [],
             wait_for_assistant: false,
+            record: true,
             lead: 'ai',
             language: 'en',
             face: true,
@@ -367,6 +368,7 @@ describe('scheduling a new AI class', () => {
         expect(form.getValues('aiClass')).toMatchObject({
             assistants: ['u1'],
             waitForAssistant: true,
+            record: true,
             lead: 'ai',
         });
         // One of them may lead it instead: it then always waits for them.

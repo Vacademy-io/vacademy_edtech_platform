@@ -5,7 +5,9 @@ import { BookOpen, ChalkboardTeacher, ListChecks, Robot } from '@phosphor-icons/
 import { toast } from 'sonner';
 import type { z } from 'zod';
 import { MyButton } from '@/components/design-system/button';
+import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
 import { LoadProblem, WarningNote } from '../../-components/ai-class/AiClassBits';
 import { useAiClassText } from '../../-components/ai-class/useAiClassText';
 import type { CalendarBatch } from '../../-components/calendar/calendar-utils';
@@ -48,6 +50,7 @@ const NOTHING_PICKED: AiClassPicks = {
     face: true,
     assistants: [],
     waitForAssistant: false,
+    record: true,
     lead: 'ai',
 };
 const DEFAULT_MAX_AGENDA = 12;
@@ -256,6 +259,17 @@ export function AiClassFields({
                 max={availability.data?.max_assistants ?? DEFAULT_MAX_ASSISTANTS}
                 onChange={update}
             />
+            <div className="flex items-start gap-3 border-t border-neutral-100 pt-4">
+                <Switch
+                    id="ai-class-record"
+                    checked={picks.record}
+                    onCheckedChange={(record) => update({ record })}
+                />
+                <div>
+                    <Label htmlFor="ai-class-record">{t('form.record')}</Label>
+                    <p className="text-caption text-neutral-500">{t('form.recordHint')}</p>
+                </div>
+            </div>
             {estimate ? (
                 <div
                     aria-live="polite"

@@ -1,4 +1,4 @@
-import { ArrowsClockwise, CalendarBlank, CalendarX, CheckCircle, Clock, Crown, Fire, Info, Star } from "@phosphor-icons/react";
+import { ArrowsClockwise, CalendarBlank, CalendarX, CheckCircle, Clock, Crown, Fire, Info, PlayCircle, Star } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
 import { MyButton } from "@/components/design-system/button";
@@ -169,7 +169,9 @@ const NotGiven: React.FC<{ kind: NonNullable<EndingView["plain"]> }> = ({ kind }
 };
 
 /** The class is over: the podium, then this learner's own report. The same page for someone who opens it later. */
-export const EndReport: React.FC<{ controller: AiClassController; onExit(): void; exitLabel?: string }> = ({ controller, onExit, exitLabel }) => {
+export const EndReport: React.FC<{ controller: AiClassController; onExit(): void; exitLabel?: string; onReplay?: () => void }> = ({
+  controller, onExit, exitLabel, onReplay,
+}) => {
   const { t } = useTranslation("aiClass");
   const { state, reportStatus, details, door, role, myName } = controller;
   const { ended, report } = state;
@@ -208,6 +210,12 @@ export const EndReport: React.FC<{ controller: AiClassController; onExit(): void
             <Skeleton className="h-10 w-1/2" />
             <Skeleton className="h-20 w-full rounded-xl" />
           </div>
+        )}
+        {onReplay && !plain && !nobody && (
+          <MyButton type="button" buttonType="secondary" scale="large" onClick={onReplay} className="h-12 w-full gap-2 rounded-xl sm:mx-auto sm:w-auto sm:px-10">
+            <PlayCircle size={22} weight="fill" />
+            {t("replay.open")}
+          </MyButton>
         )}
         <MyButton type="button" scale="large" onClick={onExit} className="h-12 w-full rounded-xl sm:mx-auto sm:w-auto sm:px-10">
           {exitLabel ?? t("back")}

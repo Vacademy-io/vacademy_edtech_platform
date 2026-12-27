@@ -26,6 +26,7 @@ export function createPreviewApi(base: string, user: string): AiClassApi {
     speechToText: (id, recording) => ask(id, "speech-to-text", { method: "POST", body: recordingForm(recording) }),
     myReport: (id) => ask(id, "my-report"),
     classSummary: (id) => ask(id, "report"),
+    replay: (id) => ask(id, "replay"),
     // As the assistant's own page does it: with a ticket for this one class.
     listen: async (recording) => {
       const { ticket } = await ask<{ ticket: string }>(joined, "assist-ticket", { method: "POST" });

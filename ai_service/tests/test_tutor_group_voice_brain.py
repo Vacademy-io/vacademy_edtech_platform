@@ -193,7 +193,11 @@ async def test_what_the_engine_makes_is_kept_for_next_time_unless_another_engine
     other = make_voice(Engine(used="edge"), use_store=True)      # the chosen engine was down; another one spoke
     assert await other.pcm("Fallback line.")
     await _settle()
-    assert stored == []
+    # Never kept as the line itself: a later class must get the voice it asked for. Kept beside it, so
+    # that the recording of this class has something to play.
+    ((kept, kw),) = stored
+    assert kw["provider"] == "edge" and kept == other.kept_as("Fallback line.") != make_voice(Engine(), use_store=True).kept_as("Fallback line.")
+    assert v.kept_as("Kept line 3/4.") == key and make_voice(Engine()).kept_as("x") is None
     assert usage[-1]["provider"] == "edge"
 
 

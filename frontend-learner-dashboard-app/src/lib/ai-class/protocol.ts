@@ -733,6 +733,10 @@ export interface ClassStatus {
   end_reason?: string | null;
   /** Whether any of it has been taught. A class called off in the middle (`cancelled` and `given`) still has its report. */
   given?: boolean;
+  /** The class is recorded. Absent from an older server. */
+  recorded?: boolean | null;
+  /** It is over, and its recording can be watched. */
+  replay?: boolean;
 }
 
 /** `POST /classes/{schedule_id}/join` */
@@ -752,6 +756,7 @@ export interface ClassJoin {
     language: string;
     starts_at_ms: number | null;
     minutes: number;
+    recorded?: boolean;
   };
   /** null = this class has no animated face: show the teacher's picture and play her voice. */
   face: { provider: "spatius"; app_id: string; avatar_id: string } | null;

@@ -1,5 +1,5 @@
 import {
-  ArrowLeft, CalendarX, ChatCircleDots, DoorOpen, EyeSlash, Faders, Info, Lightning, Microphone, Play, Presentation,
+  ArrowLeft, CalendarX, ChatCircleDots, DoorOpen, EyeSlash, Faders, Info, Lightning, Microphone, Play, Presentation, Record,
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
@@ -212,6 +212,12 @@ export const DoorScreen: React.FC<{ controller: AiClassController; onExit(): voi
         </div>
       )}
       {stage !== "joining" && <DeviceCheck controller={controller} />}
+      {controller.details?.recorded && (
+        <p className="flex w-full items-start gap-2 rounded-xl bg-muted px-4 py-3 text-start text-body text-foreground">
+          <Record size={20} weight="fill" className="mt-0.5 shrink-0 text-danger-500" aria-hidden="true" />
+          {t("replay.notice")}
+        </p>
+      )}
       <Expect runs={controller.role === "assistant"} />
     </DoorPage>
   );

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { AiClassScreen } from "@/components/ai-class/AiClassScreen";
 import { LeaveClassDialog } from "@/components/ai-class/LeaveClassDialog";
 import { useAiClass } from "@/hooks/useAiClass";
-import { createAiClassApi } from "@/lib/ai-class/api";
+import { createAiClassApi, replayOf } from "@/lib/ai-class/api";
 import { registerBackGuard } from "@/lib/back-guard";
 
 import { useMarkAttendance } from "../-hooks/useMarkAttendance";
@@ -36,6 +36,7 @@ function AiClassPage() {
       markAttendance({ sessionId, scheduleId, userSourceType: "USER", userSourceId: "", details: "Joined live class directly" });
     },
   });
+  const loadReplay = useCallback(() => replayOf(api, scheduleId), [scheduleId]);
   const inClass = controller.stage === "in";
   const toList = useCallback(() => void navigate({ to: LIST }), [navigate]);
 
@@ -64,7 +65,7 @@ function AiClassPage() {
 
   return (
     <>
-      <AiClassScreen controller={controller} onExit={exit} />
+      <AiClassScreen controller={controller} onExit={exit} loadReplay={loadReplay} />
       <LeaveClassDialog
         open={blocker.status === "blocked"}
         onStay={() => blocker.reset?.()}

@@ -186,6 +186,7 @@ export class ClassVisit {
       details: {
         title: status.title, teacherName: status.teacher_name ?? null, teacherAvatarFileId: status.teacher_avatar_file_id ?? null,
         language: status.language ?? null, minutes: status.minutes ?? null, startsAtMs: status.starts_at_ms,
+        recorded: status.recorded === true, replay: status.replay === true,
       },
     });
     switch (status.state) {
@@ -291,6 +292,7 @@ export class ClassVisit {
       details: {
         title: pass.class.title, teacherName: pass.class.teacher_name, teacherAvatarFileId: pass.class.teacher_avatar_file_id,
         language: pass.class.language, minutes: pass.class.minutes, startsAtMs: pass.class.starts_at_ms,
+        recorded: pass.class.recorded === true, replay: false,
       },
     });
   }

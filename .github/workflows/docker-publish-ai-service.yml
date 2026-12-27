@@ -189,6 +189,10 @@ jobs:
             # Group AI class: the class room server (LiveKit). The repo is at the
             # 100-secret cap, so the three values come from the k8s secret
             # `ai-classroom` (LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET).
+            # CLASSROOM_RECORDING_BUCKET (group/recording.py): the private bucket for the voices
+            # of people who speak in a class. Without it they are not recorded.
+            # CLASSROOM_EGRESS=1: the recording server (LiveKit Egress) films the assistant's
+            # camera and shared screen. Set it to 0 if that server is taken away.
             # TURN_KEY_ID and TURN_KEY_SECRET (Cloudflare relay, group/relay.py) sit in the
             # same secret; without them learners simply have no relay.
             # The references are OPTIONAL on purpose (`kubectl set env --from=secret`
@@ -218,7 +222,9 @@ jobs:
                           { "name": "TURN_KEY_ID",
                             "valueFrom": { "secretKeyRef": { "name": "ai-classroom", "key": "TURN_KEY_ID", "optional": true } } },
                           { "name": "TURN_KEY_SECRET",
-                            "valueFrom": { "secretKeyRef": { "name": "ai-classroom", "key": "TURN_KEY_SECRET", "optional": true } } }
+                            "valueFrom": { "secretKeyRef": { "name": "ai-classroom", "key": "TURN_KEY_SECRET", "optional": true } } },
+                          { "name": "CLASSROOM_RECORDING_BUCKET", "value": "vacademy-media-storage" },
+                          { "name": "CLASSROOM_EGRESS", "value": "1" }
                         ]
                       }]
                     }

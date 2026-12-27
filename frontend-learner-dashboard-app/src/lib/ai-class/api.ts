@@ -15,6 +15,7 @@ import { AI_SERVICE_BASE_URL } from "@/constants/urls";
 import authenticatedAxiosInstance from "@/lib/auth/axiosInstance";
 
 import type { ClassJoin, ClassRefusalDetail, ClassStatus, ClassSummary, ClassTranscript, MyClassReport } from "./protocol";
+import type { ClassRecording } from "./replay/plan";
 
 export interface AiClassApi {
   /** Where the class stands: not open yet, open, live, over. */
@@ -27,6 +28,8 @@ export interface AiClassApi {
   myReport(scheduleId: string): Promise<MyClassReport>;
   /** What an assistant just said to the class, as text ("" = no words in it). Only for staff who run the class. */
   listen?(recording: Blob): Promise<string>;
+  /** A class that is over, to be watched again. */
+  replay?(scheduleId: string): Promise<ClassRecording>;
   /** The whole class as it went. Staff only. */
   classSummary?(scheduleId: string): Promise<ClassSummary>;
 }
@@ -84,6 +87,10 @@ export function classErrorFrom(status: number | null, body: unknown): ClassRefus
   return new ClassRequestError(status, typeof detail === "string" && detail.trim() ? detail.trim() : null);
 }
 
+/** The recording of a class, from an api that may not have the call (a preview). */
+export const replayOf = (api: AiClassApi, scheduleId: string): Promise<ClassRecording> =>
+  api.replay ? api.replay(scheduleId) : Promise.reject(new ClassRequestError(404));
+
 /** File name endings by recording type; the server goes by the type itself. */
 function recordingName(type: string): string {
   const subtype = type.split(";")[0]?.split("/")[1]?.trim();
@@ -123,6 +130,7 @@ export function createAssistApi(ticket: string, client: Pick<AxiosInstance, "pos
       return (await ask<ClassTranscript>("listen", form)).transcript.trim();
     },
     myReport: () => Promise.reject(new ClassRefusedError({ reason: "not_found" }, 404)),
+    replay: () => ask<ClassRecording>("replay"),
     classSummary: () => ask<ClassSummary>("report"),
   };
 }
@@ -146,6 +154,7 @@ export function createAiClassApi(client: AxiosInstance = authenticatedAxiosInsta
     speechToText: (scheduleId, recording) =>
       ask(() => client.post<ClassTranscript>(url(scheduleId, "speech-to-text"), recordingForm(recording))),
     myReport: (scheduleId) => ask(() => client.get<MyClassReport>(url(scheduleId, "my-report"))),
+    replay: (scheduleId) => ask(() => client.get<ClassRecording>(url(scheduleId, "replay"))),
     classSummary: (scheduleId) => ask(() => client.get<ClassSummary>(url(scheduleId, "report"))),
   };
 }

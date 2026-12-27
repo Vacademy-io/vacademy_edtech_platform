@@ -34,6 +34,7 @@ const picks = {
     face: false,
     assistants: [],
     waitForAssistant: false,
+    record: true,
     lead: 'ai',
 };
 const saved = samples.setup_put.body;
@@ -139,6 +140,7 @@ describe('saving what the class teaches', () => {
             agenda: [{ kind: 'lesson', slide_id: 'slide-1' }],
             assistants: [],
             wait_for_assistant: false,
+            record: true,
             lead: 'ai',
             package_session_id: 'batch-1',
             language: 'en',

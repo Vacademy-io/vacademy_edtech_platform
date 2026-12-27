@@ -11,13 +11,17 @@
   tutor_class_item    (V870) something for the teacher to do that staff wrote
                       on the schedule screen: a topic to teach from a brief,
                       or a quiz. See services/tutor/class_items.py
+  tutor_class_timeline,
+  tutor_class_recording  (V873) the recording of a class: what it sent to every
+                      screen, and the sound and pictures of the people who
+                      spoke to it. See services/tutor/group/recording.py
 """
 from __future__ import annotations
 
 from datetime import datetime
 from uuid import uuid4
 
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import BigInteger, Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 
 from .ai_gen_video import Base
@@ -121,4 +125,32 @@ class TutorClassItem(Base):
     updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
-__all__ = ["TutorClass", "TutorClassItem", "TutorClassMember", "TutorClassRound", "TutorClassSetup"]
+class TutorClassTimeline(Base):
+    __tablename__ = "tutor_class_timeline"
+
+    id = Column(String(255), primary_key=True, default=_uuid)
+    class_id = Column(String(255), ForeignKey("tutor_class.id", ondelete="CASCADE"), nullable=False)
+    from_ms = Column(BigInteger, nullable=False)
+    to_ms = Column(BigInteger, nullable=False)
+    events_json = Column(JSONB, nullable=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+class TutorClassRecording(Base):
+    __tablename__ = "tutor_class_recording"
+
+    id = Column(String(255), primary_key=True, default=_uuid)
+    class_id = Column(String(255), ForeignKey("tutor_class.id", ondelete="CASCADE"), nullable=False)
+    kind = Column(String(20), nullable=False)                             # speaker_voice | guest_voice | camera | screen
+    status = Column(String(20), nullable=False, default="READY")          # RECORDING | READY | FAILED
+    from_ms = Column(BigInteger, nullable=False)
+    to_ms = Column(BigInteger, nullable=True)
+    file_key = Column(String(400), nullable=False)
+    mime = Column(String(60), nullable=False)
+    bytes = Column(BigInteger, nullable=True)
+    source_id = Column(String(120), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+__all__ = ["TutorClass", "TutorClassItem", "TutorClassMember", "TutorClassRecording",
+           "TutorClassRound", "TutorClassSetup", "TutorClassTimeline"]
