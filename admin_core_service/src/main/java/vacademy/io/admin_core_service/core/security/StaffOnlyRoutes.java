@@ -4,12 +4,15 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.util.PathMatcher;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import vacademy.io.common.auth.model.CustomUserDetails;
+
+import java.util.Arrays;
 
 /**
  * Areas of the API that only the admin app uses: leads, coupons and invoices. Every route in
@@ -40,6 +43,12 @@ public class StaffOnlyRoutes implements WebMvcConfigurer, HandlerInterceptor {
     static final String[] ALSO_FOR_LEARNERS = {
             "/admin-core-service/v1/invoices/*/initiate-payment",
     };
+
+    /** Whether only staff get through to this path. */
+    static boolean covers(PathMatcher paths, String path) {
+        return Arrays.stream(AREAS).anyMatch(area -> paths.match(area, path))
+                && Arrays.stream(ALSO_FOR_LEARNERS).noneMatch(route -> paths.match(route, path));
+    }
 
     private final InstituteAccessValidator validator;
 

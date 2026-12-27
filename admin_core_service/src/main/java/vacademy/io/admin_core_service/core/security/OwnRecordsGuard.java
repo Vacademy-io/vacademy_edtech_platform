@@ -28,6 +28,7 @@ import vacademy.io.common.exceptions.ForbiddenException;
 import java.lang.reflect.Type;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -36,12 +37,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
- * A request that changes courses, lessons, prices, invites or pages names records by their id. The
- * caller must work in an institute each of those records belongs to. {@link CallerRouteRules#CHANGES}
- * says which requests these are and has a rule of its own about the institute the request is made
- * for; this one is about the records.
+ * A request that changes courses, lessons, prices, invites or pages names records by their id, and so
+ * does one of a dashboard screen. The caller must work in an institute each of those records belongs to.
+ * {@link CallerRouteRules#CHANGES} and {@link CallerRouteRules#isStaffScreen} say which requests these are;
+ * the rules there are about the institute the request is made for, this one is about the records.
  *
  * <p>Ids are read from the address and from the body by {@link OwnRecordIds}. Course content used by
  * several institutes may be changed by staff of any of them. An id that names no record yet passes
@@ -55,6 +57,11 @@ import java.util.function.Supplier;
  * caller: the request goes on and {@code OWN_RECORD_LOOKUP_FAILED} is written, once per route and kind
  * in ten minutes. When the database gave no answer in time, nothing more is asked for that request, so
  * it waits once at most.
+ *
+ * <p>Dashboard screens have a switch of their own with the same values, {@code security.staff-records.mode}
+ * (env SECURITY_STAFF_RECORDS_MODE), and lines that begin with {@code STAFF_RECORD} instead. What
+ * {@code security.staff-records.watch} names only writes its line while the mode is {@code enforce}: a route
+ * or a kind as in the line, or {@code route:kind}, separated by commas.
  */
 @ControllerAdvice
 public class OwnRecordsGuard extends RequestBodyAdviceAdapter implements HandlerInterceptor, WebMvcConfigurer {
@@ -69,10 +76,41 @@ public class OwnRecordsGuard extends RequestBodyAdviceAdapter implements Handler
     private static final String SHARED_ROW = "SHARED_ROW";
     private static final String NOT_READ = "NOT_READ";
 
+    /** The requests one switch decides about, and what their lines begin with. */
+    private static final class Part {
+        private final String lines;
+        private String mode;
+        private Set<String> watched = Set.of();
+
+        private Part(String lines, String mode) {
+            this.lines = lines;
+            set(mode);
+        }
+
+        private void set(String value) {
+            String asked = value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+            mode = "off".equals(asked) || "enforce".equals(asked) ? asked : "log";
+        }
+
+        private boolean isOff() {
+            return "off".equals(mode);
+        }
+
+        private boolean refuses(String route, String kind) {
+            return "enforce".equals(mode) && !watched.contains(route) && !watched.contains(kind)
+                    && !watched.contains(route + ":" + kind);
+        }
+    }
+
+    /** The path below the service's own, and the part of the rule the request belongs to. */
+    private record Asked(String path, Part part) {
+    }
+
     private final InstituteAccessValidator validator;
     private final CallerRouteRules rules;
     private final RecordInstituteResolver records;
-    private final String mode;
+    private final Part changes;
+    private final Part screens = new Part("STAFF_RECORD", "log");
     private final OwnRecordIds ids = new OwnRecordIds(new AntPathMatcher());
     /** Institutes found for a record; one without any is asked about each time. */
     private final Cache<String, Set<String>> found = Caffeine.newBuilder()
@@ -85,9 +123,24 @@ public class OwnRecordsGuard extends RequestBodyAdviceAdapter implements Handler
         this.validator = validator;
         this.rules = rules;
         this.records = records;
-        String value = mode == null ? "" : mode.trim().toLowerCase(Locale.ROOT);
-        this.mode = "off".equals(value) || "enforce".equals(value) ? value : "log";
-        log.info("security.own-records.mode={}", this.mode);
+        this.changes = new Part("OWN_RECORD", mode);
+        log.info("security.own-records.mode={}", changes.mode);
+    }
+
+    @Value("${security.staff-records.mode:log}")
+    void setScreensMode(String mode) {
+        screens.set(mode);
+        log.info("security.staff-records.mode={}", screens.mode);
+    }
+
+    @Value("${security.staff-records.watch:}")
+    void setScreensWatched(String names) {
+        screens.watched = Arrays.stream(StringUtils.commaDelimitedListToStringArray(names)).map(String::trim)
+                .filter(StringUtils::hasText).collect(Collectors.toUnmodifiableSet());
+        if (!screens.watched.isEmpty()) {
+            log.info("security.staff-records.watch: {} only written, not refused: {}", screens.watched.size(),
+                    String.join(", ", screens.watched));
+        }
     }
 
     @Override
@@ -97,10 +150,10 @@ public class OwnRecordsGuard extends RequestBodyAdviceAdapter implements Handler
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
-        String path = pathOfChange(request);
-        if (path != null) {
+        Asked asked = asked(request);
+        if (asked != null) {
             Object variables = request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE);
-            check(request, () -> ids.inAddress(path, request.getParameterMap(),
+            check(request, asked.part(), () -> ids.inAddress(asked.path(), request.getParameterMap(),
                     variables instanceof Map<?, ?> named ? named : Map.of()), "address");
         }
         return true;
@@ -109,24 +162,24 @@ public class OwnRecordsGuard extends RequestBodyAdviceAdapter implements Handler
     @Override
     public boolean supports(MethodParameter parameter, Type targetType,
                             Class<? extends HttpMessageConverter<?>> converterType) {
-        return !"off".equals(mode);
+        return !changes.isOff() || !screens.isOff();
     }
 
     @Override
     public Object afterBodyRead(Object body, HttpInputMessage input, MethodParameter parameter, Type targetType,
                                 Class<? extends HttpMessageConverter<?>> converterType) {
         if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes) {
-            String path = pathOfChange(attributes.getRequest());
-            if (path != null) {
-                check(attributes.getRequest(), () -> ids.inBody(path, body), "body");
+            Asked asked = asked(attributes.getRequest());
+            if (asked != null) {
+                check(attributes.getRequest(), asked.part(), () -> ids.inBody(asked.path(), body), "body");
             }
         }
         return body;
     }
 
-    /** The path below the service's own, when this is a signed-in request the rule is about; else null. */
-    private String pathOfChange(HttpServletRequest request) {
-        if ("off".equals(mode) || !(request.getAttribute("user") instanceof CustomUserDetails user)) {
+    /** What this rule asks of a signed-in request; null when it is not about this one. */
+    private Asked asked(HttpServletRequest request) {
+        if (changes.isOff() && screens.isOff() || !(request.getAttribute("user") instanceof CustomUserDetails user)) {
             return null;
         }
         String decoded = DecodedRequestPath.of(request);
@@ -134,12 +187,14 @@ public class OwnRecordsGuard extends RequestBodyAdviceAdapter implements Handler
             return null;
         }
         String path = decoded.substring(BASE.length());
-        return rules.isChange(request.getMethod(), path) && !validator.isPlatformSuperAdmin(user) ? path : null;
+        Part part = rules.isChange(request.getMethod(), path) ? changes
+                : rules.isStaffScreen(request.getMethod(), path) ? screens : null;
+        return part == null || part.isOff() || validator.isPlatformSuperAdmin(user) ? null : new Asked(path, part);
     }
 
-    private void check(HttpServletRequest request, Supplier<OwnRecordIds.Found> read, String where) {
+    private void check(HttpServletRequest request, Part part, Supplier<OwnRecordIds.Found> read, String where) {
         CustomUserDetails user = (CustomUserDetails) request.getAttribute("user");
-        OwnRecordIds.Found named = read(request, read);
+        OwnRecordIds.Found named = read(request, part, read);
         Map<String, Boolean> works = new LinkedHashMap<>();
         int asked = 0;
         boolean complete = named.complete();
@@ -154,7 +209,7 @@ public class OwnRecordsGuard extends RequestBodyAdviceAdapter implements Handler
             try {
                 others = ofOthers(request, user, kind.getKey(), askedOfKind, works);
             } catch (RuntimeException e) {
-                failed(request, kind.getKey().name(), e);
+                failed(request, part, kind.getKey().name(), e);
                 if (e instanceof DataAccessResourceFailureException || e instanceof QueryTimeoutException) {
                     request.setAttribute(NO_ANSWER, Boolean.TRUE);
                 }
@@ -162,31 +217,31 @@ public class OwnRecordsGuard extends RequestBodyAdviceAdapter implements Handler
             }
             if (!others.isEmpty()) {
                 boolean shared = others.values().stream().allMatch(Set::isEmpty);
-                refuse(request, user, shared ? SHARED_ROW : kind.getKey().name(), others, where);
+                refuse(request, part, user, shared ? SHARED_ROW : kind.getKey().name(), others, where);
             }
         }
         for (String shared : named.sharedRows()) {
-            refuse(request, user, SHARED_ROW, Map.of(shared, Set.of()), where);
+            refuse(request, part, user, SHARED_ROW, Map.of(shared, Set.of()), where);
         }
         if (!complete) {
-            refuse(request, user, NOT_READ, Map.of("", Set.of()), where);
+            refuse(request, part, user, NOT_READ, Map.of("", Set.of()), where);
         }
     }
 
     /** The ids in the request; a request whose ids cannot be read is one that was not read to its end. */
-    private OwnRecordIds.Found read(HttpServletRequest request, Supplier<OwnRecordIds.Found> read) {
+    private OwnRecordIds.Found read(HttpServletRequest request, Part part, Supplier<OwnRecordIds.Found> read) {
         try {
             return read.get();
         } catch (RuntimeException e) {
-            failed(request, "ids", e);
+            failed(request, part, "ids", e);
             return new OwnRecordIds.Found(Map.of(), Set.of(), false);
         }
     }
 
-    private void failed(HttpServletRequest request, String kind, RuntimeException e) {
+    private void failed(HttpServletRequest request, Part part, String kind, RuntimeException e) {
         String route = route(request);
         if (logged.asMap().putIfAbsent("failed|" + route + "|" + kind, Boolean.TRUE) == null) {
-            log.warn("OWN_RECORD_LOOKUP_FAILED route={} kind={} error={}", route, kind, e.getClass().getSimpleName());
+            log.warn("{}_LOOKUP_FAILED route={} kind={} error={}", part.lines, route, kind, e.getClass().getSimpleName());
         }
     }
 
@@ -245,15 +300,15 @@ public class OwnRecordsGuard extends RequestBodyAdviceAdapter implements Handler
         return works.computeIfAbsent(institute, of -> rules.worksIn(request, user, of));
     }
 
-    private void refuse(HttpServletRequest request, CustomUserDetails user, String kind, Map<String, Set<String>> others,
-                        String where) {
-        boolean enforce = "enforce".equals(mode);
+    private void refuse(HttpServletRequest request, Part part, CustomUserDetails user, String kind,
+                        Map<String, Set<String>> others, String where) {
         String route = route(request);
+        boolean enforce = part.refuses(route, kind);
         if (logged.asMap().putIfAbsent(user.getUserId() + "|" + route + "|" + kind, Boolean.TRUE) == null) {
             Collection<String> owners = new LinkedHashSet<>();
             others.values().forEach(owners::addAll);
-            log.info("{} route={} kind={} user={} institute={} owner={} record={} records={} in={}",
-                    enforce ? "OWN_RECORD_REFUSED" : "OWN_RECORD_WOULD_REFUSE", route, kind,
+            log.info("{}_{} route={} kind={} user={} institute={} owner={} record={} records={} in={}",
+                    part.lines, enforce ? "REFUSED" : "WOULD_REFUSE", route, kind,
                     InstituteAccessValidator.logId(user.getUserId()),
                     InstituteAccessValidator.logId(validator.clientInstituteId()),
                     owners.isEmpty() ? "none" : InstituteAccessValidator.logId(owners.iterator().next()),

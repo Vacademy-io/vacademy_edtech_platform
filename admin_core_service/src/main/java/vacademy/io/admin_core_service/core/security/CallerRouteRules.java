@@ -228,6 +228,15 @@ public class CallerRouteRules implements WebMvcConfigurer, HandlerInterceptor {
                 && NOT_CHANGES.stream().noneMatch(route -> paths.match(route, path));
     }
 
+    /**
+     * True for a request to a screen of the admin dashboard: {@link #STAFF}, and the areas only the
+     * dashboard uses ({@link StaffOnlyRoutes}). {@link OwnRecordsGuard} asks about the records these name.
+     */
+    boolean isStaffScreen(String method, String path) {
+        return !HttpMethod.OPTIONS.matches(method) && (STAFF.stream().anyMatch(area -> paths.match(area, path))
+                || StaffOnlyRoutes.covers(paths, BASE + path));
+    }
+
     private String refusalOfScreens(HttpServletRequest request, CustomUserDetails user, String path) {
         for (Person rule : PERSON) {
             String person = paths.match(rule.route(), path) ? request.getParameter(rule.parameter()) : null;

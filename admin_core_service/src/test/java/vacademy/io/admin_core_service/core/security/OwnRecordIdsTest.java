@@ -283,7 +283,7 @@ class OwnRecordIdsTest {
         names.put(LIVE_SCHEDULE, "deletedScheduleIds scheduleId");
         names.put(CLASS_REMINDER, "deletedNotificationActionIds");
         names.put(ENQUIRY, "enquiryIds");
-        names.put(LEAD_LIST, "audienceIds");
+        names.put(LEAD_LIST, "audienceId audienceIds");
         names.put(FORM_FIELD, "commaSeparatedFieldsIds customFieldId deletedFieldIds fieldId removedFieldIds");
         Map<InstituteRecord, String> found = new java.util.EnumMap<>(InstituteRecord.class);
         OwnRecordIds.NAMES.entrySet().stream().sorted(Map.Entry.comparingByKey())

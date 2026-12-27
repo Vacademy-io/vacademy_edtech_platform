@@ -16,6 +16,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.servlet.HandlerMapping;
+import vacademy.io.admin_core_service.features.audience.dto.combined.CombinedUserAudienceRequestDTO;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.ForbiddenException;
 
@@ -46,6 +47,8 @@ class OwnRecordsGuardTest {
 
     private static final String CHAPTER_ROUTE = "/admin-core-service/chapter/v1/update-chapter";
     private static final String DELETE_CHAPTERS = "/admin-core-service/chapter/v1/delete-chapters";
+    private static final String ATTACHED = "/admin-core-service/lms/v1/package-attached-workflow";
+    private static final String CONTACTS = "/admin-core-service/v1/audience/distinct-institute-users-and-audience";
 
     private final InstituteAccessValidator validator = mock(InstituteAccessValidator.class);
     private final RecordInstituteResolver records = mock(RecordInstituteResolver.class);
@@ -164,8 +167,104 @@ class OwnRecordsGuardTest {
         OwnRecordsGuard guard = guard("off");
         open(guard, request("PUT", CHAPTER_ROUTE, "chapterId", "of-b"));
         send(guard, request("POST", DELETE_CHAPTERS), List.of("of-b"));
+        assertTrue(guard.supports(null, null, null), "the other part is on");
+        guard.setScreensMode("off");
+        open(guard, request("GET", ATTACHED, "packageId", "of-b"));
+        send(guard, request("POST", CONTACTS), Map.of("instituteId", "of-b"));
         assertFalse(guard.supports(null, null, null));
         verify(records, never()).institutesOf(any(), anyCollection());
+    }
+
+    /** A guard whose part for dashboard screens is in this mode, and the other one off. */
+    private OwnRecordsGuard screens(String mode) {
+        OwnRecordsGuard guard = guard("off");
+        guard.setScreensMode(mode);
+        return guard;
+    }
+
+    @Test
+    @DisplayName("a dashboard screen: records named in the address, for reading too, and an institute named in the body")
+    void dashboardScreens() {
+        OwnRecordsGuard guard = screens("enforce");
+        open(guard, request("GET", ATTACHED, "packageId", "of-a"));
+        open(guard, request("GET", ATTACHED, "packageId", "of-both"));
+        open(guard, request("GET", ATTACHED, "packageId", "made-by-the-page"));
+        CombinedUserAudienceRequestDTO contacts = new CombinedUserAudienceRequestDTO();
+        contacts.setInstituteId("of-a");
+        assertSame(contacts, send(guard, request("POST", CONTACTS), contacts));
+        assertTrue(lines("STAFF_RECORD_REFUSED").isEmpty());
+
+        assertThrows(ForbiddenException.class, () -> open(guard, request("GET", ATTACHED, "packageId", "of-b")));
+        contacts.setInstituteId("of-b");
+        assertEquals("Access denied: this record belongs to another institute", assertThrows(ForbiddenException.class,
+                () -> send(guard, request("POST", CONTACTS), contacts)).getMessage());
+        assertThrows(ForbiddenException.class, () -> open(guard, request("GET", CONTACTS, "audienceId", "of-b")));
+        List<String> written = lines("STAFF_RECORD_REFUSED");
+        assertEquals(3, written.size());
+        assertTrue(written.get(0).contains("route=GET:" + ATTACHED + " kind=COURSE "), written.get(0));
+        assertTrue(written.get(1).contains("kind=INSTITUTE ") && written.get(1).endsWith("in=body"), written.get(1));
+        assertTrue(written.get(2).contains("kind=LEAD_LIST "), written.get(2));
+        assertTrue(lines("OWN_RECORD_REFUSED").isEmpty());
+    }
+
+    @Test
+    @DisplayName("each part has a switch of its own; log is the default of both")
+    void twoSwitches() {
+        for (String mode : new String[]{null, "", "log", "anything"}) {
+            lines.list.clear();
+            OwnRecordsGuard guard = guard("enforce");
+            if (mode != null) {
+                guard.setScreensMode(mode);
+            }
+            open(guard, request("GET", ATTACHED, "packageId", "of-b"));
+            send(guard, request("POST", CONTACTS), Map.of("instituteId", "of-b"));
+            assertEquals(2, lines("STAFF_RECORD_WOULD_REFUSE").size(), String.valueOf(mode));
+            assertThrows(ForbiddenException.class, () -> open(guard, request("PUT", CHAPTER_ROUTE, "chapterId", "of-b")));
+        }
+        OwnRecordsGuard other = guard("log");
+        other.setScreensMode(" Enforce ");
+        open(other, request("PUT", CHAPTER_ROUTE, "chapterId", "of-b"));
+        assertThrows(ForbiddenException.class, () -> open(other, request("GET", ATTACHED, "packageId", "of-b")));
+    }
+
+    @Test
+    @DisplayName("a route, a kind or a kind on one route may stay on its line while the others are refused")
+    void watched() {
+        for (String names : List.of("GET:" + ATTACHED, " COURSE , LEVEL", "x,GET:" + ATTACHED + ":COURSE,")) {
+            lines.list.clear();
+            OwnRecordsGuard guard = screens("enforce");
+            guard.setScreensWatched(names);
+            open(guard, request("GET", ATTACHED, "packageId", "of-b"));
+            assertEquals(1, lines("STAFF_RECORD_WOULD_REFUSE").size(), names);
+            assertThrows(ForbiddenException.class, () -> open(guard, request("GET", CONTACTS, "packageSessionId", "of-b")), names);
+            assertEquals(1, lines("STAFF_RECORD_REFUSED").size(), names);
+        }
+        for (String names : new String[]{null, "", " , ", "GET:" + ATTACHED + ":BATCH", "POST:" + ATTACHED}) {
+            OwnRecordsGuard guard = screens("enforce");
+            guard.setScreensWatched(names);
+            assertThrows(ForbiddenException.class, () -> open(guard, request("GET", ATTACHED, "packageId", "of-b")), names);
+        }
+    }
+
+    @Test
+    @DisplayName("what learners call too, other routes and a platform super admin are left alone; so is a conversation's id")
+    void notAScreen() {
+        OwnRecordsGuard guard = screens("enforce");
+        open(guard, request("POST", "/admin-core-service/v1/invoices/i-1/initiate-payment", "packageSessionId", "of-b"));
+        open(guard, request("OPTIONS", ATTACHED, "packageId", "of-b"));
+        open(guard, request("GET", "/admin-core-service/slide/v1/get-slides", "chapterId", "of-b"));
+        open(guard, request("GET", "/admin-core-service/v1/agent/session/x/status", "sessionId", "of-b"));
+        when(validator.isPlatformSuperAdmin(user)).thenReturn(true);
+        open(guard, request("GET", ATTACHED, "packageId", "of-b"));
+        verify(records, never()).institutesOf(any(), anyCollection());
+    }
+
+    @Test
+    @DisplayName("a failed lookup on a dashboard screen lets the request go on, with a line of that part")
+    void failedLookupOnAScreen() {
+        when(records.institutesOf(any(), anyCollection())).thenThrow(new IllegalStateException("one statement"));
+        open(screens("enforce"), request("GET", ATTACHED, "packageId", "of-b"));
+        assertEquals(1, lines("STAFF_RECORD_LOOKUP_FAILED").size());
     }
 
     @Test

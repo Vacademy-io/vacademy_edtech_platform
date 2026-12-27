@@ -101,7 +101,7 @@ final class OwnRecordIds {
             entry("couponCodeId", COUPON_CODE), entry("liveSessionId", LIVE_SESSION),
             entry("scheduleId", LIVE_SCHEDULE), entry("deletedScheduleIds", LIVE_SCHEDULE),
             entry("deletedNotificationActionIds", CLASS_REMINDER),
-            entry("enquiryIds", ENQUIRY), entry("audienceIds", LEAD_LIST),
+            entry("enquiryIds", ENQUIRY), entry("audienceIds", LEAD_LIST), entry("audienceId", LEAD_LIST),
             entry("customFieldId", FORM_FIELD), entry("fieldId", FORM_FIELD), entry("commaSeparatedFieldsIds", FORM_FIELD),
             entry("deletedFieldIds", FORM_FIELD), entry("removedFieldIds", FORM_FIELD));
 
@@ -230,7 +230,8 @@ final class OwnRecordIds {
         if ("sessionId".equals(name) && (path.startsWith("/live-sessions/") || path.startsWith("/booking/"))) {
             return LIVE_SESSION;
         }
-        if ("sessionId".equals(name) && path.startsWith("/live-presenter/")) {
+        // The id of a presentation, or of a conversation with the assistant.
+        if ("sessionId".equals(name) && (path.startsWith("/live-presenter/") || path.startsWith("/v1/agent/"))) {
             return null;
         }
         return NAMES.get(name);

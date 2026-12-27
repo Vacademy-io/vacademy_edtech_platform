@@ -10,6 +10,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.HandlerInterceptor;
+import vacademy.io.admin_core_service.features.audience.dto.combined.CombinedUserAudienceRequestDTO;
 import vacademy.io.admin_core_service.features.slide.dto.SlideDTO;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.ForbiddenException;
@@ -39,7 +41,7 @@ import static org.mockito.Mockito.when;
 /** {@link OwnRecordsGuard} where it sits in a request: before the controller, for the address and for the body. */
 class OwnRecordsGuardInPlaceTest {
 
-    /** Stand-ins for three routes the rule is about, and one that only reads. */
+    /** Stand-ins for three routes the rule is about, one that only reads, and two dashboard screens. */
     @RestController
     static class Routes {
         int reached;
@@ -64,6 +66,18 @@ class OwnRecordsGuardInPlaceTest {
 
         @PostMapping("/admin-core-service/subject/v1/subjects-by-ids")
         String reading(@RequestBody List<String> ids) {
+            reached++;
+            return "ok";
+        }
+
+        @GetMapping("/admin-core-service/lms/v1/package-attached-workflow")
+        String attached(@RequestParam String packageId) {
+            reached++;
+            return "ok";
+        }
+
+        @PostMapping("/admin-core-service/v1/audience/distinct-institute-users-and-audience")
+        String contacts(@RequestBody CombinedUserAudienceRequestDTO request) {
             reached++;
             return "ok";
         }
@@ -102,6 +116,7 @@ class OwnRecordsGuardInPlaceTest {
 
     private MockMvc mvc(String mode) {
         OwnRecordsGuard guard = new OwnRecordsGuard(mock(InstituteAccessValidator.class), rules, records, mode);
+        guard.setScreensMode(mode);
         Registered registered = new Registered();
         guard.addInterceptors(registered);
         assertEquals(1, registered.all().size());
@@ -134,6 +149,19 @@ class OwnRecordsGuardInPlaceTest {
         assertEquals(200, answer("enforce", json("/slide/v1/add-update-document-slide", "{\"id\":\"own-1\"}")));
         assertEquals(200, answer("enforce", json("/chapter/v1/delete-chapters", "[\"own-1\",\"own-2\"]")));
         assertEquals(3, routes.reached);
+    }
+
+    @Test
+    @DisplayName("a dashboard screen: the course in the address and the institute in the body are asked about first")
+    void beforeAScreen() throws Exception {
+        String contacts = "/v1/audience/distinct-institute-users-and-audience";
+        MockHttpServletRequestBuilder attached = MockMvcRequestBuilders.get("/admin-core-service/lms/v1/package-attached-workflow");
+        assertEquals(403, answer("enforce", attached.param("packageId", "other")));
+        assertEquals(403, answer("enforce", json(contacts, "{\"institute_id\":\"other\"}")));
+        assertEquals(0, routes.reached);
+        assertEquals(200, answer("enforce", json(contacts, "{\"institute_id\":\"own-1\"}")));
+        assertEquals(200, answer("log", json(contacts, "{\"institute_id\":\"other\"}")));
+        assertEquals(2, routes.reached);
     }
 
     @Test
