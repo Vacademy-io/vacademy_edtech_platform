@@ -60,6 +60,7 @@ import { InvoiceNumberingSection } from './InvoiceNumberingSection';
 import { InvoiceSeriesSection, seriesErrors, seriesValueOf } from './InvoiceSeriesSection';
 import { InvoiceNumberingChangeDialog } from './InvoiceNumberingChangeDialog';
 import { InvoiceReceiptDateSection } from './InvoiceReceiptDateSection';
+import { InvoiceItemDescriptionSection } from './InvoiceItemDescriptionSection';
 import { InvoiceLogoSection } from './InvoiceLogoSection';
 import { RichTextEditor } from '@/components/editor/RichTextEditor';
 import { Textarea } from '@/components/ui/textarea';
@@ -772,6 +773,13 @@ export default function InvoiceSettings() {
                     <InvoiceReceiptDateSection
                         fromPayment={!!settings.receiptDateFromPayment}
                         field={settings.receiptDateField}
+                        onChange={update}
+                    />
+
+                    <InvoiceItemDescriptionSection
+                        courseFormatSiteTag={settings.courseFormatSiteTag}
+                        showPaymentMode={settings.itemDescriptionShowPaymentMode !== false}
+                        showTransactionId={settings.itemDescriptionShowTransactionId !== false}
                         onChange={update}
                     />
                 </CardContent>

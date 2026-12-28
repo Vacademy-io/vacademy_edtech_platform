@@ -196,6 +196,16 @@ export interface InvoiceSettingsData {
     numberingSeries?: InvoiceNumberingSeries[];
     /** Whether the record-payment dialogs ask for the series field on an enrolment's first payment. */
     numberingSeriesPolicy?: InvoiceNumberingSeriesPolicy;
+    /**
+     * Tag of the website whose course formats ("E-books", "Live sessions") are printed in an
+     * invoice item's Description and by the course format placeholder. Unset = no format. Read by
+     * CourseFormatResolver on the backend.
+     */
+    courseFormatSiteTag?: string;
+    /** Show how the payment was made in an invoice item's Description. Unset = shown. */
+    itemDescriptionShowPaymentMode?: boolean;
+    /** Show the payment's transaction id in an invoice item's Description. Unset = shown. */
+    itemDescriptionShowTransactionId?: boolean;
     /** Date the receipt by the payment's date instead of the day it is generated. Read by InvoiceService. */
     receiptDateFromPayment?: boolean;
     /**

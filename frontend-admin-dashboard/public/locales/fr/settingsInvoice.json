@@ -102,6 +102,16 @@
             "recorded": "Date saisie lors de l'enregistrement",
             "missing": "{{key}} (n'est plus sur aucun mode de paiement)",
             "fieldHint": "Imprimée comme date de paiement du reçu (et date du reçu si l'option ci-dessus est activée) lorsque le paiement contient ce champ ; sinon la date saisie lors de l'enregistrement."
+        },
+        "itemDescription": {
+            "label": "Description des articles de la facture",
+            "hint": "Ce qu'affiche la colonne Description d'un tableau d'articles qui a ses propres colonnes de taxe.",
+            "formatLabel": "Format de cours issu du site web",
+            "noFormat": "Ne pas afficher le format de cours",
+            "missingSite": "{{tag}} (site web introuvable)",
+            "formatHint": "Affiche le format de chaque cours (e-books, sessions en direct…) tel que défini dans les formats de cours de ce site.",
+            "paymentMode": "Afficher le mode de paiement (ex. UPI, Razorpay)",
+            "transactionId": "Afficher l'ID de transaction"
         }
     },
     "tax": {

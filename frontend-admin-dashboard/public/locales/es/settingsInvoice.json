@@ -98,6 +98,16 @@
             "recorded": "Fecha introducida al registrar",
             "missing": "{{key}} (ya no está en ningún modo de pago)",
             "fieldHint": "Se imprime como Fecha de pago del recibo (y Fecha del recibo cuando el interruptor de arriba está activado) si el pago tiene este campo; de lo contrario, la fecha introducida al registrar."
+        },
+        "itemDescription": {
+            "label": "Descripción de los artículos de la factura",
+            "hint": "Lo que muestra la columna Descripción en una tabla de artículos con sus propias columnas de impuestos.",
+            "formatLabel": "Formato del curso desde el sitio web",
+            "noFormat": "No mostrar el formato del curso",
+            "missingSite": "{{tag}} (sitio web no encontrado)",
+            "formatHint": "Muestra el formato de cada curso (libros electrónicos, sesiones en vivo…) según los formatos de curso de este sitio web.",
+            "paymentMode": "Mostrar el método de pago (p. ej., UPI, Razorpay)",
+            "transactionId": "Mostrar el ID de transacción"
         }
     },
     "tax": {
