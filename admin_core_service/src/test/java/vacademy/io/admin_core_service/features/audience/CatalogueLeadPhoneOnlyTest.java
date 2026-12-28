@@ -17,11 +17,14 @@ import vacademy.io.admin_core_service.features.common.entity.CustomFieldValues;
 import vacademy.io.admin_core_service.features.common.entity.CustomFields;
 import vacademy.io.admin_core_service.features.common.repository.CustomFieldRepository;
 import vacademy.io.admin_core_service.features.common.repository.CustomFieldValuesRepository;
+import vacademy.io.admin_core_service.features.timeline.enums.LeadJourneyActionType;
+import vacademy.io.admin_core_service.features.timeline.service.TimelineEventService;
 import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -134,6 +137,27 @@ class CatalogueLeadPhoneOnlyTest {
                 .customFieldValues(Map.of("lead_kind", "SUPPORT", "summary", "Cannot find the eBook"))
                 .build(), true);
         verify(values, never()).saveAll(any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void journeyMetadataRidesOnTheLeadSubmittedEvent() {
+        Map<String, Object> context = new LinkedHashMap<>();
+        context.put("lead_kind", "SUPPORT");
+        context.put("summary", "Paid for the eBook, cannot find it.");
+        context.put("source_type", "SPOOFED");
+        CatalogueLeadRequestDTO dto = lead(null, "+91 90000 10166");
+        dto.setJourneyMetadata(context);
+        service.submitCatalogueLead(dto, true);
+
+        TimelineEventService timeline = (TimelineEventService) ReflectionTestUtils.getField(service, "timelineEventService");
+        ArgumentCaptor<Object> meta = ArgumentCaptor.forClass(Object.class);
+        verify(timeline).logJourneyEvent(eq("AUDIENCE_RESPONSE"), eq("3f2b8c4e-1a2b-4c3d-9e8f-001122334455"),
+                eq(LeadJourneyActionType.LEAD_SUBMITTED), any(), any(), any(), any(), any(), meta.capture(), any());
+        Map<String, Object> m = (Map<String, Object>) meta.getValue();
+        assertEquals("SUPPORT", m.get("lead_kind"));
+        assertEquals("Paid for the eBook, cannot find it.", m.get("summary"));
+        assertEquals("SITE_ASSISTANT", m.get("source_type"), "context never overrides the lead's own source");
     }
 
     @Test

@@ -956,7 +956,7 @@ public class AudienceService {
 
         // 4. Enrichment — best-effort; never block the saved lead.
         try {
-            logLeadSubmitted(savedResponse);
+            logLeadSubmitted(savedResponse, null, dto.getJourneyMetadata());
         } catch (Exception e) {
             logger.error("Catalogue lead {}: logLeadSubmitted failed: {}", savedResponse.getId(), e.getMessage());
         }
@@ -9269,11 +9269,22 @@ public class AudienceService {
     }
 
     private void logLeadSubmitted(AudienceResponse savedResponse, SubmitLeadRequestDTO requestDTO) {
+        logLeadSubmitted(savedResponse, requestDTO, null);
+    }
+
+    /** {@code extraMetadata} adds keys to the event (never overrides source_type / audience_id / source_id). */
+    private void logLeadSubmitted(AudienceResponse savedResponse, SubmitLeadRequestDTO requestDTO,
+                                  Map<String, Object> extraMetadata) {
         if (leadInterestWriter != null) {
             leadInterestWriter.onNewLead(savedResponse, requestDTO);
         }
         try {
             Map<String, Object> metadata = new LinkedHashMap<>();
+            if (extraMetadata != null) {
+                extraMetadata.forEach((k, v) -> {
+                    if (StringUtils.hasText(k) && v != null) metadata.put(k, v);
+                });
+            }
             metadata.put("source_type", savedResponse.getSourceType() != null ? savedResponse.getSourceType() : "");
             if (savedResponse.getAudienceId() != null)
                 metadata.put("audience_id", savedResponse.getAudienceId());
