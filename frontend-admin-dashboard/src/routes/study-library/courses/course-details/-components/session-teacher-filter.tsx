@@ -59,6 +59,11 @@ interface SessionTeacherFilterProps {
     teacherTerm: string;
     sessionTermPlural: string;
     disabled?: boolean;
+    /**
+     * Open as a modal popover, so the teacher list scrolls with the wheel when the picker sits
+     * inside a Dialog (react-remove-scroll blocks wheel on a plain portalled popover there).
+     */
+    modal?: boolean;
 }
 
 /**
@@ -73,6 +78,7 @@ export function SessionTeacherFilter({
     teacherTerm,
     sessionTermPlural,
     disabled = false,
+    modal = false,
 }: SessionTeacherFilterProps) {
     const [open, setOpen] = useState(false);
     const active = selected.length > 0;
@@ -83,7 +89,7 @@ export function SessionTeacherFilter({
     const keepKeysHere = (e: React.KeyboardEvent) => e.stopPropagation();
 
     return (
-        <Popover open={open && !disabled} onOpenChange={setOpen}>
+        <Popover open={open && !disabled} onOpenChange={setOpen} modal={modal}>
             <PopoverTrigger asChild>
                 <Button
                     type="button"
