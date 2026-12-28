@@ -60,10 +60,13 @@ interface SessionTeacherFilterProps {
     sessionTermPlural: string;
     disabled?: boolean;
     /**
-     * Open as a modal popover, so the teacher list scrolls with the wheel when the picker sits
-     * inside a Dialog (react-remove-scroll blocks wheel on a plain portalled popover there).
+     * Set when the picker sits inside a Dialog. The Dialog's scroll lock (react-remove-scroll)
+     * cancels wheel and touch scrolling on this portalled list, so those events are kept here.
+     * The popover stays non-modal: a modal one turns off pointer events on the page, and the
+     * click that closes it then lands on <html>, which other outside-click handlers (e.g. the
+     * learner side panel) read as a click outside everything.
      */
-    modal?: boolean;
+    inDialog?: boolean;
 }
 
 /**
@@ -78,7 +81,7 @@ export function SessionTeacherFilter({
     teacherTerm,
     sessionTermPlural,
     disabled = false,
-    modal = false,
+    inDialog = false,
 }: SessionTeacherFilterProps) {
     const [open, setOpen] = useState(false);
     const active = selected.length > 0;
@@ -87,9 +90,15 @@ export function SessionTeacherFilter({
     const toggle = (id: string) =>
         onChange(selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id]);
     const keepKeysHere = (e: React.KeyboardEvent) => e.stopPropagation();
+    const keepScrollHere = inDialog
+        ? {
+              onWheel: (e: React.WheelEvent) => e.stopPropagation(),
+              onTouchMove: (e: React.TouchEvent) => e.stopPropagation(),
+          }
+        : {};
 
     return (
-        <Popover open={open && !disabled} onOpenChange={setOpen} modal={modal}>
+        <Popover open={open && !disabled} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
                 <Button
                     type="button"
@@ -117,6 +126,7 @@ export function SessionTeacherFilter({
                 align="end"
                 collisionPadding={8}
                 onKeyDown={keepKeysHere}
+                {...keepScrollHere}
             >
                 <div className="flex items-center justify-between border-b px-3 py-2">
                     <span className="text-sm font-medium text-gray-800">{title}</span>
