@@ -6307,28 +6307,52 @@ public class AudienceService {
             }
         }
 
-        List<CustomFieldValues> customFieldValuesList = new ArrayList<>();
-
+        // One entry per incoming value, as before (two keys resolving to the same field still
+        // give two rows); only the resolution and the existence check below are new.
+        List<Map.Entry<String, String>> resolvedValues = new ArrayList<>();
         for (Map.Entry<String, String> entry : fieldValues.entrySet()) {
             String incomingKey = entry.getKey();
             String value = entry.getValue();
 
-            if (!StringUtils.hasText(value)) {
+            if (!StringUtils.hasText(incomingKey) || !StringUtils.hasText(value)) {
                 continue;
             }
 
             // Resolve to canonical ID: try exact match, then lowercase
             String resolvedId = keyToCanonicalId.getOrDefault(incomingKey,
                     keyToCanonicalId.getOrDefault(incomingKey.toLowerCase().trim(), incomingKey));
+            resolvedValues.add(new AbstractMap.SimpleImmutableEntry<>(resolvedId, value));
+        }
 
-            CustomFieldValues cfValue = CustomFieldValues.builder()
+        // custom_field_values.custom_field_id is a foreign key to custom_fields. A key that
+        // resolves to no field (a catalogue or Site Assistant lead sends plain keys such as
+        // "full_name" or "summary" to a list with no such field) used to fail the whole
+        // saveAll, so the lead lost every value, the real ones included. Keep the values
+        // whose field exists; skip only the unknown keys.
+        Set<String> knownIds = new HashSet<>(keyToCanonicalId.values());
+        List<String> toCheck = resolvedValues.stream().map(Map.Entry::getKey)
+                .filter(id -> !knownIds.contains(id)).distinct().toList();
+        if (!toCheck.isEmpty()) {
+            customFieldRepository.findAllById(toCheck).forEach(cf -> knownIds.add(cf.getId()));
+        }
+
+        List<CustomFieldValues> customFieldValuesList = new ArrayList<>();
+        List<String> skippedKeys = new ArrayList<>();
+        for (Map.Entry<String, String> entry : resolvedValues) {
+            if (!knownIds.contains(entry.getKey())) {
+                skippedKeys.add(entry.getKey());
+                continue;
+            }
+            customFieldValuesList.add(CustomFieldValues.builder()
                     .sourceType("AUDIENCE_RESPONSE")
                     .sourceId(responseId)
-                    .customFieldId(resolvedId)
-                    .value(value)
-                    .build();
-
-            customFieldValuesList.add(cfValue);
+                    .customFieldId(entry.getKey())
+                    .value(entry.getValue())
+                    .build());
+        }
+        if (!skippedKeys.isEmpty()) {
+            logger.info("Response {}: skipped {} value(s) with no matching custom field: {}",
+                    responseId, skippedKeys.size(), skippedKeys);
         }
 
         if (!customFieldValuesList.isEmpty()) {

@@ -14,6 +14,8 @@ import vacademy.io.admin_core_service.features.audience.service.AudienceService;
 import vacademy.io.admin_core_service.features.audience.service.PlaceholderEmailService;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.admin_core_service.features.common.entity.CustomFieldValues;
+import vacademy.io.admin_core_service.features.common.entity.CustomFields;
+import vacademy.io.admin_core_service.features.common.repository.CustomFieldRepository;
 import vacademy.io.admin_core_service.features.common.repository.CustomFieldValuesRepository;
 import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.exceptions.VacademyException;
@@ -56,6 +58,14 @@ class CatalogueLeadPhoneOnlyTest {
         responses = (AudienceResponseRepository) get("audienceResponseRepository");
         auth = (AuthService) get("authService");
         values = (CustomFieldValuesRepository) get("customFieldValuesRepository");
+        // Only "cf-city" is a real custom field; plain keys such as lead_kind / phone are not.
+        when(((CustomFieldRepository) get("customFieldRepository")).findAllById(any())).thenAnswer(inv -> {
+            List<CustomFields> found = new ArrayList<>();
+            for (Object id : (Iterable<?>) inv.getArgument(0)) {
+                if ("cf-city".equals(id)) found.add(CustomFields.builder().id("cf-city").build());
+            }
+            return found;
+        });
 
         Audience audience = new Audience();
         audience.setId("aud-1");
@@ -84,7 +94,7 @@ class CatalogueLeadPhoneOnlyTest {
         return CatalogueLeadRequestDTO.builder()
                 .instituteId("inst-1").audienceId("aud-1").sourceType("SITE_ASSISTANT").sourceId("conv-1")
                 .fullName("Raj Singh").email(email).mobileNumber(phone)
-                .customFieldValues(Map.of("lead_kind", "SALES"))
+                .customFieldValues(Map.of("lead_kind", "SALES", "cf-city", "Pune"))
                 .build();
     }
 
@@ -106,13 +116,24 @@ class CatalogueLeadPhoneOnlyTest {
         assertEquals("SITE_ASSISTANT", saved.getValue().getSourceType());
         assertEquals("conv-1", saved.getValue().getSourceId());
 
+        // custom_field_values.custom_field_id is a foreign key: plain keys with no field
+        // (lead_kind, phone, full_name) are skipped, and the real field still saves.
         ArgumentCaptor<List<CustomFieldValues>> stored = ArgumentCaptor.forClass(List.class);
         verify(values).saveAll(stored.capture());
         List<String> keys = new ArrayList<>();
         for (CustomFieldValues v : stored.getValue()) keys.add(v.getCustomFieldId());
-        assertTrue(keys.contains("phone"));
-        assertTrue(keys.contains("lead_kind"));
-        assertFalse(keys.contains("email"), "no email custom field for a phone-only lead");
+        assertEquals(List.of("cf-city"), keys);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void onlyUnknownKeysAreSkippedAndNothingIsSavedWhenNoneIsAField() {
+        service.submitCatalogueLead(CatalogueLeadRequestDTO.builder()
+                .instituteId("inst-1").audienceId("aud-1").sourceType("SITE_ASSISTANT").sourceId("conv-1")
+                .fullName("Raj Singh").mobileNumber("+91 90000 10166")
+                .customFieldValues(Map.of("lead_kind", "SUPPORT", "summary", "Cannot find the eBook"))
+                .build(), true);
+        verify(values, never()).saveAll(any());
     }
 
     @Test
