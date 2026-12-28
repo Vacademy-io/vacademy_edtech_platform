@@ -26,6 +26,8 @@ export type CbeToolKey =
   | "clearBorders"
   | "mergeCells"
   | "unmergeCells"
+  | "fullScreen"
+  | "exitFullScreen"
   | "bulletList"
   | "numberedList"
   | "insertTable"
@@ -96,6 +98,8 @@ export const DEFAULT_CBE_STRINGS: CbeStrings = {
     clearBorders: "Clear borders",
     mergeCells: "Merge cells",
     unmergeCells: "Unmerge cells",
+    fullScreen: "Full screen",
+    exitFullScreen: "Exit full screen (Esc)",
     bulletList: "Bulleted list",
     numberedList: "Numbered list",
     insertTable: "Insert table",

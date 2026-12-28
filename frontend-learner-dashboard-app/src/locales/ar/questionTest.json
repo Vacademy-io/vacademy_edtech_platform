@@ -344,6 +344,8 @@
                 "clearBorders": "مسح الحدود",
                 "mergeCells": "دمج الخلايا",
                 "unmergeCells": "إلغاء دمج الخلايا",
+                "fullScreen": "ملء الشاشة",
+                "exitFullScreen": "الخروج من ملء الشاشة (Esc)",
                 "bulletList": "قائمة نقطية",
                 "numberedList": "قائمة مرقمة",
                 "insertTable": "إدراج جدول",

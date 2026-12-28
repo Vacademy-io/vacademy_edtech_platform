@@ -16,7 +16,7 @@
  *    the wheel scrolls by its real distance, Shift + wheel scrolls sideways
  *    and the page scrolls on once the grid is at its edge; "(30,000)" and
  *    "1,20,000" are stored as numbers; after "=", "+", "(" … the arrow keys
- *    pick a cell reference (Shift + arrow a range).
+ *    pick a cell reference (Shift + arrow a range); a full-screen toggle.
  */
 import {
   forwardRef,
@@ -36,7 +36,9 @@ import {
   AlignTopSimple,
   ArrowClockwise,
   ArrowCounterClockwise,
+  ArrowsIn,
   ArrowsMerge,
+  ArrowsOut,
   Percent,
   Square,
   TextAlignCenter,
@@ -383,6 +385,45 @@ export const SpreadsheetEditor = forwardRef<SpreadsheetEditorHandle, Spreadsheet
     };
   }, [commit, readOnly]);
 
+  // --- full screen -------------------------------------------------------
+  const [expanded, setExpanded] = useState(false);
+  const expandedRef = useRef(expanded);
+  expandedRef.current = expanded;
+  // Read-only (submitted, being checked) has no toolbar, so no way out of full screen.
+  useEffect(() => {
+    if (readOnly) setExpanded(false);
+  }, [readOnly]);
+  // Fortune sizes its canvas only on a window resize; it measures itself on mount.
+  const sizedRef = useRef({ expanded, height });
+  useEffect(() => {
+    const last = sizedRef.current;
+    if (last.expanded === expanded && last.height === height) return;
+    const id = window.setTimeout(() => {
+      sizedRef.current = { expanded, height };
+      window.dispatchEvent(new Event("resize"));
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [expanded, height]);
+  useEffect(() => {
+    if (!expanded) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    // Capture phase: Fortune stops Escape from bubbling. Escape first cancels an open
+    // cell edit (checked before Fortune closes it); the next one leaves full screen.
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !openCellEditor(gridRef.current)) setExpanded(false);
+    };
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, [expanded]);
+  const toggleExpanded = () => {
+    commit();
+    setExpanded((v) => !v);
+  };
+
   // --- wheel: real distance, Shift = sideways, page scrolls on at the edge ---
   useEffect(() => {
     const grid = gridRef.current;
@@ -401,8 +442,9 @@ export const SpreadsheetEditor = forwardRef<SpreadsheetEditorHandle, Spreadsheet
       event.stopPropagation();
       if (!moveY && !moveX) {
         // At the edge a vertical wheel scrolls the page on. A mostly sideways one stops
-        // here (on a Mac trackpad it would be the browser's swipe-Back, leaving the page).
-        if (Math.abs(dx) > Math.abs(dy)) event.preventDefault();
+        // here (on a Mac trackpad it would be the browser's swipe-Back, leaving the page),
+        // and so does any wheel in full screen.
+        if (expandedRef.current || Math.abs(dx) > Math.abs(dy)) event.preventDefault();
         return;
       }
       event.preventDefault();
@@ -610,7 +652,12 @@ export const SpreadsheetEditor = forwardRef<SpreadsheetEditorHandle, Spreadsheet
   return (
     <div
       ref={rootRef}
-      className={cn("flex w-full flex-col overflow-hidden rounded-md border border-border bg-card", className)}
+      className={cn(
+        "flex w-full flex-col overflow-hidden rounded-md border border-border bg-card",
+        className,
+        // Full screen: the grid takes the whole window above everything else on the page.
+        expanded && "fixed inset-0 z-50 h-screen rounded-none border-0",
+      )}
       aria-label={label ?? strings.spreadsheetAnswer}
       role="region"
       // The learner's own answer surface: proctoring lets copy / select work here (lib/cbe/workspace-dom).
@@ -670,12 +717,20 @@ export const SpreadsheetEditor = forwardRef<SpreadsheetEditorHandle, Spreadsheet
           <ToolButton label={focus.merged ? tools.unmergeCells : tools.mergeCells} active={focus.merged} onClick={toggleMerge}>
             <ArrowsMerge size={16} />
           </ToolButton>
+          <ToolDivider />
+          <ToolButton
+            label={expanded ? tools.exitFullScreen : tools.fullScreen}
+            active={expanded}
+            onClick={toggleExpanded}
+          >
+            {expanded ? <ArrowsIn size={16} /> : <ArrowsOut size={16} />}
+          </ToolButton>
         </Toolbar>
       )}
       <div
         ref={gridRef}
-        className="relative w-full"
-        style={{ height }} /* design-lint-ignore: runtime height prop; Fortune-sheet needs a pixel box */
+        className={cn("relative w-full", expanded && "min-h-0 flex-1")}
+        style={expanded ? undefined : { height }} /* design-lint-ignore: runtime height prop; Fortune-sheet needs a pixel box */
         data-cbe-grid=""
       >
         <CbeErrorBoundary

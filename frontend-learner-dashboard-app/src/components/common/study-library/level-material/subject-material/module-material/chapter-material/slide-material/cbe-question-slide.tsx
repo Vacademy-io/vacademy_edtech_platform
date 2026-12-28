@@ -88,6 +88,12 @@ type Notice =
 
 const DRAFT_DEBOUNCE_MS = 800;
 
+/** Grid height: about three quarters of the window, between 440 and 760 px. */
+const slideGridHeight = (): number => {
+  if (typeof window === "undefined") return 440;
+  return Math.min(760, Math.max(440, Math.round((window.innerHeight * 0.75) / 20) * 20));
+};
+
 const hasVisibleHtml = (html: string | null | undefined): boolean =>
   !!html && (htmlToPlainText(html) !== "" || /<(img|table|svg)\b/i.test(html));
 
@@ -152,6 +158,12 @@ export default function CbeQuestionSlide({ questionData }: CbeQuestionSlideProps
   const submitRowRef = useRef<HTMLDivElement>(null);
   const focusSubmitRef = useRef(false);
   const workspaceRef = useRef<CbeWorkspaceHandle>(null);
+  const [gridHeight, setGridHeight] = useState(slideGridHeight);
+  useEffect(() => {
+    const onResize = () => setGridHeight(slideGridHeight());
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   // --- load: last attempt from the server + any newer local draft ----------
   useEffect(() => {
@@ -395,7 +407,7 @@ export default function CbeQuestionSlide({ questionData }: CbeQuestionSlideProps
               value={answer}
               onChange={handleChange}
               readOnly={phase !== "editing"}
-              height={440}
+              height={gridHeight}
             />
           )}
 

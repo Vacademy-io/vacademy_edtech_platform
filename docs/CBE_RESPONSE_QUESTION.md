@@ -278,6 +278,12 @@ it matches; written parts are marked on the points in the scheme, not on length.
   line-by-line breakdown.
 - Question slide: same workspace inside the slide; Submit → "Checking your answer…" →
   marks, line feedback, model solution; "Try again" while attempts remain.
+- Spreadsheet input (`SpreadsheetEditor`, helpers in `grid-input.ts`): the wheel scrolls the grid
+  by its real distance, Shift + wheel scrolls sideways, and the page scrolls on once the grid is
+  at its edge; "(30,000)" is stored as -30000 with `#,##0;(#,##0)` and "1,20,000" as 120000
+  with `#,##0`; after `=`, `+`, `(`, `,` … the arrow keys pick a cell reference (Shift + arrow
+  a range), as in Excel; a full-screen button (Esc leaves). The slide grid is ¾ of the window
+  high (440–760 px).
 
 ## 7. Shared frontend kit (`src/components/cbe/`, identical in both apps)
 
