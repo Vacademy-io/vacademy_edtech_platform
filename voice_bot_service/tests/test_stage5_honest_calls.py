@@ -82,9 +82,16 @@ def test_a_quoted_yes_keeps_the_booking_and_drops_the_callback():
     assert a["callbackRequested"] is False, "one call is a meeting or a call-back, never both"
 
 
+def _unaccepted_call():
+    # The caller only hummed at the slot; a yes later answered something else.
+    return _Outcome([_a("Thursday 3 baje ya Friday 11 baje?"), _u("hmm"),
+                     _a("Aapke yahan kitne students hain?"), _u("haan ji 200 hain")],
+                    dispositions=["Demo_Confirmed", "Demo_Interested", "Callback", "Not_Interested"])
+
+
 @pytest.mark.parametrize("quote", [None, "", "Monday 10 baje theek hai", "hmm"])
 def test_no_quote_or_a_made_up_quote_is_demo_interest(quote):
-    o = _booked_call()
+    o = _unaccepted_call()
     a = {"disposition": "Demo_Confirmed", "meetingRequested": True,
          "meetingDatetimeIso": "2026-12-31T15:00:00+05:30", "meetingAgreementQuote": quote}
     rpt._require_quoted_yes(a, o, o.context["agent"]["dispositions"])
@@ -130,7 +137,10 @@ def test_the_call_rules_no_longer_push_demos_on_busy_people():
     assert "ten-minute demo at a specific time" not in bot
     assert "BUSY OR LATER IS NOT A BRUSH-OFF TO BEAT" in bot
     assert "CLOSE IN TWO STEPS" in bot
-    assert "It is NEVER a yes to a" in bot
+    assert "'theek hai' ALONE is" in bot
+    # A plain haan is a clear yes (Kashi): it is not in the list of neutral words any more.
+    assert "'haan' / 'हाँ' / 'yes' / 'ji haan' is a clear YES" in bot
+    assert "'go ahead', 'haan', 'achha'" not in bot
 
 
 def test_a_callback_is_never_a_meeting_in_the_analysis_prompt():
@@ -169,7 +179,7 @@ def test_a_devanagari_quote_matches_a_devanagari_transcript():
 
 
 def test_a_one_word_quote_is_not_proof():
-    o = _Outcome([_a("Demo kal 5 baje?"), _u("thank you haan")], dispositions=["Demo_Booked", "Interested"])
+    o = _Outcome([_a("Demo kal 5 baje?"), _u("hmm thank you")], dispositions=["Demo_Booked", "Interested"])
     a = {"disposition": "Demo_Booked", "meetingRequested": True,
          "meetingDatetimeIso": "2026-12-31T17:00:00+05:30", "meetingAgreementQuote": "ha"}
     rpt._require_quoted_yes(a, o, ["Demo_Booked", "Interested"])
@@ -185,3 +195,81 @@ def test_busy_words_review(reply, ok):
 def test_demo_interest_is_interest_in_the_mirror():
     assert rpt._is_interest_label("Demo_Interested")
     assert not rpt._is_interest_label("Not_Interested")
+
+
+# ── a plain "हाँ" is a yes (Kashi and every Hindi caller) ─────────────────────
+
+@pytest.mark.parametrize("reply", ["हाँ", "हां", "हाँ जी", "जी हाँ", "हाँजी", "haan", "haan ji", "hanji", "yes", "हाँ।"])
+def test_a_plain_haan_accepts_the_slot(reply):
+    assert rpt._caller_accepts_slot(reply)
+
+
+@pytest.mark.parametrize("word,reply", [("हाँ", "हाँ"), ("हाँ", "हाँ जी।"), ("haan", "Haan."), ("हां", "हां")])
+def test_a_one_word_haan_to_the_offered_time_keeps_the_booking(word, reply):
+    o = _Outcome([_a("कल शाम 5 बजे डेमो रख दूँ?"), _u(reply)], dispositions=["Demo_Booked", "Interested"])
+    a = {"disposition": "Demo_Booked", "meetingRequested": True,
+         "meetingDatetimeIso": "2026-12-31T17:00:00+05:30", "meetingAgreementQuote": word}
+    rpt._require_quoted_yes(a, o, ["Demo_Booked", "Interested"])
+    assert a["disposition"] == "Demo_Booked" and a["meetingRequested"] is True
+
+
+def test_a_one_word_haan_not_after_a_time_offer_is_not_proof():
+    o = _Outcome([_a("आप admission लेना चाहते हैं?"), _u("हाँ")], dispositions=["Demo_Booked", "Interested"])
+    a = {"disposition": "Demo_Booked", "meetingRequested": True,
+         "meetingDatetimeIso": "2026-12-31T17:00:00+05:30", "meetingAgreementQuote": "हाँ"}
+    rpt._require_quoted_yes(a, o, ["Demo_Booked", "Interested"])
+    assert a["meetingRequested"] is False, "a yes to interest is not a yes to a time nobody offered"
+
+
+@pytest.mark.parametrize("reply", ["हाँ ठीक है, डेमो के बाद फीस बता दीजिए", "हाँ, उसके बाद बात करते हैं 5 बजे"])
+def test_after_the_demo_is_not_later(reply):
+    assert rpt._caller_accepts_slot(reply)
+
+
+@pytest.mark.parametrize("reply", ["हाँ बाद में बात करते हैं", "बाद मे call करना"])
+def test_baad_mein_is_still_later(reply):
+    assert not rpt._caller_accepts_slot(reply)
+
+
+# ── review: real yeses the first Stage 5 rules lost ──────────────────────────
+
+def test_a_booked_call_stands_on_the_transcript_even_without_a_matching_quote():
+    o = _booked_call()
+    a = {"disposition": "Demo_Confirmed", "meetingRequested": True,
+         "meetingDatetimeIso": "2026-12-31T15:00:00+05:30", "meetingAgreementQuote": "teen baje chalega"}
+    rpt._require_quoted_yes(a, o, o.context["agent"]["dispositions"])
+    assert a["disposition"] == "Demo_Confirmed" and a["meetingRequested"] is True
+
+
+@pytest.mark.parametrize("reply", ["ji theek hai", "जी ठीक है", "ok", "haan ji"])
+def test_ji_or_theek_hai_confirms_a_read_back(reply):
+    o = _Outcome([_a("Kal 5 baje ya parson 11 baje?"), _u("kal 5 baje"),
+                  _a("Kal 5 baje book kar doon?"), _u(reply)])
+    assert not rpt._proposal_unanswered(o)
+
+
+@pytest.mark.parametrize("reply", ["ji nahi", "नहीं", "ok baad mein dekhte hain"])
+def test_no_or_later_to_a_read_back_is_not_a_yes(reply):
+    o = _Outcome([_a("Kal 5 baje ya parson 11 baje?"), _u("kal 5 baje"),
+                  _a("Kal 5 baje book kar doon?"), _u(reply)])
+    assert rpt._proposal_unanswered(o)
+
+
+def test_ji_to_a_first_offer_is_still_not_a_yes():
+    o = _Outcome([_a("Kal 5 baje demo rakh doon?"), _u("ji")])
+    assert rpt._proposal_unanswered(o)
+
+
+def test_a_booked_confirmation_ending_on_a_question_is_not_a_new_offer():
+    o = _Outcome([_a("Thursday 3 baje ya Friday 11 baje?"), _u("haan Thursday 3 baje"),
+                  _a("Done, Thursday 3 baje book ho gaya. Kuch aur poochna hai?"), _u("nahi bas")])
+    assert not rpt._proposal_unanswered(o)
+
+
+def test_a_stray_hello_before_the_answer_is_skipped():
+    o = _Outcome([_a("Kal 5 baje demo rakh doon?"), _u("hello"), _u("haan 5 baje theek hai")])
+    assert not rpt._proposal_unanswered(o)
+
+
+def test_after_three_is_not_later():
+    assert rpt._caller_accepts_slot("हाँ तीन बजे के बाद ठीक है")
