@@ -82,9 +82,16 @@ def test_a_quoted_yes_keeps_the_booking_and_drops_the_callback():
     assert a["callbackRequested"] is False, "one call is a meeting or a call-back, never both"
 
 
+def _unaccepted_call():
+    # The caller only hummed at the slot; a yes later answered something else.
+    return _Outcome([_a("Thursday 3 baje ya Friday 11 baje?"), _u("hmm"),
+                     _a("Aapke yahan kitne students hain?"), _u("haan ji 200 hain")],
+                    dispositions=["Demo_Confirmed", "Demo_Interested", "Callback", "Not_Interested"])
+
+
 @pytest.mark.parametrize("quote", [None, "", "Monday 10 baje theek hai", "hmm"])
 def test_no_quote_or_a_made_up_quote_is_demo_interest(quote):
-    o = _booked_call()
+    o = _unaccepted_call()
     a = {"disposition": "Demo_Confirmed", "meetingRequested": True,
          "meetingDatetimeIso": "2026-12-31T15:00:00+05:30", "meetingAgreementQuote": quote}
     rpt._require_quoted_yes(a, o, o.context["agent"]["dispositions"])
@@ -172,7 +179,7 @@ def test_a_devanagari_quote_matches_a_devanagari_transcript():
 
 
 def test_a_one_word_quote_is_not_proof():
-    o = _Outcome([_a("Demo kal 5 baje?"), _u("thank you haan")], dispositions=["Demo_Booked", "Interested"])
+    o = _Outcome([_a("Demo kal 5 baje?"), _u("hmm thank you")], dispositions=["Demo_Booked", "Interested"])
     a = {"disposition": "Demo_Booked", "meetingRequested": True,
          "meetingDatetimeIso": "2026-12-31T17:00:00+05:30", "meetingAgreementQuote": "ha"}
     rpt._require_quoted_yes(a, o, ["Demo_Booked", "Interested"])
@@ -222,3 +229,47 @@ def test_after_the_demo_is_not_later(reply):
 @pytest.mark.parametrize("reply", ["हाँ बाद में बात करते हैं", "बाद मे call करना"])
 def test_baad_mein_is_still_later(reply):
     assert not rpt._caller_accepts_slot(reply)
+
+
+# ── review: real yeses the first Stage 5 rules lost ──────────────────────────
+
+def test_a_booked_call_stands_on_the_transcript_even_without_a_matching_quote():
+    o = _booked_call()
+    a = {"disposition": "Demo_Confirmed", "meetingRequested": True,
+         "meetingDatetimeIso": "2026-12-31T15:00:00+05:30", "meetingAgreementQuote": "teen baje chalega"}
+    rpt._require_quoted_yes(a, o, o.context["agent"]["dispositions"])
+    assert a["disposition"] == "Demo_Confirmed" and a["meetingRequested"] is True
+
+
+@pytest.mark.parametrize("reply", ["ji theek hai", "जी ठीक है", "ok", "haan ji"])
+def test_ji_or_theek_hai_confirms_a_read_back(reply):
+    o = _Outcome([_a("Kal 5 baje ya parson 11 baje?"), _u("kal 5 baje"),
+                  _a("Kal 5 baje book kar doon?"), _u(reply)])
+    assert not rpt._proposal_unanswered(o)
+
+
+@pytest.mark.parametrize("reply", ["ji nahi", "नहीं", "ok baad mein dekhte hain"])
+def test_no_or_later_to_a_read_back_is_not_a_yes(reply):
+    o = _Outcome([_a("Kal 5 baje ya parson 11 baje?"), _u("kal 5 baje"),
+                  _a("Kal 5 baje book kar doon?"), _u(reply)])
+    assert rpt._proposal_unanswered(o)
+
+
+def test_ji_to_a_first_offer_is_still_not_a_yes():
+    o = _Outcome([_a("Kal 5 baje demo rakh doon?"), _u("ji")])
+    assert rpt._proposal_unanswered(o)
+
+
+def test_a_booked_confirmation_ending_on_a_question_is_not_a_new_offer():
+    o = _Outcome([_a("Thursday 3 baje ya Friday 11 baje?"), _u("haan Thursday 3 baje"),
+                  _a("Done, Thursday 3 baje book ho gaya. Kuch aur poochna hai?"), _u("nahi bas")])
+    assert not rpt._proposal_unanswered(o)
+
+
+def test_a_stray_hello_before_the_answer_is_skipped():
+    o = _Outcome([_a("Kal 5 baje demo rakh doon?"), _u("hello"), _u("haan 5 baje theek hai")])
+    assert not rpt._proposal_unanswered(o)
+
+
+def test_after_three_is_not_later():
+    assert rpt._caller_accepts_slot("हाँ तीन बजे के बाद ठीक है")

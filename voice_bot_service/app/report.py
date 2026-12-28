@@ -1017,42 +1017,97 @@ def _caller_accepts_slot(text: str) -> bool:
 
 
 def _proposal_unanswered(outcome: CallOutcome) -> bool:
-    """True when the assistant put a day/time on the table and the CALLER's very next turn did not
+    """True when the assistant put a day/time on the table and the CALLER's next answer did not
     accept it (G4).
 
     Measured from the transcript, because the analyser's own meetingRequested /
     meetingDatetimeIso are exactly what it gets wrong: call 8d4ba02f (2026-11-19, 23 s) ended on the
     bot's proposal with no answer, and the model filled BOTH fields from that proposal.
 
-    The slot that counts is the LAST one the assistant offered or read back: the caller's very next
-    turn must accept it — a clear yes or a time named back, with no busy or later words. A yes several
-    turns later, or a bare "ok/ji/hmm", does not book anything. A caller who named the slot themselves
-    and was never asked about another one is left alone: their own slot.
+    The slot that counts is the LAST one the assistant offered or read back. The caller's next turn
+    (a stray "hello" skipped) must accept it: a clear yes or a time named back, with no busy or later
+    words. A read-back of a slot the caller already accepted is confirmed by "ji" / "theek hai" too.
+    A yes several turns later, or a bare "ok/ji/hmm" to a first offer, does not book anything. A caller
+    who named the slot themselves and was never asked about another one is left alone: their own slot.
     """
-    turns = [t for t in outcome.transcript
-             if t.get("text") and not str(t["text"]).lstrip().startswith("[")
-             and t.get("role") in ("user", "assistant")]
+    return _offer_accepted(outcome) is False
+
+
+def _transcript_turns(outcome: CallOutcome) -> List[Dict[str, Any]]:
+    return [{"role": t.get("role"), "text": str(t.get("text"))} for t in outcome.transcript
+            if t.get("text") and not str(t["text"]).lstrip().startswith("[")
+            and t.get("role") in ("user", "assistant")]
+
+
+def _offer_accepted(outcome: CallOutcome) -> Optional[bool]:
+    """None when the assistant never offered a day/time; else whether the caller accepted the last one."""
+    turns = _transcript_turns(outcome)
     last_offer = None
     for i, t in enumerate(turns):
         if _is_slot_offer(turns, i):
             last_offer = i
     if last_offer is None:
+        return None
+    answer = _next_caller_answer(turns, last_offer)
+    if answer is None:
         return False
-    nxt = next((t for t in turns[last_offer + 1:] if t["role"] == "user"), None)
-    return nxt is None or not _caller_accepts_slot(nxt["text"])
+    if _caller_accepts_slot(answer):
+        return True
+    return _is_read_back(turns, last_offer) and _caller_confirms(answer)
+
+
+# A caller turn that only says hello (a line glitch, a "hello?" before answering) is not their answer.
+_HELLO_ONLY_WORDS = frozenset({"hello", "helo", "hallo", "hlo", "हेलो", "हैलो", "हलो", "sir", "madam", "mam"})
+_NEGATION_RE = re.compile(r"\b(?:no|nahi|nahin|nhi|na|mat)\b|" + _dv("नहीं", "ना", "नही", "मत"), re.IGNORECASE)
+
+
+def _next_caller_answer(turns: List[Dict[str, Any]], offer: int) -> Optional[str]:
+    for t in turns[offer + 1:]:
+        if t["role"] != "user":
+            continue
+        words = [w for w in _norm_quote(t["text"]).split()]
+        if words and all(w in _HELLO_ONLY_WORDS for w in words):
+            continue
+        return t["text"]
+    return None
+
+
+def _is_read_back(turns: List[Dict[str, Any]], i: int) -> bool:
+    """The assistant repeating a slot the caller just accepted or named, to check it ("Thursday 3 PM, right?")."""
+    prev = next((turns[j] for j in range(i - 1, -1, -1) if turns[j]["role"] == "user"), None)
+    return prev is not None and _caller_accepts_slot(prev["text"])
+
+
+def _caller_confirms(text: str) -> bool:
+    """A yes to a read-back: also "ji", "ok", "theek hai", as long as there is no no, busy or later."""
+    if not text or _NOT_NOW_RE.search(text) or _NEGATION_RE.search(text):
+        return False
+    words = [w.strip(_WORD_STRIP) for w in text.casefold().split()]
+    return any(w in _BARE_ACK_WORDS or w in _SLOT_YES_WORDS for w in words if w)
+
+
+# The assistant saying a slot is now booked ("book ho gaya", "kar diya"): a confirmation, not a new offer.
+_BOOKED_RE = re.compile(
+    r"\b(?:book(?:ed)?\s+(?:ho\s+gaya|ho\s+gayi|kar\s+diya|kar\s+di|hai)|booked|confirm(?:ed)?\s+(?:ho\s+gaya|kar\s+diya)|"
+    r"rakh\s+diya|fix\s+(?:ho\s+gaya|kar\s+diya)|done)\b|"
+    + _dv("बुक हो गया", "बुक हो गई", "बुक कर दिया", "कन्फर्म हो गया", "कन्फर्म कर दिया", "रख दिया", "फिक्स कर दिया"),
+    re.IGNORECASE)
 
 
 def _is_slot_offer(turns: List[Dict[str, Any]], i: int) -> bool:
     """An assistant turn that puts a day/time to the caller and waits for their answer: a proposal or a
     read-back. A statement right after the caller accepted a slot ("Done, Thursday 3 baje book ho gaya")
-    only confirms it and is not a new offer, so it never needs another yes (G4)."""
+    only confirms it and is not a new offer, so it never needs another yes (G4), even when it ends on an
+    unrelated question ("... book ho gaya. Kuch aur poochna hai?")."""
     t = turns[i]
     if t["role"] != "assistant" or not _SLOT_RE.search(t["text"]):
         return False
+    accepted_before = _is_read_back(turns, i)
+    if accepted_before and _BOOKED_RE.search(t["text"]):
+        return False
     if "?" in t["text"]:
         return True
-    prev = next((turns[j] for j in range(i - 1, -1, -1) if turns[j]["role"] == "user"), None)
-    return not (prev is not None and _caller_accepts_slot(prev["text"]))
+    return not accepted_before
 
 
 def _norm_quote(text: str) -> str:
@@ -1063,6 +1118,10 @@ def _quoted_yes_found(analysis: Dict[str, Any], outcome: CallOutcome) -> bool:
     """G5: the analyser quoted the caller's agreement: a lone yes word that was the caller's whole answer to
     the offered time, or two or more words found word for word in one CALLER turn (or two in a row, when the yes spans them), and that text accepts a slot (a clear yes or
     a time, no busy or later words)."""
+    # The transcript itself shows the caller accepting the time the assistant offered: that is the proof,
+    # whether or not the analyser's quote matches it word for word ("3 baje" for "teen baje").
+    if _offer_accepted(outcome) is True:
+        return True
     quote = _norm_quote(analysis.get("meetingAgreementQuote"))
     if not quote:
         return False
