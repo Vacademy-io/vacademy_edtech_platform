@@ -171,9 +171,13 @@ public class AiCallQueueService {
                 isBlank(reason) ? "The lead asked not to be called again." : reason);
     }
 
-    /** G6: the lead went to a counsellor: the engine's queued calls and its AI call-backs are cancelled. */
+    /**
+     * G6: the lead went to a counsellor: the engine's own queued calls are cancelled. AI call-backs
+     * (source ENGINE_CALLBACK) stay: that source also carries the call-backs campaigns and workflows
+     * schedule (Kashi's, for one), and those are not the engine's to cancel.
+     */
     public int cancelEngineCallsAndCallbacks(String instituteId, String responseId, String userId, String reason) {
-        return repository.cancelEngineCallsAndCallbacksForLead(instituteId, responseId, userId, reason);
+        return repository.cancelEngineCallsForLead(instituteId, responseId, userId, reason);
     }
 
     /** X4: metadata key on a call re-queued after one that broke on our side. */

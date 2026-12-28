@@ -272,19 +272,37 @@ public class EngagementCallOutcomeService {
         Verdict v = verdictOf(r);
         if ((v != Verdict.INTERESTED && v != Verdict.BOOKED) || interestHandover == null || instituteId == null) return false;
         try {
-            List<LiveMember> live = memberQueries.findLiveMembersOfLead(instituteId,
-                    responseId != null ? responseId : "", userId != null ? userId : "");
-            for (LiveMember m : live) {
+            // Only a call an engine placed (a live member of an engine that runs this agent). A campaign or
+            // workflow call keeps its AI call-back exactly as before, whatever engines the lead is in.
+            for (LiveMember m : engineMembersOfCall(r, responseId, userId, instituteId)) {
                 var e = engineRepository.findById(m.getEngineId()).orElse(null);
                 if (EngagementInterestHandover.interestedListId(e) != null) return true;
             }
-            // No live member: the handover falls back to the last engine that worked the lead (handOverLead).
-            return live.isEmpty() && responseId != null
-                    && !memberQueries.lastMemberInHandingEngine(instituteId, responseId).isEmpty();
         } catch (Exception e) {
             log.warn("Hand-over check for call {} failed: {}", r.getId(), e.getMessage());
         }
         return false;
+    }
+
+    /**
+     * Whether an engagement engine placed this call: the lead is a live member of an engine that runs the
+     * call's agent. Campaign, workflow and inbound calls are not, and engine-only rules leave them alone.
+     */
+    public boolean isEngineCall(AiCallResult r, String responseId, String userId, String instituteId) {
+        try {
+            return !engineMembersOfCall(r, responseId, userId, instituteId).isEmpty();
+        } catch (Exception e) {
+            log.warn("Engine-call check for call {} failed: {}", r.getId(), e.getMessage());
+            return false;
+        }
+    }
+
+    private List<LiveMember> engineMembersOfCall(AiCallResult r, String responseId, String userId, String instituteId) {
+        if (r == null || r.getCampaignId() == null || instituteId == null || (responseId == null && userId == null)) {
+            return List.of();
+        }
+        return memberQueries.findLiveMembersOfLeadForAgent(instituteId, responseId != null ? responseId : "",
+                userId != null ? userId : "", r.getCampaignId());
     }
 
     /** Optional: AI calls still waiting for a lead a counsellor now owns are cancelled (G6). */

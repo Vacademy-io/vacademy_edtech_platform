@@ -1191,6 +1191,9 @@ public class AiCallOutcomeProcessor {
         String responseId = lead != null ? lead.responseId() : null;
         String userId = lead != null ? lead.userId() : null;
         if (responseId == null && userId == null) return;
+        // X4 is for engine calls only. A campaign or workflow call has its own retry rules (and a workflow
+        // re-dials a call it reads as incomplete), so a second AI call from here would be a duplicate.
+        if (engagementCallOutcome == null || !engagementCallOutcome.isEngineCall(r, responseId, userId, instituteId)) return;
         java.time.Instant now = java.time.Instant.now();
         if (aiCallQueueService.hadBrokenCallRequeue(instituteId, responseId, userId, now.minus(REQUEUE_ONCE_PER))) return;
         var req = new vacademy.io.admin_core_service.features.telephony.core.dto.AiCallRequestDTO();
