@@ -14,6 +14,10 @@ import java.util.List;
 @Repository
 public interface TimelineEventRepository extends JpaRepository<TimelineEvent, String> {
 
+    /** Whether this entity already has an event of this action since then (idx_timeline_event_type_type_id). */
+    boolean existsByTypeAndTypeIdAndActionTypeAndCreatedAtAfter(String type, String typeId, String actionType,
+                                                                java.sql.Timestamp after);
+
     /**
      * Fetch timeline events for a specific entity type and ID, ordered by creation
      * date descending.

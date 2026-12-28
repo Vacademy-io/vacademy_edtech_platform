@@ -72,6 +72,10 @@ public class EngagementDecisionService {
     @Autowired(required = false)
     private EngagementCrmActionService crmActions;
 
+    /** Lead reads for one engine per person (R6) and the evening acknowledgement (R7); optional in tests. */
+    @Autowired(required = false)
+    private EngagementReadDao readDao;
+
     /** B6 template-only email: the templates track's catalog (A3); optional in unit tests. */
     @Autowired(required = false)
     private EngagementEmailTemplateCatalog emailCatalog;
@@ -103,6 +107,20 @@ public class EngagementDecisionService {
     private int maxScheduleHours;
 
     private static final Duration UNREACHABLE_RECHECK = Duration.ofDays(7);
+    /**
+     * B2: the longest a member waits between looks, after a run of no-ops or a long "check again in"
+     * from the model. It was 30 days: a 72 h engine reached 30 days after four quiet looks, and a lead
+     * went a month without anyone looking. A finished sequence (maxTouches) still re-checks monthly.
+     */
+    static final Duration MAX_WAIT = Duration.ofDays(7);
+    /** MAX_WAIT, or the engine's own cadence when the admin set a longer one. */
+    static long maxWaitHours(EngagementEngine engine) {
+        int cadence = engine.getCadenceHours() != null ? engine.getCadenceHours() : 0;
+        return Math.max(MAX_WAIT.toHours(), cadence);
+    }
+
+    /** R6: how often a member left to another engine checks whether that engine has let the person go. */
+    static final Duration PRIMARY_ELSEWHERE_RECHECK = Duration.ofHours(24);
     static final String BOUNCED_ONLY_CHANNEL_NOTE = "This person's email address bounced and email is this engine's"
             + " only channel, so nothing was decided. Looking again in 7 days.";
     static final String NO_EMAIL_ONLY_CHANNEL_NOTE = "This person has no email address and email is this engine's"
@@ -251,6 +269,21 @@ public class EngagementDecisionService {
             return false;
         }
 
+        // 1b-2. One engine per person (R6): someone another live engine already reaches (it enrolled
+        // them first) is left to that engine, so two briefs do not both make first touches or place
+        // parallel AI calls. No LLM; look again daily, and once the other engine lets them go this one
+        // takes over. Someone who wrote in is still answered.
+        if (readDao != null && member.getAudienceResponseId() != null && !hasUnansweredReply(bundle, member)) {
+            String primary = readDao.primaryEngineElsewhere(engine.getInstituteId(), engine.getId(), member.getId(),
+                    member.getUserId(), member.getAudienceResponseId(), member.getCreatedAt());
+            if (primary != null) {
+                log.debug("Member {}: engine {} already reaches this person, waiting", member.getId(), primary);
+                memberRepository.recordGateSleep(member.getId(), member.getWakeFingerprint(), now,
+                        now.plus(PRIMARY_ELSEWHERE_RECHECK));
+                return false;
+            }
+        }
+
         // 1c. Sequence finished: an engine with channels.maxTouches stops at that many sent messages
         // per person. Checked before the LLM, so a finished member costs nothing; re-checked monthly
         // in case the limit is raised.
@@ -283,9 +316,11 @@ public class EngagementDecisionService {
         // 1e. With the AI call channel on, the first thing done for a person is an AI call, decided here
         // and not left to the model, unless the admin turned this off so the brief picks the channel.
         // A person with no phone, a wrong number or no call left this week falls through to the usual
-        // decision (another channel).
+        // decision (another channel). So does one whose first-touch call already expired unplaced (B1):
+        // proposing it again only repeated the same unapproved call while the lead heard nothing.
         if (crmActions != null && !hasUnansweredReply(bundle, member)
-                && actionRepository.countTouches(member.getId()) == 0) {
+                && actionRepository.countTouches(member.getId()) == 0
+                && actionRepository.countExpiredAiCalls(member.getId()) == 0) {
             String phone = subject != null ? subject.getPhone() : null;
             EngagementAction call = crmActions.proposeFirstTouchCall(engine, member, phone, coordinated.hold(), dryRun);
             if (call != null) {
@@ -336,6 +371,10 @@ public class EngagementDecisionService {
                 ? java.util.Set.of() : new java.util.HashSet<>(actionRepository.updateIdsOfMember(member.getId()));
         Map<String, String> blocks = withUpdatesAlreadySent(updatesAlreadySent, withEmailUnavailable(subject,
                 withCoordination(coordinated, withWhyNow(member, bundle.renderFor(member.getId())))));
+        if (crmActions != null && actionRepository.countTouches(member.getId()) == 0
+                && actionRepository.countExpiredAiCalls(member.getId()) > 0) {
+            blocks = withFirstCallExpired(blocks);
+        }
         String brief = EngagementUpdateService.briefWith(prompt.getCompiledText(), updates.live());
         // An engine that only messages keeps exactly today's call (and prompt).
         EngagementBrainClient.Decision d = menu == null || menu.isEmpty()
@@ -423,9 +462,14 @@ public class EngagementDecisionService {
             Instant proposed = now.plus(Duration.ofHours(hoursOut));
             PolicyGate.SendTiming timing = sendTiming(engine, member, bundle);
             Instant planned = policyGate.scheduleSend(engine, proposed, timing);
+            // R7: an enquiry made a few minutes ago, just after quiet hours began, gets its first message
+            // (an acknowledgement) tonight instead of about ten hours later.
+            boolean acknowledgement = planned.isAfter(proposed)
+                    && eveningAcknowledgement(engine, member, timing, chosenChannel, proposed, now);
+            if (acknowledgement) planned = proposed;
             // Someone who has not answered three messages at the same time of day gets the next one at
             // another time (answers to a message they sent are not planned outreach and keep their time).
-            AdaptedTime adapted = timing == PolicyGate.SendTiming.REPLY ? null
+            AdaptedTime adapted = timing == PolicyGate.SendTiming.REPLY || acknowledgement ? null
                     : adaptSendTime(engine, member, bundle, proposed, planned, now);
             Instant scheduledFor = adapted != null ? adapted.time() : planned;
 
@@ -483,6 +527,9 @@ public class EngagementDecisionService {
             // Ties the message to its update: when that ends, this is cancelled and cannot be sent.
             if (updateId != null) action.setVariablesJson(withVariable(action.getVariablesJson(),
                     EngagementDispatcher.VAR_UPDATE_ID, updateId));
+            // Lets the dispatch job send it in the acknowledgement window instead of holding it to morning.
+            if (acknowledgement) action.setVariablesJson(withVariable(action.getVariablesJson(),
+                    EngagementDispatcher.VAR_ACKNOWLEDGEMENT, "1"));
             // Phase 2 — AUTONOMOUS vs COPILOT. Auto-send (kind=SEND; the dispatch job fires it when
             // due) only when ALL hold: the channel's `auto` intent is set, the engine isn't killed,
             // it has GRADUATED (>= first_n human-approved sends), the draft is actually sendable
@@ -544,7 +591,7 @@ public class EngagementDecisionService {
                 ? d.nextCheckHours()
                 : engine.getCadenceHours();
         // Bounded like the no-op backoff: a model answer of 8760 would park the member for a year.
-        long nextCheck = Math.min(Math.max(nextHours, 1), Duration.ofDays(30).toHours());
+        long nextCheck = Math.min(Math.max(nextHours, 1), maxWaitHours(engine));
         member.setNextActionAt(now.plus(Duration.ofHours(nextCheck)));
         // Targeted write, not save(member): a reply window, tier or opt-out that landed while the LLM
         // was thinking must survive (see recordDecision).
@@ -890,6 +937,35 @@ public class EngagementDecisionService {
         };
     }
 
+    /**
+     * R7: the first touch of a lead who came to us (a form, an ad, a call) within the last
+     * {@link PolicyGate#ACK_FRESH}, by email or WhatsApp (never a call), at a time the floor is quiet
+     * but still inside the acknowledgement window (21:00 to 22:30 by default).
+     */
+    boolean eveningAcknowledgement(EngagementEngine engine, EngagementMember member, PolicyGate.SendTiming timing,
+                                   String channel, Instant at, Instant now) {
+        if (timing != PolicyGate.SendTiming.ANYTIME || readDao == null || member.getAudienceResponseId() == null) {
+            return false;
+        }
+        if (!"EMAIL".equals(channel) && !"WHATSAPP".equals(channel)) return false;
+        if (!policyGate.acknowledgementAllowedAt(engine, at)) return false;
+        // The first touch only: a wake soon after (a note, a second fill) must not send again tonight.
+        if (actionRepository.countTouches(member.getId()) > 0) return false;
+        EngagementReadDao.LeadArrival arrival = readDao.leadArrival(member.getAudienceResponseId());
+        return arrival != null && arrival.family().inbound() && arrival.submittedAt() != null
+                && !arrival.submittedAt().isBefore(now.minus(PolicyGate.ACK_FRESH));
+    }
+
+    /** B1: the first-touch AI call expired unplaced, so the first touch has to be a message. */
+    static Map<String, String> withFirstCallExpired(Map<String, String> blocks) {
+        Map<String, String> out = new java.util.LinkedHashMap<>();
+        out.put("firstTouch", "FIRST TOUCH: an AI call proposed as the first touch expired without anyone"
+                + " placing it, so this person has heard nothing yet. Reach them now with a message on an"
+                + " enabled channel (WhatsApp or email); do not propose another AI call yet.");
+        out.putAll(blocks);
+        return out;
+    }
+
     /** B5: when the decision may only draft, say why, so the draft is written for the counsellor. */
     static Map<String, String> withCoordination(EngagementCoordinationService.Verdict v, Map<String, String> blocks) {
         String why = EngagementCoordinationService.explain(v.hold());
@@ -1094,11 +1170,11 @@ public class EngagementDecisionService {
     }
 
     private boolean cadenceElapsed(EngagementMember m, EngagementEngine engine, Instant now) {
-        // Backoff stretches the cadence for serial no-ops (base * 2^min(noOps,5), capped at 30d)
+        // Backoff stretches the cadence for serial no-ops (base * 2^min(noOps,5), capped at MAX_WAIT)
         // — but the clock always ticks, so a dormant member still gets re-engaged on schedule.
         long base = Math.max(engine.getCadenceHours(), 1);
         long stretched = base * (1L << Math.min(m.getConsecutiveNoOps(), 5));
-        long cappedHours = Math.min(stretched, Duration.ofDays(30).toHours());
+        long cappedHours = Math.min(stretched, maxWaitHours(engine));
         return m.getLastDecidedAt().plus(Duration.ofHours(cappedHours)).isBefore(now);
     }
 

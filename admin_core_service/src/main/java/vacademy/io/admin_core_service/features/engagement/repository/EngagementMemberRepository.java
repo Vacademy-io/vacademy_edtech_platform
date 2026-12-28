@@ -543,6 +543,26 @@ public interface EngagementMemberRepository extends JpaRepository<EngagementMemb
                                                               @Param("responseId") String responseId,
                                                               @Param("userId") String userId);
 
+    /**
+     * R3: a lead who came to us (a form, an ad, a call, a chat) goes ahead of the cold backlog in the
+     * due scan of its engine: tier 1, above the default 2. A member already at tier 0 (a reply) keeps it.
+     */
+    @Modifying
+    @Transactional
+    @Query(value = """
+            UPDATE engagement_member
+               SET tier = 1, updated_at = :now
+             WHERE engine_id = :engineId AND audience_response_id = :responseId
+               AND status = 'ACTIVE' AND is_holdout = false AND tier > 1
+            """, nativeQuery = true)
+    int prioritiseNewLead(@Param("engineId") String engineId, @Param("responseId") String responseId,
+                          @Param("now") Instant now);
+
+    /** (audience_response_id, engine_id) of every membership these lead rows have, any status. */
+    @Query(value = "SELECT m.audience_response_id, m.engine_id FROM engagement_member m "
+            + "WHERE m.audience_response_id IN (:responseIds)", nativeQuery = true)
+    java.util.List<Object[]> membershipsOfResponses(@Param("responseIds") java.util.Collection<String> responseIds);
+
     /** Lead rows of these that already have a membership in any engine (any status). */
     @Query(value = "SELECT DISTINCT m.audience_response_id FROM engagement_member m "
             + "WHERE m.audience_response_id IN (:responseIds)", nativeQuery = true)
