@@ -260,7 +260,7 @@ export const AddExtraClassDialog = ({
                                             searchAction={
                                                 showTeacherFilter ? (
                                                     <SessionTeacherFilter
-                                                        modal
+                                                        inDialog
                                                         teachers={teacherIndex.teachers}
                                                         selected={teacherFilter}
                                                         onChange={setTeacherFilter}
