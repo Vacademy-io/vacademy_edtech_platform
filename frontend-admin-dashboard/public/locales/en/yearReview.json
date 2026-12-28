@@ -1,0 +1,54 @@
+{
+    "pageTitle": "Your 2026 review",
+    "period": "{{school}}, {{period}}",
+    "card": {
+        "title": "Your {{year}} review is ready",
+        "text": "{{value}} {{title}}. See what worked and what to do next.",
+        "open": "See the review"
+    },
+    "empty": {
+        "title": "There is no review to show",
+        "text": "Either this institute has no 2026 review, or it is open only to admins of the whole institute."
+    },
+    "failed": {
+        "title": "The review did not load",
+        "text": "Check your internet connection and try again.",
+        "retry": "Try again"
+    },
+    "opportunity": "Your biggest opportunity",
+    "next_one": "One thing to do in {{year}}",
+    "next_other": "{{count}} things to do in {{year}}",
+    "counted": {
+        "title": "How we counted, and the monthly numbers",
+        "month": "Month"
+    },
+    "stories": {
+        "title": "Show students their own 2026",
+        "text": "Each student sees their own year on their home page, in the colours and name of {{school}}. No marks, ranks, missed classes or fees are shown.",
+        "count_one": "{{stories}} student has a story.",
+        "count_other": "{{stories}} students have a story.",
+        "off": "It is off, so nobody can see it.",
+        "noDates": "The dates are not set yet, so nobody can see it.",
+        "willShow": "They can see it from {{from}} to {{until}}.",
+        "showing": "They can see it until {{until}}.",
+        "over": "It ended on {{until}}.",
+        "opened_one": "{{opened}} has opened it.",
+        "opened_other": "{{opened}} have opened it.",
+        "message": "Your closing message",
+        "saveMessage": "Save message",
+        "messageSaved": "Message saved",
+        "turnedOn": "Student stories are on",
+        "turnedOff": "Student stories are off",
+        "saveFailed": "That was not saved. Try again."
+    },
+    "preview": {
+        "opening": "Asha, this was your {{year}}",
+        "days": "days you showed up to learn",
+        "days_dance": "days you came to dance",
+        "days_app": "days you studied in the app",
+        "closing": "Here's to {{year}}",
+        "defaultMessage": "Thank you for learning with us in {{year}}.",
+        "signature": "Team {{school}}",
+        "note": "A preview of three screens with one student's numbers and an example name. Every student sees their own."
+    }
+}

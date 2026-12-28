@@ -17,6 +17,7 @@ import { Route as DemoRouteImport } from "./routes/demo"
 import { Route as ChatRouteImport } from "./routes/chat"
 import { Route as AgentChatRouteImport } from "./routes/agent-chat"
 import { Route as EvalezyRouteRouteImport } from "./routes/evalezy/route"
+import { Route as YearReviewIndexRouteImport } from "./routes/year-review/index"
 import { Route as WebsiteFormsPerformanceIndexRouteImport } from "./routes/website-forms-performance/index"
 import { Route as VimIndexRouteImport } from "./routes/vim/index"
 import { Route as VideoApiStudioIndexRouteImport } from "./routes/video-api-studio/index"
@@ -393,6 +394,13 @@ const EvalezyRouteRoute = EvalezyRouteRouteImport.update({
   path: "/evalezy",
   getParentRoute: () => rootRouteImport,
 } as any)
+const YearReviewIndexRoute = YearReviewIndexRouteImport.update({
+  id: "/year-review/",
+  path: "/year-review/",
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() =>
+  import("./routes/year-review/index.lazy").then((d) => d.Route),
+)
 const WebsiteFormsPerformanceIndexRoute =
   WebsiteFormsPerformanceIndexRouteImport.update({
     id: "/website-forms-performance/",
@@ -2976,6 +2984,7 @@ export interface FileRoutesByFullPath {
   "/video-api-studio/": typeof VideoApiStudioIndexRoute
   "/vim/": typeof VimIndexRoute
   "/website-forms-performance/": typeof WebsiteFormsPerformanceIndexRoute
+  "/year-review/": typeof YearReviewIndexRoute
   "/audience-manager/onboarding/$flowId": typeof AudienceManagerOnboardingFlowIdRoute
   "/automation/chatbot-flows/$flowId": typeof AutomationChatbotFlowsFlowIdRoute
   "/knowledge-base/library/$kbId": typeof KnowledgeBaseLibraryKbIdRoute
@@ -3304,6 +3313,7 @@ export interface FileRoutesByTo {
   "/video-api-studio": typeof VideoApiStudioIndexRoute
   "/vim": typeof VimIndexRoute
   "/website-forms-performance": typeof WebsiteFormsPerformanceIndexRoute
+  "/year-review": typeof YearReviewIndexRoute
   "/audience-manager/onboarding/$flowId": typeof AudienceManagerOnboardingFlowIdRoute
   "/automation/chatbot-flows/$flowId": typeof AutomationChatbotFlowsFlowIdRoute
   "/knowledge-base/library/$kbId": typeof KnowledgeBaseLibraryKbIdRoute
@@ -3635,6 +3645,7 @@ export interface FileRoutesById {
   "/video-api-studio/": typeof VideoApiStudioIndexRoute
   "/vim/": typeof VimIndexRoute
   "/website-forms-performance/": typeof WebsiteFormsPerformanceIndexRoute
+  "/year-review/": typeof YearReviewIndexRoute
   "/audience-manager/onboarding/$flowId": typeof AudienceManagerOnboardingFlowIdRoute
   "/automation/chatbot-flows/$flowId": typeof AutomationChatbotFlowsFlowIdRoute
   "/knowledge-base/library/$kbId": typeof KnowledgeBaseLibraryKbIdRoute
@@ -3967,6 +3978,7 @@ export interface FileRouteTypes {
     | "/video-api-studio/"
     | "/vim/"
     | "/website-forms-performance/"
+    | "/year-review/"
     | "/audience-manager/onboarding/$flowId"
     | "/automation/chatbot-flows/$flowId"
     | "/knowledge-base/library/$kbId"
@@ -4295,6 +4307,7 @@ export interface FileRouteTypes {
     | "/video-api-studio"
     | "/vim"
     | "/website-forms-performance"
+    | "/year-review"
     | "/audience-manager/onboarding/$flowId"
     | "/automation/chatbot-flows/$flowId"
     | "/knowledge-base/library/$kbId"
@@ -4625,6 +4638,7 @@ export interface FileRouteTypes {
     | "/video-api-studio/"
     | "/vim/"
     | "/website-forms-performance/"
+    | "/year-review/"
     | "/audience-manager/onboarding/$flowId"
     | "/automation/chatbot-flows/$flowId"
     | "/knowledge-base/library/$kbId"
@@ -4947,6 +4961,7 @@ export interface RootRouteChildren {
   VideoApiStudioIndexRoute: typeof VideoApiStudioIndexRoute
   VimIndexRoute: typeof VimIndexRoute
   WebsiteFormsPerformanceIndexRoute: typeof WebsiteFormsPerformanceIndexRoute
+  YearReviewIndexRoute: typeof YearReviewIndexRoute
   AudienceManagerOnboardingFlowIdRoute: typeof AudienceManagerOnboardingFlowIdRoute
   AutomationChatbotFlowsFlowIdRoute: typeof AutomationChatbotFlowsFlowIdRoute
   KnowledgeBaseLibraryKbIdRoute: typeof KnowledgeBaseLibraryKbIdRoute
@@ -5269,6 +5284,13 @@ declare module "@tanstack/react-router" {
       path: "/evalezy"
       fullPath: "/evalezy"
       preLoaderRoute: typeof EvalezyRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/year-review/": {
+      id: "/year-review/"
+      path: "/year-review"
+      fullPath: "/year-review/"
+      preLoaderRoute: typeof YearReviewIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/website-forms-performance/": {
@@ -7607,6 +7629,7 @@ const rootRouteChildren: RootRouteChildren = {
   VideoApiStudioIndexRoute: VideoApiStudioIndexRoute,
   VimIndexRoute: VimIndexRoute,
   WebsiteFormsPerformanceIndexRoute: WebsiteFormsPerformanceIndexRoute,
+  YearReviewIndexRoute: YearReviewIndexRoute,
   AudienceManagerOnboardingFlowIdRoute: AudienceManagerOnboardingFlowIdRoute,
   AutomationChatbotFlowsFlowIdRoute: AutomationChatbotFlowsFlowIdRoute,
   KnowledgeBaseLibraryKbIdRoute: KnowledgeBaseLibraryKbIdRoute,

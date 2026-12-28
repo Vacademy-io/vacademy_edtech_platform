@@ -83,6 +83,7 @@ const RESOURCE_GROUPS: { group: string; options: MultiSelectOption[] }[] = [
             { value: 'INSTITUTE_SETTING', label: 'Settings' },
             { value: 'LEARNER_BADGE', label: 'Learner badge' },
             { value: 'STUDENT_REPORT', label: 'Progress report' },
+            { value: 'YEAR_REVIEW', label: 'Year review' },
             // Reported by auth_service (Teams / learner delete, disable, enable,
             // cancel invite), through the same internal endpoint as ASSESSMENT.
             { value: 'MEMBER_ACCESS', label: 'Member access' },

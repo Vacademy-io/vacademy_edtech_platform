@@ -1556,7 +1556,7 @@ const MISSING_PAGE_CRAWLER_DEADLINE_MS = 3000;
 /** App routes APP_ROUTE_SEGMENTS does not list (the crawler branch reads that set too). */
 const MORE_APP_SEGMENTS = new Set([
   "apply", "class-feedback", "companion", "didac", "embed", "engagement", "fees", "go", "notebook",
-  "review-queue", "studio", "survey-response", "surveys", "syllabus-progress",
+  "review-queue", "studio", "survey-response", "surveys", "syllabus-progress", "year-review",
   "badge-library", "pdfjs", "cdn-cgi", "apple-app-site-association",
 ]);
 

@@ -23,6 +23,7 @@ import { useAttentionItems } from './attention-items';
 import { useNavSnapshotStore } from '@/lib/capabilities/use-entitlement';
 import { PlatformNotices, useDashboardWidgetVisibility } from './BusinessWidgets';
 import { AssistantLaunchBar } from '@/components/vacademy-assistant/AssistantLaunchBar';
+import { YearReviewDashboardCard } from '@/routes/year-review/-components/YearReviewDashboardCard';
 import {
     fetchCrmDashboard,
     isEmptyBlock,
@@ -412,6 +413,9 @@ export function CrmDashboard({
             {widgetVisibility.visible('assistantLaunchBar') && <AssistantLaunchBar flush />}
 
             <PlatformNotices />
+
+            {/* The institute's year in review. Renders nothing for an institute without one. */}
+            {isAdmin && <YearReviewDashboardCard />}
 
             {first.isError && (
                 <Card className="rounded-xl border-danger-100 bg-danger-50 p-4 text-danger-600">

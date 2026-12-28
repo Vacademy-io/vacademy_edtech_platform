@@ -161,6 +161,11 @@ const isPublicRoute = (pathname: string): boolean => {
     return false;
   }
 
+  // A learner's own year story, too.
+  if (pathname.startsWith("/year-review")) {
+    return false;
+  }
+
   // Public shareable leaderboard — course (/leaderboard/{id}) AND institute
   // (/leaderboard/institute/{id}). Explicit so 3-segment institute links don't
   // fall through to the auth redirect (the 2-segment "course details" fallback
@@ -947,7 +952,10 @@ const RootComponent = () => {
   // The Site Assistant iframe (public/site-assistant.js) sits on someone
   // else's website: nothing of the app's own chrome may paint in it.
   const isSiteAssistantEmbed = pathname.startsWith("/site-assistant-embed");
-  const suppressAppChrome = (isLiveTestActive && hideLiveTestChrome) || isSiteAssistantEmbed;
+  // The year story is a full-screen page in the institute's own look; its buttons sit where the bubble would.
+  const isYearStory = pathname.startsWith("/year-review");
+  const suppressAppChrome =
+    (isLiveTestActive && hideLiveTestChrome) || isSiteAssistantEmbed || isYearStory;
   // The in-app live class fills the screen; the bubble would sit on BBB's own buttons.
   // So does an AI class, whose own bar sits where the bubble would (and its development preview).
   const isInAppLiveClass =
@@ -956,7 +964,11 @@ const RootComponent = () => {
     pathname.startsWith("/ai-class-assist") ||
     (import.meta.env.DEV && pathname.startsWith("/dev/ai-class"));
   const hideChatbot =
-    pathname.startsWith("/admission") || isLiveTestActive || isSiteAssistantEmbed || isInAppLiveClass;
+    pathname.startsWith("/admission") ||
+    isLiveTestActive ||
+    isSiteAssistantEmbed ||
+    isInAppLiveClass ||
+    isYearStory;
 
   // ── Sentry: tag events with the current route. Navigation breadcrumbs
   // come from the SDK's built-in history instrumentation; a custom one here

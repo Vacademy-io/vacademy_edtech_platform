@@ -1,0 +1,360 @@
+/*
+ * The year story: a full-screen, white-label page in the institute's own colours, which arrive
+ * with the data as the --yr-* variables (theme.ts). It follows no app skin on purpose.
+ */
+.yr {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: hsl(var(--muted));
+}
+.yr-phone {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--yr-bg);
+  color: var(--yr-fg);
+  user-select: none;
+  --yr-top: env(safe-area-inset-top, 0px);
+  --yr-bottom: env(safe-area-inset-bottom, 0px);
+}
+.yr-phone[data-alt="true"] {
+  background: var(--yr-alt);
+  color: var(--yr-alt-fg);
+}
+@media (min-width: 560px) {
+  .yr-phone {
+    width: 390px;
+    height: min(844px, 96%);
+    border-radius: 28px;
+    box-shadow: 0 18px 50px rgb(20 30 45 / 0.22);
+  }
+}
+
+.yr-bar {
+  position: absolute;
+  top: calc(14px + var(--yr-top));
+  inset-inline: 16px;
+  display: flex;
+  gap: 4px;
+  z-index: 3;
+}
+.yr-bar i {
+  flex: 1;
+  height: 3px;
+  border-radius: 3px;
+  background: currentColor;
+  opacity: 0.28;
+}
+.yr-bar i[data-on="true"] {
+  opacity: 1;
+}
+.yr-head {
+  position: absolute;
+  top: calc(28px + var(--yr-top));
+  inset-inline: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  z-index: 3;
+  font-size: 14px;
+  font-weight: 600;
+}
+.yr-mark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.yr-mark img {
+  height: 40px;
+  width: auto;
+  max-width: 84px;
+  border-radius: 8px;
+  background: white;
+  object-fit: contain;
+  padding: 2px;
+}
+.yr-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-inline-end: -10px;
+  border-radius: 50%;
+}
+
+.yr-card {
+  position: absolute;
+  inset: 0;
+  padding: calc(96px + var(--yr-top)) 26px calc(84px + var(--yr-bottom));
+  display: flex;
+  flex-direction: column;
+  /* Only for a very small screen or very large text: nothing may become unreachable. */
+  overflow-y: auto;
+  /* Here, not on the page around it: a box that scrolls decides about touches itself. */
+  touch-action: pan-y;
+}
+.yr-card h1 {
+  font: inherit;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.yr-card p {
+  font-size: 18px;
+  line-height: 1.45;
+  margin: 14px 0 0;
+  max-width: 30ch;
+  /* The institute's own closing message may have lines. */
+  white-space: pre-line;
+}
+.yr-card[data-look="number"] h1 {
+  font-size: 32px;
+}
+.yr-card[data-look="words"] h1 {
+  /* --w: how many letters its longest word has. */
+  font-size: clamp(28px, calc(450px / var(--w)), 56px);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  margin-top: auto;
+}
+.yr-card[data-look="closing"] h1 {
+  font-size: 44px;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+}
+.yr-logo {
+  height: 150px;
+  max-width: 260px;
+  width: auto;
+  object-fit: contain;
+  align-self: flex-start;
+  background: white;
+  border-radius: 20px;
+  padding: 12px;
+}
+.yr-school {
+  font-size: 22px;
+  font-weight: 700;
+}
+.yr-phone[data-bare="true"] :is(.yr-logo, .yr-mark img) {
+  background: none;
+  padding: 0;
+}
+.yr-phone[data-bare="true"] .yr-logo {
+  height: 210px;
+  max-width: 100%;
+  border-radius: 16px;
+}
+.yr-number {
+  /* --l: how many digits it has to fit across. */
+  font-size: min(210px, calc(500px / var(--l)));
+  line-height: 0.84;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  margin: auto 0 22px -6px;
+}
+.yr-weeks {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 9px;
+  margin-top: 8px;
+}
+.yr-weeks[data-many="true"] {
+  grid-template-columns: repeat(14, 1fr);
+  gap: 6px;
+}
+.yr-weeks b {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.yr-dots-space {
+  flex: 1;
+  min-height: 0;
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+.yr-dots {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 5px;
+  align-items: end;
+}
+.yr-dots div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--gap);
+  align-items: center;
+}
+.yr-dots b {
+  width: var(--z);
+  height: var(--z);
+  border-radius: 50%;
+  background: var(--yr-dot);
+}
+.yr-phone[data-alt="true"] .yr-dots b {
+  background: var(--yr-alt-fg);
+}
+.yr-dots[data-lit="true"] div:not([data-hi="true"]) b {
+  opacity: 0.3;
+}
+.yr-dots span {
+  font-size: 12px;
+  line-height: 16px;
+  opacity: 0.8;
+  height: 16px;
+  margin-top: 4px;
+}
+
+.yr-rows {
+  margin-top: 28px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.yr-rows div {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 0;
+}
+.yr-rows div::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.28;
+}
+.yr-rows b {
+  font-size: 84px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.yr-rows span {
+  font-size: 18px;
+}
+.yr-from {
+  margin-top: 18px;
+  font-weight: 600;
+  font-size: 16px;
+}
+.yr-save {
+  position: relative;
+  z-index: 4;
+  align-self: flex-start;
+  margin-top: 26px;
+  min-height: 48px;
+  border-radius: 12px;
+  padding: 12px 20px;
+  font-weight: 700;
+  font-size: 16px;
+  background: var(--yr-dot);
+  color: var(--yr-btn-fg);
+}
+.yr-phone[data-alt="true"] .yr-save {
+  background: var(--yr-alt-fg);
+  color: var(--yr-alt);
+}
+.yr-save:disabled {
+  opacity: 0.7;
+}
+.yr-nav {
+  position: absolute;
+  bottom: calc(18px + var(--yr-bottom));
+  inset-inline: 20px;
+  display: flex;
+  justify-content: space-between;
+  z-index: 3;
+}
+.yr-nav button {
+  min-height: 44px;
+  border: 1.5px solid currentColor;
+  border-radius: 99px;
+  padding: 9px 18px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.yr-nav button:disabled {
+  visibility: hidden;
+}
+.yr-phone button:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .yr-card :is(.yr-number, h1) {
+    animation: yr-up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .yr-dots b {
+    animation: yr-dot 0.3s backwards;
+    animation-delay: calc(var(--i) * var(--q));
+  }
+}
+@keyframes yr-up {
+  from {
+    transform: translateY(18px);
+    opacity: 0;
+  }
+}
+@keyframes yr-dot {
+  from {
+    transform: scale(0);
+  }
+}
+@media (max-height: 700px) {
+  .yr-number {
+    font-size: 104px;
+  }
+  .yr-rows b {
+    font-size: 56px;
+  }
+  .yr-logo {
+    height: 110px;
+  }
+  .yr-phone[data-bare="true"] .yr-logo {
+    height: 150px;
+  }
+  .yr-card[data-look="words"] h1 {
+    font-size: clamp(28px, calc(450px / var(--w)), 44px);
+  }
+}
+@media (max-height: 600px) {
+  .yr-card p {
+    font-size: 16px;
+  }
+  .yr-card[data-look="closing"] h1 {
+    font-size: 34px;
+  }
+  .yr-weeks {
+    grid-template-columns: repeat(14, 1fr);
+    gap: 6px;
+  }
+}
+
+/* The way in, on the learner's home page. */
+.yr-invite {
+  background: var(--yr-bg);
+  color: var(--yr-fg);
+}
+.yr-invite-button {
+  background: var(--yr-dot);
+  color: var(--yr-btn-fg);
+}

@@ -89,6 +89,7 @@ const RESOURCE_LABELS: Record<string, string> = {
     INSTITUTE_SETTING: 'Settings',
     LEARNER_BADGE: 'Learner badge',
     STUDENT_REPORT: 'Progress report',
+    YEAR_REVIEW: 'Year review',
     ASSESSMENT: 'Assessment',
     MEMBER_ACCESS: 'Member access',
 };

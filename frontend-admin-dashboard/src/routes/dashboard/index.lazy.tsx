@@ -57,6 +57,7 @@ import { fetchSystemAlerts } from '@/services/notifications/system-alerts';
 import { ClearAllAlertsButton } from '@/components/common/notifications/ClearAllAlertsButton';
 import { DismissAlertButton } from '@/components/common/notifications/DismissAlertButton';
 import SuperAdminWidgetsRegion from './-components/SuperAdminWidgetsRegion';
+import { YearReviewDashboardCard } from '@/routes/year-review/-components/YearReviewDashboardCard';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -664,6 +665,9 @@ export function DashboardComponent({ onOpenAllAlerts }: { onOpenAllAlerts?: () =
             )}
             {/* Main content */}
             <div className="mt-5 flex w-full flex-col gap-4">
+                {/* The institute's year in review. Renders nothing for an institute without one;
+                    branch admins are refused by the backend, so they do not ask. */}
+                {isAdmin && !isSubOrgAdmin && <YearReviewDashboardCard />}
                 {/* LMS connection health — first, and full-bleed. A broken LMS connection
                     silently breaks enrolment for every course wired to it, so it outranks
                     anything else on the page. Direct child of this w-full flex column, so it

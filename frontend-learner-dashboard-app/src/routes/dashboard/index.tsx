@@ -101,6 +101,7 @@ import { MyMembershipWidget } from "./-components/MyMembershipWidget";
 import { OneOffDuesCard } from "./-components/OneOffDuesCard";
 import { FeeDuesPopup } from "./-components/FeeDuesPopup";
 import { SurveysCard } from "./-components/SurveysCard";
+import { YearReviewCard } from "@/components/year-review/YearReviewCard";
 import { FeesDueCard } from "@/components/fees/fees-due-card";
 import { MyBooksWidget } from "./-components/MyBooksWidget";
 import { MyOrdersWidget } from "./-components/MyOrdersWidget";
@@ -1988,7 +1989,14 @@ function DashboardComponent() {
                 headerRow
               ) : null
             }
-            notice={homePreview ? null : <SurveysCard />}
+            notice={
+              homePreview ? null : (
+                <>
+                  <YearReviewCard />
+                  <SurveysCard />
+                </>
+              )
+            }
             renderBuiltin={renderBuiltin}
             isLg={isLgScreen}
             isPhone={isPhoneDevice}
@@ -2086,8 +2094,11 @@ function DashboardComponent() {
                   </>
                 )}
                 {/* One-off charges due (e.g. a bridge class), with Pay. Renders null
-                    unless the institute switched the feature on and something is due. */}
+                    unless the institute switched the feature on and something is due.
+                    Above it the learner's year story, null unless there is one to show; in
+                    this wrapper because an empty one of its own would add a gap. */}
                 <div className="empty:hidden">
+                  <YearReviewCard />
                   <OneOffDuesCard />
                 </div>
                 {/* Surveys still to be filled. Renders null when there is none. */}

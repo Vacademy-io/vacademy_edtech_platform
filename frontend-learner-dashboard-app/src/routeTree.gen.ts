@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as YearReviewIndexRouteImport } from './routes/year-review/index'
 import { Route as VerifyIndexRouteImport } from './routes/verify/index'
 import { Route as UserProfileIndexRouteImport } from './routes/user-profile/index'
 import { Route as TryIndexRouteImport } from './routes/try/index'
@@ -151,6 +152,11 @@ import { Route as StudyLibraryCoursesCourseDetailsSubjectsModulesChaptersSlidesI
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const YearReviewIndexRoute = YearReviewIndexRouteImport.update({
+  id: '/year-review/',
+  path: '/year-review/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerifyIndexRoute = VerifyIndexRouteImport.update({
@@ -954,6 +960,7 @@ export interface FileRoutesByFullPath {
   '/try': typeof TryIndexRoute
   '/user-profile': typeof UserProfileIndexRoute
   '/verify': typeof VerifyIndexRoute
+  '/year-review': typeof YearReviewIndexRoute
   '/$tagName/$pageSlug/$postSlug': typeof TagNamePageSlugPostSlugRoute
   '/login/oauth/learner': typeof LoginOauthLearnerRoute
   '/login/oauth/modal-learner': typeof LoginOauthModalLearnerRoute
@@ -1093,6 +1100,7 @@ export interface FileRoutesByTo {
   '/try': typeof TryIndexRoute
   '/user-profile': typeof UserProfileIndexRoute
   '/verify': typeof VerifyIndexRoute
+  '/year-review': typeof YearReviewIndexRoute
   '/$tagName/$pageSlug/$postSlug': typeof TagNamePageSlugPostSlugRoute
   '/login/oauth/learner': typeof LoginOauthLearnerRoute
   '/login/oauth/modal-learner': typeof LoginOauthModalLearnerRoute
@@ -1233,6 +1241,7 @@ export interface FileRoutesById {
   '/try/': typeof TryIndexRoute
   '/user-profile/': typeof UserProfileIndexRoute
   '/verify/': typeof VerifyIndexRoute
+  '/year-review/': typeof YearReviewIndexRoute
   '/$tagName/$pageSlug_/$postSlug': typeof TagNamePageSlugPostSlugRoute
   '/login/oauth/learner': typeof LoginOauthLearnerRoute
   '/login/oauth/modal-learner': typeof LoginOauthModalLearnerRoute
@@ -1375,6 +1384,7 @@ export interface FileRouteTypes {
     | '/try'
     | '/user-profile'
     | '/verify'
+    | '/year-review'
     | '/$tagName/$pageSlug/$postSlug'
     | '/login/oauth/learner'
     | '/login/oauth/modal-learner'
@@ -1514,6 +1524,7 @@ export interface FileRouteTypes {
     | '/try'
     | '/user-profile'
     | '/verify'
+    | '/year-review'
     | '/$tagName/$pageSlug/$postSlug'
     | '/login/oauth/learner'
     | '/login/oauth/modal-learner'
@@ -1653,6 +1664,7 @@ export interface FileRouteTypes {
     | '/try/'
     | '/user-profile/'
     | '/verify/'
+    | '/year-review/'
     | '/$tagName/$pageSlug_/$postSlug'
     | '/login/oauth/learner'
     | '/login/oauth/modal-learner'
@@ -1794,6 +1806,7 @@ export interface RootRouteChildren {
   TryIndexRoute: typeof TryIndexRoute
   UserProfileIndexRoute: typeof UserProfileIndexRoute
   VerifyIndexRoute: typeof VerifyIndexRoute
+  YearReviewIndexRoute: typeof YearReviewIndexRoute
   TagNamePageSlugPostSlugRoute: typeof TagNamePageSlugPostSlugRoute
   LoginOauthLearnerRoute: typeof LoginOauthLearnerRoute
   LoginOauthModalLearnerRoute: typeof LoginOauthModalLearnerRoute
@@ -1874,6 +1887,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/year-review/': {
+      id: '/year-review/'
+      path: '/year-review'
+      fullPath: '/year-review'
+      preLoaderRoute: typeof YearReviewIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/verify/': {
@@ -2942,6 +2962,7 @@ const rootRouteChildren: RootRouteChildren = {
   TryIndexRoute: TryIndexRoute,
   UserProfileIndexRoute: UserProfileIndexRoute,
   VerifyIndexRoute: VerifyIndexRoute,
+  YearReviewIndexRoute: YearReviewIndexRoute,
   TagNamePageSlugPostSlugRoute: TagNamePageSlugPostSlugRoute,
   LoginOauthLearnerRoute: LoginOauthLearnerRoute,
   LoginOauthModalLearnerRoute: LoginOauthModalLearnerRoute,
