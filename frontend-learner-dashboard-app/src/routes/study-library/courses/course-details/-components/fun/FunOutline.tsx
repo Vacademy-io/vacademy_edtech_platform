@@ -222,6 +222,7 @@ export function FunSlideRow({
   meta,
   trailing,
   activeStyle = false,
+  hideTypeTag = false,
 }: {
   title: string;
   index: number;
@@ -236,6 +237,8 @@ export function FunSlideRow({
   trailing?: ReactNode;
   /** The viewer's slide list: `current` is the open slide, drawn filled even when done, with no Continue label. */
   activeStyle?: boolean;
+  /** Student Display → hideSlideTypeLabels: no "Quiz" tag on the row. */
+  hideTypeTag?: boolean;
 }) {
   const { t } = useTranslation("funCourse");
   const { t: tc } = useTranslation("funCommon");
@@ -277,7 +280,7 @@ export function FunSlideRow({
           <span>{meta}</span>
         </span>
       ) : null}
-      {kind === "quiz" && !isCurrent ? <span className="fun-row__tag">{t("course.quizTag")}</span> : null}
+      {kind === "quiz" && !isCurrent && !hideTypeTag ? <span className="fun-row__tag">{t("course.quizTag")}</span> : null}
       {isCurrent && !activeStyle ? <span className="fun-row__continue">{t("course.continue")}</span> : null}
       {trailing}
     </div>
