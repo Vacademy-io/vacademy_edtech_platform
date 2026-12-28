@@ -169,7 +169,7 @@ class Store:
         kid = str(uuid.uuid4())
         self.knowledge[kid] = dict(id=kid, institute_id=iid, site_tag=site_tag, kind=kind, title=title, body=body,
                                    active=active, starts_at=starts_at, ends_at=ends_at, created_by=created_by,
-                                   embedded=False)
+                                   embedded=False, created_at=now(), updated_at=now())
         return kid
 
     def update_knowledge(self, db, iid, kid, fields):
@@ -177,6 +177,7 @@ class Store:
         if not k or k["institute_id"] != iid:
             return False
         k.update(fields)
+        k["updated_at"] = now()
         return True
 
     def delete_knowledge(self, db, iid, kid):

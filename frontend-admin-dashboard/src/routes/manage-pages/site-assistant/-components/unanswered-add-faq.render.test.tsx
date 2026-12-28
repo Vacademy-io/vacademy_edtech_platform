@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { UnansweredTab } from './UnansweredTab';
+import { normalizeUnanswered } from '../-services/site-assistant-service';
 
 /**
  * Unanswered → "Add as FAQ": the FAQ form opens with the visitor's question
@@ -88,6 +89,46 @@ describe('UnansweredTab', () => {
         fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
         expect(await screen.findByRole('alert')).toHaveTextContent('Write the answer');
         expect(api.createKnowledge).not.toHaveBeenCalled();
+    });
+
+    it('marks a question that got an FAQ with a "FAQ added" badge and keeps "Add as FAQ"', async () => {
+        api.fetchUnanswered.mockResolvedValue([
+            { question: 'Is there EMI?', count: 4, lastAskedAt: null, examples: [], faq: null },
+            {
+                question: 'Hello team, is there a combo pack for all chapter tests at one price?',
+                count: 1,
+                lastAskedAt: null,
+                examples: [],
+                faq: { id: 'k9', title: 'Chapter test combo pack', addedAt: null },
+            },
+        ]);
+        renderTab();
+        expect(await screen.findByText('Answered by FAQ “Chapter test combo pack”')).toBeInTheDocument();
+        expect(screen.getAllByText('FAQ added')).toHaveLength(1);
+        // Both rows keep "Add as FAQ": a wording match can be wrong, so the admin can still add one.
+        expect(screen.getAllByRole('button', { name: /Add as FAQ/ })).toHaveLength(2);
+    });
+
+    it('reads the FAQ fields and lists still-open questions first', () => {
+        const groups = normalizeUnanswered([
+            {
+                question: 'fees kitni hai',
+                count: 5,
+                last_asked_at: '2026-12-22T07:03:33Z',
+                examples: [],
+                faq_id: 'k1',
+                faq_title: 'fees kitni hai',
+                faq_added_at: '2026-12-26T09:52:14Z',
+            },
+            { question: 'Hostel?', count: 1, last_asked_at: null, examples: [], faq_id: null },
+        ]);
+        expect(groups.map((g) => g.question)).toEqual(['Hostel?', 'fees kitni hai']);
+        expect(groups[0]!.faq).toBeNull();
+        expect(groups[1]!.faq).toEqual({
+            id: 'k1',
+            title: 'fees kitni hai',
+            addedAt: '2026-12-26T09:52:14Z',
+        });
     });
 
     it('says so when nothing went unanswered', async () => {

@@ -386,6 +386,8 @@ export interface UnansweredGroup {
     lastAskedAt: string | null;
     /** Other ways visitors asked the same thing. */
     examples: string[];
+    /** The FAQ added for this question after it was last asked; null while it is still open. */
+    faq: { id: string; title: string; addedAt: string | null } | null;
 }
 
 export function normalizeUnanswered(data: unknown): UnansweredGroup[] {
@@ -398,15 +400,24 @@ export function normalizeUnanswered(data: unknown): UnansweredGroup[] {
                       (x): x is string => typeof x === 'string' && x !== question
                   )
                 : [];
+            const faqId = str(r, 'faq_id');
             return {
                 question,
                 count: num(r, 'count', 'times') ?? 1,
                 lastAskedAt: str(r, 'last_asked_at', 'last_asked'),
                 examples,
+                faq: faqId
+                    ? {
+                          id: faqId,
+                          title: str(r, 'faq_title') ?? question,
+                          addedAt: str(r, 'faq_added_at'),
+                      }
+                    : null,
             };
         })
         .filter((g): g is UnansweredGroup => !!g)
-        .sort((a, b) => b.count - a.count);
+        // Still-open questions first, most asked on top; ones that now have an FAQ after them.
+        .sort((a, b) => Number(!!a.faq) - Number(!!b.faq) || b.count - a.count);
 }
 
 export const fetchUnanswered = async (siteTag: string, days = 30): Promise<UnansweredGroup[]> => {

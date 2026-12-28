@@ -171,11 +171,69 @@ def _similar(x: frozenset, y: frozenset) -> bool:
     return len(x & y) / len(x | y) >= SIMILAR
 
 
+def _when(v: Any) -> Optional[datetime]:
+    if isinstance(v, datetime):
+        return v if v.tzinfo else v.replace(tzinfo=timezone.utc)
+    if isinstance(v, str) and v.strip():
+        try:
+            dt = datetime.fromisoformat(v.strip().replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    return None
+
+
+def _live_faqs(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """FAQs the assistant can use right now (same rule as repository._LIVE_KNOWLEDGE: active, started, not ended),
+    with the words of their question."""
+    now = datetime.now(timezone.utc)
+    out = []
+    for k in items:
+        if k.get("kind") != "FAQ" or not k.get("active"):
+            continue
+        starts, ends = _when(k.get("starts_at")), _when(k.get("ends_at"))
+        if (starts and starts > now) or (ends and ends <= now):
+            continue
+        saved = _when(k.get("updated_at")) or _when(k.get("created_at"))
+        title = (k.get("title") or "").strip()
+        if saved and title:
+            out.append({"id": k.get("id"), "title": title, "site_tag": k.get("site_tag"), "saved": saved,
+                        "_words": question_words(title)})
+    return out
+
+
+FAQ_COVERS = 0.8   # share of the shorter wording's words found in the longer one
+FAQ_COVERS_MIN_WORDS = 3
+
+
+def _covers(faq: frozenset, asked: frozenset) -> bool:
+    """Same wording (the grouping rule), or one is a cut-down of the other: the FAQ form caps the question at 300
+    characters, so a long message gets saved as its first line or its gist."""
+    if _similar(faq, asked):
+        return True
+    shorter = min(len(faq), len(asked))
+    return shorter >= FAQ_COVERS_MIN_WORDS and len(faq & asked) / shorter >= FAQ_COVERS
+
+
+def _faq_for(group: Dict[str, Any], faqs: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """The newest FAQ written for this question AFTER it was last asked. An FAQ that already existed when the
+    question went unanswered did not help, so it does not mark the question as covered."""
+    last = _when(group.get("last_asked_at"))
+    if last is None:
+        return None
+    tag = group.get("site_tag")
+    hits = [f for f in faqs if f["saved"] >= last and f["site_tag"] in (None, tag)
+            and any(_covers(f["_words"], w) for w in group["_all_words"])]
+    return max(hits, key=lambda f: f["saved"]) if hits else None
+
+
 def unanswered(staff: Staff, site_tag: Optional[str], days: int) -> List[Dict[str, Any]]:
-    """Questions the assistant could not answer, grouped by similar wording, most asked first."""
+    """Questions the assistant could not answer, grouped by similar wording, most asked first. A question that got
+    an FAQ after it was last asked carries faq_id / faq_title / faq_added_at and is listed after the open ones."""
     days = max(1, min(int(days or 30), 180))
     with db_session() as db:
         rows = repo.unanswered_questions(db, staff.institute_id, site_tag=site_tag or None, days=days)
+        faqs = _live_faqs(repo.list_knowledge(db, staff.institute_id, site_tag=site_tag or None, kind="FAQ"))
     groups: List[Dict[str, Any]] = []
     for r in rows:   # newest first, so a group's question is its latest wording
         q = (r.get("question") or "").strip()
@@ -185,9 +243,14 @@ def unanswered(staff: Staff, site_tag: Optional[str], days: int) -> List[Dict[st
         g = next((g for g in groups if _similar(words, g["_words"])), None)
         if g is None:
             g = {"question": q, "count": 0, "last_asked_at": r.get("created_at"), "site_tag": r.get("site_tag"),
-                 "conversation_ids": [], "examples": [], "_words": words}
+                 "conversation_ids": [], "examples": [], "_words": words, "_all_words": set()}
             groups.append(g)
         g["count"] += 1
+        asked = _when(r.get("created_at"))
+        if asked and (_when(g["last_asked_at"]) or asked) < asked:
+            g["last_asked_at"] = r.get("created_at")
+        if len(g["_all_words"]) < 20:
+            g["_all_words"].add(words)
         if r["conversation_id"] not in g["conversation_ids"] and len(g["conversation_ids"]) < 5:
             g["conversation_ids"].append(r["conversation_id"])
         if q not in g["examples"] and len(g["examples"]) < 3:
@@ -195,8 +258,14 @@ def unanswered(staff: Staff, site_tag: Optional[str], days: int) -> List[Dict[st
         if len(groups) >= 300:
             break
     for g in groups:
+        faq = _faq_for(g, faqs) if faqs else None
+        g["faq_id"] = faq["id"] if faq else None
+        g["faq_title"] = faq["title"] if faq else None
+        g["faq_added_at"] = faq["saved"].isoformat() if faq else None
         g.pop("_words", None)
-    groups.sort(key=lambda g: (g["count"], str(g["last_asked_at"] or "")), reverse=True)
+        g.pop("_all_words", None)
+    # Still-open questions first (most asked on top); ones that now have an FAQ go below them.
+    groups.sort(key=lambda g: (g["faq_id"] is None, g["count"], str(g["last_asked_at"] or "")), reverse=True)
     return groups[:200]
 
 
