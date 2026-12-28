@@ -488,6 +488,9 @@ export interface LeadActionSettings {
 export interface DataPrivacySettings {
     maskLeadNames?: boolean;
     maskPhoneNumbers?: boolean;
+    // Masked phone numbers keep their country code (+971••••67), so staff can tell where a
+    // lead is from. Only matters with maskPhoneNumbers; OFF keeps the old mask.
+    showPhoneCountryCode?: boolean;
     maskEmails?: boolean;
     // Hides export buttons and stops CSV and Excel files being saved.
     blockExport?: boolean;

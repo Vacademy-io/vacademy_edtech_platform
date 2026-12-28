@@ -1050,6 +1050,7 @@ export function mergeDisplayWithDefaults(
     merged.dataPrivacy = {
         maskLeadNames: incoming?.dataPrivacy?.maskLeadNames === true,
         maskPhoneNumbers: incoming?.dataPrivacy?.maskPhoneNumbers === true,
+        showPhoneCountryCode: incoming?.dataPrivacy?.showPhoneCountryCode === true,
         maskEmails: incoming?.dataPrivacy?.maskEmails === true,
         ...resolveTransferBlocks(incoming?.dataPrivacy),
     };
