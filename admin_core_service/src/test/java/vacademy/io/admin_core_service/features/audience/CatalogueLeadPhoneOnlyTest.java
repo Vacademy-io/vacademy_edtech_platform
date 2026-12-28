@@ -14,12 +14,17 @@ import vacademy.io.admin_core_service.features.audience.service.AudienceService;
 import vacademy.io.admin_core_service.features.audience.service.PlaceholderEmailService;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.admin_core_service.features.common.entity.CustomFieldValues;
+import vacademy.io.admin_core_service.features.common.entity.CustomFields;
+import vacademy.io.admin_core_service.features.common.repository.CustomFieldRepository;
 import vacademy.io.admin_core_service.features.common.repository.CustomFieldValuesRepository;
+import vacademy.io.admin_core_service.features.timeline.enums.LeadJourneyActionType;
+import vacademy.io.admin_core_service.features.timeline.service.TimelineEventService;
 import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -56,6 +61,14 @@ class CatalogueLeadPhoneOnlyTest {
         responses = (AudienceResponseRepository) get("audienceResponseRepository");
         auth = (AuthService) get("authService");
         values = (CustomFieldValuesRepository) get("customFieldValuesRepository");
+        // Only "cf-city" is a real custom field; plain keys such as lead_kind / phone are not.
+        when(((CustomFieldRepository) get("customFieldRepository")).findAllById(any())).thenAnswer(inv -> {
+            List<CustomFields> found = new ArrayList<>();
+            for (Object id : (Iterable<?>) inv.getArgument(0)) {
+                if ("cf-city".equals(id)) found.add(CustomFields.builder().id("cf-city").build());
+            }
+            return found;
+        });
 
         Audience audience = new Audience();
         audience.setId("aud-1");
@@ -84,7 +97,7 @@ class CatalogueLeadPhoneOnlyTest {
         return CatalogueLeadRequestDTO.builder()
                 .instituteId("inst-1").audienceId("aud-1").sourceType("SITE_ASSISTANT").sourceId("conv-1")
                 .fullName("Raj Singh").email(email).mobileNumber(phone)
-                .customFieldValues(Map.of("lead_kind", "SALES"))
+                .customFieldValues(Map.of("lead_kind", "SALES", "cf-city", "Pune"))
                 .build();
     }
 
@@ -106,13 +119,45 @@ class CatalogueLeadPhoneOnlyTest {
         assertEquals("SITE_ASSISTANT", saved.getValue().getSourceType());
         assertEquals("conv-1", saved.getValue().getSourceId());
 
+        // custom_field_values.custom_field_id is a foreign key: plain keys with no field
+        // (lead_kind, phone, full_name) are skipped, and the real field still saves.
         ArgumentCaptor<List<CustomFieldValues>> stored = ArgumentCaptor.forClass(List.class);
         verify(values).saveAll(stored.capture());
         List<String> keys = new ArrayList<>();
         for (CustomFieldValues v : stored.getValue()) keys.add(v.getCustomFieldId());
-        assertTrue(keys.contains("phone"));
-        assertTrue(keys.contains("lead_kind"));
-        assertFalse(keys.contains("email"), "no email custom field for a phone-only lead");
+        assertEquals(List.of("cf-city"), keys);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void onlyUnknownKeysAreSkippedAndNothingIsSavedWhenNoneIsAField() {
+        service.submitCatalogueLead(CatalogueLeadRequestDTO.builder()
+                .instituteId("inst-1").audienceId("aud-1").sourceType("SITE_ASSISTANT").sourceId("conv-1")
+                .fullName("Raj Singh").mobileNumber("+91 90000 10166")
+                .customFieldValues(Map.of("lead_kind", "SUPPORT", "summary", "Cannot find the eBook"))
+                .build(), true);
+        verify(values, never()).saveAll(any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void journeyMetadataRidesOnTheLeadSubmittedEvent() {
+        Map<String, Object> context = new LinkedHashMap<>();
+        context.put("lead_kind", "SUPPORT");
+        context.put("summary", "Paid for the eBook, cannot find it.");
+        context.put("source_type", "SPOOFED");
+        CatalogueLeadRequestDTO dto = lead(null, "+91 90000 10166");
+        dto.setJourneyMetadata(context);
+        service.submitCatalogueLead(dto, true);
+
+        TimelineEventService timeline = (TimelineEventService) ReflectionTestUtils.getField(service, "timelineEventService");
+        ArgumentCaptor<Object> meta = ArgumentCaptor.forClass(Object.class);
+        verify(timeline).logJourneyEvent(eq("AUDIENCE_RESPONSE"), eq("3f2b8c4e-1a2b-4c3d-9e8f-001122334455"),
+                eq(LeadJourneyActionType.LEAD_SUBMITTED), any(), any(), any(), any(), any(), meta.capture(), any());
+        Map<String, Object> m = (Map<String, Object>) meta.getValue();
+        assertEquals("SUPPORT", m.get("lead_kind"));
+        assertEquals("Paid for the eBook, cannot find it.", m.get("summary"));
+        assertEquals("SITE_ASSISTANT", m.get("source_type"), "context never overrides the lead's own source");
     }
 
     @Test

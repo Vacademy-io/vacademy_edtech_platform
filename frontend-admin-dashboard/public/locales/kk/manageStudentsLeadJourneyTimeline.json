@@ -1,4 +1,11 @@
 {
+    "sourceMeta": {
+        "supportRequest": "Қолдау сұрауы",
+        "salesEnquiry": "Сату сұрауы",
+        "reason": "Себебі",
+        "summary": "Чат қорытындысы",
+        "page": "Бет"
+    },
     "actionConfig": {
         "leadSubmitted": "Лид жіберілді",
         "counselorAssigned": "Кеңесші тағайындалды",

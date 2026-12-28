@@ -1,4 +1,11 @@
 {
+    "sourceMeta": {
+        "supportRequest": "Demande d'assistance",
+        "salesEnquiry": "Demande commerciale",
+        "reason": "Motif",
+        "summary": "Résumé du chat",
+        "page": "Page"
+    },
     "actionConfig": {
         "leadSubmitted": "Prospect soumis",
         "counselorAssigned": "Conseiller assigné",

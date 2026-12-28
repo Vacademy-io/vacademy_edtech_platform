@@ -221,3 +221,6 @@ def test_settings_defaults_and_sanitising():
     assert s["persona"] == "warm" and s["accentColor"] is None and s["avatarUrl"] is None
     assert s["support"]["loginUrl"] is None and s["limits"]["dailyAnswers"] == 50
     assert s["knowledge"]["courses"] is False and s["knowledge"]["pages"] is True
+    assert S.normalize(None)["leads"]["supportCampaignId"] is None
+    assert S.normalize({"leads": {"supportCampaignId": "  aud-help  "}})["leads"]["supportCampaignId"] == "aud-help"
+    assert S.normalize({"leads": {"supportCampaignId": 42}})["leads"]["supportCampaignId"] is None

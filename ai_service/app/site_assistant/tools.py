@@ -555,9 +555,12 @@ def campaign_field_map(campaign: Optional[Dict[str, Any]]) -> Dict[str, Campaign
 
 
 def campaign_for(ctx: SiteContext, kind: str, stream_slug: Optional[str] = None) -> Optional[str]:
+    leads = ctx.settings.get("leads") or {}
+    if kind == "SUPPORT":
+        # The admin's support list (Settings → Help for existing learners); None = default list.
+        return leads.get("supportCampaignId")
     if kind != "SALES":
         return None
-    leads = ctx.settings.get("leads") or {}
     if stream_slug and (leads.get("streamCampaigns") or {}).get(stream_slug):
         return leads["streamCampaigns"][stream_slug]
     return leads.get("campaignId")

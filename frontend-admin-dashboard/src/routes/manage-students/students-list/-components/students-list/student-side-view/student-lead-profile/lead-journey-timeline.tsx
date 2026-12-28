@@ -360,13 +360,59 @@ function CounselorMeta({ meta }: { meta: Record<string, unknown> }) {
 }
 
 function SourceMeta({ meta }: { meta: Record<string, unknown> }) {
-    const source = meta.source_type as string | undefined;
-    if (!source) return null;
+    const { t } = useTranslation('manageStudentsLeadJourneyTimeline');
+    const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+    const source = text(meta.source_type);
+    // A Site Assistant lead carries why it came in: support or sales, the reason the
+    // contact form was offered, a summary of the chat and the page it started on.
+    const kind = text(meta.lead_kind);
+    const reason = text(meta.reason);
+    const summary = text(meta.summary);
+    const pageUrl = text(meta.page_url);
+    const page = pageUrl && /^https?:\/\//i.test(pageUrl) ? pageUrl : null;
+    if (!source && !kind && !summary) return null;
     return (
-        <div className="mt-1.5">
-            <span className="rounded-full border border-info-200 bg-info-50 px-2 py-0.5 text-xs font-medium text-info-600">
-                {source.replace(/_/g, ' ')}
-            </span>
+        <div className="mt-1.5 space-y-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+                {source && (
+                    <span className="rounded-full border border-info-200 bg-info-50 px-2 py-0.5 text-xs font-medium text-info-600">
+                        {source.replace(/_/g, ' ')}
+                    </span>
+                )}
+                {kind === 'SUPPORT' && (
+                    <span className="rounded-full border border-warning-200 bg-warning-50 px-2 py-0.5 text-xs font-medium text-warning-600">
+                        {t('sourceMeta.supportRequest')}
+                    </span>
+                )}
+                {kind === 'SALES' && (
+                    <span className="rounded-full border border-success-200 bg-success-50 px-2 py-0.5 text-xs font-medium text-success-600">
+                        {t('sourceMeta.salesEnquiry')}
+                    </span>
+                )}
+            </div>
+            {reason && (
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                    <span className="font-medium text-neutral-700">{t('sourceMeta.reason')}:</span>{' '}
+                    {reason}
+                </p>
+            )}
+            {summary && (
+                <p className="whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
+                    <span className="font-medium text-neutral-700">{t('sourceMeta.summary')}:</span>{' '}
+                    {summary}
+                </p>
+            )}
+            {page && (
+                <a
+                    href={page}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block truncate text-xs text-primary-500 underline"
+                    title={page}
+                >
+                    {t('sourceMeta.page')}: {page}
+                </a>
+            )}
         </div>
     );
 }

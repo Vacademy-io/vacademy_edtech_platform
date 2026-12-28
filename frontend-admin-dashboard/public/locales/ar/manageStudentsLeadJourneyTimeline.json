@@ -1,4 +1,11 @@
 {
+    "sourceMeta": {
+        "supportRequest": "طلب دعم",
+        "salesEnquiry": "استفسار مبيعات",
+        "reason": "السبب",
+        "summary": "ملخص المحادثة",
+        "page": "الصفحة"
+    },
     "actionConfig": {
         "leadSubmitted": "تم تقديم العميل المحتمل",
         "counselorAssigned": "تم تعيين المستشار",

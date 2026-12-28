@@ -1,4 +1,11 @@
 {
+    "sourceMeta": {
+        "supportRequest": "सहायता अनुरोध",
+        "salesEnquiry": "बिक्री पूछताछ",
+        "reason": "कारण",
+        "summary": "चैट सारांश",
+        "page": "पेज"
+    },
     "actionConfig": {
         "leadSubmitted": "लीड सबमिट की गई",
         "counselorAssigned": "काउंसलर असाइन किया गया",
