@@ -137,7 +137,10 @@ const isHeadingPrefix = (prefix: string): boolean =>
  *  Keyed by slide id; callers keep the full title on the `title` attribute. */
 export function computeDisplayTitles(
   slides: Slide[],
-  ancestorNames: Array<string | null | undefined>
+  ancestorNames: Array<string | null | undefined>,
+  /** Student Display → hideSlideTypeLabels: a slide named like its chapter
+   *  keeps its own title instead of becoming "Document" / "Video 2". */
+  hideTypeLabels = false
 ): Map<string, string> {
   const visible = slides.filter((s) => s.id !== "feedback-slide");
   const entries = visible.map((s) => ({
@@ -170,6 +173,12 @@ export function computeDisplayTitles(
   //    supplies the subject matter, and the untouched title stays in the
   //    row's tooltip. Same-type siblings get a 1-based ordinal so two
   //    documents in one chapter stay tellable apart.
+  if (hideTypeLabels) {
+    for (const e of entries) {
+      if (!result.get(e.id)) result.set(e.id, getSlideTitle(e.slide));
+    }
+    return result;
+  }
   const unnamed = entries
     .filter((e) => !result.get(e.id))
     .map((e) => ({

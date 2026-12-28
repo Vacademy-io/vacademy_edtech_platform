@@ -7,6 +7,7 @@ import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useNavHeadingStore } from "@/stores/layout-container/useNavHeadingStore";
 import { toTitleCase } from "@/lib/utils";
 import { useFunTheme } from "@/hooks/use-fun-theme";
+import { useHideSlideTypeLabels } from "@/hooks/use-hide-slide-type-labels";
 import { courseColourClass } from "@/components/design-system/fun/course-palette";
 import { FunChapterCompleteBar } from "@/routes/study-library/courses/course-details/-components/fun/FunLesson";
 import { getTerminology } from "@/components/common/layout-container/sidebar/utils";
@@ -558,6 +559,7 @@ function Slides() {
   const hideSlidesSidebar = sidebarNavigation === "hidden";
   // Strings for the sidebar header's module switcher and course link.
   const { t: tLibrary } = useTranslation("libraryCommonB");
+  const hideSlideTypeLabels = useHideSlideTypeLabels();
   // A course split into several named modules gets a module switcher in the
   // sidebar header. It shows only in the lesson-list sidebar, which lists every
   // module in one long scroll. The tree already has a node per module, and the
@@ -1950,11 +1952,11 @@ function Slides() {
           {nextSlide ? (
             (() => {
               const nextSlideTitle = toTitleCase(
-                computeDisplayTitles(slides || [], [
-                  subjectName || "",
-                  moduleName || "",
-                  chapterName || "",
-                ]).get(nextSlide.id) ?? getSlideTitle(nextSlide)
+                computeDisplayTitles(
+                  slides || [],
+                  [subjectName || "", moduleName || "", chapterName || ""],
+                  hideSlideTypeLabels
+                ).get(nextSlide.id) ?? getSlideTitle(nextSlide)
               );
               const nextSlideMeta = getSlideMeta(nextSlide);
               return (

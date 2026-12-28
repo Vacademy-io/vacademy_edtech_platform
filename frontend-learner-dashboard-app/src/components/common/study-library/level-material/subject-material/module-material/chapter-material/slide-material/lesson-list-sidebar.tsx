@@ -50,6 +50,7 @@ import {
   humanizeTitle,
 } from "./slide-display-utils";
 import { getSlideTypeColors, getSlideTypeIcon } from "./slide-type-colors";
+import { useHideSlideTypeLabels } from "@/hooks/use-hide-slide-type-labels";
 import { useRevealWhenActive } from "./reveal-active-row";
 
 type BreadcrumbSubject = {
@@ -256,6 +257,7 @@ const LessonSection = ({
   onSlideSelect: Props["onSlideSelect"];
 }) => {
   const { t } = useTranslation("libraryCommonB");
+  const hideSlideTypeLabels = useHideSlideTypeLabels();
   const slideEvaluations = useContentStore((state) => state.slideEvaluations);
   const sectionRef = useRef<HTMLDivElement>(null);
   // `onVisible` is a fresh closure each render; holding it in a ref keeps the
@@ -295,9 +297,13 @@ const LessonSection = ({
   const displayTitles = useMemo(
     () =>
       slides
-        ? computeDisplayTitles(slides, [...ancestorNames, chapter.chapter_name])
+        ? computeDisplayTitles(
+            slides,
+            [...ancestorNames, chapter.chapter_name],
+            hideSlideTypeLabels
+          )
         : new Map<string, string>(),
-    [slides, ancestorNames, chapter.chapter_name]
+    [slides, ancestorNames, chapter.chapter_name, hideSlideTypeLabels]
   );
 
   const visible = (slides ?? []).filter((s) => s.id !== "feedback-slide");

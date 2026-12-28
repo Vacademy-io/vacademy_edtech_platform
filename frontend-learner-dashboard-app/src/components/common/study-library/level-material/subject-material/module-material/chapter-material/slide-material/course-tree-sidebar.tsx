@@ -64,6 +64,7 @@ import {
   humanizeTitle,
 } from "./slide-display-utils";
 import { getSlideTypeColors, getSlideTypeIcon } from "./slide-type-colors";
+import { useHideSlideTypeLabels } from "@/hooks/use-hide-slide-type-labels";
 import { useRevealWhenActive } from "./reveal-active-row";
 
 type BreadcrumbSubject = {
@@ -473,6 +474,7 @@ export const CourseTreeSidebar = ({
   onSlideSelect,
 }: Props) => {
   const { t } = useTranslation("libraryCommonA");
+  const hideSlideTypeLabels = useHideSlideTypeLabels();
   // Drip-condition verdicts for the slides the route has evaluated (the
   // current chapter). Anything not in here is left unlocked rather than
   // guessed at — see the note on SlideRow.isLocked.
@@ -760,10 +762,11 @@ export const CourseTreeSidebar = ({
             onToggle={() => toggleChapter(subjectId, moduleId, chapter.id)}
           />
           {isOpen && slides && slides.length > 0 && (() => {
-            const displayTitles = computeDisplayTitles(slides, [
-              ...ancestorNames,
-              chapter.chapter_name,
-            ]);
+            const displayTitles = computeDisplayTitles(
+              slides,
+              [...ancestorNames, chapter.chapter_name],
+              hideSlideTypeLabels,
+            );
             return (
               <div className="relative" role="group">
                 <span
@@ -1028,6 +1031,7 @@ const SkippedChapterSlides = ({
   onSlideSelect: Props["onSlideSelect"];
 }) => {
   const { t } = useTranslation("libraryCommonA");
+  const hideSlideTypeLabels = useHideSlideTypeLabels();
   const slideEvaluations = useContentStore((state) => state.slideEvaluations);
   useEffect(() => {
     if (!slides && !isLoading) ensureLoaded();
@@ -1055,7 +1059,11 @@ const SkippedChapterSlides = ({
       </div>
     );
   }
-  const displayTitles = computeDisplayTitles(slides, ancestorNames);
+  const displayTitles = computeDisplayTitles(
+    slides,
+    ancestorNames,
+    hideSlideTypeLabels,
+  );
   return (
     <div role="group">
       {slides
