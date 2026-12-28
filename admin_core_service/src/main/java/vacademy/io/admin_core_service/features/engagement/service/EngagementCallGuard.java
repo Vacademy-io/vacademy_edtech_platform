@@ -42,15 +42,41 @@ public class EngagementCallGuard {
      * null when the call may go. A lookup failure lets the call go: the dialler's own checks still run.
      */
     public String blockReason(String instituteId, String responseId) {
+        return blockReason(instituteId, responseId, null);
+    }
+
+    /**
+     * As above, for the call of one engine action ({@code sourceRef}, the queue item's source_ref). A demo
+     * does not stop the call of an engine set on purpose to keep leads after a meeting
+     * (channels.exitOnMeetingBooked = false, for reminders before it), as at decision time.
+     */
+    public String blockReason(String instituteId, String responseId, String sourceRef) {
         if (instituteId == null || responseId == null || responseId.isBlank()) return null;
         PolicyGate.LeadBlock block;
         try {
             block = policyGate.leadBlock(instituteId, responseId);
+            if (block == PolicyGate.LeadBlock.DEMO && keepsLeadsWithMeetings(sourceRef)) return null;
         } catch (RuntimeException e) {
             log.warn("Engine call guard lookup failed for lead {}: {}", responseId, e.getMessage());
             return null;
         }
         return reason(block);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private vacademy.io.admin_core_service.features.engagement.repository.EngagementActionRepository actionRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private vacademy.io.admin_core_service.features.engagement.repository.EngagementEngineRepository engineRepository;
+
+    private boolean keepsLeadsWithMeetings(String actionId) {
+        if (actionId == null || actionRepository == null || engineRepository == null) return false;
+        return actionRepository.findById(actionId)
+                .flatMap(a -> engineRepository.findById(a.getEngineId()))
+                .map(PolicyGate::keepsLeadsWithMeetings)
+                .orElse(false);
     }
 
     static String reason(PolicyGate.LeadBlock block) {
