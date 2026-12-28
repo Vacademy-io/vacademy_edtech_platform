@@ -15,7 +15,8 @@
  *  - Excel-like input on top of Fortune (helpers in ./grid-input):
  *    the wheel scrolls by its real distance, Shift + wheel scrolls sideways
  *    and the page scrolls on once the grid is at its edge; "(30,000)" and
- *    "1,20,000" are stored as numbers.
+ *    "1,20,000" are stored as numbers; after "=", "+", "(" … the arrow keys
+ *    pick a cell reference (Shift + arrow a range).
  */
 import {
   forwardRef,
@@ -62,7 +63,11 @@ import {
 } from "./fortune-adapter";
 import {
   canScroll,
+  canStartPointing,
+  isPointKey,
   normaliseTypedNumber,
+  pointRef,
+  stepCell,
   wheelPixels,
 } from "./grid-input";
 import { emptyCbeSheet, type CbeSheet } from "./types";
@@ -82,6 +87,17 @@ function openCellEditor(grid: HTMLElement | null): HTMLElement | null {
 /** The editor's text without the trailing line break contenteditable can leave. */
 const editorText = (el: HTMLElement): string => el.innerText.replace(/\n$/, "");
 
+function caretAtEnd(el: HTMLElement): boolean {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0 || !sel.isCollapsed) return false;
+  const range = sel.getRangeAt(0);
+  if (!el.contains(range.endContainer)) return false;
+  const rest = document.createRange();
+  rest.selectNodeContents(el);
+  rest.setStart(range.endContainer, range.endOffset);
+  return rest.toString().replace(/\n$/, "") === "";
+}
+
 type PendingFormat = { value: number; format: string; sheetId?: string; at: number };
 
 /**
@@ -99,6 +115,7 @@ class SelectionBox {
     this.column = column;
   }
 }
+type PointState = { text: string; prefix: string; anchor: CellPos; cell: CellPos; span: HTMLSpanElement };
 
 export const CBE_THOUSANDS_FORMAT = "#,##0";
 export const CBE_PERCENT_FORMAT = "0%";
@@ -396,21 +413,88 @@ export const SpreadsheetEditor = forwardRef<SpreadsheetEditorHandle, Spreadsheet
     return () => grid.removeEventListener("wheel", onWheel, { capture: true });
   }, []);
 
-  // --- keys and clicks that save an entry ----------------------------------
+  // --- keys and clicks that save an entry; arrow-key references ------------
+  const pointStateRef = useRef<PointState | null>(null);
   useEffect(() => {
     const grid = gridRef.current;
     if (!grid || readOnly) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.isComposing) return; // an IME is composing text: its keys are not ours
-      if (!openCellEditor(grid)) return;
-      if ((event.key === "Enter" && !event.altKey && !event.metaKey) || event.key === "Tab") {
-        normaliseOpenEntry();
+      const input = openCellEditor(grid);
+      if (!input) {
+        pointStateRef.current = null;
+        return;
       }
+      // Fortune re-renders the editor after a picked reference and can leave the caret
+      // mid-text; until the learner moves it, the next key belongs at the end.
+      const picked = pointStateRef.current;
+      if (picked && event.target === input && editorText(input) === picked.text && !caretAtEnd(input)) {
+        const end = document.createRange();
+        end.setStart(picked.span.firstChild ?? picked.span, picked.span.textContent?.length ?? 0);
+        end.collapse(true);
+        window.getSelection()?.removeAllRanges();
+        window.getSelection()?.addRange(end);
+      }
+      if ((event.key === "Enter" && !event.altKey && !event.metaKey) || event.key === "Tab") {
+        pointStateRef.current = null;
+        normaliseOpenEntry();
+        return;
+      }
+      if (!isPointKey(event.key) || event.ctrlKey || event.metaKey || event.altKey) return;
+      // Typing in the formula bar, or choosing a function from the suggestions: arrows behave as usual.
+      if (event.target !== input || grid.querySelector(".luckysheet-formula-search-item")) return;
+      const text = editorText(input);
+      const previous = pointStateRef.current;
+      const state = previous && previous.text === text ? previous : null;
+      if (!caretAtEnd(input) || (!state && !canStartPointing(text))) {
+        pointStateRef.current = null;
+        return;
+      }
+      const origin = state ? state.cell : editingCell();
+      if (!origin) return;
+      let maxRow = 9999;
+      let maxCol = 701;
+      try {
+        const data = wbRef.current?.getSheet()?.data;
+        if (data?.length) {
+          maxRow = data.length - 1;
+          maxCol = Math.max(0, (data[0]?.length ?? 1) - 1);
+        }
+      } catch {
+        /* keep the defaults */
+      }
+      const cell = stepCell(origin, event.key, maxRow, maxCol);
+      const anchor = event.shiftKey && state ? state.anchor : cell;
+      const prefix = state ? state.prefix : text;
+      const ref = pointRef(anchor, cell);
+      event.preventDefault();
+      event.stopPropagation(); // Fortune would move the caret instead
+      // The reference goes in as one more span after Fortune's own spans, shaped like the
+      // ones it writes: its caret bookkeeping (span index + offset) then stays right
+      // when the learner types the next character.
+      let span = state?.span && state.span.isConnected && input.contains(state.span) ? state.span : null;
+      if (!span) {
+        span = document.createElement("span");
+        span.setAttribute("dir", "auto");
+        span.className = "fortune-formula-functionrange-cell";
+        input.appendChild(span);
+      }
+      span.textContent = ref;
+      const caret = document.createRange();
+      caret.setStart(span.firstChild ?? span, ref.length);
+      caret.collapse(true);
+      const sel = window.getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(caret);
+      const fx = grid.querySelector<HTMLElement>(".fortune-fx-input");
+      if (fx) fx.innerHTML = input.innerHTML;
+      pointStateRef.current = { text: editorText(input), prefix, anchor, cell, span };
     };
     // A click on a cell or a row / column header saves the open entry, so it is
     // normalised first. Other clicks (scrollbars, sheet tabs) leave the entry open.
     const onMouseDown = (event: MouseEvent) => {
       const target = event.target instanceof Element ? event.target : null;
+      pointStateRef.current = null; // a click moves the caret or picks a cell itself
       if (target?.closest(".luckysheet-input-box, .fortune-fx-input")) return;
       if (!target?.closest(".fortune-cell-area, .fortune-row-header, .fortune-col-header")) return;
       normaliseOpenEntry();
@@ -421,7 +505,7 @@ export const SpreadsheetEditor = forwardRef<SpreadsheetEditorHandle, Spreadsheet
       grid.removeEventListener("keydown", onKeyDown, true);
       grid.removeEventListener("mousedown", onMouseDown, true);
     };
-  }, [normaliseOpenEntry, readOnly]);
+  }, [editingCell, normaliseOpenEntry, readOnly]);
 
   // --- toolbar state -----------------------------------------------------
   const [focus, setFocus] = useState<FocusState>(NO_FOCUS);

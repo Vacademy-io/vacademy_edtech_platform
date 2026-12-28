@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { formatNumber } from "../format";
-import { canScroll, normaliseTypedNumber, wheelPixels } from "../grid-input";
+import {
+  canScroll,
+  canStartPointing,
+  isPointKey,
+  normaliseTypedNumber,
+  pointRef,
+  stepCell,
+  wheelPixels,
+} from "../grid-input";
 
 describe("normaliseTypedNumber", () => {
   it("reads an accounting negative in brackets", () => {
@@ -29,6 +37,30 @@ describe("normaliseTypedNumber", () => {
     for (const s of ["30,000", "30000", "-5000", "12.5%", "+ NCI", "(a)", "(30,00)", "(1,2)", "1,2,3", "=SUM(A1:A2)", "", "()"]) {
       expect(normaliseTypedNumber(s)).toBeNull();
     }
+  });
+});
+
+describe("point mode", () => {
+  it("starts after an operator or an opening bracket", () => {
+    for (const s of ["=", "=A1+", "=SUM(", "=B2*", "=MAX(A1,", "=A1 - "]) expect(canStartPointing(s)).toBe(true);
+    for (const s of ["=A1", "=SUM(A1:A2)", "A1+", "", "=12"]) expect(canStartPointing(s)).toBe(false);
+  });
+
+  it("knows the arrow keys", () => {
+    expect(isPointKey("ArrowUp")).toBe(true);
+    expect(isPointKey("Enter")).toBe(false);
+  });
+
+  it("steps inside the sheet", () => {
+    expect(stepCell({ r: 0, c: 0 }, "ArrowUp", 99, 25)).toEqual({ r: 0, c: 0 });
+    expect(stepCell({ r: 0, c: 0 }, "ArrowLeft", 99, 25)).toEqual({ r: 0, c: 0 });
+    expect(stepCell({ r: 4, c: 2 }, "ArrowDown", 99, 25)).toEqual({ r: 5, c: 2 });
+    expect(stepCell({ r: 99, c: 25 }, "ArrowRight", 99, 25)).toEqual({ r: 99, c: 25 });
+  });
+
+  it("writes a cell or a normalised range", () => {
+    expect(pointRef({ r: 2, c: 1 }, { r: 2, c: 1 })).toBe("B3");
+    expect(pointRef({ r: 4, c: 2 }, { r: 2, c: 1 })).toBe("B3:C5");
   });
 });
 
