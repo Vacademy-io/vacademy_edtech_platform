@@ -578,9 +578,9 @@ async def _analyze(outcome: CallOutcome) -> Dict[str, Any]:
         "never both), "
         "meetingAgreementQuote (the CALLER's exact words agreeing to that day and time, copied "
         "verbatim from the transcript in the SAME script it is written in (Devanagari stays "
-        "Devanagari), at least two words, e.g. 'haan Thursday teen baje theek hai' or "
-        "'हाँ गुरुवार तीन बजे ठीक है'; null when no caller turn says it — a bare 'ok', 'hmm' "
-        "or 'ji' is not agreement), "
+        "Devanagari), e.g. 'haan Thursday teen baje theek hai' or 'हाँ गुरुवार तीन बजे ठीक है'; "
+        "when the caller answered the offered time with just 'हाँ' / 'haan' / 'yes', quote that one "
+        "word; null when no caller turn says it — a bare 'ok', 'hmm' or 'ji' is not agreement), "
         "meetingDatetimeIso (ISO 8601 with offset for the agreed meeting time resolved from RIGHT "
         f"NOW, e.g. '2026-07-23T15:00:00{now_offset}', or null if none agreed), "
         "meetingDatetimeText (the caller's own words for the time, e.g. 'tomorrow 3 pm', or null), "
@@ -992,12 +992,14 @@ _SLOT_YES_WORDS = frozenset({
     "chalegi", "perfect", "fine", "works", "pakka", "bilkul", "booked", "book", "alright", "right",
     "correct", "sahi",
     "हाँ", "हां", "हा", "पक्का", "बिल्कुल", "चलेगा", "चलेगी", "डन", "कन्फर्म", "फाइन",
+    # STT often writes "haan ji" as one word.
+    "haanji", "hanji", "haanjee", "हाँजी", "हांजी", "जीहाँ", "जीहां",
 })
 # G4: busy or later — a slot "accepted" in the same breath as these was not accepted.
 _NOT_NOW_RE = re.compile(
     r"\b(?:busy|(?:call|talk|baat|speak)\s+(?:me\s+|you\s+)?later|later\s+(?:call|baat|dekh)|not now|abhi nahi|abhi nhi|baad (?:me|mein|main)|bad (?:me|mein)|call back|"
     r"callback|sochk|soch ke|think about|dekhte|dekhenge|maybe|shayad|not sure|pata nahi)\b|"
-    + _dv("बाद", "व्यस्त", "बिजी", "सोच"),
+    + _dv("बाद में", "बाद मे", "बाद मैं", "व्यस्त", "बिजी", "सोच"),
     re.IGNORECASE)
 
 
@@ -1058,16 +1060,37 @@ def _norm_quote(text: str) -> str:
 
 
 def _quoted_yes_found(analysis: Dict[str, Any], outcome: CallOutcome) -> bool:
-    """G5: the analyser quoted the caller's agreement: at least two words, found word for word in one
-    CALLER turn (or two in a row, when the yes spans them), and that text accepts a slot (a clear yes or
+    """G5: the analyser quoted the caller's agreement: a lone yes word that was the caller's whole answer to
+    the offered time, or two or more words found word for word in one CALLER turn (or two in a row, when the yes spans them), and that text accepts a slot (a clear yes or
     a time, no busy or later words)."""
     quote = _norm_quote(analysis.get("meetingAgreementQuote"))
-    if len(quote.split()) < 2:
+    if not quote:
         return False
+    if len(quote.split()) < 2:
+        # A one-word yes ("हाँ", "haan", "yes") is proof only as the caller's whole answer, right after
+        # the assistant put a day or time to them: a Hindi caller often says just "हाँ" to the slot.
+        return quote in _SLOT_YES_WORDS and _single_yes_to_offer(quote, outcome)
     said = [str(t["text"]) for t in outcome.transcript if t.get("role") == "user" and t.get("text")]
     candidates = said + [said[k] + " " + said[k + 1] for k in range(len(said) - 1)]
     for text in candidates:
         if f" {quote} " in f" {_norm_quote(text)} " and _caller_accepts_slot(text):
+            return True
+    return False
+
+
+def _single_yes_to_offer(word: str, outcome: CallOutcome) -> bool:
+    """A caller turn that is just this yes word (punctuation and "ji" allowed), answering the assistant's
+    slot offer just before it."""
+    turns = [{"role": t.get("role"), "text": str(t.get("text") or "")} for t in outcome.transcript
+             if t.get("text")]
+    for i, t in enumerate(turns):
+        if t["role"] != "user":
+            continue
+        words = [w for w in _norm_quote(t["text"]).split() if w not in ("ji", "jee", "जी")]
+        if words != [word] or not _caller_accepts_slot(t["text"]):
+            continue
+        prev = next((j for j in range(i - 1, -1, -1) if turns[j]["role"] == "assistant"), None)
+        if prev is not None and _is_slot_offer(turns, prev):
             return True
     return False
 

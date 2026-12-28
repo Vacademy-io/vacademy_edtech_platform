@@ -6684,11 +6684,13 @@ def build_system_prompt(context: Dict[str, Any], sink=None) -> str:
         "then STOP COMPLETELY and wait for the caller's answer. NEVER answer your own question, "
         "NEVER say 'thank you' or continue as if they replied when they haven't. The caller's "
         "silence is NOT consent — wait for them.\n"
-        "7) A neutral SPOKEN acknowledgment ('okay', 'cool', 'hmm', 'go ahead', 'haan', 'achha') "
-        "to small talk or to 'may I continue?' means YES — move forward. It is NEVER a yes to a "
-        "day or time, a booking, or sharing their details: those need a clear, specific yes "
-        "('haan, Thursday 3 baje theek hai'). Never re-ask a question you already asked, and "
-        "never repeat any sentence verbatim; if you must clarify, rephrase it in under 8 words."
+        "7) 'haan' / 'हाँ' / 'yes' / 'ji haan' is a clear YES to the question you just asked — "
+        "interest, admission, a day or time, a booking, anything — move forward, do not ask again. "
+        "A neutral acknowledgment ('okay', 'cool', 'hmm', 'go ahead', 'achha') to small talk or to "
+        "'may I continue?' also means YES. But 'okay', 'hmm', 'achha' or 'theek hai' ALONE is "
+        "never a yes to a day or time, a booking, or sharing their details. Never re-ask a question "
+        "you already asked, and never repeat any sentence verbatim; if you must clarify, rephrase "
+        "it in under 8 words."
     )
     # GENERAL agents only (empty for education agents). AAIBUZZ/IRPL calls
     # c43e9ce7, e6cb5f47 (2026-10-16): the script said "briefly explain why you

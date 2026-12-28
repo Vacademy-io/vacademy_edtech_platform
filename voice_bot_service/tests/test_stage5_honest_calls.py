@@ -130,7 +130,10 @@ def test_the_call_rules_no_longer_push_demos_on_busy_people():
     assert "ten-minute demo at a specific time" not in bot
     assert "BUSY OR LATER IS NOT A BRUSH-OFF TO BEAT" in bot
     assert "CLOSE IN TWO STEPS" in bot
-    assert "It is NEVER a yes to a" in bot
+    assert "'theek hai' ALONE is" in bot
+    # A plain haan is a clear yes (Kashi): it is not in the list of neutral words any more.
+    assert "'haan' / 'हाँ' / 'yes' / 'ji haan' is a clear YES" in bot
+    assert "'go ahead', 'haan', 'achha'" not in bot
 
 
 def test_a_callback_is_never_a_meeting_in_the_analysis_prompt():
@@ -185,3 +188,37 @@ def test_busy_words_review(reply, ok):
 def test_demo_interest_is_interest_in_the_mirror():
     assert rpt._is_interest_label("Demo_Interested")
     assert not rpt._is_interest_label("Not_Interested")
+
+
+# ── a plain "हाँ" is a yes (Kashi and every Hindi caller) ─────────────────────
+
+@pytest.mark.parametrize("reply", ["हाँ", "हां", "हाँ जी", "जी हाँ", "हाँजी", "haan", "haan ji", "hanji", "yes", "हाँ।"])
+def test_a_plain_haan_accepts_the_slot(reply):
+    assert rpt._caller_accepts_slot(reply)
+
+
+@pytest.mark.parametrize("word,reply", [("हाँ", "हाँ"), ("हाँ", "हाँ जी।"), ("haan", "Haan."), ("हां", "हां")])
+def test_a_one_word_haan_to_the_offered_time_keeps_the_booking(word, reply):
+    o = _Outcome([_a("कल शाम 5 बजे डेमो रख दूँ?"), _u(reply)], dispositions=["Demo_Booked", "Interested"])
+    a = {"disposition": "Demo_Booked", "meetingRequested": True,
+         "meetingDatetimeIso": "2026-12-31T17:00:00+05:30", "meetingAgreementQuote": word}
+    rpt._require_quoted_yes(a, o, ["Demo_Booked", "Interested"])
+    assert a["disposition"] == "Demo_Booked" and a["meetingRequested"] is True
+
+
+def test_a_one_word_haan_not_after_a_time_offer_is_not_proof():
+    o = _Outcome([_a("आप admission लेना चाहते हैं?"), _u("हाँ")], dispositions=["Demo_Booked", "Interested"])
+    a = {"disposition": "Demo_Booked", "meetingRequested": True,
+         "meetingDatetimeIso": "2026-12-31T17:00:00+05:30", "meetingAgreementQuote": "हाँ"}
+    rpt._require_quoted_yes(a, o, ["Demo_Booked", "Interested"])
+    assert a["meetingRequested"] is False, "a yes to interest is not a yes to a time nobody offered"
+
+
+@pytest.mark.parametrize("reply", ["हाँ ठीक है, डेमो के बाद फीस बता दीजिए", "हाँ, उसके बाद बात करते हैं 5 बजे"])
+def test_after_the_demo_is_not_later(reply):
+    assert rpt._caller_accepts_slot(reply)
+
+
+@pytest.mark.parametrize("reply", ["हाँ बाद में बात करते हैं", "बाद मे call करना"])
+def test_baad_mein_is_still_later(reply):
+    assert not rpt._caller_accepts_slot(reply)
