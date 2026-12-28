@@ -3,6 +3,7 @@
     "subtitle_range": "A report for each engine: what it did, what it cost and what came back in this period.",
     "viewSwitch": {
         "label": "Dashboard view",
+        "action": "Action Center",
         "daily": "Daily",
         "weekly": "Weekly",
         "overview": "Overview"

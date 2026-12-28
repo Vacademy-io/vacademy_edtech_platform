@@ -38,7 +38,7 @@ function LeadsAndOutcomesPage() {
             actions={
                 <Link
                     to="/engagement-engines/dashboard"
-                    search={{ engine, date, from, to }}
+                    search={{ engine, date, from, to, view: 'daily' }}
                     className={LINK_BTN}
                 >
                     <ArrowLeft size={14} />
