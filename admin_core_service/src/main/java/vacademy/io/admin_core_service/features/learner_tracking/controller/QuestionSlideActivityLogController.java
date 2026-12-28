@@ -5,8 +5,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.features.learner_tracking.cbe.CbeSlideDraftService;
 import vacademy.io.admin_core_service.features.learner_tracking.cbe.CbeSlideSubmitService;
 import vacademy.io.admin_core_service.features.learner_tracking.cbe.dto.CbeAttemptResponse;
+import vacademy.io.admin_core_service.features.learner_tracking.cbe.dto.CbeDraftRequest;
 import vacademy.io.admin_core_service.features.learner_tracking.cbe.dto.CbeSubmitRequest;
 import vacademy.io.admin_core_service.features.learner_tracking.dto.ActivityLogDTO;
 import vacademy.io.admin_core_service.features.learner_tracking.dto.QuestionSlideResultDTO;
@@ -23,6 +25,9 @@ public class QuestionSlideActivityLogController {
 
     @Autowired
     private CbeSlideSubmitService cbeSlideSubmitService;
+
+    @Autowired
+    private CbeSlideDraftService cbeSlideDraftService;
 
     @PostMapping("/add-or-update-question-slide-activity-log")
     public ResponseEntity<String> addOrUpdateQuestionSlideActivityLog(@RequestBody ActivityLogDTO activityLogDTO,
@@ -76,6 +81,18 @@ public class QuestionSlideActivityLogController {
     public ResponseEntity<CbeAttemptResponse> myCbeAttempts(@RequestParam("slide_id") String slideId,
                                                             @RequestAttribute("user") CustomUserDetails user) {
         return ResponseEntity.ok(cbeSlideSubmitService.myAttempts(slideId, user));
+    }
+
+    /**
+     * Spreadsheet &amp; Written Response: saves the answer the learner is still working on, so a
+     * reload or another device brings it back (my-attempts returns it as {@code draft}). 204;
+     * an older save arriving after a newer one is ignored.
+     */
+    @PutMapping("/cbe/draft")
+    public ResponseEntity<Void> saveCbeDraft(@RequestBody CbeDraftRequest request,
+                                             @RequestAttribute("user") CustomUserDetails user) {
+        cbeSlideDraftService.save(request, user);
+        return ResponseEntity.noContent().build();
     }
 
 }

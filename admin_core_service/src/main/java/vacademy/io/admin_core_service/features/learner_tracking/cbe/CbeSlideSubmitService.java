@@ -94,6 +94,7 @@ public class CbeSlideSubmitService {
     private final CbeGradingClient gradingClient;
     private final ObjectMapper objectMapper;
     private final TransactionTemplate transactionTemplate;
+    private final CbeSlideDraftService draftService;
 
     public CbeSlideSubmitService(SlideRepository slideRepository,
             QuestionSlideRepository questionSlideRepository,
@@ -104,7 +105,8 @@ public class CbeSlideSubmitService {
             LearnerTrackingAsyncService asyncService,
             CbeGradingClient gradingClient,
             ObjectMapper objectMapper,
-            PlatformTransactionManager transactionManager) {
+            PlatformTransactionManager transactionManager,
+            CbeSlideDraftService draftService) {
         this.slideRepository = slideRepository;
         this.questionSlideRepository = questionSlideRepository;
         this.trackedRepository = trackedRepository;
@@ -115,6 +117,7 @@ public class CbeSlideSubmitService {
         this.gradingClient = gradingClient;
         this.objectMapper = objectMapper;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
+        this.draftService = draftService;
     }
 
     // ------------------------------------------------------------------ submit
@@ -146,6 +149,13 @@ public class CbeSlideSubmitService {
         Reserved reserved = transactionTemplate.execute(status -> reserve(request, userId, slideId, maxAttempts));
         if (reserved == null) {
             throw new ConflictException("You have used all " + maxAttempts + " AI checks for this question");
+        }
+        // The answer is stored (committed above): the server copy of the unsent draft has done
+        // its job. Its own transaction, after the reservation, so it can never undo a submission.
+        try {
+            draftService.clear(userId, slideId);
+        } catch (RuntimeException e) {
+            log.warn("[cbe-submit] draft not removed (slide {}, user {}): {}", slideId, userId, e.getMessage());
         }
 
         Map<String, Object> body = new LinkedHashMap<>();
@@ -388,6 +398,7 @@ public class CbeSlideSubmitService {
         if (checksUsed > 0) {
             response.setSolution(CbeConfigSecrets.solutionForLearner(question.getEvaluationSecretJson()));
         }
+        response.setDraft(draftService.current(userId, slideId));
         return response;
     }
 

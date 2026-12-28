@@ -69,9 +69,10 @@ class CbeSlideSubmitServiceTest {
     private final LearnerQuizAccessService access = mock(LearnerQuizAccessService.class);
     private final LearnerTrackingAsyncService async = mock(LearnerTrackingAsyncService.class);
     private final CbeGradingClient grader = mock(CbeGradingClient.class);
+    private final CbeSlideDraftService drafts = mock(CbeSlideDraftService.class);
 
     private final CbeSlideSubmitService service = new CbeSlideSubmitService(slides, questions, tracked, logs,
-            locks, access, async, grader, MAPPER, mock(PlatformTransactionManager.class));
+            locks, access, async, grader, MAPPER, mock(PlatformTransactionManager.class), drafts);
 
     private final Map<String, QuestionSlideTracked> rows = new HashMap<>();
     private QuestionSlide question;
@@ -207,6 +208,23 @@ class CbeSlideSubmitServiceTest {
         verify(async).updateLearnerOperationsForQuestion(eq(USER), eq(SLIDE), eq("ch-server"), eq("mod-1"),
                 eq("sub-1"), eq("ps-server"), any());
         verify(locks).lockLearnerOnQuiz("cbe-attempt|" + USER + "|" + SLIDE);
+        // the stored answer replaces the server copy of the unsent draft
+        verify(drafts).clear(USER, SLIDE);
+    }
+
+    @Test
+    @DisplayName("a failure removing the draft never fails the submission")
+    @SuppressWarnings("unchecked")
+    void draftCleanupFailureIsHarmless() throws Exception {
+        when(tracked.countCbeChecksUsed(USER, SLIDE)).thenReturn(0L);
+        when(tracked.countCbeSubmissions(USER, SLIDE)).thenReturn(0L);
+        when(grader.grade(any())).thenReturn(evaluation(13.5));
+        org.mockito.Mockito.doThrow(new IllegalStateException("db down")).when(drafts).clear(USER, SLIDE);
+
+        CbeSlideSubmitService.Outcome outcome = service.submit(request(), learner(), "inst-1");
+
+        assertThat(outcome.httpStatus()).isEqualTo(200);
+        assertThat(onlyRow().getResponseStatus()).isEqualTo("EVALUATED");
     }
 
     @Test
@@ -301,6 +319,8 @@ class CbeSlideSubmitServiceTest {
         verify(logs, never()).saveAndFlush(any());
         verify(tracked, never()).saveAndFlush(any());
         verify(async, never()).updateLearnerOperationsForQuestion(any(), any(), any(), any(), any(), any(), any());
+        // nothing was stored, so the learner's draft stays
+        verify(drafts, never()).clear(any(), any());
     }
 
     @Test
@@ -385,6 +405,12 @@ class CbeSlideSubmitServiceTest {
         assertThat(some.getAnswer().has("parts")).isTrue();
         assertThat(some.getSolution().at("/parts/1/solution/html").asText()).isEqualTo("<p>model</p>");
         verify(access, never()).requireAccess(any(), anyString(), isNull(), any(), any());
+        assertThat(some.getDraft()).isNull();
+
+        CbeAttemptResponse.Draft draft = new CbeAttemptResponse.Draft();
+        draft.setSavedAtMillis(1_700_000_000_000L);
+        when(drafts.current(USER, SLIDE)).thenReturn(draft);
+        assertThat(service.myAttempts(SLIDE, learner()).getDraft()).isSameAs(draft);
     }
 
     private static QuestionSlideTracked gradedRow(int attemptNumber, double marks) {
