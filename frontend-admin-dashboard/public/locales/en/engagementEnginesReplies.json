@@ -72,7 +72,7 @@
         "title": "How it runs",
         "on": {
             "title": "Autopilot",
-            "hint": "Sends on its own from the first message, with no approvals. Replies are handled the way you choose for each channel."
+            "hint": "Sends on its own from the first message, with no approvals. Replies go to a person (interested leads to their counsellor) unless you let the AI answer them."
         },
         "off": {
             "title": "Supervised",

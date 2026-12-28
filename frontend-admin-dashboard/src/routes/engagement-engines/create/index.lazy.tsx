@@ -700,16 +700,9 @@ function CreateEnginePage() {
             [c]: {
                 ...prev[c],
                 ...patch,
-                // On Autopilot a channel switched on sends (and answers replies) on its own straight away.
-                ...(autopilot && patch?.enabled === true
-                    ? {
-                          auto: true,
-                          ...((c === 'WHATSAPP' || c === 'EMAIL') &&
-                          prev[c]?.autoReply === undefined
-                              ? { autoReply: true }
-                              : {}),
-                      }
-                    : {}),
+                // On Autopilot a channel switched on sends on its own straight away. Replies stay
+                // with a person unless the admin picks the AI for them.
+                ...(autopilot && patch?.enabled === true ? { auto: true } : {}),
                 // Disabling a channel clears its dependent intents — otherwise the auto/autoReply
                 // sub-toggles vanish (they only render when enabled) leaving a stale flag the user
                 // can't clear, which would report a disabled channel as auto-sending.
@@ -787,7 +780,7 @@ function CreateEnginePage() {
         // Strip the display-only label the wizard tracks so the backend gets pure {type,id}.
         const audiencePayload = audience.map(({ type, id }) => ({ type, id }));
         const channelsPayload: ChannelsConfig & ChannelsExtras = {
-            // On Autopilot every enabled channel is saved as sending (and answering) on its own.
+            // On Autopilot every enabled channel is saved as sending on its own.
             ...(autopilot ? withAutopilot(channels) : channels),
             exitOnMeetingBooked: stopOnMeeting,
             ...(bookingPageId ? { bookingPageId } : {}),

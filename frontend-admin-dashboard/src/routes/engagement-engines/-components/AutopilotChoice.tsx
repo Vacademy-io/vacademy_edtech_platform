@@ -7,21 +7,16 @@ import type { ChannelKey, ChannelsConfig } from '../-types';
 const SENDING_CHANNELS: ChannelKey[] = ['WHATSAPP', 'EMAIL', 'IN_APP', 'AI_CALL'];
 
 /**
- * Autopilot: every enabled channel sends on its own from the first message. Replies follow the
- * admin's reply choice; a channel where none was made yet lets the AI answer.
+ * Autopilot: every enabled channel sends on its own from the first message. Replies are not
+ * answered by the AI unless the admin turns that on per channel: a person, usually the
+ * counsellor the interested lead is handed to, answers them.
  */
 export function withAutopilot(channels: ChannelsConfig): ChannelsConfig {
     const out: ChannelsConfig = { ...channels };
     for (const c of SENDING_CHANNELS) {
         const cfg = out[c];
         if (!cfg?.enabled) continue;
-        out[c] = {
-            ...cfg,
-            auto: true,
-            ...((c === 'WHATSAPP' || c === 'EMAIL') && cfg.autoReply === undefined
-                ? { autoReply: true }
-                : {}),
-        };
+        out[c] = { ...cfg, auto: true };
     }
     return out;
 }
