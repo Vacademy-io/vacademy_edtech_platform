@@ -18,6 +18,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import vacademy.io.admin_core_service.features.engagement.entity.EngagementAction;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
@@ -133,6 +134,8 @@ public class EngagementSweepJob {
     @Scheduled(fixedDelayString = "${engagement.reaper.delay-ms:900000}")
     @SchedulerLock(name = "EngagementTaskReaper", lockAtMostFor = "PT5M", lockAtLeastFor = "PT10S")
     public void reapExpiredTasks() {
+        // E8: a reply a person has not answered in a day is alerted once more, before it can expire unseen.
+        realertUnansweredReplies(Instant.now());
         int expired = actionRepository.expireStaleTasks();
         // A dispatch stuck > 10 min means the pod died between claim and settle; make it visible
         // as FAILED (never OPEN — the send may have landed) so a human can reopen after checking.
@@ -140,6 +143,55 @@ public class EngagementSweepJob {
         if (expired > 0 || reaped > 0) {
             log.info("Reaper: {} tasks expired, {} stuck-dispatching settled to FAILED", expired, reaped);
         }
+    }
+
+    /** E8: a reply waits this long for a person before the team is told again. */
+    static final Duration REALERT_AFTER = Duration.ofHours(24);
+    private static final int REALERT_BATCH = 200;
+
+    /** The team alert, optional so a context without it still starts. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private EngagementTeamAlertService teamAlertService;
+
+    /**
+     * E8: replies (WhatsApp or email) a person still has to answer a day after they came in: the team is
+     * alerted once more, with the drafted answer in the inbox, instead of the task expiring at 72 hours
+     * with nobody told. One re-alert per reply.
+     */
+    void realertUnansweredReplies(Instant now) {
+        if (teamAlertService == null) return;
+        List<EngagementAction> waiting;
+        try {
+            // Between one and two days old: one re-alert in that window, and a deploy does not re-alert the past week.
+            waiting = actionRepository.findUnansweredReplies(now.minus(REALERT_AFTER), now.minus(REALERT_AFTER.multipliedBy(2)),
+                    now, REALERT_BATCH);
+        } catch (Exception e) {
+            log.warn("Unanswered-reply lookup failed: {}", e.getMessage());
+            return;
+        }
+        int alerted = 0;
+        for (EngagementAction task : waiting) {
+            try {
+                if (actionRepository.markRealerted(task.getId(), now.toString(), now) == 0) continue;
+                var engine = engineRepository.findById(task.getEngineId()).orElse(null);
+                var member = task.getMemberId() != null ? memberRepository.findById(task.getMemberId()).orElse(null) : null;
+                if (engine == null || member == null) continue;
+                teamAlertService.notifyEscalated(engine, member, task,
+                        "still unanswered after 24 hours" + (task.getDraftBody() != null ? " (a draft answer is ready)" : ""),
+                        theirWords(task.getRationale()));
+                alerted++;
+            } catch (Exception e) {
+                log.warn("Re-alert for reply {} failed: {}", task.getId(), e.getMessage());
+            }
+        }
+        if (alerted > 0) log.info("Re-alerted {} unanswered repl(ies)", alerted);
+    }
+
+    /** What the person wrote, from a reply task's note ("... Their message: ..."); null when it is not there. */
+    static String theirWords(String rationale) {
+        if (rationale == null) return null;
+        int at = rationale.lastIndexOf("Their message: ");
+        return at < 0 ? null : rationale.substring(at + "Their message: ".length()).trim();
     }
 
     /**

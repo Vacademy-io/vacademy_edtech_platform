@@ -18,8 +18,17 @@ public final class EngagementAutomatedReply {
     private static final String GREETING = "(?:(?:hi|hello|hey|dear|namaste|नमस्ते|नमस्कार|greetings|students?|friends?"
             + "|sir|ma(?:'|’)?am|and)\\W+){0,4}";
 
-    /** "we" or "our team", never "I": "Thanks for your message, I will revert tomorrow" is a person. */
-    private static final String BUSINESS_FOLLOW_ON = "(?:unavailable|will respond as soon|we(?:'|’)?ll|we will|we are|we(?:'|’)?re"
+    /**
+     * "we" or "our team", never "I": "Thanks for your message, I will revert tomorrow" is a person. A bare
+     * "we are" / "we will" is not enough (E5): an institute writing "Thanks for your message, we are
+     * interested in a demo" is a person too. It takes "we will get back / respond / revert / contact"
+     * or "we are unavailable / closed / away", the way away messages phrase it.
+     */
+    private static final String BUSINESS_FOLLOW_ON = "(?:unavailable|will respond as soon"
+            + "|we(?:'|’)?ll (?:\\w+\\s+){0,2}(?:get back|respond|revert|reply|contact|reach|be in touch|connect)"
+            + "|we will (?:\\w+\\s+){0,2}(?:get back|respond|revert|reply|contact|reach|be in touch|connect)"
+            + "|we(?:'|’)?re (?:currently |presently )?(?:unavailable|closed|away|offline|out)"
+            + "|we are (?:currently |presently )?(?:unavailable|closed|away|offline|out)"
             + "|our \\w*\\s*team|how (?:can|may|could) we|please select)";
 
     /** Only at the very start of the message. These are the only text rules email uses, see isAutomatedEmail. */

@@ -53,19 +53,6 @@ public class EngagementReplyResponder {
     private static final int MAX_DRAFT_CHARS = 4000;
 
     /**
-     * Deterministic escalate-now tripwire (design D9: money/anger/legal never auto-answer). Word-ish
-     * boundaries; matched case-insensitively against BOTH the inbound reply and the drafted answer.
-     * en + common Hinglish transliterations. Deliberately conservative — a false trip just means a
-     * human answers, which is the safe direction.
-     */
-    private static final Pattern ESCALATE_TRIPWIRE = Pattern.compile(
-            "(?i)(?:^|[^\\p{L}])(refunds?|fees?|payments?|pay(?:ing|s)?|paid|pricing|prices?|discounts?|"
-            + "invoices?|bills?|billing|charges?|charged|money|rupees?|rs\\.?|emi|install?ments?|"
-            + "cancel(?:s|led|ling|lation)?|complain(?:s|ts?|ed|ing)?|"
-            + "angry|furious|frustrated|worst|scam|fraud|cheat(?:ed|s)?|legal|lawyer|court|consumer|sue|"
-            + "paisa|paise|wapas)(?:$|[^\\p{L}])|₹");
-
-    /**
      * An unmistakable request to stop (design §10: opt-out must never be auto-answered). The whole
      * message is a STOP-style keyword, or it carries an explicit phrase anywhere. en + Hinglish.
      * Kept narrow on purpose: this opts the person out of every engine, so "I had to stop studying"
@@ -121,9 +108,19 @@ public class EngagementReplyResponder {
             + "|(?:call|phone) (?:karo|karna|kijiye|kar do|kar dena|kr do)"
             + "|(?:baad|bad) (?:mein|me|main) (?:call|phone|baat)|kal (?:call|phone|baat))(?:$|[^\\p{L}])");
 
-    /** "don't call", "never phone", "no call", "do not ring": a refusal, whatever else the text says. */
-    private static final Pattern NO_CALL = Pattern.compile(
-            "(?i)(?:^|[^\\p{L}])(?:don'?t|dont|do not|never|no|not|stop|mat|nahi|na)\\W+(?:\\w+\\W+){0,2}(?:call|phone|ring)");
+    /**
+     * "don't call", "never phone", "no call", "do not ring", "call mat karo", "phone nahi karna": a refusal,
+     * whatever else the text says. English negations come before the verb, Hindi ones after it (E5), so
+     * "number nahi lag raha, call karo" asks for a call. "my no is 98..." is a number, not a "no".
+     */
+    static final Pattern NO_CALL = Pattern.compile(
+            "(?i)(?:^|[^\\p{L}])(?:"
+            + "(?:don'?t|dont|do not|never)\\W+(?:\\w+\\W+){0,2}(?:call|phone|ring)"
+            + "|not\\W+(?:to\\W+)?(?:call|phone|ring)"
+            + "|(?<!(?:my|mera|meri|mobile|phone|contact|whatsapp)\\s)no\\W+(?:more\\W+)?(?:calls?|phone calls?|ringing)(?:$|[^\\p{L}])"
+            + "|stop\\W+(?:\\w+\\W+)?(?:call|calling|phone|phoning|ringing)"
+            + "|(?:call|phone)\\W+(?:mat|nahi|na)\\W+(?:karo|karna|kijiye|karein|karen|kare|karte|karenge)(?:$|[^\\p{L}])"
+            + "|mat\\W+(?:call|phone))");
 
     /**
      * Shows interest (D3, 2026-12-24): asks for the brochure, details, the price, a demo or a call, or says
@@ -135,13 +132,85 @@ public class EngagementReplyResponder {
             + "|more info(?:rmation)?|information|price|prices|pricing|fees?|cost|charges|plans?|quotation|quote"
             + "|demo|trial|presentation|deck|send (?:me|us)|share (?:the |your )?\\w+|contact me|reach me"
             + "|my (?:number|no|cell|mobile|phone)|whatsapp me|kitna|kitne|kya rate|rate kya|bhejo|bhej do"
-            + "|bataiye|batao|jankari|detail)(?:$|[^\\p{L}])");
+            + "|bataiye|batao|jankari|detail|discount|concession|negotiat\\w*)(?:$|[^\\p{L}])");
 
     /** A money dispute or a complaint, not a pricing question: these stay with whoever handles them. */
     static final Pattern MONEY_DISPUTE = Pattern.compile(
             "(?i)(?:^|[^\\p{L}])(refunds?|cancel(?:s|led|ling|lation)?|complain(?:s|ts?|ed|ing)?|charged|"
             + "angry|furious|frustrated|worst|scam|fraud|cheat(?:ed|s)?|legal|lawyer|court|consumer|sue|wapas)"
             + "(?:$|[^\\p{L}])");
+
+    /**
+     * F1: what a person must answer, never the AI: money trouble (a refund, a cancellation, a disputed or
+     * failed payment, an invoice problem), a request for a discount or a custom price, anger, a complaint
+     * or a legal threat. A pricing question ("what are the fees", "kitna hai") is not here: the AI answers
+     * it from the brief or the price sheet.
+     */
+    static final Pattern NEEDS_A_PERSON = Pattern.compile(
+            "(?i)(?:^|[^\\p{L}])(refunds?|cancel(?:s|led|ling|lation)?|complain(?:s|ts?|ed|ing)?|charged|"
+            + "angry|furious|frustrated|worst|scam|fraud|cheat(?:ed|s)?|legal|lawyer|court|consumer|sue|wapas|"
+            + "invoices?|discounts?|concessions?|negotiat\\w*|(?:payment|transaction)s? (?:failed|failure|declined|stuck|pending)|"
+            + "(?:money|amount|paise|paisa) (?:deducted|cut|kat gay[ae])|paise kat)(?:$|[^\\p{L}])");
+
+    /** F1: words an automatic answer must never use on its own: it would be promising money terms. */
+    static final Pattern DRAFT_MONEY_PROMISE = Pattern.compile(
+            "(?i)(?:^|[^\\p{L}])(refunds?|discounts?|concessions?|cashback|waive[ds]?|free of cost|money back"
+            + "|emi|install?ments?)(?:$|[^\\p{L}])");
+
+    /**
+     * F1: a price in a drafted answer: a currency before it ("Rs 4,999", "₹12000", "$499", "AUD 99"), a unit
+     * after it ("4999/-", "5000 rupees", "1.5 lakh", "5k"), or a price word just before it ("the fee is 4999").
+     */
+    static final Pattern PRICE_FIGURE = Pattern.compile(
+            "(?i)(?:₹|£|€|\\$|\\brs\\.?|\\binr\\b|\\brupees?\\b|\\busd\\b|\\baud\\b|\\bgbp\\b)\\s*"
+            + "([0-9][0-9,]*(?:\\.[0-9]+)?)(\\s*(?:k|lakhs?|lacs?)\\b)?"
+            + "|([0-9][0-9,]*(?:\\.[0-9]+)?)\\s*(/-|\\brupees?\\b|\\brs\\b|\\binr\\b|\\busd\\b|\\baud\\b|\\bdollars?\\b"
+            + "|\\blakhs?\\b|\\blacs?\\b|k\\b)"
+            + "|\\b(?:fees?|price|prices|cost|costs|charges?|priced at|per (?:year|month|annum|student|seat))"
+            + "\\D{0,15}?([0-9][0-9,]{2,}(?:\\.[0-9]+)?)");
+
+    /** Every number in a text as an amount: "1.5 lakh" is 150000, "5k" is 5000, separators ignored. */
+    static java.util.Set<java.math.BigDecimal> amounts(String text) {
+        java.util.Set<java.math.BigDecimal> out = new java.util.HashSet<>();
+        if (text == null) return out;
+        Matcher m = Pattern.compile("(?i)([0-9][0-9,]*(?:\\.[0-9]+)?)(\\s*(?:k|lakhs?|lacs?)\\b)?").matcher(text);
+        while (m.find()) {
+            java.math.BigDecimal v = amount(m.group(1), m.group(2));
+            if (v != null) out.add(v);
+        }
+        return out;
+    }
+
+    private static java.math.BigDecimal amount(String digits, String unit) {
+        try {
+            java.math.BigDecimal v = new java.math.BigDecimal(digits.replace(",", ""));
+            String u = unit == null ? "" : unit.trim().toLowerCase(Locale.ROOT);
+            if (u.equals("k")) v = v.multiply(java.math.BigDecimal.valueOf(1000));
+            else if (u.startsWith("lakh") || u.startsWith("lac")) v = v.multiply(java.math.BigDecimal.valueOf(100000));
+            return v.stripTrailingZeros();
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /**
+     * F1: every price the draft quotes is an amount that appears in what the AI may quote from (the brief
+     * and the assets' titles and descriptions), whatever the format: "₹1,50,000" grounds "1.5 lakh". Null
+     * when they all do; else the first figure that does not.
+     */
+    static String unknownPrice(String draft, String groundTruth) {
+        if (draft == null) return null;
+        java.util.Set<java.math.BigDecimal> ground = amounts(groundTruth);
+        Matcher m = PRICE_FIGURE.matcher(draft);
+        while (m.find()) {
+            java.math.BigDecimal v = m.group(1) != null ? amount(m.group(1), m.group(2))
+                    : m.group(3) != null ? amount(m.group(3), m.group(4) != null && !m.group(4).startsWith("/")
+                            && m.group(4).trim().matches("(?i)k|lakhs?|lacs?") ? m.group(4) : null)
+                    : amount(m.group(5), null);
+            if (v != null && !ground.contains(v)) return m.group().trim();
+        }
+        return null;
+    }
 
     /** Interest that goes to a counsellor: an interest word or a call request, no stop, no dispute. */
     static boolean showsInterest(String text) {
@@ -206,6 +275,17 @@ public class EngagementReplyResponder {
     @Autowired(required = false)
     private EngagementCoordinationService coordination;
 
+    /** E3: the person's name for the reply AI; optional like the rest. */
+    @Autowired(required = false)
+    private ContactResolver contactResolver;
+
+    @Autowired(required = false)
+    private EngagementReadDao readDao;
+
+    /** E6: contact details a person writes in a reply; optional like the rest. */
+    @Autowired(required = false)
+    private EngagementLeadContactCapture contactCapture;
+
     /** Most files one reply may carry; the model is told 3, this is the server-side cap. */
     private static final int MAX_ATTACHMENTS = 3;
 
@@ -228,6 +308,15 @@ public class EngagementReplyResponder {
 
     /** Handle one inbound reply. Returns true if it produced a reply action (answered or escalated). */
     public boolean handleReply(String instituteId, String phone, String replyText, String wamid) {
+        return handleReply(instituteId, phone, replyText, wamid, List.of());
+    }
+
+    /**
+     * D8: {@code replyText} joins a run of messages; {@code earlierWamids} are the ids of all but the last.
+     * They are claimed together with the last one, before any answer, so no later sweep answers them alone.
+     */
+    public boolean handleReply(String instituteId, String phone, String replyText, String wamid,
+                               List<String> earlierWamids) {
         if (wamid == null || wamid.isBlank()) return false; // no stable id → can't dedup → skip
         String phone10 = last10(phone);
         if (phone10 == null || replyText == null || replyText.isBlank()) return false;
@@ -248,6 +337,11 @@ public class EngagementReplyResponder {
         // single slot and can be re-claimed when the member set changes between overlapping sweeps;
         // the set cannot.
         if (memberRepository.claimHandledReply(instituteId, wamid, now) == 0) return false;
+        if (earlierWamids != null) {
+            for (String w : earlierWamids) {
+                if (w != null && !w.isBlank()) memberRepository.claimHandledReply(instituteId, w, now);
+            }
+        }
         // Secondary marker on all matching members (observability + legacy dedup path).
         memberRepository.claimReplyWamidForPhone(instituteId, phone10, wamid, now);
 
@@ -291,6 +385,7 @@ public class EngagementReplyResponder {
             note.setActionType("SEND_MESSAGE");
             note.setChannel("WHATSAPP");
             note.setStatus("OPEN");
+            note.setVariablesJson("{\"_info\":\"1\"}");
             note.setRationale(cap("Asked to stop messages — opted out of " + stopped
                     + " engine membership(s) for this number. No auto-reply was sent. Their message: " + replyText));
             note.setPriority(BigDecimal.valueOf(85));
@@ -330,17 +425,18 @@ public class EngagementReplyResponder {
                 ? prompt.getCompiledText() : (engine.getObjective() != null ? engine.getObjective() : engine.getName());
 
         List<EngagementAsset> assets = assetService != null ? assetService.list(engine.getId()) : List.of();
-        // A link the model repeats from a asset is as grounded as one in the brief.
-        StringBuilder grounding = new StringBuilder(compiled);
-        for (EngagementAsset a : assets) grounding.append('\n').append(a.getUrl());
-        String groundTruth = grounding.toString();
+        String groundTruth = groundTruth(compiled, assets);
 
         // Q7: answer in the language they wrote in, and remember it for the engine's next messages.
         String leadLanguage = rememberLanguage(cand.getMemberId(), replyText, now);
+        // E6: a phone number or email they wrote is saved on the lead.
+        captureContact(cand.getMemberId(), replyText, "WHATSAPP");
 
         EngagementReplyBrain.ReplyDecision decision;
         try {
-            decision = replyBrain.decide(engine, compiled, replyText, assets, leadLanguage);
+            decision = replyBrain.decide(engine, compiled, replyText, assets, leadLanguage,
+                    replyContext(cand.getMemberId(), "WHATSAPP"));
+            if (decision == null) throw new IllegalStateException("the reply brain gave no decision");
         } catch (Exception e) {
             // Brain failure must not swallow the reply: leave it as an escalated task so a human sees it.
             log.warn("Reply brain failed for engine {} — escalating to a human task: {}", engine.getId(), e.getMessage());
@@ -372,9 +468,13 @@ public class EngagementReplyResponder {
             String override = escalationOverride(replyText, decision.reply(), groundTruth);
             if (override != null) {
                 log.info("Auto-reply overridden to ESCALATE for member {}: {}", cand.getMemberId(), override);
-                decision = new EngagementReplyBrain.ReplyDecision("ESCALATE", decision.reply(), override, "tripwire",
-                        List.of(), null, decision.usage());
+                decision = decision.escalated(override, "tripwire");
             }
+        }
+        // E8: an answer the AI is not sure of goes to a person, with the draft.
+        if (decision.isAnswer() && decision.confidence() < EngagementReplyBrain.MIN_CONFIDENCE) {
+            decision = decision.escalated("The AI was not sure of this answer (confidence "
+                    + Math.round(decision.confidence() * 100) + "%).", "uncertainty");
         }
 
         // Attachments: the model names assets ids, the server decides which are real. An id from another
@@ -386,7 +486,7 @@ public class EngagementReplyResponder {
             decision = new EngagementReplyBrain.ReplyDecision("ESCALATE", decision.reply(),
                     "The reply promised material that is not in the assets.", "missing_material",
                     List.of(), decision.requestedMaterial() != null ? decision.requestedMaterial() : "the material they asked for",
-                    decision.usage());
+                    decision.usage(), decision.label(), decision.confidence());
         }
 
         EngagementAction action = new EngagementAction();
@@ -399,15 +499,7 @@ public class EngagementReplyResponder {
         action.setChannel("WHATSAPP");
         action.setStatus("OPEN");
         action.setDraftBody(cap(decision.reply()));
-        if (!attach.isEmpty()) {
-            try {
-                action.setVariablesJson(JSON.writeValueAsString(java.util.Map.of(
-                        EngagementDispatcher.VAR_ASSET_IDS,
-                        String.join(",", attach.stream().map(EngagementAsset::getId).toList()))));
-            } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
-                throw new IllegalStateException(e); // a map of two strings always serializes
-            }
-        }
+        action.setVariablesJson(replyVariables(null, attach, decision));
         action.setRationale(cap(decision.isAnswer() ? decision.reason()
                 : "Escalated (" + (decision.escalationType() != null ? decision.escalationType() : "review") + "): "
                         + decision.reason()));
@@ -421,7 +513,7 @@ public class EngagementReplyResponder {
         // no AI callback for them then.
         boolean goesToCounsellor = interestHandover != null
                 && EngagementInterestHandover.interestedListId(engine) != null
-                && (showsInterest(replyText) || decision.isMissingMaterial());
+                && interested(replyText, decision);
         if (!decision.isAnswer() && isCallRequest(replyText) && !goesToCounsellor) {
             proposeCallbackCall(engine, cand.getMemberId(), replyText, now);
         }
@@ -477,6 +569,12 @@ public class EngagementReplyResponder {
             // D3: an interested person goes to a counsellor, whose alert carries these words.
             boolean handed = goesToCounsellor && interestHandover.handOver(engine, cand.getMemberId(), "WHATSAPP",
                     "They replied on WhatsApp", replyText, true) != null;
+            if (handed) {
+                // The counsellor answers them: the draft stays visible, closed, so two people do not both answer.
+                action.setStatus("DONE");
+                action.setRationale(cap("Handed to a counsellor, who answers them. " + action.getRationale()));
+                actionRepository.save(action);
+            }
             if (!handed && teamAlertService != null) {
                 // The task is the durable record; people are told now, not when they next open the inbox.
                 var alertMember = memberRepository.findById(cand.getMemberId()).orElse(null);
@@ -487,6 +585,10 @@ public class EngagementReplyResponder {
                         teamAlertService.notifyEscalated(engine, alertMember, action, decision.reason(), replyText);
                     }
                 }
+            }
+            // E8: they wrote first and wait for an answer; a person answers, so tell them so now.
+            if (wantsHoldingReply(replyText, decision)) {
+                sendHoldingReply(engine, cand.getMemberId(), "WHATSAPP", leadLanguage, handed, null, now);
             }
         }
 
@@ -567,6 +669,7 @@ public class EngagementReplyResponder {
         if (optOut) {
             int stopped = memberRepository.optOutByPhone(instituteId, phone10, now);
             if (outcomeService != null) outcomeService.mirrorOptOut(instituteId, live, "WHATSAPP", replyText);
+            note.setVariablesJson("{\"_info\":\"1\"}");
             note.setRationale(cap("Asked to stop messages — opted out of " + stopped
                     + " engine membership(s) for this number. No auto-reply was sent. Their message: " + replyText));
             actionRepository.save(note);
@@ -769,6 +872,14 @@ public class EngagementReplyResponder {
         if (handledAsMeetingReply(instituteId, "EMAIL", null, from, body, replyKey(messageId))) return true;
 
         List<EngagementReplyMemberQueries.LiveMember> live = replyMemberQueries.findLiveMembersByEmail(instituteId, from);
+        // D4: written from another address, but it answers one of our emails: the conversation it answers. Only
+        // a person handles it: an answer would go to the lead's own address, and the writer is not the lead,
+        // so no opt-out, exit, contact capture or handover follows from it.
+        boolean otherAddress = false;
+        if (live.isEmpty() && repliedToActionId != null && !repliedToActionId.isBlank()) {
+            live = replyMemberQueries.findLiveMemberOfAction(instituteId, repliedToActionId);
+            otherAddress = !live.isEmpty();
+        }
         Instant now = Instant.now();
         if (live.isEmpty()) {
             // No engine holds them: a lead handed to a counsellor writes to that counsellor (O4).
@@ -788,12 +899,13 @@ public class EngagementReplyResponder {
         note.setExpiresAt(now.plus(Duration.ofHours(taskExpireHours)));
 
         String theirWords = OWN_UNSUBSCRIBE_LINE.matcher(body).replaceAll(" ");
-        if (OPT_OUT.matcher(theirWords).find() || (!topic.isEmpty() && OPT_OUT.matcher(topic).find())) {
+        if (!otherAddress && (OPT_OUT.matcher(theirWords).find() || (!topic.isEmpty() && OPT_OUT.matcher(topic).find()))) {
             int stopped = memberRepository.optOutMembers(live.stream().map(m -> m.getMemberId()).toList(), now);
             if (outcomeService != null) outcomeService.mirrorOptOut(instituteId, live, "EMAIL", body);
             note.setEngineId(target.getEngineId());
             note.setMemberId(target.getMemberId());
             note.setPriority(BigDecimal.valueOf(85));
+            note.setVariablesJson("{\"_info\":\"1\"}");
             note.setRationale(cap("Asked by email to stop — opted out of " + stopped
                     + " engine membership(s) for this address. Their message: " + body));
             actionRepository.save(note);
@@ -801,7 +913,7 @@ public class EngagementReplyResponder {
             return true;
         }
 
-        if (NOT_INTERESTED_CLEAR.matcher(body).find() && outcomeService != null) {
+        if (!otherAddress && NOT_INTERESTED_CLEAR.matcher(body).find() && outcomeService != null) {
             List<EngagementReplyMemberQueries.LiveMember> left =
                     outcomeService.exitNotInterested(instituteId, live, "EMAIL", body, now);
             if (!left.isEmpty()) {
@@ -820,49 +932,172 @@ public class EngagementReplyResponder {
             return true;
         }
 
-        String label = STOP_MENTION.matcher(body).find() || NOT_INTERESTED_CLEAR.matcher(body).find() ? "stop-mention"
+        String label = otherAddress ? "from " + from
+                : STOP_MENTION.matcher(body).find() || NOT_INTERESTED_CLEAR.matcher(body).find() ? "stop-mention"
                 : isCallRequest(body) ? "callback"
-                : ESCALATE_TRIPWIRE.matcher(body).find() ? "money/complaint" : null;
-
-        // D3 (2026-12-24): a person who wrote back ("please share your brochure", "contact me on my cell")
-        // goes to a counsellor now, when the engine names a list for interested leads: the lead moves there,
-        // that list's pool assigns it and the counsellor is alerted with these words. Until then such a
-        // reply waited in the inbox as a task with no draft and expired after taskExpireHours. A stop
-        // mention or a dispute (refund, complaint, legal) still goes to the inbox for whoever handles
-        // those; a pricing question ("share your fees") is interest and goes to the counsellor.
-        if (interestHandover != null && !"stop-mention".equals(label) && !MONEY_DISPUTE.matcher(body).find()) {
-            EngagementEngine handingEngine = askingEngine != null ? askingEngine
-                    : engineRepository.findById(target.getEngineId()).orElse(null);
-            if (handingEngine != null && interestHandover.handOver(handingEngine, target.getMemberId(), "EMAIL",
-                    "callback".equals(label) ? "They replied by email asking for a call" : "They replied by email",
-                    body, true) != null) {
-                for (EngagementReplyMemberQueries.LiveMember m : live) {
-                    long cadence = m.getCadenceHours() != null ? Math.max(m.getCadenceHours(), 1) : 72;
-                    memberRepository.markReplyHandled(m.getMemberId(), now, now.plus(Duration.ofHours(cadence)));
-                }
-                return true;
-            }
-        }
+                : NEEDS_A_PERSON.matcher(body).find() ? "money/complaint" : null;
+        EngagementEngine engine = askingEngine != null ? askingEngine
+                : engineRepository.findById(target.getEngineId()).orElse(null);
+        // E6: a phone number or email they wrote is saved on the lead.
+        if (!otherAddress) captureContact(target.getMemberId(), body, "EMAIL");
         // A second message while the first still waits for a person: inbox only, no second alert.
         boolean alreadyWaiting = actionRepository.countOpenRepliesSince(target.getMemberId(),
                 now.minus(Duration.ofHours(REPLY_ALERT_QUIET_HOURS))) > 0;
+
+        // E1: the reply AI reads an email like a WhatsApp reply. With channels.EMAIL.autoReply on it answers
+        // in the thread by itself; otherwise its answer waits in the task as a ready draft (E8). A stop
+        // mention is a person's to read, with no draft.
+        // The AI is not asked when the answer is a person's anyway (a stop, a call request, money trouble, a
+        // writer who is not the lead), or when the engine neither answers nor drafts email (no tokens spent).
+        boolean askAi = engine != null && label == null && (emailAutoReply(engine) || emailDrafts(engine));
+        EmailTurn turn = askAi ? emailTurn(engine, target, body, now) : null;
+        EngagementReplyBrain.ReplyDecision decision = turn != null ? turn.decision() : null;
+        if (decision != null && decision.isAutomated()) {
+            // The AI took it for a machine. The fixed checks above did not, so a person still sees it, without
+            // an alert and below the real replies.
+            note.setEngineId(target.getEngineId());
+            note.setMemberId(target.getMemberId());
+            note.setPriority(BigDecimal.valueOf(30));
+            note.setVariablesJson("{\"_info\":\"1\"}");
+            note.setRationale(cap("Probably an automated email (" + decision.reason() + "); nothing was sent. Check it. "
+                    + "Their message: " + body));
+            EngagementLlmUsage.applyTo(decision.usage(), note);
+            actionRepository.save(note);
+            markHandled(live, now);
+            return true;
+        }
+        boolean autoAnswer = decision != null && decision.isAnswer() && emailAutoReply(engine);
+        // O2: only interest goes to a counsellor: a question, an objection or "ok thanks" is answered here.
+        // Before this every email reply but a stop or a dispute was handed over. The same rule as WhatsApp.
+        boolean interest = !otherAddress && !"stop-mention".equals(label)
+                && (decision != null ? interested(body, decision) : showsInterest(body));
+
         note.setEngineId(target.getEngineId());
         note.setMemberId(target.getMemberId());
-        note.setPriority(BigDecimal.valueOf(label != null ? 85 : 75));
-        note.setVariablesJson(emailAnswerVariables(topic, messageId, answeringSender(instituteId, target, mailbox)));
-        note.setRationale(cap("Replied by email" + (label != null ? " (" + label + ")" : "")
-                + ". Answer them by email; the engine sends nothing new until its next check. Their message: "
-                + body));
+        note.setPromptVersionId(turn != null ? turn.promptId() : null);
+        note.setPriority(BigDecimal.valueOf(autoAnswer ? 60 : label != null ? 85 : 75));
+        String emailVars = emailAnswerVariables(topic, messageId, answeringSender(instituteId, target, mailbox));
+        note.setVariablesJson(replyVariables(emailVars, turn != null ? turn.attach() : List.of(), decision));
+        if (decision != null && decision.reply() != null) note.setDraftBody(cap(decision.reply()));
+        note.setRationale(cap(autoAnswer ? "Answered by email: " + decision.reason() + " Their message: " + body
+                : "Replied by email" + (label != null ? " (" + label + ")" : "")
+                  + (decision != null && !decision.isAnswer() ? ". " + decision.reason() : "")
+                  + ". Answer them by email" + (decision != null && decision.reply() != null ? " (a draft is ready)" : "")
+                  + "; the engine sends nothing new until its next check. Their message: " + body));
+        if (decision != null) EngagementLlmUsage.applyTo(decision.usage(), note);
         EngagementAction savedNote = actionRepository.save(note);
+        if (savedNote == null) savedNote = note;
+        markHandled(live, now);
+
+        boolean sent = autoAnswer && sendNow(savedNote, instituteId, now);
+        if (interest && interestHandover != null && engine != null
+                && interestHandover.handOver(engine, target.getMemberId(), "EMAIL",
+                        "callback".equals(label) ? "They replied by email asking for a call" : "They replied by email",
+                        body, true) != null) {
+            // D3: the counsellor takes it from here; the answer (if any) already went out. An unsent draft is
+            // closed, so the inbox and the counsellor do not both answer.
+            if (!sent) {
+                savedNote.setStatus("DONE");
+                savedNote.setRationale(cap("Handed to a counsellor, who answers them. " + savedNote.getRationale()));
+                actionRepository.save(savedNote);
+            }
+            if (!sent && emailAutoReply(engine) && wantsHoldingReply(body, decision)) {
+                sendHoldingReply(engine, target.getMemberId(), "EMAIL", EngagementDecisionService.rememberedLanguage(
+                        memberRepository.findById(target.getMemberId()).orElse(null)), true, emailVars, now);
+            }
+            return true;
+        }
+        if (!sent) {
+            if (!alreadyWaiting || label != null) {
+                alertReplyWaiting(target, savedNote, "they replied by email" + (label != null ? " (" + label + ")" : ""), body);
+            }
+            if (engine != null && emailAutoReply(engine) && wantsHoldingReply(body, decision)) {
+                sendHoldingReply(engine, target.getMemberId(), "EMAIL", EngagementDecisionService.rememberedLanguage(
+                        memberRepository.findById(target.getMemberId()).orElse(null)), false, emailVars, now);
+            }
+        }
+        return true;
+    }
+
+    /** E1: the reply AI's verdict on one email, after the server-side checks, and the files to attach. */
+    record EmailTurn(EngagementReplyBrain.ReplyDecision decision, List<EngagementAsset> attach, String promptId) {}
+
+    private EmailTurn emailTurn(EngagementEngine engine, EngagementReplyMemberQueries.LiveMember target,
+                                String body, Instant now) {
+        EngagementPromptVersion prompt = promptRepository
+                .findTopByEngineIdAndStatusOrderByVersionDesc(engine.getId(), "ACTIVE").orElse(null);
+        String compiled = prompt != null && prompt.getCompiledText() != null
+                ? prompt.getCompiledText() : (engine.getObjective() != null ? engine.getObjective() : engine.getName());
+        List<EngagementAsset> assets = assetService != null ? assetService.list(engine.getId()) : List.of();
+        String ground = groundTruth(compiled, assets);
+        String language = rememberLanguage(target.getMemberId(), body, now);
+        EngagementReplyBrain.ReplyDecision d;
+        try {
+            d = replyBrain.decide(engine, compiled, body, assets, language, replyContext(target.getMemberId(), "EMAIL"));
+            if (d == null) throw new IllegalStateException("the reply brain gave no decision");
+        } catch (Exception e) {
+            log.warn("Reply brain failed on an email for engine {}: {}", engine.getId(), e.getMessage());
+            d = new EngagementReplyBrain.ReplyDecision("ESCALATE", null, "Auto-reply unavailable — please answer manually.", "other");
+        }
+        if (d.isAnswer()) {
+            String override = escalationOverride(body, d.reply(), ground);
+            if (override != null) d = d.escalated(override, "tripwire");
+        }
+        if (d.isAnswer() && d.confidence() < EngagementReplyBrain.MIN_CONFIDENCE) {
+            d = d.escalated("The AI was not sure of this answer (confidence " + Math.round(d.confidence() * 100) + "%).",
+                    "uncertainty");
+        }
+        List<EngagementAsset> attach = assetService == null ? List.of()
+                : assetService.resolve(engine.getId(), d.assetIds()).stream().limit(MAX_ATTACHMENTS).toList();
+        if (d.isAnswer() && d.assetIds() != null && !d.assetIds().isEmpty() && attach.isEmpty()) {
+            d = new EngagementReplyBrain.ReplyDecision("ESCALATE", d.reply(), "The reply promised material that is not in the assets.",
+                    "missing_material", List.of(), d.requestedMaterial() != null ? d.requestedMaterial() : "the material they asked for",
+                    d.usage(), d.label(), d.confidence());
+        }
+        return new EmailTurn(d, attach, prompt != null ? prompt.getId() : null);
+    }
+
+    /** E8: the AI drafts an answer to every email reply for the person who answers it (channels.EMAIL.draftReplies). */
+    static boolean emailDrafts(EngagementEngine engine) {
+        if (engine == null || !"ACTIVE".equals(engine.getStatus())) return false;
+        try {
+            com.fasterxml.jackson.databind.JsonNode email = JSON.readTree(engine.getChannels()).path("EMAIL");
+            return email.path("enabled").asBoolean(false) && email.path("draftReplies").asBoolean(false);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** E1: the engine answers email replies by itself (channels.EMAIL.autoReply), live and not stopped. */
+    static boolean emailAutoReply(EngagementEngine engine) {
+        if (engine == null || !"ACTIVE".equals(engine.getStatus()) || Boolean.TRUE.equals(engine.getAutoSendKilled())) {
+            return false;
+        }
+        try {
+            com.fasterxml.jackson.databind.JsonNode email = JSON.readTree(engine.getChannels()).path("EMAIL");
+            return email.path("enabled").asBoolean(false) && email.path("autoReply").asBoolean(false);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Claim and send a reply action now; true when it went out. A failure leaves a visible task or FAILED row. */
+    private boolean sendNow(EngagementAction action, String instituteId, Instant now) {
+        if (actionRepository.claimForDispatch(action.getId(), instituteId, now) != 1) return false;
+        EngagementAction claimed = actionRepository.findById(action.getId()).orElse(action);
+        try {
+            return "SENT".equals(dispatcher.dispatchClaimed(claimed, null, ACTOR).getStatus());
+        } catch (Exception e) {
+            log.info("Automatic answer for member {} not sent, left for a person: {}", action.getMemberId(), e.getMessage());
+            return false;
+        }
+    }
+
+    private void markHandled(List<EngagementReplyMemberQueries.LiveMember> live, Instant now) {
         for (EngagementReplyMemberQueries.LiveMember m : live) {
             long cadence = m.getCadenceHours() != null ? Math.max(m.getCadenceHours(), 1) : 72;
             memberRepository.markReplyHandled(m.getMemberId(), now, now.plus(Duration.ofHours(cadence)));
         }
-        if (!alreadyWaiting || label != null) {
-            alertReplyWaiting(target, savedNote != null ? savedNote : note,
-                    "they replied by email" + (label != null ? " (" + label + ")" : ""), body);
-        }
-        return true;
     }
 
     /**
@@ -1059,11 +1294,26 @@ public class EngagementReplyResponder {
         if (isCallRequest(inbound)) {
             return "Reply asks for a call back — a person should schedule the call.";
         }
-        if (ESCALATE_TRIPWIRE.matcher(inbound).find()) {
-            return "Reply mentions money/anger/legal terms — human review required.";
+        // F1: a pricing question is answered; money trouble, a discount, anger or a legal threat is a person's.
+        if (NEEDS_A_PERSON.matcher(inbound).find()) {
+            return "Reply is about a refund, a payment problem, a discount, a complaint or a legal matter — a person answers it.";
         }
-        if (draftedReply != null && ESCALATE_TRIPWIRE.matcher(draftedReply).find()) {
-            return "Drafted answer touches money/anger/legal terms — human review required.";
+        if (draftedReply != null && MONEY_DISPUTE.matcher(draftedReply).find()) {
+            return "Drafted answer touches refunds, cancellations or complaints — a person checks it.";
+        }
+        // A discount or an EMI the brief itself offers may be quoted; one it does not is a promise.
+        if (draftedReply != null) {
+            String briefLow = brief != null ? brief.toLowerCase(Locale.ROOT) : "";
+            Matcher promise = DRAFT_MONEY_PROMISE.matcher(draftedReply);
+            while (promise.find()) {
+                if (!briefLow.contains(promise.group(1).toLowerCase(Locale.ROOT))) {
+                    return "Drafted answer offers " + promise.group(1) + ", which the brief does not — a person checks it.";
+                }
+            }
+        }
+        String price = unknownPrice(draftedReply, brief);
+        if (price != null) {
+            return "Drafted answer quotes a price (" + price + ") that is not in the brief or the price sheet.";
         }
         if (draftedReply != null) {
             // Any link in the auto-send must literally appear in the engine's brief — an invented or
@@ -1080,6 +1330,187 @@ public class EngagementReplyResponder {
             }
         }
         return null;
+    }
+
+    // ------------------------------------------------------------------ Stage 4 helpers
+
+    /** The AI may quote what is in the brief, and the assets' titles, descriptions and links (F1). */
+    static String groundTruth(String compiled, List<EngagementAsset> assets) {
+        StringBuilder g = new StringBuilder(compiled != null ? compiled : "");
+        for (EngagementAsset a : assets) {
+            g.append('\n').append(a.getTitle() != null ? a.getTitle() : "");
+            if (a.getDescription() != null) g.append(" ").append(a.getDescription());
+            if (a.getUrl() != null) g.append('\n').append(a.getUrl());
+        }
+        return g.toString();
+    }
+
+    /**
+     * O2/E2: the reply shows interest: the AI's label says so, or the words do (the regex is the safety
+     * net when the AI is down), and it is no stop and no dispute. A missing price list or brochure is
+     * interest too: a counsellor sends it.
+     */
+    static boolean interested(String text, EngagementReplyBrain.ReplyDecision decision) {
+        if (text != null && (OPT_OUT.matcher(text).find() || STOP_MENTION.matcher(text).find()
+                || NOT_INTERESTED_CLEAR.matcher(text).find() || MONEY_DISPUTE.matcher(text).find())) {
+            return false;
+        }
+        if (decision != null && decision.label() != null
+                && List.of("not_interested", "opt_out", "wrong_person", "automated", "complaint", "refund_or_legal")
+                        .contains(decision.label())) {
+            return false;
+        }
+        return showsInterest(text) || (decision != null && (decision.showsInterest() || decision.isMissingMaterial()));
+    }
+
+    /** The reply action's variables: the email thread ones, the files, and the AI's label (E2). */
+    static String replyVariables(String base, List<EngagementAsset> attach, EngagementReplyBrain.ReplyDecision decision) {
+        java.util.Map<String, String> vars = new java.util.LinkedHashMap<>();
+        if (base != null) {
+            try {
+                JSON.readTree(base).fields().forEachRemaining(e -> vars.put(e.getKey(), e.getValue().asText()));
+            } catch (Exception ignored) {
+                // unreadable base: the label and files still go in
+            }
+        }
+        if (attach != null && !attach.isEmpty()) {
+            vars.put(EngagementDispatcher.VAR_ASSET_IDS, String.join(",", attach.stream().map(EngagementAsset::getId).toList()));
+        }
+        if (decision != null && decision.label() != null) {
+            vars.put(VAR_LABEL, decision.label());
+            vars.put(VAR_CONFIDENCE, String.valueOf(Math.round(decision.confidence() * 100) / 100.0));
+        }
+        if (vars.isEmpty()) return null;
+        try {
+            return JSON.writeValueAsString(vars);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** variables_json keys: the reply's class and the AI's confidence (E2), a holding reply (E8). */
+    static final String VAR_LABEL = "_label";
+    static final String VAR_CONFIDENCE = "_confidence";
+    static final String VAR_HOLDING = "_holding";
+
+    /**
+     * E3: what the reply AI knows of the conversation: our last messages to the person (our answers to
+     * them included) and who they are. Best effort: without it the AI still answers from the brief.
+     */
+    EngagementReplyBrain.ReplyContext replyContext(String memberId, String channel) {
+        String conversation = null;
+        String person = null;
+        try {
+            conversation = EngagementDecisionService.renderLastSends(
+                    actionRepository.findTop5ByMemberIdAndStatusOrderByDispatchedAtDesc(memberId, "SENT"), null);
+            EngagementMember m = memberRepository.findById(memberId).orElse(null);
+            if (m != null) {
+                StringBuilder p = new StringBuilder();
+                if (contactResolver != null) {
+                    var subjects = contactResolver.resolve(List.of(m));
+                    String name = subjects.isEmpty() ? null : subjects.get(0).getName();
+                    if (name != null && !name.isBlank()) p.append("Name: ").append(name.trim()).append('\n');
+                }
+                if (readDao != null && m.getAudienceResponseId() != null) {
+                    EngagementReadDao.LeadArrival arrival = readDao.leadArrival(m.getAudienceResponseId());
+                    if (arrival != null && arrival.family() != null) {
+                        p.append("How they reached us: ").append(arrival.family().inbound()
+                                ? "they enquired (" + arrival.family().name().toLowerCase(Locale.ROOT).replace('_', ' ') + ")"
+                                : "we contacted them first").append('\n');
+                    }
+                }
+                person = p.length() == 0 ? null : p.toString().trim();
+            }
+        } catch (Exception e) {
+            log.debug("Reply context for member {} not built: {}", memberId, e.getMessage());
+        }
+        return new EngagementReplyBrain.ReplyContext(channel, conversation, person);
+    }
+
+    /**
+     * E8: a holding reply is due when a person answers their message: they wrote, the AI did not answer,
+     * and it is not a stop, a "not interested", a wrong person or a machine.
+     */
+    static boolean wantsHoldingReply(String text, EngagementReplyBrain.ReplyDecision decision) {
+        if (decision == null || decision.isAnswer() || decision.isAutomated()) return false;
+        if (text != null && (OPT_OUT.matcher(text).find() || STOP_MENTION.matcher(text).find()
+                || NOT_INTERESTED_CLEAR.matcher(text).find())) {
+            return false;
+        }
+        return decision.label() == null
+                || !List.of("not_interested", "opt_out", "wrong_person", "automated").contains(decision.label());
+    }
+
+    /** E8: the holding reply in the person's language; with a handover it says a person will call. */
+    static String holdingText(String language, boolean handedOver) {
+        String code = language == null ? "en" : language;
+        return switch (code) {
+            case "hinglish" -> handedOver
+                    ? "Aapke message ke liye dhanyavaad! Hamari team se koi aapko jaldi hi call karega."
+                    : "Aapke message ke liye dhanyavaad! Hamari team jaldi hi aapko jawab degi.";
+            case "hi" -> handedOver
+                    ? "आपके संदेश के लिए धन्यवाद! हमारी टीम से कोई आपको जल्द ही कॉल करेगा।"
+                    : "आपके संदेश के लिए धन्यवाद! हमारी टीम जल्द ही आपको जवाब देगी।";
+            default -> handedOver
+                    ? "Thank you for your message! Someone from our team will call you shortly."
+                    : "Thank you for your message! Someone from our team will get back to you shortly.";
+        };
+    }
+
+    /** How long after one holding reply the next may go: one per conversation day, never a stream. */
+    static final Duration HOLDING_GAP = Duration.ofHours(24);
+
+    /**
+     * E8: tell the person their message reached a person. Sent like an answer (in the WhatsApp window or
+     * in the email thread), at most one a day. Best effort: the task and the alert stand either way.
+     */
+    void sendHoldingReply(EngagementEngine engine, String memberId, String channel, String language,
+                          boolean handedOver, String emailVars, Instant now) {
+        try {
+            if (actionRepository.countHoldingRepliesSince(memberId, now.minus(HOLDING_GAP)) > 0) return;
+            EngagementAction hold = new EngagementAction();
+            hold.setEngineId(engine.getId());
+            hold.setMemberId(memberId);
+            hold.setInstituteId(engine.getInstituteId());
+            hold.setKind("REPLY");
+            hold.setActionType("SEND_MESSAGE");
+            hold.setChannel(channel);
+            hold.setStatus("OPEN");
+            hold.setDraftBody(holdingText(language, handedOver));
+            java.util.Map<String, String> vars = new java.util.LinkedHashMap<>();
+            if (emailVars != null) {
+                JSON.readTree(emailVars).fields().forEachRemaining(e -> vars.put(e.getKey(), e.getValue().asText()));
+            }
+            vars.put(VAR_HOLDING, "1");
+            hold.setVariablesJson(JSON.writeValueAsString(vars));
+            hold.setRationale("Holding reply: a person answers their message.");
+            hold.setPriority(BigDecimal.valueOf(10));
+            hold.setScheduledFor(now);
+            hold.setExpiresAt(now.plus(Duration.ofHours(1)));
+            hold = actionRepository.save(hold);
+            if (hold != null && !sendNow(hold, engine.getInstituteId(), now)) {
+                // Not sent: a canned line must not wait in the inbox as if it were a draft for someone.
+                actionRepository.findById(hold.getId()).filter(a -> "OPEN".equals(a.getStatus())).ifPresent(a -> {
+                    a.setStatus("EXPIRED");
+                    actionRepository.save(a);
+                });
+            }
+        } catch (Exception e) {
+            log.warn("Holding reply for member {} not sent: {}", memberId, e.getMessage());
+        }
+    }
+
+    /** E6: save a phone number or email the person wrote on their lead (best effort). */
+    private void captureContact(String memberId, String text, String channel) {
+        if (contactCapture == null) return;
+        try {
+            EngagementMember m = memberRepository.findById(memberId).orElse(null);
+            if (m != null && m.getAudienceResponseId() != null) {
+                contactCapture.capture(m.getInstituteId(), m.getAudienceResponseId(), m.getUserId(), text, channel);
+            }
+        } catch (Exception e) {
+            log.warn("Contact from a reply of member {} not saved: {}", memberId, e.getMessage());
+        }
     }
 
     private static String last10(String phone) {

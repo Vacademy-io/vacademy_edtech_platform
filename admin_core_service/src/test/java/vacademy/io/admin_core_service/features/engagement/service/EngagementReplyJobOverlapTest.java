@@ -55,8 +55,8 @@ class EngagementReplyJobOverlapTest {
         job.sweep();
 
         verify(members).promoteByPhones(eq("i1"), eq(List.of("9000000002")), any(), any());
-        verify(responder, never()).handleReply(anyString(), eq("9000000001"), anyString(), anyString());
-        verify(responder).handleReply(eq("i1"), eq("9000000002"), eq("hi"), eq("w.person"));
+        verify(responder, never()).handleReply(anyString(), eq("9000000001"), anyString(), anyString(), any());
+        verify(responder).handleReply(eq("i1"), eq("9000000002"), eq("hi"), eq("w.person"), any());
     }
 
     @Test
@@ -76,8 +76,8 @@ class EngagementReplyJobOverlapTest {
         job.sweep();
 
         verify(members).promoteByPhones(eq("i1"), eq(List.of("9000000002")), any(), any());
-        verify(responder, never()).handleReply(anyString(), eq("9000000001"), anyString(), anyString());
-        verify(responder).handleReply(eq("i1"), eq("9000000002"), eq("hi"), eq("w.new"));
+        verify(responder, never()).handleReply(anyString(), eq("9000000001"), anyString(), anyString(), any());
+        verify(responder).handleReply(eq("i1"), eq("9000000002"), eq("hi"), eq("w.new"), any());
     }
 
     @Test

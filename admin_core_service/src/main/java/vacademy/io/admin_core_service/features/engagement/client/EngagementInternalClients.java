@@ -115,7 +115,10 @@ public class EngagementInternalClients {
                     + "&since=" + sinceEpochMillis
                     // Email replies too (channel=EMAIL rows). An older notification-service ignores
                     // the flag and answers WhatsApp only, so the two can deploy in either order.
-                    + "&includeEmail=true";
+                    + "&includeEmail=true"
+                    // D8: every WhatsApp message, each with its own id; the reply job joins one sender's
+                    // messages. An older notification-service ignores it and answers the latest per sender.
+                    + "&allMessages=true";
             ResponseEntity<String> response = internalClientUtils.makeHmacRequest(
                     clientName, HttpMethod.GET.name(), notificationServerBaseUrl, route, null);
             if (response == null || !response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {

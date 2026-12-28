@@ -1340,22 +1340,29 @@ public interface NotificationLogRepository extends JpaRepository<NotificationLog
         String getBody();
         java.sql.Timestamp getReceivedAt();
         String getWamid();
+        /** Every message of this sender in the window, oldest first, as a JSON array of text, wamid and at. */
+        String getMessages();
     }
 
     /**
-     * Recent inbound WhatsApp replies for an institute since a cursor — drives the Engagement
-     * Engine's reply-ingestion sweep (promote the member to tier 0, open the 24h window) and its
-     * auto-reply. DISTINCT ON keeps only the latest reply per sender so the caller does a single
-     * pass; wamid (source_id) is the stable per-message id the auto-reply dedups on.
+     * Recent inbound WhatsApp replies for an institute since a cursor, one row per sender — drives the
+     * Engagement Engine's reply-ingestion sweep (promote the member to tier 0, open the 24h window)
+     * and its auto-reply. body and wamid are the sender's latest message; messages holds all of them
+     * (D8), so a caller that asks for every message gets each one with its own id, and a run of
+     * messages is never lost to the latest. Grouped per sender, so a busy window never cuts anyone off.
      */
     @Query(value = """
-            SELECT DISTINCT ON (channel_id) channel_id AS "channelId", body AS "body",
-                   notification_date AS "receivedAt", source_id AS "wamid"
+            SELECT channel_id AS "channelId",
+                   (array_agg(body ORDER BY notification_date DESC))[1] AS "body",
+                   MAX(notification_date) AS "receivedAt",
+                   (array_agg(source_id ORDER BY notification_date DESC))[1] AS "wamid",
+                   CAST(json_agg(json_build_object('text', body, 'wamid', source_id, 'at', notification_date)
+                                 ORDER BY notification_date) AS text) AS "messages"
             FROM notification_log
             WHERE institute_id = :instituteId
               AND notification_type = 'WHATSAPP_MESSAGE_INCOMING'
               AND notification_date >= :since
-            ORDER BY channel_id, notification_date DESC
+            GROUP BY channel_id
             """, nativeQuery = true)
     List<InboundReplyRow> findInboundRepliesSince(@Param("instituteId") String instituteId,
                                                   @Param("since") Instant since);
