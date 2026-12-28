@@ -7,10 +7,21 @@
  * real values, so it is not a security boundary.
  */
 
+/** A phone number split into its country calling code and the digits after it. */
+export interface PhoneCountry {
+    code: string;
+    national: string;
+}
+
+/** Finds the country of a number, or null when it is not certain. */
+export type PhoneCountrySplitter = (value: string) => PhoneCountry | null;
+
 export interface MaskOptions {
     names: boolean;
     phones: boolean;
     emails: boolean;
+    /** When given, masked phone numbers keep their country code (`+971•••••••67`). */
+    phoneCountry?: PhoneCountrySplitter;
 }
 
 export const MASK_CHAR = '•';
@@ -82,6 +93,14 @@ const maskPhoneText = (value: string): string => {
     return `${prefix}${MASK_CHAR.repeat(Math.max(digits.length - 2, 4))}${digits.slice(-2)}`;
 };
 
+/** Keeps the country code and the last two digits: `+971•••••••67`. */
+const maskPhoneWithCountry = (value: string, splitCountry: PhoneCountrySplitter): string => {
+    const split = splitCountry(value);
+    if (!split) return maskPhoneText(value);
+    const { code, national } = split;
+    return `+${code}${MASK_CHAR.repeat(Math.max(national.length - 2, 4))}${national.slice(-2)}`;
+};
+
 const maskEmailText = (value: string): string => {
     const [local = '', domain = ''] = value.trim().split('@');
     const dot = domain.lastIndexOf('.');
@@ -89,17 +108,27 @@ const maskEmailText = (value: string): string => {
     return `${local.charAt(0)}${MASK_CHAR.repeat(4)}@${domain.charAt(0)}${MASK_CHAR.repeat(4)}${suffix}`;
 };
 
-const MASKERS: Record<Kind, (value: string) => string> = {
+const MASKERS: Record<Kind, (value: string, options: MaskOptions) => string> = {
     name: maskNameText,
-    phone: maskPhoneText,
+    phone: (value, options) =>
+        options.phoneCountry
+            ? maskPhoneWithCountry(value, options.phoneCountry)
+            : maskPhoneText(value),
     email: maskEmailText,
 };
 
 /** Masks one value and remembers it. Two originals never share a masked text. */
-const mask = (value: string, kind: Kind, registry: MaskRegistry): string => {
+const mask = (value: string, kind: Kind, registry: MaskRegistry, options: MaskOptions): string => {
     if (!value.trim() || value.includes(MASK_CHAR)) return value;
-    let masked = MASKERS[kind](value);
-    while (registry.has(masked) && registry.get(masked) !== value) masked += MASK_CHAR;
+    let masked = MASKERS[kind](value, options);
+    // The same number stored two ways (`9715…` and `+971 5…`) masks alike once the code shows;
+    // the extra dot then goes before the last digits so the number still ends in digits.
+    const beforeDigits = kind === 'phone' && !!options.phoneCountry;
+    const widen = (text: string): string => {
+        const next = beforeDigits ? text.replace(/(\d+)$/, `${MASK_CHAR}$1`) : text;
+        return next === text ? text + MASK_CHAR : next;
+    };
+    while (registry.has(masked) && registry.get(masked) !== value) masked = widen(masked);
     registry.set(masked, value);
     return masked;
 };
@@ -108,12 +137,13 @@ const maskInsideText = (value: string, options: MaskOptions, registry: MaskRegis
     if (/^(https?:|data:|blob:)/i.test(value)) return value;
     let out = value;
     if (options.emails && out.includes('@')) {
-        out = out.replace(EMAIL_INSIDE, (found) => mask(found, 'email', registry));
+        out = out.replace(EMAIL_INSIDE, (found) => mask(found, 'email', registry, options));
     }
     if (options.phones && /\s/.test(out)) {
         out = out.replace(
             PHONE_INSIDE,
-            (_found, before: string, phone: string) => before + mask(phone, 'phone', registry)
+            (_found, before: string, phone: string) =>
+                before + mask(phone, 'phone', registry, options)
         );
     }
     return out;
@@ -126,16 +156,16 @@ const maskString = (
     registry: MaskRegistry
 ): string => {
     if (EMAIL_WHOLE.test(value.trim())) {
-        return options.emails ? mask(value, 'email', registry) : value;
+        return options.emails ? mask(value, 'email', registry, options) : value;
     }
     if (isPhoneKey(key) && looksLikePhone(value)) {
-        return options.phones ? mask(value, 'phone', registry) : value;
+        return options.phones ? mask(value, 'phone', registry, options) : value;
     }
     if (!isIdLikeKey(key) && PHONE_WHOLE.test(value.trim())) {
-        return options.phones ? mask(value, 'phone', registry) : value;
+        return options.phones ? mask(value, 'phone', registry, options) : value;
     }
     if (NAME_KEYS.has(key)) {
-        return options.names ? mask(value, 'name', registry) : value;
+        return options.names ? mask(value, 'name', registry, options) : value;
     }
     return maskInsideText(value, options, registry);
 };
@@ -174,7 +204,7 @@ const maskLabelled = (
     if (!kind || typeof value !== 'string' || EMAIL_WHOLE.test(value.trim())) return undefined;
     if (!enabled(kind, options)) return value;
     if (kind === 'phone' && !looksLikePhone(value)) return undefined;
-    return mask(value, kind, registry);
+    return mask(value, kind, registry, options);
 };
 
 export interface MaskContext {
@@ -193,7 +223,7 @@ export function maskContactData<T>(data: T, context: MaskContext): T {
     const walk = (value: unknown, key: string): unknown => {
         if (typeof value === 'string') return maskString(value, key, options, registry);
         if (typeof value === 'number' && isPhoneKey(key) && String(value).length >= 7) {
-            return options.phones ? mask(String(value), 'phone', registry) : value;
+            return options.phones ? mask(String(value), 'phone', registry, options) : value;
         }
         if (Array.isArray(value)) return value.map((item) => walk(item, key));
         if (!isPlainObject(value)) return value;
@@ -243,7 +273,7 @@ export function maskContactData<T>(data: T, context: MaskContext): T {
             if (isPersonRow && childKey === 'name' && typeof child === 'string') {
                 out[rawKey] =
                     options.names && !EMAIL_WHOLE.test(child)
-                        ? mask(child, 'name', registry)
+                        ? mask(child, 'name', registry, options)
                         : walk(child, childKey);
                 continue;
             }

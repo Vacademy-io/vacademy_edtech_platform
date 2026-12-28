@@ -6,7 +6,9 @@ import {
     restoreContactData,
     restoreText,
     type MaskContext,
+    type MaskOptions,
 } from './contact-mask';
+import { splitPhoneCountry } from './phone-country';
 
 const all = { names: true, phones: true, emails: true };
 const context = (over: Partial<MaskContext> = {}): MaskContext => ({
@@ -154,5 +156,59 @@ describe('carriesBrokenContact', () => {
                 all
             )
         ).toBe(false);
+    });
+});
+
+describe('masked phone numbers with the country code', () => {
+    const withCountry: MaskOptions = { ...all, phoneCountry: splitPhoneCountry };
+    const masked = (phone: unknown, options: MaskOptions = withCountry) =>
+        maskContactData({ phone }, context({ options })).phone;
+
+    it('keeps the country code however the number is stored', () => {
+        expect(masked('971501234567')).toBe('+971•••••••67');
+        expect(masked('447911123456')).toBe('+44••••••••56');
+        expect(masked('+1 415 555 2671')).toBe('+1••••••••71');
+        expect(masked('00966501234567')).toBe('+966•••••••67');
+        expect(masked(971501234567)).toBe('+971•••••••67');
+    });
+
+    it('marks Indian numbers with and without the code as +91', () => {
+        expect(masked('919000000010')).toBe('+91••••••••10');
+        expect(masked('+91 90000 00078')).toBe('+91••••••••78');
+        expect(masked('9876543210')).toBe('+91••••••••10');
+    });
+
+    it('falls back to the plain mask when the country is not certain', () => {
+        expect(masked('557123456')).toBe('•••••••56');
+        expect(masked('0012345678')).toBe('••••••••78');
+    });
+
+    it('is off unless switched on', () => {
+        expect(masked('971501234567', all)).toBe('••••••••••67');
+        expect(masked('+919000000078', all)).toBe('+91••••••••78');
+    });
+
+    it('keeps one number stored two ways apart, still ending in digits', () => {
+        const registry = createMaskRegistry();
+        const out = maskContactData(
+            { phone: '971501234567', mobile: '+971 50 123 4567' },
+            context({ options: withCountry, registry })
+        );
+        expect(out.phone).toBe('+971•••••••67');
+        expect(out.mobile).toBe('+971••••••••67');
+        expect(restoreText(out.phone, registry)).toBe('971501234567');
+        expect(restoreText(out.mobile, registry)).toBe('+971 50 123 4567');
+    });
+
+    it('turns back into the real number on the way out, also inside a URL', () => {
+        const registry = createMaskRegistry();
+        const out = maskContactData(
+            { phone: '971501234567' },
+            context({ options: withCountry, registry })
+        );
+        expect(restoreText(out.phone, registry)).toBe('971501234567');
+        const query = new URLSearchParams({ phone: out.phone }).toString();
+        expect(restoreText(`/lead?${query}`, registry)).not.toContain('%E2%80%A2');
+        expect(carriesBrokenContact({ mobile_number: out.phone }, withCountry)).toBe(true);
     });
 });
