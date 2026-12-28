@@ -87,7 +87,8 @@ export type StudentSignupProvider =
   | "google"
   | "github"
   | "usernamePassword"
-  | "emailOtp";
+  | "emailOtp"
+  | "phoneOtp";
 export type StudentDefaultProvider = StudentSignupProvider;
 export type UsernameStrategy = "email" | "random" | "manual";
 export type PasswordStrategy = "manual" | "autoRandom";
@@ -107,6 +108,8 @@ export interface StudentSignupSettings {
     github: boolean;
     usernamePassword: boolean;
     emailOtp: boolean;
+    /** WhatsApp-code signup; off when absent. */
+    phoneOtp?: boolean;
     defaultProvider: StudentDefaultProvider;
   };
   usernameStrategy: UsernameStrategy;

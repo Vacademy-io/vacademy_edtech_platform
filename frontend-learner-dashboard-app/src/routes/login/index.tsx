@@ -77,7 +77,13 @@ function RouteComponent() {
         setSignupLink(
           domainRouting.allowSignup !== false &&
             signup?.enabled !== false &&
-            (!providers || !!(providers.google || providers.github || providers.emailOtp)),
+            (!providers ||
+              !!(
+                providers.google ||
+                providers.github ||
+                providers.emailOtp ||
+                providers.phoneOtp
+              )),
         );
         setModalView(signup?.loginPageAsModal === true);
       })

@@ -22,7 +22,7 @@ export interface SignupAvailability {
   enabled: boolean;
   /**
    * Whether the signup UI has at least one provider it can actually render
-   * (Google, GitHub or email OTP). `usernamePassword` is a settings key with
+   * (Google, GitHub, email OTP or phone OTP). `usernamePassword` is a settings key with
    * no signup implementation behind it, so an institute that enabled only
    * that opens on an empty "Create Your Account" box — a client's
    * config is exactly this. Callers that OFFER a signup entry point should
@@ -108,7 +108,12 @@ export function useSignupAvailability(
         enabled: settings?.signup?.enabled !== false,
         hasProvider:
           !providers ||
-          !!(providers.google || providers.github || providers.emailOtp),
+          !!(
+            providers.google ||
+            providers.github ||
+            providers.emailOtp ||
+            providers.phoneOtp
+          ),
         instituteId,
         resolved: true,
       });
