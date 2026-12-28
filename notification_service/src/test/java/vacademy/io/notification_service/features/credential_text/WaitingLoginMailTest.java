@@ -131,7 +131,8 @@ class WaitingLoginMailTest {
     }
 
     @ParameterizedTest
-    @EnumSource(mode = EXCLUDE, names = "PARTNER_WELCOME") // a mail with files does not wait for the day
+    // A mail with files does not wait for the day; engine mail is not queued at all (Q3), the engine reschedules it.
+    @EnumSource(mode = EXCLUDE, names = {"PARTNER_WELCOME", "ENGAGEMENT"})
     @DisplayName("a login mail waits for the next day with its text; with drop neither row holds it afterwards")
     void aLoginMailWaitsForTheNextDay(LoginMail kind) throws Exception {
         MailRig keep = rig("keep").oneMailADay(true);

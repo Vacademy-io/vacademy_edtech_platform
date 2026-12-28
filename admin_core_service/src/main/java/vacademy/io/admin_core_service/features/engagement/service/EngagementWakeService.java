@@ -57,6 +57,10 @@ public class EngagementWakeService {
     public static final String RE_ENQUIRY = "RE_ENQUIRY";
     public static final String LIST_CHANGED = "LIST_CHANGED";
     public static final String PAYMENT = "PAYMENT";
+    /** Q8: a WhatsApp template a planned message used was paused or retired; the message was cancelled. */
+    public static final String TEMPLATE_RETIRED = "TEMPLATE_RETIRED";
+    /** Q6: a planned message could not go (they unsubscribed, opted out, or its template stopped). */
+    public static final String NOT_SENT = "NOT_SENT";
     public static final String AI_CALL = "AI_CALL";
     public static final String CALL_ANALYZED = "CALL_ANALYZED";
     /** The admin posted an update or offer on the engine. */

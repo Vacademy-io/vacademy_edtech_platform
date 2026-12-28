@@ -507,6 +507,32 @@ public interface EngagementActionRepository extends JpaRepository<EngagementActi
     /** Messages actually sent to one member — the touch count channels.maxTouches limits. */
     long countByMemberIdAndStatus(String memberId, String status);
 
+    /** Q4: this member's latest messages by status, newest first (the brain sees what it already sent). */
+    List<EngagementAction> findTop5ByMemberIdAndStatusOrderByDispatchedAtDesc(String memberId, String status);
+
+    /** Q8: members with an open WhatsApp message or draft on this template of this engine. */
+    @Query(value = """
+            SELECT DISTINCT member_id FROM engagement_action
+             WHERE engine_id = :engineId AND template_name = :templateName AND channel = 'WHATSAPP'
+               AND status = 'OPEN' AND kind IN ('SEND', 'TASK')
+            """, nativeQuery = true)
+    List<String> membersWithOpenTemplate(@Param("engineId") String engineId, @Param("templateName") String templateName);
+
+    /**
+     * Q8: the template was paused or retired, so these can never go as drafted. EXPIRED with the reason,
+     * like a withdrawn send; the members are woken to draft another message.
+     */
+    @Modifying
+    @Transactional
+    @Query(value = """
+            UPDATE engagement_action
+               SET status = 'EXPIRED', error_message = :reason, updated_at = :now
+             WHERE engine_id = :engineId AND template_name = :templateName AND channel = 'WHATSAPP'
+               AND status = 'OPEN' AND kind IN ('SEND', 'TASK')
+            """, nativeQuery = true)
+    int expireOpenWithTemplate(@Param("engineId") String engineId, @Param("templateName") String templateName,
+                               @Param("reason") String reason, @Param("now") Instant now);
+
     /** Dismissal-rate alarm input (design §7): if this exceeds ~80%, the labels are worthless. */
     @Query(value = """
             SELECT count(*) FILTER (WHERE outcome = 'DISMISSED') AS dismissed, count(*) AS total

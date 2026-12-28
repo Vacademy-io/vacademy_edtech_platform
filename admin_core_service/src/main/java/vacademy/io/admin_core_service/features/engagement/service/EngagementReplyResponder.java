@@ -335,9 +335,12 @@ public class EngagementReplyResponder {
         for (EngagementAsset a : assets) grounding.append('\n').append(a.getUrl());
         String groundTruth = grounding.toString();
 
+        // Q7: answer in the language they wrote in, and remember it for the engine's next messages.
+        String leadLanguage = rememberLanguage(cand.getMemberId(), replyText, now);
+
         EngagementReplyBrain.ReplyDecision decision;
         try {
-            decision = replyBrain.decide(engine, compiled, replyText, assets);
+            decision = replyBrain.decide(engine, compiled, replyText, assets, leadLanguage);
         } catch (Exception e) {
             // Brain failure must not swallow the reply: leave it as an escalated task so a human sees it.
             log.warn("Reply brain failed for engine {} — escalating to a human task: {}", engine.getId(), e.getMessage());
@@ -1089,5 +1092,24 @@ public class EngagementReplyResponder {
     private static String cap(String s) {
         if (s == null) return null;
         return s.length() <= MAX_DRAFT_CHARS ? s : s.substring(0, MAX_DRAFT_CHARS);
+    }
+
+    /**
+     * Q7: the language this reply is written in, stored on the member (memory_json.lang) so the engine's
+     * next proactive message and template use it too. An unclear reply ("ok") keeps the one seen before.
+     */
+    String rememberLanguage(String memberId, String replyText, Instant now) {
+        String detected = LeadLanguage.detect(replyText);
+        try {
+            if (detected != null) {
+                memberRepository.setMemoryFact(memberId, "{lang}", "\"" + detected + "\"", now);
+                return detected;
+            }
+            EngagementMember m = memberRepository.findById(memberId).orElse(null);
+            return m == null ? null : EngagementDecisionService.rememberedLanguage(m);
+        } catch (Exception e) {
+            log.debug("Could not remember the language of member {}: {}", memberId, e.getMessage());
+            return detected;
+        }
     }
 }

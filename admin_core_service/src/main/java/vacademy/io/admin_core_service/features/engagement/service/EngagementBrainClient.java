@@ -210,7 +210,10 @@ public class EngagementBrainClient {
             ---
 
             HARD RULES (these override the brief):
-            - Language: write drafts in %s.
+            - Language: when the PERSON DATA has a LANGUAGE line, write in that language and script (the \
+            person wrote to us in it; Hinglish stays in Latin letters). Otherwise write in %s.
+            - Time: "today", "tomorrow", "this evening" and greetings follow the LOCAL TIME line in the \
+            PERSON DATA, never the UTC time.
             - Never invent facts, prices, dates, or links. If the brief doesn't contain the \
             fact needed, choose a draft that doesn't need it or NO_OP with that rationale.
             - Read the LEDGER block carefully: never re-send what was already sent and not yet \
@@ -445,11 +448,7 @@ public class EngagementBrainClient {
     }
 
     private static String languageName(String code) {
-        return switch (code == null ? "en" : code) {
-            case "hi" -> "Hindi (Devanagari script)";
-            case "hinglish" -> "Hinglish (Hindi in Latin script, casual)";
-            default -> "English";
-        };
+        return LeadLanguage.name(code);
     }
 
     private static String extractJson(String raw) {

@@ -75,7 +75,16 @@ public class EngagementReplyBrain {
 
     public ReplyDecision decide(EngagementEngine engine, String compiledPrompt, String replyText,
                                 List<EngagementAsset> assets) {
-        String system = systemPrompt(engine, compiledPrompt, assets);
+        return decide(engine, compiledPrompt, replyText, assets, null);
+    }
+
+    /**
+     * Q7: {@code leadLanguage} is the language the person writes in (LeadLanguage), read from this reply
+     * or remembered from an earlier one; null = the engine's language.
+     */
+    public ReplyDecision decide(EngagementEngine engine, String compiledPrompt, String replyText,
+                                List<EngagementAsset> assets, String leadLanguage) {
+        String system = systemPrompt(engine, compiledPrompt, assets, leadLanguage);
         // Neutralize delimiter-like runs in the untrusted text so a crafted reply can't visually
         // mimic our own "=== END REPLY ===" framing inside the block (defense-in-depth; the block is
         // a single user-role message either way).
@@ -149,7 +158,8 @@ public class EngagementReplyBrain {
         return sb.toString().stripTrailing();
     }
 
-    private String systemPrompt(EngagementEngine engine, String compiledPrompt, List<EngagementAsset> assets) {
+    private String systemPrompt(EngagementEngine engine, String compiledPrompt, List<EngagementAsset> assets,
+                                String leadLanguage) {
         return """
             You handle replies for an education institute's Engagement Engine. A person replied to a
             message this engine sent them, on WhatsApp, within the 24-hour window where a free-form
@@ -182,7 +192,7 @@ public class EngagementReplyBrain {
             greeting or away message, an auto-responder, a numbered menu, a broadcast advert, a one-time
             code or system notice, or a scam forward. A short or clumsy message from a person ("hi", "ok",
             "kaun", "details bhejo") is NOT automated. If you are not sure a machine wrote it, ESCALATE.
-            Otherwise ANSWER: a warm, concise reply in %s, grounded ONLY in the brief. Never invent
+            Otherwise ANSWER: a warm, concise reply %s, grounded ONLY in the brief. Never invent
             facts, prices, dates, or links. Keep it short and human. When you ANSWER, still write the
             reply exactly as it should be sent. When you ESCALATE, write your best suggested reply so
             the human has a starting point, and say why in the reason.
@@ -200,15 +210,20 @@ public class EngagementReplyBrain {
               "assetIds": ["<assets ids to attach>"] | [],
               "requestedMaterial": "<what they asked for, only when escalationType is missing_material>" | null
             }
-            """.formatted(compiledPrompt, assetCatalogue(assets), languageName(engine.getLanguage()));
+            """.formatted(compiledPrompt, assetCatalogue(assets), replyLanguage(engine.getLanguage(), leadLanguage));
     }
 
-    private static String languageName(String code) {
-        return switch (code == null ? "en" : code) {
-            case "hi" -> "Hindi (Devanagari script)";
-            case "hinglish" -> "Hinglish (Hindi in Latin script, casual)";
-            default -> "English";
-        };
+    /**
+     * Q7: answer in the language and script the person wrote in. "details bhejo" gets Hinglish, a Hindi
+     * message Devanagari, and only an unclear one ("ok", a number) the engine's language.
+     */
+    static String replyLanguage(String engineLanguage, String leadLanguage) {
+        String fallback = LeadLanguage.name(engineLanguage);
+        if (leadLanguage == null || leadLanguage.isBlank()) {
+            return "in the language and script the person wrote in (" + fallback + " if their message does not show it)";
+        }
+        return "in " + LeadLanguage.name(leadLanguage) + ", the language and script the person wrote in "
+                + "(Hinglish stays in Latin letters)";
     }
 
     private static String extractJson(String raw) {

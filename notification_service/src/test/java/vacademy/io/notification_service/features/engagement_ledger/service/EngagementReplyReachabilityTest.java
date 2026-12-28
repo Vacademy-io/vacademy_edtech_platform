@@ -102,4 +102,14 @@ class EngagementReplyReachabilityTest {
         assertTrue(service.unreachable(List.of("other@down.example")).isEmpty());
         assertEquals(1, asked.get());
     }
+
+    @Test
+    @DisplayName("D1: with the engine's Reply-To on, a sender on any domain is reachable")
+    void replyToMakesEveryoneReachable() {
+        EngagementReplyReachabilityService service =
+                new EngagementReplyReachabilityService(domain -> List.of("10 aspmx.l.google.com."));
+        assertEquals(List.of("a@school.in"), service.unreachable(List.of("a@school.in")));
+        service.setEngineReplyAddress(new vacademy.io.notification_service.service.EngineReplyAddress("reply.example.com", "replies"));
+        assertEquals(List.of(), service.unreachable(List.of("a@school.in")));
+    }
 }

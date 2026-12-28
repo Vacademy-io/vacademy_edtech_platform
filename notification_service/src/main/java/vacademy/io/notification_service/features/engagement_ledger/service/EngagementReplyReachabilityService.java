@@ -60,9 +60,19 @@ public class EngagementReplyReachabilityService {
         this.lookup = lookup;
     }
 
+    /** D1: with the engine's Reply-To on, replies reach us whatever the sender's domain; optional. */
+    private vacademy.io.notification_service.service.EngineReplyAddress engineReplyAddress;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setEngineReplyAddress(vacademy.io.notification_service.service.EngineReplyAddress engineReplyAddress) {
+        this.engineReplyAddress = engineReplyAddress;
+    }
+
     /** These senders' addresses whose replies cannot reach us, sorted; an address with no domain is left out. */
     public List<String> unreachable(Collection<String> senders) {
         TreeSet<String> out = new TreeSet<>();
+        // D1: engine emails carry a Reply-To on our SES-inbound domain, so every reply to them reaches us.
+        if (engineReplyAddress != null && engineReplyAddress.enabled()) return new ArrayList<>(out);
         for (String sender : senders) {
             String domain = EmailReplyMx.domainOf(sender);
             if (domain != null && !reachesUs(domain)) {

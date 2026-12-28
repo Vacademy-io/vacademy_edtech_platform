@@ -45,7 +45,8 @@ class LoginMailRowTest {
 
         String status = rig.send(kind.request);
 
-        assertEquals(kind == LoginMail.PARTNER_WELCOME ? "SENT" : "DEFERRED", status);
+        // Engine mail is not queued at the cap (Q3): the engine reschedules it itself.
+        assertEquals(kind == LoginMail.PARTNER_WELCOME ? "SENT" : kind == LoginMail.ENGAGEMENT ? "CAPPED" : "DEFERRED", status);
         assertEquals(kind == LoginMail.PARTNER_WELCOME ? 1 : 0, rig.sent.size());
         assertEquals(rig.sent.size(), rig.rows.size());
     }
