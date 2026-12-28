@@ -277,6 +277,23 @@ def test_contact_form_stream_campaign_and_support_kind(monkeypatch):
     assert [x["key"] for x in sup.cards[0]["fields"]] == ["full_name", "phone", "email"]
 
 
+def test_support_contacts_go_to_the_admins_support_list_when_one_is_set(monkeypatch):
+    from app.site_assistant.tools import campaign_for
+    f = install(monkeypatch)
+    # Not set: the default website-leads list, exactly as before.
+    assert campaign_for(ctx(), "SUPPORT") is None
+    settings = S.from_catalogue(CATALOGUE)
+    settings["leads"]["supportCampaignId"] = "camp-help"
+    f.admin_core.campaigns[(INST, "camp-help")] = {"id": "camp-help", "institute_id": INST,
+                                                  "institute_custom_fields": []}
+    c = ctx(settings=settings)
+    assert campaign_for(c, "SUPPORT") == "camp-help"
+    assert campaign_for(c, "SALES") == "camp-1"                    # enquiries keep their own list
+    sup = run("offer_contact", {"kind": "SUPPORT", "reason": "login help"}, c)
+    assert ("campaign", INST, "camp-help") in f.admin_core.calls
+    assert sup.cards[0]["kind"] == "SUPPORT" and sup.cards[0]["campaign_id"] == "camp-help"
+
+
 def test_logged_in_learner_is_never_asked_for_contact_details(monkeypatch):
     install(monkeypatch)
     res = run("offer_contact", {"kind": "SALES", "reason": "x"}, ctx(user_id="learner-1"))
