@@ -807,3 +807,39 @@ def test_dashboard_copies_ask_for_a_remark_on_every_answer_and_api_copies_do_not
     assert env["grader"].exam_context.get("full_remarks") is True
     _run(_payload(billing_actor="apikey:key-1", page_count=1, rate_snapshot=SNAPSHOT))
     assert "full_remarks" not in env["grader"].exam_context
+
+
+# ---------------------------------------------------------------------------
+# a copy written for another paper
+# ---------------------------------------------------------------------------
+
+def _wrong_paper_copy(env, monkeypatch):
+    """Three 5-mark questions; the grader finds an answer to q1 on 3 of 50 rows."""
+    from app.services.copy_check import paper_match
+    monkeypatch.setattr(paper_match, "MIN_QUESTIONS", 3)
+    env["layout"] = {"pdf_url": "u", "pages": [{"page_id": "p1", "lines": [
+        {"line_id": f"p1_r{i}", "text": f"an answer to some other paper, line {i}"} for i in range(1, 51)]}]}
+    blank = {"marks_awarded": 0, "extracted_answer": "", "verdict": "unattempted", "answer_rows": []}
+    env["grades"] = {"q1": dict(env["grades"]["q1"], answer_rows=["p1_r1", "p1_r3"]), "q2": blank, "q3": blank}
+
+
+def test_a_copy_of_another_paper_fails_unbilled_and_is_not_drawn(env, monkeypatch):
+    _wrong_paper_copy(env, monkeypatch)
+    assert _run(_payload()) == orchestrator.RUN_FAILED
+    failed = _posts(env, "failed")[0]
+    assert failed["error_code"] == "paper_mismatch"
+    assert "no answer was found for 2 of 3 questions" in failed["error_message"]
+    assert _posts(env, "complete") == [] and "rendered" not in env and env["billed"] == []
+
+
+def test_a_partner_api_copy_of_another_paper_is_returned_as_before(env, monkeypatch):
+    _wrong_paper_copy(env, monkeypatch)
+    _run(_payload(billing_actor="apikey:key-1", page_count=1, rate_snapshot=SNAPSHOT))
+    assert _posts(env, "failed") == [] and _posts(env, "complete") and env["billed"]
+
+
+def test_the_paper_check_can_be_switched_off(env, monkeypatch):
+    _wrong_paper_copy(env, monkeypatch)
+    monkeypatch.setenv("COPY_CHECK_PAPER_MATCH", "0")
+    _run(_payload())
+    assert _posts(env, "failed") == [] and _posts(env, "complete")
