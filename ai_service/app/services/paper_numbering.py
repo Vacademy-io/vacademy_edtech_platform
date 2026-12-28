@@ -165,4 +165,37 @@ def declared_split(html: str) -> List[Dict[str, Any]]:
     return rows if len(rows) >= 2 else []
 
 
-__all__ = ["restore_list_numbers", "reads_as_instructions", "declared_split", "section_label"]
+# ---- a question whose own header lets the student skip some of its parts ----------
+
+# "11. Answer any FIVE of the following six questions", "10. Read the given
+# extracts and answer ... for any TWO of the three extracts". The question's
+# number starts the line, and both counts are printed.
+_BLOCK_CHOICE = re.compile(
+    r"^[ \t]*(?:Q\.?[ \t]*)?(\d{1,3})[ \t]*[.)][ \t]+[^\n]{0,200}?\bany[ \t]+(" + _AMOUNT + r")[ \t]+"
+    r"(?:questions?[ \t]+|extracts?[ \t]+|parts?[ \t]+)?of[ \t]+(?:the[ \t]+)?(?:following[ \t]+|given[ \t]+)?"
+    r"(" + _AMOUNT + r")\b",
+    re.I | re.M,
+)
+
+
+def declared_choices(html: str) -> List[Dict[str, Any]]:
+    """[{"number", "attempt", "of"}]: each numbered question whose printed
+    header says how many of how many parts are answered ("11. Answer any FIVE
+    of the following six" -> 11, 5, 6). A header that does not state both
+    counts, or asks for all of them, is not read. The first header of a number wins."""
+    text = re.sub(r"<[^>]+>", "\n", html or "")
+    rows: List[Dict[str, Any]] = []
+    seen = set()
+    for m in _BLOCK_CHOICE.finditer(text):
+        number = str(int(m.group(1)))
+        attempt, of = _amount(m.group(2)), _amount(m.group(3))
+        if number in seen or not attempt or not of:
+            continue
+        if not (float(attempt).is_integer() and float(of).is_integer() and 1 <= attempt < of):
+            continue
+        seen.add(number)
+        rows.append({"number": number, "attempt": int(attempt), "of": int(of)})
+    return rows
+
+
+__all__ = ["restore_list_numbers", "reads_as_instructions", "declared_split", "declared_choices", "section_label"]
