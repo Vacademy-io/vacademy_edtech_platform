@@ -38,10 +38,10 @@ _SVG_TAGS = {
 # a struck price to plain text and kills the `del { … }` rule that styles it.
 PAGE_HTML_TAGS = {
     "a", "article", "aside", "b", "blockquote", "br", "button", "caption",
-    "cite", "code", "dd", "del", "div", "dl", "dt", "em", "figcaption",
+    "cite", "code", "dd", "del", "details", "div", "dl", "dt", "em", "figcaption",
     "figure", "footer", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr",
     "i", "img", "ins", "li", "main", "mark", "nav", "ol", "p", "pre", "s",
-    "section", "small", "span", "strike", "strong", "sub", "sup", "table",
+    "section", "small", "span", "strike", "strong", "sub", "summary", "sup", "table",
     "tbody", "td", "tfoot", "th", "thead", "time", "tr", "u", "ul",
 } | _SVG_TAGS
 
@@ -62,6 +62,7 @@ PAGE_HTML_ATTRS: Dict[str, set] = {
     "a": {"href", "target", "name"},
     "img": {"src", "alt", "width", "height", "loading", "decoding"},
     "time": {"datetime"},
+    "details": {"open"},
     "th": {"colspan", "rowspan", "scope"},
     "td": {"colspan", "rowspan"},
 }
