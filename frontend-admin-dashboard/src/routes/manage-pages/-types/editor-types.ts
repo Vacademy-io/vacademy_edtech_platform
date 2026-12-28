@@ -230,6 +230,8 @@ export interface SiteAssistantSettings {
         /** Stream slug → campaign id, for streams whose enquiries go elsewhere. */
         streamCampaigns?: Record<string, string>;
         consentText?: string | null;
+        /** Where support requests (existing learners asking for help) go; null = the default list. */
+        supportCampaignId?: string | null;
     };
     support?: {
         email?: string | null;

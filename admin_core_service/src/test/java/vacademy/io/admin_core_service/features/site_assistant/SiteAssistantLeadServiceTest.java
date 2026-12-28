@@ -123,6 +123,13 @@ class SiteAssistantLeadServiceTest {
         assertEquals("https://learning.brahmvarchas.org/store/course-details?id=c1", f.get("page_url"));
         assertEquals("Pune", f.get("city"));
         assertFalse(f.containsKey("email") || f.containsKey("phone") || f.containsKey("full_name"));
+        // The same context rides on the "Lead submitted" timeline event, where it always shows.
+        Map<String, Object> m = d.getJourneyMetadata();
+        assertEquals("SALES", m.get("lead_kind"));
+        assertEquals("wants to talk to a counsellor", m.get("reason"));
+        assertEquals("Asked about Vedic Parenting in Hindi; wants a callback after 6 pm.", m.get("summary"));
+        assertEquals("https://learning.brahmvarchas.org/store/course-details?id=c1", m.get("page_url"));
+        assertEquals("5b1e9f0a-0000-4000-8000-000000000001", m.get("conversation_id"));
 
         verify(utm).record("inst-1", null, null, "+91 98765 43210", "AUDIENCE", "aud-9",
                 Map.of("utm_source", "instagram", "utm_campaign", "diwali"));

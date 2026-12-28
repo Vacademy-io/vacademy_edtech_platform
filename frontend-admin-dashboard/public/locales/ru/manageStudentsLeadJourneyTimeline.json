@@ -1,4 +1,11 @@
 {
+    "sourceMeta": {
+        "supportRequest": "Запрос в поддержку",
+        "salesEnquiry": "Запрос о покупке",
+        "reason": "Причина",
+        "summary": "Краткое содержание чата",
+        "page": "Страница"
+    },
     "actionConfig": {
         "leadSubmitted": "Лид отправлен",
         "counselorAssigned": "Назначен консультант",

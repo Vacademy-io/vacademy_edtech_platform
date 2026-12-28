@@ -33,7 +33,9 @@ import java.util.regex.Pattern;
  *       (else {@code site-assistant}).</li>
  *   <li>Context goes into custom field values, never into the lead's own fields: {@code lead_kind}
  *       (SALES | SUPPORT), {@code summary}, {@code reason}, {@code course_ids}, {@code page_url},
- *       {@code conversation_id}, plus the campaign form fields the visitor filled.</li>
+ *       {@code conversation_id}, plus the campaign form fields the visitor filled. Only the keys the
+ *       list has a custom field for are stored, so the same context also rides on the lead's
+ *       "Lead submitted" timeline event, where the counsellor always sees it.</li>
  *   <li>Email or phone, at least one. A phone-only lead uses the pipeline's existing placeholder
  *       identity for the auth user (see {@link AudienceService#submitCatalogueLead(CatalogueLeadRequestDTO, boolean)});
  *       the lead row keeps no email.</li>
@@ -189,6 +191,7 @@ public class SiteAssistantLeadService {
                 .email(lead.email())
                 .mobileNumber(lead.phone())
                 .customFieldValues(fields)
+                .journeyMetadata(journeyMetadata(lead, conversationId))
                 .build();
         String result = audienceService.submitCatalogueLead(dto, true);
         if (result == null || !UUID_SHAPED.matcher(result.trim()).matches()) {
@@ -199,6 +202,17 @@ public class SiteAssistantLeadService {
         String leadRef = result.trim();
         recordUtm(lead, leadRef);
         return new Outcome("received", leadRef);
+    }
+
+    /** What the lead's timeline shows about the chat: kind, why the form was offered, a summary and the page. */
+    static Map<String, Object> journeyMetadata(Lead lead, String conversationId) {
+        Map<String, Object> meta = new LinkedHashMap<>();
+        meta.put("lead_kind", lead.kind());
+        if (lead.reason() != null) meta.put("reason", lead.reason());
+        if (lead.summary() != null) meta.put("summary", lead.summary());
+        if (lead.pageUrl() != null) meta.put("page_url", lead.pageUrl());
+        if (conversationId != null) meta.put("conversation_id", conversationId);
+        return meta;
     }
 
     /** Best-effort: the lead is saved already; a lost attribution must never fail it. */

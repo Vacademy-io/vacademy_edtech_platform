@@ -51,7 +51,7 @@ DEFAULTS: Dict[str, Any] = {
     "accentColor": None,
     "knowledge": {"pages": True, "courses": True, "faqs": True, "notices": True,
                   "liveClasses": True, "linkedKbIds": []},
-    "leads": {"campaignId": None, "streamCampaigns": {}, "consentText": None},
+    "leads": {"campaignId": None, "streamCampaigns": {}, "consentText": None, "supportCampaignId": None},
     "support": {"email": None, "phone": None, "whatsapp": None, "loginUrl": None},
     "limits": {"dailyAnswers": SITE_DAILY_ANSWERS},
     "embed": {"enabled": False},
@@ -118,6 +118,8 @@ def normalize(raw: Any) -> Dict[str, Any]:
         "campaignId": _str(leads.get("campaignId"), 64),
         "streamCampaigns": {str(a)[:120]: str(b)[:64] for a, b in stream_campaigns.items() if isinstance(b, str) and b},
         "consentText": _str(leads.get("consentText"), 500),
+        # Where SUPPORT contacts go; None = the institute's default website-leads list (as before).
+        "supportCampaignId": _str(leads.get("supportCampaignId"), 64),
     }
     sup = s.get("support") if isinstance(s.get("support"), dict) else {}
     login = _str(sup.get("loginUrl"), 500)

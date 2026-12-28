@@ -22,6 +22,11 @@ interface WhiteboardProps {
   focusIds?: string[];
 }
 
+/** Later than this render: React refuses to unmount one root while it renders another. */
+function dropPlayers(players: Array<() => void>): void {
+  for (const cleanup of players.splice(0)) window.setTimeout(cleanup, 0);
+}
+
 /**
  * The whiteboard. Elements are appended (never re-rendered) so an element that
  * is already on the board keeps its place while new ones write themselves in;
@@ -33,16 +38,20 @@ export const Whiteboard: React.FC<WhiteboardProps> = ({ ops, liveOps, boardKey, 
   const rootRef = useRef<HTMLDivElement>(null);
   const renderedRef = useRef<Set<string>>(new Set());
   const lastKeyRef = useRef(boardKey);
+  /** Clean-ups of the players on the board, run before their elements go. */
+  const playersRef = useRef<Array<() => void>>([]);
   const synced = sentence !== undefined && sentence !== null;
 
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
     if (lastKeyRef.current !== boardKey) {
+      dropPlayers(playersRef.current);
       root.innerHTML = "";
       renderedRef.current = new Set();
       lastKeyRef.current = boardKey;
     }
+    const onUnmount = (cleanup: () => void) => void playersRef.current.push(cleanup);
     for (const op of ops) {
       if (!isElementOp(op)) continue;
       const id = String(op.id ?? "");
@@ -66,9 +75,9 @@ export const Whiteboard: React.FC<WhiteboardProps> = ({ ops, liveOps, boardKey, 
         n.classList.add("tb-enter");
         if (n.dataset.opId) renderedRef.current.add(n.dataset.opId);
       });
-      if (el.classList.contains("tb-media-task")) void mountMediaTask(el, getPublicUrl);
+      if (el.classList.contains("tb-media-task")) void mountMediaTask(el, getPublicUrl, onUnmount);
       if (op.op === "svg") animateDiagram(el, (op.parts as Array<{ id?: unknown; step?: unknown }>) || [], synced);
-      el.querySelectorAll<HTMLElement>(".tb-media-task").forEach((m) => void mountMediaTask(m, getPublicUrl));
+      el.querySelectorAll<HTMLElement>(".tb-media-task").forEach((m) => void mountMediaTask(m, getPublicUrl, onUnmount));
     }
     typesetFormulas(root);
     drawArrows(root);
@@ -77,6 +86,18 @@ export const Whiteboard: React.FC<WhiteboardProps> = ({ ops, liveOps, boardKey, 
     root.scrollTo({ top: root.scrollHeight, behavior: "smooth" });
     return () => window.clearTimeout(t);
   }, [ops, boardKey, synced]);
+
+  // Leaving the lesson: stop the players and forget the elements, so a board
+  // that mounts again (React's development double mount) writes them afresh.
+  useEffect(() => {
+    const root = rootRef.current;
+    const players = playersRef.current;
+    return () => {
+      dropPlayers(players);
+      if (root) root.innerHTML = "";
+      renderedRef.current = new Set();
+    };
+  }, []);
 
   useEffect(() => {
     if (rootRef.current && revealKey) revealAllSteps(rootRef.current);

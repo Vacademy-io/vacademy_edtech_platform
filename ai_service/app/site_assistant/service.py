@@ -530,7 +530,9 @@ async def submit_contact(session_id: str, authorization: Optional[str], body: Di
                 reason = c.get("reason") or reason
                 card_campaign = c.get("campaign_id") if isinstance(c.get("campaign_id"), str) else card_campaign
     ctx = await site_context(conv, {}, host=None)
-    campaign_id = card_campaign if kind == "SALES" else None
+    campaign_id = card_campaign
+    if kind == "SUPPORT" and not campaign_id:
+        campaign_id = campaign_for(ctx, kind)
     if kind == "SALES" and not campaign_id:
         stream = None
         if course_ids:

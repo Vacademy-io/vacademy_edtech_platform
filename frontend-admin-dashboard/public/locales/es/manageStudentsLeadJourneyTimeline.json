@@ -1,4 +1,11 @@
 {
+    "sourceMeta": {
+        "supportRequest": "Solicitud de soporte",
+        "salesEnquiry": "Consulta de ventas",
+        "reason": "Motivo",
+        "summary": "Resumen del chat",
+        "page": "Página"
+    },
     "actionConfig": {
         "leadSubmitted": "Lead enviado",
         "counselorAssigned": "Asesor asignado",

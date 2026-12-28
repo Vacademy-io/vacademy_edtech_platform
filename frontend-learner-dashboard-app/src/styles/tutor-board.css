@@ -81,6 +81,8 @@
 .tutor-board-preview .tb-media-embed iframe,
 .tutor-board-preview .tb-media-embed video { @apply block w-full border-0; aspect-ratio: 16 / 9; }
 .tutor-board-preview .tb-media-embed iframe.tb-pdf { aspect-ratio: 3 / 4; @apply bg-white; }
+/* Low enough that the player's own buttons stay on screen under a wide video. */
+.tutor-board-preview .tb-video-stage { aspect-ratio: 16 / 9; max-height: 64vh; }
 .tutor-board-preview .tb-media-link { @apply mt-2 inline-block text-primary-500 underline; font-size: 0.85em; }
 .tutor-board-preview .tb-formula .katex-display { @apply my-1; }
 

@@ -354,6 +354,8 @@
                 "clearBorders": "Clear borders",
                 "mergeCells": "Merge cells",
                 "unmergeCells": "Unmerge cells",
+                "fullScreen": "Full screen",
+                "exitFullScreen": "Exit full screen (Esc)",
                 "bulletList": "Bulleted list",
                 "numberedList": "Numbered list",
                 "insertTable": "Insert table",

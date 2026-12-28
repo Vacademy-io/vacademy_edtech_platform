@@ -328,6 +328,8 @@
                 "clearBorders": "बॉर्डर हटाएँ",
                 "mergeCells": "सेल मिलाएँ",
                 "unmergeCells": "सेल अलग करें",
+                "fullScreen": "फ़ुल स्क्रीन",
+                "exitFullScreen": "फ़ुल स्क्रीन से बाहर (Esc)",
                 "bulletList": "बुलेट सूची",
                 "numberedList": "क्रमांकित सूची",
                 "insertTable": "तालिका डालें",

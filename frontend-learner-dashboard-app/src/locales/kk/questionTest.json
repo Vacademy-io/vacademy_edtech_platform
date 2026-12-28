@@ -330,6 +330,8 @@
                 "clearBorders": "Жиектерді алып тастау",
                 "mergeCells": "Ұяшықтарды біріктіру",
                 "unmergeCells": "Ұяшықтарды ажырату",
+                "fullScreen": "Толық экран",
+                "exitFullScreen": "Толық экраннан шығу (Esc)",
                 "bulletList": "Таңбаланған тізім",
                 "numberedList": "Нөмірленген тізім",
                 "insertTable": "Кесте кірістіру",

@@ -199,6 +199,14 @@ The rule is the same in the learner app (`isCbeAnswerEmpty`) and assessment_serv
   text); ai_service
   checks credits first, grades with the same renderer/prompt as §5.3, charges tool key
   `cbe_answer_check`, returns the evaluation. Timeout 120 s.
+- Draft (unsent answer): `PUT .../question-slide/cbe/draft` `{slide_id, answer, saved_at_millis}`
+  → 204. Table `cbe_slide_draft` (one row per learner and slide, V874). The learner app sends it
+  3 s after the last edit and when the learner leaves the slide; the browser keeps its own copy
+  (800 ms). The latest save wins (the app sends one save at a time per slide). `my-attempts`
+  returns it as `draft: {answer, saved_at_millis}` only while it is newer than the latest
+  submission (database times); storing a submission deletes it (after the attempt is committed;
+  a failure there never fails the submit). On load the later of the browser draft and the server
+  draft wins over the submitted answer.
 
 ### 5.3 How the AI sees a spreadsheet (ai_service renderer)
 
@@ -278,6 +286,12 @@ it matches; written parts are marked on the points in the scheme, not on length.
   line-by-line breakdown.
 - Question slide: same workspace inside the slide; Submit → "Checking your answer…" →
   marks, line feedback, model solution; "Try again" while attempts remain.
+- Spreadsheet input (`SpreadsheetEditor`, helpers in `grid-input.ts`): the wheel scrolls the grid
+  by its real distance, Shift + wheel scrolls sideways, and the page scrolls on once the grid is
+  at its edge; "(30,000)" is stored as -30000 with `#,##0;(#,##0)` and "1,20,000" as 120000
+  with `#,##0`; after `=`, `+`, `(`, `,` … the arrow keys pick a cell reference (Shift + arrow
+  a range), as in Excel; a full-screen button (Esc leaves). The slide grid is ¾ of the window
+  high (440–760 px).
 
 ## 7. Shared frontend kit (`src/components/cbe/`, identical in both apps)
 

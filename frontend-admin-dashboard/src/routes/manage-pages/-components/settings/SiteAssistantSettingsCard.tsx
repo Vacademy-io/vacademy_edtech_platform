@@ -568,6 +568,20 @@ export const SiteAssistantSettingsCard = ({
                     />
                 </div>
             </div>
+            <div className="space-y-1">
+                <CampaignPicker
+                    label="Send support requests to"
+                    value={value?.leads?.supportCampaignId ?? ''}
+                    onChange={(id) =>
+                        onChange(patchNested(value, 'leads', { supportCampaignId: id || null }))
+                    }
+                />
+                <p className="text-caption text-neutral-400">
+                    When a learner asks for help and leaves their number, it goes to this list with
+                    a summary of the chat. Pick a list with a counsellor pool so someone is assigned
+                    to call back.
+                </p>
+            </div>
 
             {/* ── Limits ── */}
             <SubHeading

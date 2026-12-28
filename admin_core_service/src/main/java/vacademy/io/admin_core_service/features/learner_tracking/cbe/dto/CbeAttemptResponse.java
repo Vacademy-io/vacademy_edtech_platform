@@ -44,6 +44,20 @@ public class CbeAttemptResponse {
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private LastEvaluated lastEvaluated;
+    /**
+     * The answer the learner was still working on, saved after their latest submission
+     * (my-attempts only). Null when there is none.
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Draft draft;
+
+    @Data
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public static class Draft {
+        private JsonNode answer;
+        /** Browser time of the edit that was saved. */
+        private Long savedAtMillis;
+    }
 
     @Data
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)

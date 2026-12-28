@@ -6,13 +6,16 @@
  * server and pass through DOMPurify again before insertion.
  *
  * Two things only the live board does after insertion (`enhance`): formulas
- * are typeset with KaTeX, and media tasks get a real player — a YouTube
- * embed, a <video>, or the PDF in an iframe (file ids resolved to signed
- * public urls).
+ * are typeset with KaTeX, and media tasks get a real player — our own frame
+ * around YouTube (BoardYouTubePlayer), a <video>, or the PDF in an iframe
+ * (file ids resolved to signed public urls).
  */
 import DOMPurify from "dompurify";
 import katex from "katex";
 import "katex/dist/katex.min.css";
+import { createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { BoardYouTubePlayer } from "./BoardYouTubePlayer";
 
 export type BoardOp = Record<string, unknown> & { op: string; id?: string; target?: string };
 
@@ -148,7 +151,7 @@ export function placeAnnotation(el: HTMLElement, target: HTMLElement | null, pos
     return;
   }
   // Moving a mounted player reloads it: keep media targets where they are.
-  if ((position === "left" || position === "right") && !target.querySelector("iframe, video")) {
+  if ((position === "left" || position === "right") && !target.querySelector(".tb-media-embed, iframe, video")) {
     let row = target.parentElement;
     if (!row || !row.classList.contains("tb-row")) {
       row = document.createElement("div");
@@ -244,8 +247,13 @@ export function typesetFormulas(root: ParentNode): void {
 /**
  * Put a real player into a media-task box. `resolveFileId` turns a media
  * file id into a signed https url (the learner's normal getPublicUrl).
+ * `onUnmount` receives the clean-up to run before the board drops the element.
  */
-export async function mountMediaTask(el: HTMLElement, resolveFileId: (fileId: string) => Promise<string>): Promise<void> {
+export async function mountMediaTask(
+  el: HTMLElement,
+  resolveFileId: (fileId: string) => Promise<string>,
+  onUnmount: (cleanup: () => void) => void,
+): Promise<void> {
   const slot = el.querySelector<HTMLElement>(".tb-media-embed");
   if (!slot || slot.dataset.mounted) return;
   slot.dataset.mounted = "1";
@@ -259,17 +267,15 @@ export async function mountMediaTask(el: HTMLElement, resolveFileId: (fileId: st
       src = "";
     }
   }
-  if (!safeUrl(src)) return;
+  // The board may have been cleared while the file id was being resolved.
+  if (!safeUrl(src) || !el.isConnected) return;
   slot.hidden = false;
   const yt = src.match(YOUTUBE);
   const vm = src.match(VIMEO);
   if (yt) {
-    const f = document.createElement("iframe");
-    f.src = `https://www.youtube-nocookie.com/embed/${yt[1]}?rel=0`;
-    f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
-    f.allowFullscreen = true;
-    f.title = "Video";
-    slot.appendChild(f);
+    const root = createRoot(slot);
+    root.render(createElement(BoardYouTubePlayer, { videoId: yt[1]! }));
+    onUnmount(() => root.unmount());
   } else if (vm) {
     const f = document.createElement("iframe");
     f.src = `https://player.vimeo.com/video/${vm[1]}`;

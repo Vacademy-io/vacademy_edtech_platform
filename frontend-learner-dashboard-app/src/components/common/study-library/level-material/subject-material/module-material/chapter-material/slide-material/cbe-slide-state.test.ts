@@ -49,6 +49,31 @@ describe("pickInitialCbeAnswer", () => {
     expect(pickInitialCbeAnswer(null, null)).toEqual({ answer: null, fromDraft: false });
     expect(pickInitialCbeAnswer(null, { attempts_left: 3 })).toEqual({ answer: null, fromDraft: false });
   });
+  it("brings back the server draft (another device, or this browser's copy is gone)", () => {
+    const withServer: CbeSlideAttempt = {
+      ...submitted,
+      draft: { answer: A("<p>server</p>"), saved_at_millis: 1500 },
+    };
+    expect(pickInitialCbeAnswer(null, withServer)).toEqual({ answer: A("<p>server</p>"), fromDraft: true });
+    expect(pickInitialCbeAnswer(null, { draft: { answer: A("<p>s</p>"), saved_at_millis: 9 } }).fromDraft).toBe(true);
+  });
+  it("takes the later of this browser's draft and the server draft", () => {
+    const withServer: CbeSlideAttempt = { ...submitted, draft: { answer: A("<p>server</p>"), saved_at_millis: 3000 } };
+    expect(pickInitialCbeAnswer({ answer: A("<p>local</p>"), savedAt: 2000 }, withServer).answer).toEqual(
+      A("<p>server</p>"),
+    );
+    expect(pickInitialCbeAnswer({ answer: A("<p>local</p>"), savedAt: 4000 }, withServer).answer).toEqual(
+      A("<p>local</p>"),
+    );
+    // a local draft older than the submission does not beat the server draft
+    expect(pickInitialCbeAnswer({ answer: A("<p>old</p>"), savedAt: 500 }, withServer).answer).toEqual(
+      A("<p>server</p>"),
+    );
+  });
+  it("ignores a malformed server draft", () => {
+    const bad = { ...submitted, draft: { answer: { parts: "x" } as unknown as CbeAnswer, saved_at_millis: 5000 } };
+    expect(pickInitialCbeAnswer(null, bad)).toEqual({ answer: A("<p>submitted</p>"), fromDraft: false });
+  });
 });
 
 describe("result helpers", () => {
