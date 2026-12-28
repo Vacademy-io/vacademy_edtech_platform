@@ -23,6 +23,7 @@ export interface RegistrationData {
   settings?: SignupSettings; // Add settings for credential generation
   subject_id?: string; // OAuth subject ID (e.g., Google sub)
   vendor_id?: string;  // OAuth provider (e.g., "google", "github")
+  mobile_number?: string; // Verified by a WhatsApp code (phone OTP signup)
 }
 
 export interface PostRegistrationOptions {
@@ -172,6 +173,7 @@ export function useUnifiedRegistration(): UseUnifiedRegistrationReturn {
           password: finalPassword || "",
           roles,
           root_user: true,
+          ...(data.mobile_number && { mobile_number: data.mobile_number }),
         },
         institute_id: data.instituteId,
         ...(data.subject_id && { subject_id: data.subject_id }), // Include subject_id if provided

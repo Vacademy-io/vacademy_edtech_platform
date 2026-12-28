@@ -29,6 +29,8 @@ export interface RegisterUserRequest {
     password: string;
     roles: string[];
     root_user: boolean;
+    /** Digits with country code, as verified by the WhatsApp code. */
+    mobile_number?: string;
   };
   institute_id: string;
   subject_id?: string; // OAuth subject ID (e.g., Google sub)
