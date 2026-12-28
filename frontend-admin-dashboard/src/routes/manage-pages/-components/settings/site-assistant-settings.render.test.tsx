@@ -170,6 +170,27 @@ describe('SiteAssistantSettingsCard', () => {
         });
     });
 
+    it('routes support requests to their own list, default list when cleared', () => {
+        const value: SiteAssistantSettings = {
+            enabled: true,
+            leads: { campaignId: 'camp-1', consentText: 'OK to call' },
+        };
+        const onChange = renderCard(value);
+        const picker = screen.getByLabelText('Send support requests to') as HTMLSelectElement;
+
+        fireEvent.change(picker, { target: { value: 'camp-1' } });
+        expect(onChange).toHaveBeenLastCalledWith({
+            ...value,
+            leads: { campaignId: 'camp-1', consentText: 'OK to call', supportCampaignId: 'camp-1' },
+        });
+
+        fireEvent.change(picker, { target: { value: '' } });
+        expect(onChange).toHaveBeenLastCalledWith({
+            ...value,
+            leads: { campaignId: 'camp-1', consentText: 'OK to call', supportCampaignId: null },
+        });
+    });
+
     it('commits the daily limit on blur, clamped', () => {
         const onChange = renderCard({ enabled: true });
         const cap = screen.getByLabelText('Answers per day');
