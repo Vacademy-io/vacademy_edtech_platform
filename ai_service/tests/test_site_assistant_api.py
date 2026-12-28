@@ -451,6 +451,78 @@ def test_knowledge_crud_admin_only_and_shared_items(api):
     assert api.client.get(f"{BASE}/admin/knowledge", headers={"Authorization": "Bearer x"}).status_code == 403
 
 
+def test_unanswered_marks_questions_that_later_got_an_faq(api):
+    nope = "I don't have that detail. [[unanswered]]"
+    # An FAQ that already existed when the question went unanswered did not help: no badge for it.
+    api.client.post(f"{BASE}/admin/knowledge", json={"site_tag": TAG, "kind": "FAQ", "title": "Is there EMI?",
+                                                     "body": "Yes.", "active": True}, headers=ADMIN)
+    s = open_hosted(api).json()
+    ask(api, s, "Do you have hostel?", llm=ScriptedLLM([tokens(nope)]))
+    ask(api, s, "Is there EMI?", cmid="m2", llm=ScriptedLLM([tokens(nope)]))
+    ask(api, s, "Fees kitni hai aur batch kab start hoga", cmid="m3", llm=ScriptedLLM([tokens(nope)]))
+    long_q = ("Hello Team, I noticed that each chapter test is listed separately for Rs 10. I want every chapter "
+              "test together as one bundle. Do you have a combo pack? Please share the total price.")
+    ask(api, s, long_q, cmid="m5", llm=ScriptedLLM([tokens(nope)]))
+    un = api.client.get(f"{BASE}/admin/unanswered?site_tag={TAG}&days=30", headers=TEACHER).json()
+    assert all(g["faq_id"] is None and g["faq_added_at"] is None for g in un)
+
+    # "Add as FAQ" saves the question as the title; a lightly reworded title still counts when the words overlap.
+    hostel = api.client.post(f"{BASE}/admin/knowledge", json={"site_tag": TAG, "kind": "FAQ",
+                                                              "title": "Do you have hostel?", "body": "Yes, for girls.",
+                                                              "active": True}, headers=ADMIN).json()["item"]
+    api.client.post(f"{BASE}/admin/knowledge", json={"site_tag": TAG, "kind": "FAQ", "title": "Fees kitni hai, batch kab start hoga?",
+                                                     "body": "Next batch 5 Jan, ₹999.", "active": True}, headers=ADMIN)
+    # The form caps a question at 300 characters, so a long message is saved cut down to its first line.
+    api.client.post(f"{BASE}/admin/knowledge", json={"site_tag": TAG, "kind": "FAQ",
+                                                     "title": "Hello Team,I noticed that each chapter test",
+                                                     "body": "Full bundle ₹199.", "active": True}, headers=ADMIN)
+    # A switched-off FAQ is not live, so it does not cover anything.
+    api.client.post(f"{BASE}/admin/knowledge", json={"site_tag": TAG, "kind": "FAQ", "title": "Is there EMI?",
+                                                     "body": "Soon.", "active": False}, headers=ADMIN)
+    un = api.client.get(f"{BASE}/admin/unanswered?site_tag={TAG}&days=30", headers=TEACHER).json()
+    by_q = {g["question"]: g for g in un}
+    assert by_q["Do you have hostel?"]["faq_id"] == hostel["id"]
+    assert by_q["Do you have hostel?"]["faq_title"] == "Do you have hostel?"
+    assert by_q["Do you have hostel?"]["faq_added_at"]
+    assert by_q["Fees kitni hai aur batch kab start hoga"]["faq_title"] == "Fees kitni hai, batch kab start hoga?"
+    assert by_q[long_q]["faq_title"] == "Hello Team,I noticed that each chapter test"
+    assert by_q["Is there EMI?"]["faq_id"] is None
+    assert un[0]["question"] == "Is there EMI?"          # still-open questions are listed first
+
+    # Asked again after the FAQ and still missed: the FAQ did not help, so the badge goes.
+    ask(api, s, "Do you have a hostel", cmid="m4", llm=ScriptedLLM([tokens(nope)]))
+    un = api.client.get(f"{BASE}/admin/unanswered?site_tag={TAG}&days=30", headers=TEACHER).json()
+    hostel_group = next(g for g in un if "hostel" in g["question"].lower())
+    assert hostel_group["count"] == 2 and hostel_group["faq_id"] is None
+
+
+def test_faq_badge_needs_a_live_faq_on_the_same_site():
+    from datetime import datetime, timedelta, timezone
+    from app.site_assistant import admin as A
+    asked = datetime(2026, 12, 22, 7, 3, tzinfo=timezone.utc)
+    later = (asked + timedelta(days=4)).isoformat()
+    soon = (datetime.now(timezone.utc) + timedelta(days=3)).isoformat()
+    group = {"site_tag": "site-a", "last_asked_at": asked.isoformat(),
+             "_all_words": {A.question_words("fees kitni hai aur batch kab start hoga")}}
+
+    def faq(**over):
+        k = {"id": "k", "kind": "FAQ", "active": True, "title": "fees kitni hai aur batch kab start hoga",
+             "site_tag": "site-a", "starts_at": None, "ends_at": None, "updated_at": later}
+        k.update(over)
+        return k
+
+    assert A._faq_for(group, A._live_faqs([faq()]))["id"] == "k"
+    assert A._faq_for(group, A._live_faqs([faq(site_tag=None)]))["id"] == "k"        # shared with every site
+    assert A._faq_for(group, A._live_faqs([faq(site_tag="other-site")])) is None     # another site's FAQ
+    assert A._faq_for(group, A._live_faqs([faq(starts_at=soon)])) is None            # not live yet
+    assert A._faq_for(group, A._live_faqs([faq(ends_at=later)])) is None             # already ended
+    assert A._faq_for(group, A._live_faqs([faq(active=False)])) is None
+    assert A._faq_for(group, A._live_faqs([faq(kind="NOTICE")])) is None
+    assert A._faq_for(group, A._live_faqs([faq(updated_at=(asked - timedelta(days=1)).isoformat())])) is None
+    assert A._faq_for(group, A._live_faqs([faq(title="fees")])) is None               # too short to cover it
+    assert A._faq_for(group, A._live_faqs([faq(title="Is there EMI on courses?")])) is None
+
+
 def test_other_institutes_rows_are_invisible(api):
     kid = api.store.create_knowledge(None, OTHER_INST, site_tag=None, kind="FAQ", title="theirs", body="b",
                                      active=True, starts_at=None, ends_at=None, created_by="u")
