@@ -33,10 +33,10 @@ import DOMPurify from 'dompurify';
  *  attribute is deliberately NOT allowed (it is a URL). */
 const ALLOWED_TAGS = [
     'a', 'article', 'aside', 'b', 'blockquote', 'br', 'button', 'caption',
-    'cite', 'code', 'dd', 'del', 'div', 'dl', 'dt', 'em', 'figcaption',
+    'cite', 'code', 'dd', 'del', 'details', 'div', 'dl', 'dt', 'em', 'figcaption',
     'figure', 'footer', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hr',
     'i', 'img', 'ins', 'li', 'mark', 'nav', 'ol', 'p', 'pre', 's', 'section',
-    'small', 'span', 'strike', 'strong', 'sub', 'sup', 'table', 'tbody', 'td',
+    'small', 'span', 'strike', 'strong', 'sub', 'summary', 'sup', 'table', 'tbody', 'td',
     'tfoot', 'th', 'thead', 'time', 'tr', 'u', 'ul',
 ];
 
@@ -45,6 +45,8 @@ const ALLOWED_ATTR = [
     'href', 'target', 'rel',
     'src', 'alt', 'width', 'height', 'loading',
     'datetime', 'colspan', 'rowspan', 'scope',
+    // <details open>: a disclosure the browser toggles itself (FAQ rows). No scripting surface.
+    'open',
 ];
 
 /* ─── Page mode ──────────────────────────────────────────────────────────
