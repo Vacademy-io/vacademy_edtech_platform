@@ -147,7 +147,8 @@ export const Filters = ({
                 handleClearFilters={handleClearFilters}
                 onSearchChange={filterId === 'batch' ? setSearchTerm : undefined}
                 shouldFilter={filterId !== 'batch'}
-                closeOnSelect
+                // Multi-select: keep the popover open so several values (e.g. 4 batches
+                // from one search) can be ticked in a row without reopening it.
                 onOpenChange={(open) => {
                     setIsOpen(open);
                     if (!open) {
