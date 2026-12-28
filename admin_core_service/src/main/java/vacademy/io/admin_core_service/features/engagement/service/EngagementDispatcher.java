@@ -348,6 +348,10 @@ public class EngagementDispatcher {
         Map<String, String> vars = parseVariables(action.getVariablesJson());
         String subjectLine = vars.get(VAR_SUBJECT);
         String html = toHtml(body);
+        // F4: the documents the reply AI chose for an email answer go in as links under the text.
+        if ("REPLY".equalsIgnoreCase(action.getKind()) && vars.containsKey(VAR_ASSET_IDS)) {
+            html = html + assetLinksHtml(assetsFor(action));
+        }
         String templateId = vars.get(VAR_EMAIL_TEMPLATE);
         if (templateId != null) {
             // Template-only email (B6): render the exact approved version it was drafted on, and
@@ -783,5 +787,18 @@ public class EngagementDispatcher {
 
     private static String cap(String s) {
         return s == null || s.length() <= 1000 ? s : s.substring(0, 1000);
+    }
+
+    /** F4: the assets of an email answer as a list of links (title → its URL). Empty when there are none. */
+    static String assetLinksHtml(java.util.List<vacademy.io.admin_core_service.features.engagement.entity.EngagementAsset> assets) {
+        if (assets == null || assets.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder("<ul>");
+        for (var a : assets) {
+            if (a.getUrl() == null || a.getUrl().isBlank()) continue;
+            String title = a.getTitle() != null && !a.getTitle().isBlank() ? a.getTitle() : "Document";
+            sb.append("<li><a href=\"").append(a.getUrl().replace("\"", "%22")).append("\">")
+              .append(title.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")).append("</a></li>");
+        }
+        return sb.length() == 4 ? "" : sb.append("</ul>").toString();
     }
 }

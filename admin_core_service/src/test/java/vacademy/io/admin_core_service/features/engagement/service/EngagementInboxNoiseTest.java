@@ -223,8 +223,8 @@ class EngagementInboxNoiseTest {
 
         job.sweep();
 
-        verify(responder, never()).handleReply(any(), eq("919000000001"), any(), any());
-        verify(responder).handleReply("i1", "919000000002", "Yes please call me tomorrow", "w2");
+        verify(responder, never()).handleReply(any(), eq("919000000001"), any(), any(), any());
+        verify(responder).handleReply(eq("i1"), eq("919000000002"), eq("Yes please call me tomorrow"), eq("w2"), any());
         verify(members).promoteByPhones(eq("i1"), eq(List.of("9000000002")), any(), any());
     }
 

@@ -77,6 +77,15 @@ public class EngagementLedgerService {
      * theirs). Its Message-ID goes in {@code wamid}, the key the engine dedups every reply on.
      */
     public List<Map<String, Object>> inboundSince(String instituteId, Instant since, boolean includeEmail) {
+        return inboundSince(instituteId, since, includeEmail, false);
+    }
+
+    /**
+     * @param allMessages D8: every WhatsApp message of each sender, each with its own id (the engine joins
+     *                    them); without it only each sender's latest, as callers before D8 expect
+     */
+    public List<Map<String, Object>> inboundSince(String instituteId, Instant since, boolean includeEmail,
+                                                  boolean allMessages) {
         if (instituteId == null || instituteId.isBlank()) {
             throw new IllegalArgumentException("instituteId is required");
         }
@@ -84,6 +93,22 @@ public class EngagementLedgerService {
         List<Map<String, Object>> out = new ArrayList<>();
         for (NotificationLogRepository.InboundReplyRow row :
                 notificationLogRepository.findInboundRepliesSince(instituteId, cursor)) {
+            if (allMessages && row.getMessages() != null) {
+                try {
+                    for (com.fasterxml.jackson.databind.JsonNode msg : INBOUND_JSON.readTree(row.getMessages())) {
+                        Map<String, Object> m = new java.util.HashMap<>();
+                        m.put("channel", "WHATSAPP");
+                        m.put("phone", row.getChannelId());
+                        m.put("text", msg.path("text").isNull() ? null : msg.path("text").asText(null));
+                        m.put("receivedAt", inboundAt(msg.path("at").asText(null)));
+                        m.put("wamid", msg.path("wamid").isNull() ? null : msg.path("wamid").asText(null));
+                        out.add(m);
+                    }
+                    continue;
+                } catch (Exception e) {
+                    log.warn("Inbound messages of one sender unreadable, using the latest only: {}", e.getMessage());
+                }
+            }
             Map<String, Object> m = new java.util.HashMap<>();
             m.put("channel", "WHATSAPP");
             m.put("phone", row.getChannelId());
@@ -314,6 +339,26 @@ public class EngagementLedgerService {
         if (phone == null) return null;
         String digits = phone.replaceAll("[^0-9]", "");
         return digits.isEmpty() ? null : digits;
+    }
+
+    private static final com.fasterxml.jackson.databind.ObjectMapper INBOUND_JSON =
+            new com.fasterxml.jackson.databind.ObjectMapper();
+
+    /**
+     * A json_agg timestamp (no zone) as an ISO instant, read the way the Timestamp column is read for
+     * receivedAt (Timestamp.valueOf), so both paths give the same instant.
+     */
+    static String inboundAt(String at) {
+        if (at == null || at.isBlank()) return null;
+        try {
+            return java.time.OffsetDateTime.parse(at).toInstant().toString();
+        } catch (Exception notOffset) {
+            try {
+                return java.sql.Timestamp.valueOf(java.time.LocalDateTime.parse(at)).toInstant().toString();
+            } catch (Exception e) {
+                return null;
+            }
+        }
     }
 
     private static String normalizeEmail(String email) {
