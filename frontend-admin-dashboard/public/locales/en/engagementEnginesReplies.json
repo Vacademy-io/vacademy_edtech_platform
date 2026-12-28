@@ -67,5 +67,23 @@
         "complaint": "Complaint",
         "refund_or_legal": "Refund or legal",
         "other": "Other"
+    },
+    "autopilot": {
+        "title": "How it runs",
+        "on": {
+            "title": "Autopilot",
+            "hint": "Sends on its own from the first message, with no approvals. Replies are handled the way you choose for each channel."
+        },
+        "off": {
+            "title": "Supervised",
+            "hint": "Messages wait for approval until the engine has earned trust on each channel."
+        },
+        "safety": {
+            "person": "Holds back for 3 days when a counsellor calls or messages the lead",
+            "sensitive": "Refunds, discounts and complaints always come to a person",
+            "replyHold": "Waits while a reply is with a person (a stop request, a call-back, a question)",
+            "stepDown": "Switches itself to approvals if people push back (many opt-outs or complaints in a day)",
+            "limits": "Quiet hours, contact limits and opt-outs always apply"
+        }
     }
 }

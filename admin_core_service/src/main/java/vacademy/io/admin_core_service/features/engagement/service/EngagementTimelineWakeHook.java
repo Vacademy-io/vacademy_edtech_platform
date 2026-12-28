@@ -32,14 +32,16 @@ public class EngagementTimelineWakeHook implements TimelineEventHook {
     record Kind(String reason, boolean human) {}
 
     static final Map<String, Kind> KINDS = Map.ofEntries(
-            // A person wrote about or spoke to the lead: the next decision only drafts.
-            Map.entry("NOTE", new Kind(EngagementWakeService.NOTE, true)),
-            Map.entry("COMMENT", new Kind(EngagementWakeService.NOTE, true)),
+            // C3: a person spoke to the lead (a call, a walk-in): the engine holds back while they talk. A note
+            // or a follow-up is a person writing ABOUT the lead, not to them: it wakes the engine (the brain
+            // reads it) but does not stop automation.
+            Map.entry("NOTE", new Kind(EngagementWakeService.NOTE, false)),
+            Map.entry("COMMENT", new Kind(EngagementWakeService.NOTE, false)),
             Map.entry("WALK_IN_NOTE", new Kind(EngagementWakeService.NOTE, true)),
             Map.entry("CALL_LOG", new Kind(EngagementWakeService.HUMAN_CALL, true)),
             Map.entry("CALL_MADE", new Kind(EngagementWakeService.HUMAN_CALL, true)),
-            Map.entry("FOLLOWUP_SCHEDULED", new Kind(EngagementWakeService.FOLLOWUP, true)),
-            Map.entry("FOLLOWUP_CLOSED", new Kind(EngagementWakeService.FOLLOWUP, true)),
+            Map.entry("FOLLOWUP_SCHEDULED", new Kind(EngagementWakeService.FOLLOWUP, false)),
+            Map.entry("FOLLOWUP_CLOSED", new Kind(EngagementWakeService.FOLLOWUP, false)),
             // The lead's state moved.
             Map.entry("STATUS_CHANGED", new Kind(EngagementWakeService.STATUS, false)),
             Map.entry("STATUS_CHANGE", new Kind(EngagementWakeService.STATUS, false)),

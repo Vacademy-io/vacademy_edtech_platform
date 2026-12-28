@@ -275,12 +275,11 @@ class EngagementAdaptiveSendTimeTest {
         }
 
         @Test
-        @DisplayName("a person who wrote earlier still counts as replied after the ledger hides a later bot message")
+        @DisplayName("C2: a person who wrote earlier and was answered no longer holds automatic sending back")
         void earlierPersonStillCounts() {
             DataPointRegistry.CohortBundle noReply = new DataPointRegistry.CohortBundle(List.of(), Map.of());
-            assertEquals(false, ReflectionTestUtils.invokeMethod(service, "everReplied", noReply, member));
             member.setWindowOpenUntil(Instant.now().minusSeconds(86400));
-            assertEquals(true, ReflectionTestUtils.invokeMethod(service, "everReplied", noReply, member));
+            assertEquals(false, ReflectionTestUtils.invokeMethod(service, "hasUnansweredReply", noReply, member));
         }
 
         @Test

@@ -459,7 +459,7 @@ public class EngagementReplyResponder {
             EngagementLlmUsage.applyTo(decision.usage(), ignored);
             actionRepository.save(ignored);
             long cadenceHours = engine.getCadenceHours() != null ? Math.max(engine.getCadenceHours(), 1) : 72;
-            memberRepository.markReplyHandled(cand.getMemberId(), now, now.plus(Duration.ofHours(cadenceHours)));
+            memberRepository.markReplyHandled(cand.getMemberId(), now, now.plus(Duration.ofHours(Math.max(cadenceHours, FOLLOW_UP_AFTER_ANSWER_HOURS))));
             return true;
         }
 
@@ -596,7 +596,7 @@ public class EngagementReplyResponder {
             // Stamp the member as freshly decided so the normal sweep doesn't ALSO wake it on this
             // same reply and create a duplicate reply-response task.
             long cadence = engine.getCadenceHours() != null ? Math.max(engine.getCadenceHours(), 1) : 72;
-            memberRepository.markReplyHandled(cand.getMemberId(), now, now.plus(Duration.ofHours(cadence)));
+            memberRepository.markReplyHandled(cand.getMemberId(), now, now.plus(Duration.ofHours(Math.max(cadence, FOLLOW_UP_AFTER_ANSWER_HOURS))));
         } else {
             // Unsettled: pull the member due soon WITHOUT advancing last_decided_at. Crucial when the
             // member wasn't due (follow-up reply inside an open window → no promote, no lease): the
@@ -648,7 +648,7 @@ public class EngagementReplyResponder {
                 callback ? "They asked on WhatsApp to be called" : "They replied on WhatsApp", replyText, true) != null) {
             for (EngagementReplyMemberQueries.LiveMember m : live) {
                 long cadence = m.getCadenceHours() != null ? Math.max(m.getCadenceHours(), 1) : 72;
-                memberRepository.markReplyHandled(m.getMemberId(), now, now.plus(Duration.ofHours(cadence)));
+                memberRepository.markReplyHandled(m.getMemberId(), now, now.plus(Duration.ofHours(Math.max(cadence, FOLLOW_UP_AFTER_ANSWER_HOURS))));
             }
             return true;
         }
@@ -712,7 +712,7 @@ public class EngagementReplyResponder {
                         : "they may be asking to stop or are not interested", replyText);
         for (EngagementReplyMemberQueries.LiveMember m : live) {
             long cadence = m.getCadenceHours() != null ? Math.max(m.getCadenceHours(), 1) : 72;
-            memberRepository.markReplyHandled(m.getMemberId(), now, now.plus(Duration.ofHours(cadence)));
+            memberRepository.markReplyHandled(m.getMemberId(), now, now.plus(Duration.ofHours(Math.max(cadence, FOLLOW_UP_AFTER_ANSWER_HOURS))));
         }
         return true;
     }
@@ -808,6 +808,12 @@ public class EngagementReplyResponder {
             log.warn("Callback from member {}: AI call not proposed: {}", memberId, e.getMessage());
         }
     }
+
+    /**
+     * E7: after a reply is handled (answered, or left for a person), the engine's next look is at least this
+     * far off: a person who just heard from us is not followed up the same day. Then the normal cycle goes on.
+     */
+    static final long FOLLOW_UP_AFTER_ANSWER_HOURS = 48;
 
     /** An email reply raises one alert per conversation in this window; later ones only join the inbox. */
     static final long REPLY_ALERT_QUIET_HOURS = 24;
@@ -1096,7 +1102,7 @@ public class EngagementReplyResponder {
     private void markHandled(List<EngagementReplyMemberQueries.LiveMember> live, Instant now) {
         for (EngagementReplyMemberQueries.LiveMember m : live) {
             long cadence = m.getCadenceHours() != null ? Math.max(m.getCadenceHours(), 1) : 72;
-            memberRepository.markReplyHandled(m.getMemberId(), now, now.plus(Duration.ofHours(cadence)));
+            memberRepository.markReplyHandled(m.getMemberId(), now, now.plus(Duration.ofHours(Math.max(cadence, FOLLOW_UP_AFTER_ANSWER_HOURS))));
         }
     }
 
@@ -1129,7 +1135,7 @@ public class EngagementReplyResponder {
         }
         for (EngagementReplyMemberQueries.LiveMember m : live) {
             long cadence = m.getCadenceHours() != null ? Math.max(m.getCadenceHours(), 1) : 72;
-            memberRepository.markReplyHandled(m.getMemberId(), now, now.plus(Duration.ofHours(cadence)));
+            memberRepository.markReplyHandled(m.getMemberId(), now, now.plus(Duration.ofHours(Math.max(cadence, FOLLOW_UP_AFTER_ANSWER_HOURS))));
         }
         log.info("Automated email ({}) ignored for {} member(s) in institute {}", kind, live.size(), instituteId);
     }
