@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -20,6 +20,16 @@ import {
 } from '@/components/ui/form';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
+import {
+    getTerminology,
+    getTerminologyPlural,
+} from '@/components/common/layout-container/sidebar/utils';
+import { useCourseSettings } from '@/hooks/useCourseSettings';
+import { ContentTerms, RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import {
+    SessionTeacherFilter,
+    type SessionTeacher,
+} from '@/routes/study-library/courses/course-details/-components/session-teacher-filter';
 import {
     EXTRA_CLASSES_QUERY_KEY,
     addExtraClass,
@@ -97,7 +107,11 @@ export const AddExtraClassDialog = ({
     const { t } = useTranslation('manageStudentsBreaks');
     const queryClient = useQueryClient();
     const schema = useMemo(() => buildSchema(t, today), [t, today]);
-    const batches = useExtraClassBatches(instituteId);
+    // Teacher filter in the batch picker: same institute switch as the Course Details session
+    // picker (Settings → Course → View & Display), off by default. Only narrows the list.
+    const teacherFilterEnabled = useCourseSettings().settings.sessionTeacherFilterEnabled === true;
+    const batches = useExtraClassBatches(instituteId, teacherFilterEnabled);
+    const [teacherFilter, setTeacherFilter] = useState<string[]>([]);
 
     const form = useForm<FormValues>({
         resolver: zodResolver(schema),
@@ -117,6 +131,48 @@ export const AddExtraClassDialog = ({
             })),
         [batches.data]
     );
+
+    // One entry per teacher, with the batches they are assigned to.
+    const teacherIndex = useMemo(() => {
+        const byId = new Map<string, { name: string; email: string }>();
+        const batchIdsByTeacher = new Map<string, Set<string>>();
+        for (const b of batches.data ?? []) {
+            for (const tch of b.teachers ?? []) {
+                if (!tch?.id) continue;
+                if (!byId.has(tch.id)) {
+                    byId.set(tch.id, { name: tch.name || tch.email || '', email: tch.email ?? '' });
+                }
+                const ids = batchIdsByTeacher.get(tch.id) ?? new Set<string>();
+                ids.add(b.package_session_id);
+                batchIdsByTeacher.set(tch.id, ids);
+            }
+        }
+        const teachers: SessionTeacher[] = [...byId.entries()]
+            .map(([id, tch]) => ({
+                id,
+                name: tch.name,
+                email: tch.email,
+                sessionCount: batchIdsByTeacher.get(id)?.size ?? 0,
+            }))
+            .sort((a, b) => a.name.localeCompare(b.name));
+        return { teachers, batchIdsByTeacher };
+    }, [batches.data]);
+
+    const teacherBatchIds = useMemo(() => {
+        if (!teacherFilterEnabled) return null;
+        const picked = teacherFilter.filter((id) => teacherIndex.batchIdsByTeacher.has(id));
+        if (picked.length === 0) return null;
+        const ids = new Set<string>();
+        picked.forEach((id) => teacherIndex.batchIdsByTeacher.get(id)?.forEach((b) => ids.add(b)));
+        return ids;
+    }, [teacherFilterEnabled, teacherFilter, teacherIndex]);
+
+    const showTeacherFilter = teacherFilterEnabled && teacherIndex.teachers.length > 0;
+    const visibleOptions = useMemo(
+        () => (teacherBatchIds ? options.filter((o) => teacherBatchIds.has(o.value)) : options),
+        [options, teacherBatchIds]
+    );
+    const selectedBatchLabel = options.find((o) => o.value === values.packageSessionId)?.label;
 
     const mutation = useMutation({
         mutationFn: () =>
@@ -191,8 +247,9 @@ export const AddExtraClassDialog = ({
                                         </div>
                                     ) : (
                                         <SearchableSelect
-                                            options={options}
+                                            options={visibleOptions}
                                             value={field.value}
+                                            valueLabel={selectedBatchLabel}
                                             onChange={field.onChange}
                                             portal={false}
                                             placeholder={t('extra.form.batchPlaceholder', {
@@ -200,6 +257,24 @@ export const AddExtraClassDialog = ({
                                             })}
                                             searchPlaceholder={t('extra.form.batchSearch')}
                                             emptyText={t('extra.form.batchEmpty')}
+                                            searchAction={
+                                                showTeacherFilter ? (
+                                                    <SessionTeacherFilter
+                                                        modal
+                                                        teachers={teacherIndex.teachers}
+                                                        selected={teacherFilter}
+                                                        onChange={setTeacherFilter}
+                                                        teacherTerm={getTerminology(
+                                                            RoleTerms.Teacher,
+                                                            SystemTerms.Teacher
+                                                        )}
+                                                        sessionTermPlural={getTerminologyPlural(
+                                                            ContentTerms.Batch,
+                                                            SystemTerms.Batch
+                                                        )}
+                                                    />
+                                                ) : undefined
+                                            }
                                         />
                                     )}
                                 </FormControl>

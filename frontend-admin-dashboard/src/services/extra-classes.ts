@@ -35,12 +35,20 @@ export interface LearnerExtraClasses {
     extra_classes: ExtraClass[];
 }
 
+export interface ExtraClassBatchTeacher {
+    id: string;
+    name: string;
+    email: string | null;
+}
+
 export interface ExtraClassBatch {
     package_session_id: string;
     course_name: string | null;
     level_name: string | null;
     batch_name: string | null;
     label: string;
+    /** Only when asked for with `withTeachers` (the picker's teacher filter is on). */
+    teachers?: ExtraClassBatchTeacher[];
 }
 
 export interface AddExtraClassRequest {
@@ -66,13 +74,16 @@ export const useLearnerExtraClasses = (userId: string, instituteId: string, enab
         staleTime: 30_000,
     });
 
-/** The institute's active batches; loaded when the add dialog opens. */
-export const useExtraClassBatches = (instituteId: string) =>
+/**
+ * The institute's active batches; loaded when the add dialog opens. `withTeachers` also brings
+ * each batch's teachers, for the teacher filter (institute course setting, off by default).
+ */
+export const useExtraClassBatches = (instituteId: string, withTeachers = false) =>
     useQuery({
-        queryKey: [EXTRA_CLASSES_QUERY_KEY, 'batches', instituteId],
+        queryKey: [EXTRA_CLASSES_QUERY_KEY, 'batches', instituteId, withTeachers],
         queryFn: async (): Promise<ExtraClassBatch[]> => {
             const res = await authenticatedAxiosInstance.get(EXTRA_CLASS_BATCHES, {
-                params: { instituteId },
+                params: withTeachers ? { instituteId, withTeachers: true } : { instituteId },
             });
             return res.data;
         },

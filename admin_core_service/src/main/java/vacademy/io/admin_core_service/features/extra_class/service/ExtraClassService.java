@@ -8,7 +8,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.admin_core_service.features.enrolment_break.service.EnrolmentBreakGuard;
+import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.sql.Timestamp;
@@ -18,8 +20,10 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -58,6 +62,7 @@ public class ExtraClassService {
 
     private final JdbcTemplate jdbc;
     private final EnrolmentBreakGuard guard;
+    private final AuthService authService;
 
     // ------------------------------------------------------------------ add
 
@@ -223,8 +228,11 @@ public class ExtraClassService {
         return "CURRENT";
     }
 
-    /** The institute's active batches an extra class can point at. */
-    public List<Map<String, Object>> batches(String instituteId) {
+    /**
+     * The institute's active batches an extra class can point at. With {@code withTeachers}, each
+     * batch also carries {@code teachers} (id, name, email) for the picker's teacher filter.
+     */
+    public List<Map<String, Object>> batches(String instituteId, boolean withTeachers) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 SELECT ps.id AS package_session_id, p.package_name AS course_name, l.level_name, s.session_name AS batch_name
                   FROM package_session ps
@@ -235,13 +243,61 @@ public class ExtraClassService {
                  WHERE ps.status = 'ACTIVE'
                  ORDER BY p.package_name, l.level_name, s.session_name
                 """, instituteId);
+        Map<String, List<Map<String, Object>>> teachers = withTeachers ? teachersByBatch(instituteId) : Map.of();
         List<Map<String, Object>> out = new ArrayList<>();
         for (Map<String, Object> r : rows) {
             Map<String, Object> m = new LinkedHashMap<>(r);
             m.put("label", label(r));
+            if (withTeachers) {
+                m.put("teachers", teachers.getOrDefault((String) r.get("package_session_id"), List.of()));
+            }
             out.add(m);
         }
         return out;
+    }
+
+    /**
+     * Teachers of each active batch: active faculty assignments to the batch or to one of its
+     * active subjects, the same rule the course Teacher tab uses. Names come from the auth
+     * service in one call. Any failure here returns no teachers, so the picker still loads
+     * (just without the teacher filter).
+     */
+    private Map<String, List<Map<String, Object>>> teachersByBatch(String instituteId) {
+        try {
+            List<Map<String, Object>> rows = jdbc.queryForList("""
+                    SELECT DISTINCT f.package_session_id, f.user_id
+                      FROM faculty_subject_package_session_mapping f
+                      JOIN package_session ps ON ps.id = f.package_session_id AND ps.status = 'ACTIVE'
+                      JOIN package_institute pi ON pi.package_id = ps.package_id AND pi.institute_id = ?
+                      LEFT JOIN subject s ON s.id = f.subject_id
+                     WHERE f.status = 'ACTIVE'
+                       AND f.suborg_id IS NULL
+                       AND f.user_id IS NOT NULL
+                       AND (f.subject_id IS NULL OR s.status = 'ACTIVE')
+                    """, instituteId);
+            if (rows.isEmpty()) return Map.of();
+            Set<String> userIds = new LinkedHashSet<>();
+            rows.forEach(r -> userIds.add((String) r.get("user_id")));
+            Map<String, UserDTO> users = new HashMap<>();
+            for (UserDTO u : authService.getUsersFromAuthServiceByUserIds(new ArrayList<>(userIds))) {
+                if (u != null && u.getId() != null) users.put(u.getId(), u);
+            }
+            Map<String, List<Map<String, Object>>> out = new HashMap<>();
+            for (Map<String, Object> r : rows) {
+                String userId = (String) r.get("user_id");
+                UserDTO u = users.get(userId);
+                if (u == null) continue;
+                Map<String, Object> t = new LinkedHashMap<>();
+                t.put("id", userId);
+                t.put("name", StringUtils.hasText(u.getFullName()) ? u.getFullName().trim() : u.getEmail());
+                t.put("email", u.getEmail());
+                out.computeIfAbsent((String) r.get("package_session_id"), k -> new ArrayList<>()).add(t);
+            }
+            return out;
+        } catch (Exception e) {
+            log.warn("Extra class picker: teachers not loaded for institute {}: {}", instituteId, e.getMessage());
+            return Map.of();
+        }
     }
 
     // ------------------------------------------------------------------ daily sweep

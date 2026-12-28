@@ -51,12 +51,13 @@ public class ExtraClassController {
         return ResponseEntity.ok(out);
     }
 
-    /** The institute's active batches, for the picker. */
+    /** The institute's active batches, for the picker; withTeachers adds each batch's teachers. */
     @GetMapping("/batches")
     public ResponseEntity<List<Map<String, Object>>> batches(@RequestParam String instituteId,
+                                                             @RequestParam(defaultValue = "false") boolean withTeachers,
                                                              @RequestAttribute("user") CustomUserDetails user) {
         instituteAccessValidator.requireInstituteStaffOrSuperAdmin(user, instituteId);
-        return ResponseEntity.ok(service.batches(instituteId));
+        return ResponseEntity.ok(service.batches(instituteId, withTeachers));
     }
 
     @PostMapping
