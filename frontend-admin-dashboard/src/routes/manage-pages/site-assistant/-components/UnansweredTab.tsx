@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ChatCircleDots, Plus } from '@phosphor-icons/react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MyButton } from '@/components/design-system/button';
+import { StatusChip } from '@/components/design-system/status-chips';
 import { formatRelative } from '@/lib/formatters';
 import {
     SITE_ASSISTANT_QUERY_KEY,
@@ -17,7 +18,9 @@ export const UNANSWERED_DAY_OPTIONS = [7, 30, 90] as const;
 /**
  * Questions the assistant could not answer, grouped by similar wording, most
  * asked first. "Add as FAQ" opens the FAQ form with the question filled in:
- * write the answer once and the assistant knows it from then on.
+ * write the answer once and the assistant knows it from then on. A question
+ * that got an FAQ after it was last asked stays listed (it is history) with a
+ * "FAQ added" badge, below the still-open ones.
  */
 export const UnansweredTab = ({ siteTag, siteLabel }: { siteTag: string; siteLabel: string }) => {
     const [days, setDays] = useState<number>(30);
@@ -94,7 +97,25 @@ export const UnansweredTab = ({ siteTag, siteLabel }: { siteTag: string; siteLab
                                         Also asked as: {g.examples.slice(0, 3).join(' · ')}
                                     </p>
                                 )}
+                                {g.faq && (
+                                    <p className="text-caption text-success-600">
+                                        {g.faq.title === g.question
+                                            ? 'Answer added'
+                                            : `Answered by FAQ “${g.faq.title}”`}
+                                        {g.faq.addedAt
+                                            ? `${g.faq.title === g.question ? '' : ' · added'} ${formatRelative(g.faq.addedAt)}`
+                                            : ''}
+                                    </p>
+                                )}
                             </div>
+                            {g.faq && (
+                                <StatusChip
+                                    text="FAQ added"
+                                    textSize="text-caption"
+                                    status="SUCCESS"
+                                />
+                            )}
+                            {/* Kept on covered rows too: the match is by wording, so the admin can still add one. */}
                             <MyButton
                                 buttonType="secondary"
                                 scale="small"
