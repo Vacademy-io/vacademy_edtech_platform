@@ -65,6 +65,7 @@
         "cardDescription": "Proveedores y valores predeterminados para el registro de estudiantes",
         "signupEnabled": "Registro habilitado",
         "masterToggleHint": "Interruptor general: cuando está desactivado, los enlaces \"Registrarse\" se ocultan en el encabezado del catálogo.",
+        "phoneOtpHint": "phoneOtp: los estudiantes se registran con un código de WhatsApp enviado a su número y luego añaden su nombre y correo. Requiere la plantilla de OTP de WhatsApp (OTP_REQUEST) configurada.",
         "defaultProvider": "Proveedor predeterminado",
         "selectProvider": "Selecciona un proveedor",
         "usernameStrategy": "Estrategia de nombre de usuario",

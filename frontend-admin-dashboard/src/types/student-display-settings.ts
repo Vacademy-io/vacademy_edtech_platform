@@ -121,7 +121,7 @@ export interface StudentDashboardWidgetConfig {
 }
 
 // Signup/Login configuration
-export type StudentSignupProvider = 'google' | 'github' | 'usernamePassword' | 'emailOtp';
+export type StudentSignupProvider = 'google' | 'github' | 'usernamePassword' | 'emailOtp' | 'phoneOtp';
 export type StudentDefaultProvider = StudentSignupProvider;
 // email/random/manual: learner signup only, as before. phone/customField: also learner
 // signup. usernameApplyToAll extends the chosen strategy to every new learner (admin
@@ -144,6 +144,9 @@ export interface StudentSignupSettings {
         github: boolean;
         usernamePassword: boolean;
         emailOtp: boolean;
+        // Learner signs up with a WhatsApp code to their number, then gives name + email.
+        // Needs the institute's OTP_REQUEST WhatsApp template. Default off.
+        phoneOtp: boolean;
         defaultProvider: StudentDefaultProvider;
     };
     usernameStrategy: UsernameStrategy;

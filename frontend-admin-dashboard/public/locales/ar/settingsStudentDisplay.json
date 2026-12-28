@@ -66,6 +66,7 @@
         "cardDescription": "مزوّدو الخدمة والإعدادات الافتراضية لتسجيل الطلاب",
         "signupEnabled": "التسجيل مفعّل",
         "masterToggleHint": "مفتاح رئيسي: عند إيقافه، تُخفى روابط \"التسجيل\" من رأس الكتالوج.",
+        "phoneOtpHint": "phoneOtp: يسجّل المتعلمون برمز WhatsApp يُرسل إلى رقمهم، ثم يضيفون الاسم والبريد الإلكتروني. يتطلب إعداد قالب WhatsApp OTP (OTP_REQUEST).",
         "defaultProvider": "المزوّد الافتراضي",
         "selectProvider": "اختر المزوّد",
         "usernameStrategy": "استراتيجية اسم المستخدم",

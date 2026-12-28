@@ -66,6 +66,7 @@
         "cardDescription": "Providers and defaults for student signup",
         "signupEnabled": "Signup enabled",
         "masterToggleHint": "Master toggle: when off, \"Sign Up\" links are hidden in the catalogue header.",
+        "phoneOtpHint": "phoneOtp: learners sign up with a WhatsApp code to their number, then add their name and email. Needs the WhatsApp OTP template (OTP_REQUEST) set up.",
         "defaultProvider": "Default Provider",
         "selectProvider": "Select provider",
         "usernameStrategy": "Username Strategy",
