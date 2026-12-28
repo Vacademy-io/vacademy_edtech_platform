@@ -101,6 +101,14 @@
             "recorded": "Date entered while recording",
             "missing": "{{key}} (no longer on any payment mode)",
             "fieldHint": "Printed as the receipt's Payment Date (and Receipt Date when the switch above is on) when the payment has this field; otherwise the date entered while recording."
+        },
+        "itemDescription": {
+            "label": "Invoice item description",
+            "hint": "What the Description column shows in an item table that has its own tax columns.",
+            "formatLabel": "Course format from website",
+            "noFormat": "Don't show course format",
+            "missingSite": "{{tag}} (website not found)",
+            "formatHint": "Shows each course's format (E-books, Live sessions…) as set up in this website's course formats."
         }
     },
     "tax": {
