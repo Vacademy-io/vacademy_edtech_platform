@@ -12,6 +12,10 @@
             "label": "Ocultar números de teléfono",
             "hint": "Solo se muestran los dos últimos dígitos."
         },
+        "showPhoneCountryCode": {
+            "label": "Mostrar el código de país en los números ocultos",
+            "hint": "Los números ocultos conservan el código de país, p. ej. +971 ••••••••67, para distinguir los números indios de los internacionales."
+        },
         "maskEmails": {
             "label": "Ocultar direcciones de correo",
             "hint": "Solo se muestra la primera letra de la dirección y del dominio."
