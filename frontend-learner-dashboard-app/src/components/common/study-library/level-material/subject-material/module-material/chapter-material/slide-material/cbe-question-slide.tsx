@@ -51,6 +51,7 @@ import authenticatedAxiosInstance from "@/lib/auth/axiosInstance";
 import { useLearnerCbeStrings } from "@/lib/cbe/learner-cbe-strings";
 import { cn } from "@/lib/utils";
 import {
+  CBE_QUESTION_SLIDE_DRAFT,
   CBE_QUESTION_SLIDE_MY_ATTEMPTS,
   CBE_QUESTION_SLIDE_SUBMIT,
 } from "@/constants/urls";
@@ -87,6 +88,8 @@ type Notice =
   | { kind: "empty" };
 
 const DRAFT_DEBOUNCE_MS = 800;
+/** The server copy of the draft (another browser / device) is sent less often. */
+const SERVER_DRAFT_DEBOUNCE_MS = 3000;
 
 /** Grid height: about three quarters of the window, between 440 and 760 px. */
 const slideGridHeight = (): number => {
@@ -154,6 +157,14 @@ export default function CbeQuestionSlide({ questionData }: CbeQuestionSlideProps
   const submitInFlightRef = useRef(false);
   const openedAtRef = useRef(Date.now());
   const dirtyRef = useRef(false);
+  /** Browser time of the learner's latest edit: orders local and server drafts. */
+  const lastEditAtRef = useRef(0);
+  const latestAnswerRef = useRef<CbeAnswer | null>(null);
+  /** One server save at a time; while one runs only the newest answer waits behind it. */
+  const serverDraftRef = useRef<{ inFlight: Promise<void> | null; next: { answer: CbeAnswer; savedAt: number } | null }>({
+    inFlight: null,
+    next: null,
+  });
   const resultRef = useRef<HTMLDivElement>(null);
   const submitRowRef = useRef<HTMLDivElement>(null);
   const focusSubmitRef = useRef(false);
@@ -216,13 +227,58 @@ export default function CbeQuestionSlide({ questionData }: CbeQuestionSlideProps
     const handle = window.setTimeout(() => {
       void Preferences.set({
         key: cbeSlideDraftKey(slideId),
-        value: JSON.stringify({ answer, savedAt: Date.now() }),
+        value: JSON.stringify({ answer, savedAt: lastEditAtRef.current || Date.now() }),
       }).catch(() => {
         /* storage full / unavailable: the in-memory answer is still there */
       });
     }, DRAFT_DEBOUNCE_MS);
     return () => window.clearTimeout(handle);
   }, [answer, phase, slideId]);
+
+  // --- server copy of the draft, so another browser or device gets it back ----
+  const pushServerDraft = useCallback(
+    (next: CbeAnswer, savedAt: number): Promise<void> => {
+      const state = serverDraftRef.current;
+      state.next = { answer: next, savedAt };
+      if (state.inFlight) return state.inFlight;
+      const run = async () => {
+        while (state.next) {
+          const item = state.next;
+          state.next = null;
+          try {
+            await authenticatedAxiosInstance.put(CBE_QUESTION_SLIDE_DRAFT, {
+              slide_id: slideId,
+              answer: { parts: item.answer.parts },
+              saved_at_millis: item.savedAt,
+            });
+          } catch {
+            /* offline / server busy: this browser's copy has it, the next edit retries */
+          }
+        }
+      };
+      state.inFlight = run().finally(() => {
+        state.inFlight = null;
+      });
+      return state.inFlight;
+    },
+    [slideId],
+  );
+  useEffect(() => {
+    if (!slideId || phase !== "editing" || !answer || !dirtyRef.current) return;
+    const handle = window.setTimeout(
+      () => void pushServerDraft(answer, lastEditAtRef.current || Date.now()),
+      SERVER_DRAFT_DEBOUNCE_MS,
+    );
+    return () => window.clearTimeout(handle);
+  }, [answer, phase, slideId, pushServerDraft]);
+  // Leaving the slide (or the page) mid-wait still sends the latest work.
+  useEffect(
+    () => () => {
+      const latest = latestAnswerRef.current;
+      if (slideId && dirtyRef.current && latest) void pushServerDraft(latest, lastEditAtRef.current || Date.now());
+    },
+    [slideId, pushServerDraft],
+  );
 
   // Elapsed counter while the AI check runs (it can take up to ~a minute).
   useEffect(() => {
@@ -234,6 +290,8 @@ export default function CbeQuestionSlide({ questionData }: CbeQuestionSlideProps
 
   const handleChange = useCallback((next: CbeAnswer) => {
     dirtyRef.current = true;
+    lastEditAtRef.current = Date.now();
+    latestAnswerRef.current = next;
     setAnswer(next);
     setNotice((current) =>
       current && (current.kind === "empty" || current.kind === "tooLarge") ? null : current,
@@ -270,6 +328,13 @@ export default function CbeQuestionSlide({ questionData }: CbeQuestionSlideProps
     setNotice(null);
     setPhase("checking");
     try {
+      // A draft save still on its way must not land after the submit (the server
+      // removes the draft when it stores the answer).
+      serverDraftRef.current.next = null;
+      const pendingSave = serverDraftRef.current.inFlight;
+      if (pendingSave) {
+        await Promise.race([pendingSave, new Promise((resolve) => window.setTimeout(resolve, 5000))]);
+      }
       const packageSessionId = await resolvePackageSessionId();
       const { data } = await authenticatedAxiosInstance.post<CbeSlideAttempt>(CBE_QUESTION_SLIDE_SUBMIT, {
         slide_id: slideId,
