@@ -12,6 +12,10 @@
             "label": "Masquer les numéros de téléphone",
             "hint": "Seuls les deux derniers chiffres sont affichés."
         },
+        "showPhoneCountryCode": {
+            "label": "Afficher l'indicatif pays sur les numéros masqués",
+            "hint": "Les numéros masqués gardent leur indicatif pays, par ex. +971 ••••••••67, pour distinguer les numéros indiens des internationaux."
+        },
         "maskEmails": {
             "label": "Masquer les adresses e-mail",
             "hint": "Seule la première lettre de l’adresse et du domaine est affichée."

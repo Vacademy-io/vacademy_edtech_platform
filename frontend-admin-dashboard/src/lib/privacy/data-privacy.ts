@@ -30,6 +30,7 @@ import {
     type MaskOptions,
 } from './contact-mask';
 import { resolveTransferBlocks } from './transfer-blocks';
+import type { PhoneCountrySplitter } from './contact-mask';
 
 const NAMESPACE = 'settingsDataPrivacyCard';
 
@@ -38,6 +39,7 @@ export type DataPrivacy = Required<Omit<DataPrivacySettings, 'blockExportImport'
 export const NO_RESTRICTION: DataPrivacy = {
     maskLeadNames: false,
     maskPhoneNumbers: false,
+    showPhoneCountryCode: false,
     maskEmails: false,
     blockExport: false,
     blockImport: false,
@@ -70,6 +72,7 @@ const pickTransferBlocks = (settings: DataPrivacySettings | undefined) => {
 const toPrivacy = (settings: DisplaySettingsData | null | undefined): DataPrivacy => ({
     maskLeadNames: settings?.dataPrivacy?.maskLeadNames === true,
     maskPhoneNumbers: settings?.dataPrivacy?.maskPhoneNumbers === true,
+    showPhoneCountryCode: settings?.dataPrivacy?.showPhoneCountryCode === true,
     maskEmails: settings?.dataPrivacy?.maskEmails === true,
     ...pickTransferBlocks(settings?.dataPrivacy),
 });
@@ -184,6 +187,25 @@ const maskOptions = (privacy: DataPrivacy): MaskOptions => ({
     emails: privacy.maskEmails,
 });
 
+/**
+ * The country-code lookup carries the phone library, so it is fetched only once a role that
+ * shows country codes gets lead data. If it cannot load, numbers get the plain mask.
+ */
+let splitPhoneCountry: PhoneCountrySplitter | undefined;
+let loadingSplitter: Promise<PhoneCountrySplitter | undefined> | null = null;
+
+const loadPhoneCountry = (): Promise<PhoneCountrySplitter | undefined> => {
+    if (splitPhoneCountry) return Promise.resolve(splitPhoneCountry);
+    loadingSplitter ??= import('./phone-country')
+        .then((module) => (splitPhoneCountry = module.splitPhoneCountry))
+        .catch((error) => {
+            console.error('[data-privacy] could not load the phone country lookup', error);
+            loadingSplitter = null;
+            return undefined;
+        });
+    return loadingSplitter;
+};
+
 const masksAnything = (options: MaskOptions) => options.names || options.phones || options.emails;
 
 const selfUserId = (): string | undefined => {
@@ -204,8 +226,10 @@ export async function applyDataPrivacy<T>(data: T, url: string): Promise<T> {
         const privacy = leadData ? await loadDataPrivacy() : getDataPrivacy();
         const options = maskOptions(privacy);
         if (!masksAnything(options)) return data;
+        const phoneCountry =
+            options.phones && privacy.showPhoneCountryCode ? await loadPhoneCountry() : undefined;
         return maskContactData(data, {
-            options: { ...options, names: options.names && leadData },
+            options: { ...options, names: options.names && leadData, phoneCountry },
             registry,
             selfUserId: selfUserId(),
             plainNameIsPerson: PLAIN_NAME_URL.test(url),
@@ -232,7 +256,15 @@ export function reshapePhone(value: string, reshape: (real: string) => string): 
     if (next.replace(/\D/g, '').length < 7) return '';
     return maskContactData(
         { phone: next },
-        { options: { names: false, phones: true, emails: false }, registry }
+        {
+            options: {
+                names: false,
+                phones: true,
+                emails: false,
+                phoneCountry: getDataPrivacy().showPhoneCountryCode ? splitPhoneCountry : undefined,
+            },
+            registry,
+        }
     ).phone;
 }
 

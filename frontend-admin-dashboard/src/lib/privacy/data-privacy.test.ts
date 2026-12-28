@@ -78,6 +78,21 @@ describe('data privacy on the shared client', () => {
         expect(String(sent[1]!.data)).toContain('919000000010');
     });
 
+    it('keeps the country code on masked numbers only when the role has it on', async () => {
+        const off = await client.get(LEADS);
+        expect(off.data.phone).toBe('••••••••••10');
+
+        state.privacy = { ...state.privacy, showPhoneCountryCode: true };
+        clock += 60_000;
+        vi.spyOn(Date, 'now').mockReturnValue(clock);
+        const { data } = await client.get(LEADS);
+        expect(data.phone).toBe('+91••••••••10');
+
+        await client.post('/notification-service/whatsapp/send', { phone: data.phone });
+        expect(String(sent.at(-1)!.data)).toContain('919000000010');
+        expect(String(sent.at(-1)!.data)).not.toContain('•');
+    });
+
     it('refuses export and import requests', async () => {
         await expect(client.get('/admin-core-service/v1/telephony/calls/export')).rejects.toThrow();
         await expect(
