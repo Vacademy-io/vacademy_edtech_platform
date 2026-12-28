@@ -9,6 +9,8 @@ export interface WhatsAppConnection {
     display_number?: string;
     verified_name?: string;
     connected_at?: string;
+    /** The number is also in use in the WhatsApp Business app on a phone. */
+    on_phone_app?: boolean;
 }
 
 export interface WhatsAppConnectStatus {
@@ -49,6 +51,10 @@ export async function completeWhatsAppConnect(body: {
     code: string;
     account_id?: string;
     phone_number_id?: string;
+    /** What Meta's window said. */
+    on_phone_app: boolean;
+    /** What was clicked. */
+    wants_phone_app: boolean;
 }): Promise<WhatsAppConnectResult> {
     return (await authenticatedAxiosInstance.post(`${BASE}/complete`, body, { params: params() }))
         .data;

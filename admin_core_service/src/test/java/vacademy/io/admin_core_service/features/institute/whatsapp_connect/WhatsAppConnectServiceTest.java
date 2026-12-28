@@ -23,6 +23,7 @@ import vacademy.io.admin_core_service.features.institute.whatsapp_connect.WhatsA
 import vacademy.io.admin_core_service.features.institute.whatsapp_connect.WhatsAppConnectMetaClient.PhoneNumber;
 import vacademy.io.common.exceptions.VacademyException;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,10 +32,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -46,7 +50,7 @@ class WhatsAppConnectServiceTest {
     private static final String ACCOUNT = "11111111";
     private static final String NUMBER = "22222222";
     private static final String OTHER_NUMBER = "33333333";
-    private static final CompleteRequest REQUEST = new CompleteRequest("code-1", ACCOUNT, NUMBER);
+    private static final CompleteRequest REQUEST = new CompleteRequest("code-1", ACCOUNT, NUMBER, false, false);
 
     private final WhatsAppConnectMetaClient meta = mock(WhatsAppConnectMetaClient.class);
     private final WhatsAppChannelClient channels = mock(WhatsAppChannelClient.class);
@@ -140,10 +144,10 @@ class WhatsAppConnectServiceTest {
     @Test
     void idsThatWereNotGrantedAreRefused() {
         refused(HttpStatus.BAD_REQUEST,
-                () -> service.complete(INSTITUTE, "u-1", new CompleteRequest("code-1", "99999999", NUMBER)));
+                () -> service.complete(INSTITUTE, "u-1", new CompleteRequest("code-1", "99999999", NUMBER, false, false)));
         refused(HttpStatus.BAD_REQUEST,
-                () -> service.complete(INSTITUTE, "u-1", new CompleteRequest("code-1", ACCOUNT, "99999999")));
-        refused(HttpStatus.BAD_REQUEST, () -> service.complete(INSTITUTE, "u-1", new CompleteRequest(" ", null, null)));
+                () -> service.complete(INSTITUTE, "u-1", new CompleteRequest("code-1", ACCOUNT, "99999999", false, false)));
+        refused(HttpStatus.BAD_REQUEST, () -> service.complete(INSTITUTE, "u-1", new CompleteRequest(" ", null, null, false, false)));
         when(meta.grant(any(), any(), any())).thenReturn(new Grant(true, "another-app", List.of(ACCOUNT)));
         refused(HttpStatus.BAD_REQUEST, () -> service.complete(INSTITUTE, "u-1", REQUEST));
         verifyNoInteractions(channels);
@@ -152,18 +156,111 @@ class WhatsAppConnectServiceTest {
 
     @Test
     void withoutIdsTheOnlyGrantedOnesAreUsed() {
-        assertThat(service.complete(INSTITUTE, "u-1", new CompleteRequest("code-1", null, null)).state())
+        assertThat(service.complete(INSTITUTE, "u-1", new CompleteRequest("code-1", null, null, false, false)).state())
                 .isEqualTo("CONNECTED");
         when(meta.phoneNumberIds("token-1", ACCOUNT)).thenReturn(List.of(NUMBER, OTHER_NUMBER));
         refused(HttpStatus.BAD_REQUEST,
-                () -> service.complete(INSTITUTE, "u-1", new CompleteRequest("code-1", null, null)));
+                () -> service.complete(INSTITUTE, "u-1", new CompleteRequest("code-1", null, null, false, false)));
+    }
+
+    private ConnectedWhatsAppNumber savedNumber() {
+        ArgumentCaptor<ConnectedWhatsAppNumber> saved = ArgumentCaptor.forClass(ConnectedWhatsAppNumber.class);
+        verify(settings).saveConnectedNumber(eq(INSTITUTE), saved.capture());
+        return saved.getValue();
     }
 
     @Test
-    void aNumberOnThePhoneAppIsRefusedForNow() {
+    void aNumberOnThePhoneAppIsNeverRegisteredWhoeverSaysSo() {
         when(meta.phoneNumber("token-1", NUMBER)).thenReturn(number(true));
-        refused(HttpStatus.CONFLICT, () -> service.complete(INSTITUTE, "u-1", REQUEST));
+        assertThat(service.complete(INSTITUTE, "u-1", REQUEST).connection().onPhoneApp()).isTrue();
+        assertThat(savedNumber().pin()).isEmpty();
+
+        reset(settings);
+        when(meta.phoneNumber("token-1", NUMBER)).thenReturn(number(false));
+        service.complete(INSTITUTE, "u-1", new CompleteRequest("code-1", ACCOUNT, NUMBER, true, true));
+        assertThat(savedNumber().onPhoneApp()).isTrue();
+        verify(meta, never()).register(any(), any(), any());
+    }
+
+    @Test
+    void thePhonesDataIsAskedForOnceTheNumberIsSaved() {
+        when(meta.phoneNumber("token-1", NUMBER)).thenReturn(number(true));
+        service.complete(INSTITUTE, "u-1", REQUEST);
+        InOrder order = inOrder(settings, channels, meta);
+        order.verify(settings).saveConnectedNumber(eq(INSTITUTE), any());
+        order.verify(channels).refresh(NUMBER, INSTITUTE);
+        order.verify(meta).requestPhoneAppData("token-1", NUMBER, "smb_app_state_sync");
+        order.verify(meta).requestPhoneAppData("token-1", NUMBER, "history");
+        order.verify(settings).savePhoneSync(INSTITUTE, "DONE");
+    }
+
+    @Test
+    void oldChatsAreAskedForWithoutTheContactsAndTriedAgainLater() {
+        when(meta.phoneNumber("token-1", NUMBER)).thenReturn(number(true));
+        doThrow(new MetaConnectException("busy", 2)).when(meta).requestPhoneAppData("token-1", NUMBER, "history");
+        service.complete(INSTITUTE, "u-1", REQUEST);
+        verify(settings).savePhoneSync(INSTITUTE, "CONTACTS");
+        doNothing().when(meta).requestPhoneAppData("token-1", NUMBER, "history");
+        doThrow(new MetaConnectException("no", 100)).when(meta).requestPhoneAppData("token-1", NUMBER, "smb_app_state_sync");
+        connectedOnPhone(Instant.now(), "");
+        service.health(INSTITUTE);
+        verify(settings).savePhoneSync(INSTITUTE, "DONE");
+    }
+
+    @Test
+    void aClickOnThePhoneAppThatMetaDoesNotConfirmRegistersNothing() {
+        refused(HttpStatus.CONFLICT, () -> service.complete(INSTITUTE, "u-1",
+                new CompleteRequest("code-1", ACCOUNT, NUMBER, false, true)));
         nothingChangedAtMeta();
+        verifyNoInteractions(channels);
+        when(meta.phoneNumber("token-1", NUMBER)).thenReturn(number(true));
+        assertThat(service.complete(INSTITUTE, "u-1", new CompleteRequest("code-1", ACCOUNT, NUMBER, false, true))
+                .connection().onPhoneApp()).isTrue();
+        verify(meta, never()).register(any(), any(), any());
+    }
+
+    @Test
+    void aNewNumberIsNotAskedForPhoneData() {
+        service.complete(INSTITUTE, "u-1", REQUEST);
+        verify(meta, never()).requestPhoneAppData(any(), any(), any());
+    }
+
+    @Test
+    void refusedPhoneDataNeverUndoesTheConnection() {
+        when(meta.phoneNumber("token-1", NUMBER)).thenReturn(number(true));
+        doThrow(new MetaConnectException("no", 100)).when(meta).requestPhoneAppData(any(), any(), any());
+        assertThat(service.complete(INSTITUTE, "u-1", REQUEST).state()).isEqualTo("CONNECTED");
+        verify(meta).requestPhoneAppData("token-1", NUMBER, "history");
+        verify(settings, never()).savePhoneSync(any(), any());
+        verify(meta, never()).unsubscribe(any(), any());
+        verify(channels, never()).release(any(), any());
+    }
+
+    private void connectedOnPhone(Instant since, String phoneSync) {
+        when(settings.connectedNumber(INSTITUTE)).thenReturn(Optional.of(new ConnectedWhatsAppNumber("token-1", "app-1",
+                ACCOUNT, NUMBER, "+91 90000 00001", "Demo School", "", since.toString(), true, phoneSync)));
+    }
+
+    @Test
+    void openingTheSettingsMakesUpForPhoneDataNotAskedFor() {
+        when(meta.phoneNumber("token-1", NUMBER)).thenReturn(number(true));
+        connectedOnPhone(Instant.now().minusSeconds(3600), "CONTACTS");
+        assertThat(service.health(INSTITUTE).working()).isTrue();
+        verify(meta, never()).requestPhoneAppData("token-1", NUMBER, "smb_app_state_sync");
+        verify(meta).requestPhoneAppData("token-1", NUMBER, "history");
+
+        connectedOnPhone(Instant.now().minusSeconds(3600), "DONE");
+        service.health(INSTITUTE);
+        connectedOnPhone(Instant.now().minusSeconds(25 * 3600), "");
+        service.health(INSTITUTE);
+        verify(meta, times(1)).requestPhoneAppData(any(), any(), any());
+    }
+
+    @Test
+    void aNumberUnlinkedOnThePhoneIsReported() {
+        connectedOnPhone(Instant.now(), "DONE");
+        assertThat(service.health(INSTITUTE).working()).isFalse();
+        assertThat(service.health(INSTITUTE).problem()).contains("no longer linked");
     }
 
     @Test
@@ -306,7 +403,8 @@ class WhatsAppConnectServiceTest {
 
     private void connected() {
         when(settings.connectedNumber(INSTITUTE)).thenReturn(Optional.of(new ConnectedWhatsAppNumber("token-1", "app-1",
-                ACCOUNT, NUMBER, "+91 90000 00001", "Demo School", "123456", "2026-12-28T00:00:00Z")));
+                ACCOUNT, NUMBER, "+91 90000 00001", "Demo School", "123456", "2026-12-28T00:00:00Z",
+            false, "")));
     }
 
     @Test

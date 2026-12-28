@@ -660,6 +660,36 @@ public interface NotificationLogRepository extends JpaRepository<NotificationLog
 
     // ==================== WHATSAPP INBOX METHODS ====================
 
+    /** Rows of these provider message ids, sent or received. Rides idx_nl_source_id_type. */
+    List<NotificationLog> findByInstituteIdAndSourceIdInAndNotificationTypeIn(
+            String instituteId, java.util.Collection<String> sourceIds, java.util.Collection<String> types);
+
+    /** The latest message a person sent from the WhatsApp Business app in this chat. */
+    Optional<NotificationLog> findTopBySourceAndChannelIdAndSenderBusinessChannelIdAndNotificationTypeAndNotificationDateAfterOrderByNotificationDateDesc(
+            String source, String channelId, String senderBusinessChannelId, String notificationType, Instant after);
+
+    /**
+     * A chat message from the WhatsApp Business app. {@code id} is made from the message id, so Meta
+     * sending it twice, or two chunks at once, still gives one row. Only a photo or file whose
+     * placeholder came first changes a row that is there.
+     */
+    @Modifying
+    @Transactional
+    @Query(value = """
+            INSERT INTO notification_log
+                (id, notification_type, channel_id, body, source, source_id, user_id, institute_id,
+                 sender_business_channel_id, message_payload, delivery_status,
+                 notification_date, created_at, updated_at)
+            VALUES
+                (:id, :#{#row.notificationType}, :#{#row.channelId}, :#{#row.body}, :#{#row.source},
+                 :#{#row.sourceId}, :#{#row.userId}, :#{#row.instituteId}, :#{#row.senderBusinessChannelId},
+                 :#{#row.messagePayload}, :#{#row.deliveryStatus}, :#{#row.notificationDate}, now(), now())
+            ON CONFLICT (id) DO UPDATE
+                SET body = EXCLUDED.body, message_payload = EXCLUDED.message_payload, updated_at = now()
+                WHERE notification_log.body = '[media]' AND EXCLUDED.body <> '[media]'
+            """, nativeQuery = true)
+    int savePhoneAppMessage(@Param("id") String id, @Param("row") NotificationLog row);
+
     /**
      * Get distinct conversations (unique phone numbers) with their latest message.
      * Uses DISTINCT ON to guarantee one row per channel_id (no duplicates).
@@ -741,7 +771,8 @@ public interface NotificationLogRepository extends JpaRepository<NotificationLog
             String channelId, String instituteId, String notificationType);
 
     /**
-     * Batch count unread messages for multiple phones in one query.
+     * Batch count unread messages for multiple phones in one query. Old chats brought in from a
+     * phone were read there.
      * Returns rows of (channel_id, unread_count).
      */
     @Query(value = """
@@ -749,6 +780,7 @@ public interface NotificationLogRepository extends JpaRepository<NotificationLog
             FROM notification_log sub
             WHERE sub.channel_id IN (:phones)
               AND sub.notification_type = 'WHATSAPP_MESSAGE_INCOMING'
+              AND sub.source IS DISTINCT FROM 'WHATSAPP_PHONE_APP'
               AND sub.notification_date > (
                 SELECT COALESCE(MAX(nl2.notification_date), CAST('1970-01-01' AS TIMESTAMP))
                 FROM notification_log nl2
@@ -814,7 +846,8 @@ public interface NotificationLogRepository extends JpaRepository<NotificationLog
      *
      * <p>A conversation is unanswered when its most recent message came FROM the learner: whatever
      * they said last, no reply followed it. That is the plain reading of the tab, and it holds for
-     * every institute, including the ones that run no chatbot at all.
+     * every institute, including the ones that run no chatbot at all. A chat that ends on an old
+     * message brought in from a phone is not waiting for anyone.
      *
      * <p>{@code :phones} additionally forces in the conversations the chatbot explicitly handed
      * over and nobody has closed. Those usually end on an inbound message anyway, but a hand-over
@@ -830,7 +863,8 @@ public interface NotificationLogRepository extends JpaRepository<NotificationLog
                   AND nl.notification_type IN ('WHATSAPP_MESSAGE_OUTGOING', 'WHATSAPP_MESSAGE_INCOMING')
                 ORDER BY nl.channel_id, nl.notification_date DESC
             ) conversations
-            WHERE conversations.notification_type = 'WHATSAPP_MESSAGE_INCOMING'
+            WHERE (conversations.notification_type = 'WHATSAPP_MESSAGE_INCOMING'
+                   AND conversations.source IS DISTINCT FROM 'WHATSAPP_PHONE_APP')
                OR conversations.channel_id IN (:phones)
             ORDER BY conversations.notification_date DESC
             LIMIT :limit OFFSET :offset
@@ -905,7 +939,8 @@ public interface NotificationLogRepository extends JpaRepository<NotificationLog
             WHERE (:exclude <> (RIGHT(REGEXP_REPLACE(conversations.channel_id, '[^0-9]', '', 'g'), 10)
                                 IN (SELECT UNNEST(STRING_TO_ARRAY(:last10sCsv, ',')))))
               AND (:tab = 'ALL'
-                   OR (:tab = 'UNANSWERED' AND conversations.notification_type = 'WHATSAPP_MESSAGE_INCOMING')
+                   OR (:tab = 'UNANSWERED' AND conversations.notification_type = 'WHATSAPP_MESSAGE_INCOMING'
+                       AND conversations.source IS DISTINCT FROM 'WHATSAPP_PHONE_APP')
                    OR (:tab IN ('UNANSWERED', 'HANDED_OVER') AND conversations.channel_id IN (:phones))
                    OR (:tab = 'FAILED' AND conversations.channel_id IN (
                         SELECT f.channel_id FROM notification_log f
@@ -1400,6 +1435,7 @@ public interface NotificationLogRepository extends JpaRepository<NotificationLog
      * and its auto-reply. body and wamid are the sender's latest message; messages holds all of them
      * (D8), so a caller that asks for every message gets each one with its own id, and a run of
      * messages is never lost to the latest. Grouped per sender, so a busy window never cuts anyone off.
+     * Old chats brought in from a phone are not replies.
      */
     @Query(value = """
             SELECT channel_id AS "channelId",
@@ -1412,6 +1448,7 @@ public interface NotificationLogRepository extends JpaRepository<NotificationLog
             WHERE institute_id = :instituteId
               AND notification_type = 'WHATSAPP_MESSAGE_INCOMING'
               AND notification_date >= :since
+              AND source IS DISTINCT FROM 'WHATSAPP_PHONE_APP'
             GROUP BY channel_id
             """, nativeQuery = true)
     List<InboundReplyRow> findInboundRepliesSince(@Param("instituteId") String instituteId,

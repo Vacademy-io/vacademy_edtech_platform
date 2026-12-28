@@ -115,6 +115,15 @@ public class WhatsAppConnectMetaClient {
                 Map.of("messaging_product", "whatsapp", "pin", pin), phoneNumberId);
     }
 
+    /**
+     * Asks for what is on the phone of a number that stays in the WhatsApp Business app; it arrives on
+     * the webhook. Each {@code type} can be asked for once, within 24 hours of connecting.
+     */
+    public void requestPhoneAppData(String accessToken, String phoneNumberId, String type) {
+        send(HttpMethod.POST, "/{number}/smb_app_data", accessToken,
+                Map.of("messaging_product", "whatsapp", "sync_type", type), phoneNumberId);
+    }
+
     private JsonNode get(String path, String accessToken, Object... variables) {
         return send(HttpMethod.GET, path, accessToken, null, variables);
     }

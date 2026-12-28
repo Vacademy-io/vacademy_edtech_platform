@@ -41,12 +41,13 @@ beforeEach(() => {
         code: 'c',
         accountId: '11',
         phoneNumberId: '22',
+        onPhoneApp: false,
     });
 });
 afterEach(cleanup);
 
-const clickConnect = async () => {
-    const button = await screen.findByRole('button', { name: 'connect.button' });
+const clickConnect = async (name = 'connect.newNumber.button') => {
+    const button = await screen.findByRole('button', { name });
     await waitFor(() => expect(button).toHaveProperty('disabled', false));
     fireEvent.click(button);
 };
@@ -73,6 +74,26 @@ describe('ConnectWhatsAppCard', () => {
             code: 'c',
             account_id: '11',
             phone_number_id: '22',
+            on_phone_app: false,
+            wants_phone_app: false,
+        });
+        expect(signup.openEmbeddedSignup).toHaveBeenCalledWith({}, '2', false);
+    });
+
+    it("connects the phone app's number as such", async () => {
+        signup.openEmbeddedSignup.mockResolvedValue({
+            kind: 'granted',
+            code: 'c',
+            onPhoneApp: true,
+        });
+        api.completeWhatsAppConnect.mockResolvedValue({ state: 'CONNECTED' });
+        show(offered());
+        await clickConnect('connect.phoneApp.button');
+        await waitFor(() => expect(onChanged).toHaveBeenCalled());
+        expect(signup.openEmbeddedSignup).toHaveBeenCalledWith({}, '2', true);
+        expect(api.completeWhatsAppConnect.mock.calls[0]?.[0]).toMatchObject({
+            on_phone_app: true,
+            wants_phone_app: true,
         });
     });
 

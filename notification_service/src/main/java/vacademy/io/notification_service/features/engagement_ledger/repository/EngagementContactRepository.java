@@ -27,8 +27,8 @@ public interface EngagementContactRepository extends Repository<NotificationLog,
      * Per phone / email: touches since :since, and when a person last wrote from the inbox.
      * A touch is one outgoing WhatsApp or email from the engine, a workflow, an announcement or
      * any other automated source; a chatbot conversation counts once per day (else one chat
-     * would use up the week); a provider-rejected WhatsApp does not count. Inbox messages are a
-     * person talking, not a touch: they come back as lastHumanSentAt for the counsellor hold. The last
+     * would use up the week); a provider-rejected WhatsApp does not count. Inbox messages, and
+     * those sent from the WhatsApp Business app, are a person talking, not a touch: they come back as lastHumanSentAt for the counsellor hold. The last
      * campaign (announcement) comes back as lastOtherSentAt, so the engine does not add its own touch the
      * same day (Q10). Workflows are not counted there: a welcome workflow must not delay the first touch.
      */
@@ -37,8 +37,8 @@ public interface EngagementContactRepository extends Repository<NotificationLog,
                    COUNT(DISTINCT CASE WHEN source = 'CHATBOT_FLOW'
                                        THEN 'chat-' || CAST(CAST(notification_date AS date) AS varchar)
                                        ELSE id END)
-                       FILTER (WHERE COALESCE(source, '') <> 'INBOX') AS "touches",
-                   MAX(notification_date) FILTER (WHERE source = 'INBOX') AS "lastHumanSentAt",
+                       FILTER (WHERE COALESCE(source, '') NOT IN ('INBOX', 'WHATSAPP_PHONE_APP')) AS "touches",
+                   MAX(notification_date) FILTER (WHERE source IN ('INBOX', 'WHATSAPP_PHONE_APP')) AS "lastHumanSentAt",
                    MAX(notification_date) FILTER (WHERE source = 'announcement-service') AS "lastOtherSentAt"
             FROM notification_log
             WHERE institute_id = :instituteId

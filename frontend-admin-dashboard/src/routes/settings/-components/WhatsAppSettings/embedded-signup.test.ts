@@ -26,12 +26,20 @@ describe('parseSignupMessage', () => {
                 FB,
                 message('FINISH', { phone_number_id: 22, messaging_account_ids: ['11'] })
             )
-        ).toEqual({ event: 'FINISH', accountId: '11', phoneNumberId: '22' });
+        ).toEqual({ event: 'FINISH', accountId: '11', phoneNumberId: '22', onPhoneApp: false });
         expect(parseSignupMessage(FB, message('FINISH', { waba_id: '11' }))?.accountId).toBe('11');
         expect(
             parseSignupMessage(FB, message('FINISH', { messaging_account_ids: ['11', '12'] }))
                 ?.accountId
         ).toBeUndefined();
+    });
+
+    it('knows a number that stays on the phone', () => {
+        const onPhone = 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING';
+        expect(parseSignupMessage(FB, message(onPhone))?.onPhoneApp).toBe(true);
+        expect(parseSignupMessage(FB, message('FINISH', { is_on_biz_app: true }))?.onPhoneApp).toBe(
+            true
+        );
     });
 
     it('tells an error from a closed window', () => {
@@ -66,9 +74,9 @@ describe('openEmbeddedSignup', () => {
         return { init: vi.fn(), login };
     };
 
-    it('waits for ids that arrive after the login answer, and keeps the phone app off', async () => {
+    it('waits for ids that arrive after the login answer, and keeps the phone app off for a new number', async () => {
         const sdk = sdkAnswering('code-1');
-        const outcome = openEmbeddedSignup(sdk, 'config-1');
+        const outcome = openEmbeddedSignup(sdk, 'config-1', false);
         window.dispatchEvent(
             new MessageEvent('message', {
                 origin: FB,
@@ -80,6 +88,7 @@ describe('openEmbeddedSignup', () => {
             code: 'code-1',
             accountId: '11',
             phoneNumberId: '22',
+            onPhoneApp: false,
         });
         expect(sdk.login.mock.calls[0]?.[1]).toMatchObject({
             config_id: 'config-1',
@@ -92,9 +101,18 @@ describe('openEmbeddedSignup', () => {
         });
     });
 
+    it('offers the phone app, and claims nothing when no message came', async () => {
+        vi.useFakeTimers();
+        const sdk = sdkAnswering('code-1');
+        const outcome = openEmbeddedSignup(sdk, 'config-1', true);
+        await vi.advanceTimersByTimeAsync(2000);
+        expect(await outcome).toMatchObject({ kind: 'granted', onPhoneApp: false });
+        expect(sdk.login.mock.calls[0]?.[1]?.extras).toEqual({ version: 'v5' });
+    });
+
     it('is cancelled when no code comes back', async () => {
         vi.useFakeTimers();
-        const outcome = openEmbeddedSignup(sdkAnswering(), 'config-1');
+        const outcome = openEmbeddedSignup(sdkAnswering(), 'config-1', false);
         await vi.advanceTimersByTimeAsync(2000);
         expect(await outcome).toEqual({ kind: 'cancelled' });
     });

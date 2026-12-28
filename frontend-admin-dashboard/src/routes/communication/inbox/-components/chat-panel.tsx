@@ -437,6 +437,11 @@ function MessageBubble({ msg, reaction }: { msg: InboxMessage; reaction?: string
                         <User size={10} /> {t('team')}
                     </p>
                 )}
+                {msg.direction === 'OUTGOING' && msg.source === 'WHATSAPP_PHONE_APP' && (
+                    <p className="text-xs font-medium text-blue-600 mb-0.5 flex items-center gap-0.5">
+                        <User size={10} /> {t('sentFromPhone')}
+                    </p>
+                )}
                 {msg.direction === 'OUTGOING' &&
                     msg.source !== 'INBOX' &&
                     msg.origin?.type === 'CHATBOT_FLOW' && (

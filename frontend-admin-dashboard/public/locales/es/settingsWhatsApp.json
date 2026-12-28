@@ -106,10 +106,21 @@
         "description": "Inicia sesión con Facebook y verifica tu número. No hay claves que copiar.",
         "needs": {
             "facebook": "Un acceso de Facebook que administre tu negocio.",
-            "number": "Un número de teléfono que pueda recibir un código por SMS o llamada y que no se use en WhatsApp.",
             "payment": "Una tarjeta para pagar los mensajes a Meta. Se añade en WhatsApp Manager después de conectar."
         },
-        "button": "Conectar con Facebook",
+        "phoneApp": {
+            "title": "El número de su aplicación WhatsApp Business",
+            "description": "Sigue usando la aplicación en su teléfono y los mismos chats llegan también a Vacademy.",
+            "warning": "El personal que puede abrir la bandeja de WhatsApp podrá leer todos los chats individuales de este número, también los personales. Un chatbot puede responder a los mensajes nuevos.",
+            "button": "Conectar el número de mi aplicación",
+            "keepOpen": "También se usa en la aplicación WhatsApp Business. Abra la aplicación en el teléfono al menos una vez cada 13 días o Meta cerrará la conexión.",
+            "disconnectOnPhone": "Después desconéctelo también en el teléfono: en la aplicación WhatsApp Business abra Settings > Account > Business Platform > Disconnect Account."
+        },
+        "newNumber": {
+            "title": "Un número nuevo",
+            "description": "Un número de teléfono que pueda recibir un código por SMS o llamada y que no se use en WhatsApp.",
+            "button": "Conectar un número nuevo"
+        },
         "connecting": "Conectando…",
         "connectedToast": "WhatsApp está conectado",
         "failed": "No se pudo conectar WhatsApp. Inténtalo de nuevo.",

@@ -20,6 +20,7 @@ import vacademy.io.notification_service.features.notification_log.MessageOriginP
 import vacademy.io.notification_service.features.notification_log.entity.NotificationLog;
 import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
 import vacademy.io.notification_service.util.LogMask;
+import vacademy.io.notification_service.features.whatsapp_connect.PhoneAppMessages;
 
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -632,6 +633,11 @@ public class ChatbotFlowEngine {
         }
         if (optOuts.isOptedOut(session.getInstituteId(), session.getUserPhone())) {
             completeSession(session); // replied STOP while a later message was waiting
+            return;
+        }
+        if (session.getStartedAt() != null && PhoneAppMessages.lastReplyFromPhone(notificationLogRepository,
+                session.getBusinessChannelId(), session.getUserPhone(), session.getStartedAt().toInstant()).isPresent()) {
+            completeSession(session); // a person took over from the phone while this step was waiting
             return;
         }
 

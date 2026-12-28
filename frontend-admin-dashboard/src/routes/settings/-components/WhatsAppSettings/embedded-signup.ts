@@ -27,11 +27,19 @@ export interface SignupMessage {
     event: 'FINISH' | 'CANCEL' | 'ERROR' | 'OTHER';
     accountId?: string;
     phoneNumberId?: string;
+    /** The number stays in use in the WhatsApp Business app. */
+    onPhoneApp?: boolean;
     error?: string;
 }
 
 export type SignupOutcome =
-    | { kind: 'granted'; code: string; accountId?: string; phoneNumberId?: string }
+    | {
+          kind: 'granted';
+          code: string;
+          accountId?: string;
+          phoneNumberId?: string;
+          onPhoneApp: boolean;
+      }
     | { kind: 'cancelled' }
     | { kind: 'failed'; message?: string };
 
@@ -107,13 +115,22 @@ export function parseSignupMessage(origin: string, raw: unknown): SignupMessage 
             event: 'FINISH',
             accountId: text(accountId),
             phoneNumberId: text(data.phone_number_id),
+            onPhoneApp:
+                event === 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING' || data.is_on_biz_app === true,
         };
     }
     return { event: 'OTHER' };
 }
 
-/** Must be called directly from a click, or the browser blocks the window. */
-export function openEmbeddedSignup(sdk: FacebookSdk, configId: string): Promise<SignupOutcome> {
+/**
+ * Must be called directly from a click, or the browser blocks the window. `phoneApp`: the customer
+ * wants to connect the number of their WhatsApp Business app and keep using the app.
+ */
+export function openEmbeddedSignup(
+    sdk: FacebookSdk,
+    configId: string,
+    phoneApp: boolean
+): Promise<SignupOutcome> {
     return new Promise((resolve) => {
         let last: SignupMessage | null = null;
         const onMessage = (event: MessageEvent) => {
@@ -130,6 +147,7 @@ export function openEmbeddedSignup(sdk: FacebookSdk, configId: string): Promise<
                     code,
                     accountId: last?.accountId,
                     phoneNumberId: last?.phoneNumberId,
+                    onPhoneApp: last?.onPhoneApp ?? false,
                 });
             } else if (last?.event === 'ERROR') {
                 resolve({ kind: 'failed', message: last.error });
@@ -151,8 +169,14 @@ export function openEmbeddedSignup(sdk: FacebookSdk, configId: string): Promise<
                 override_default_response_type: true,
                 extras: {
                     version: 'v5',
-                    // A number that stays in use on a phone needs its own handling: not offered yet.
-                    features: [{ name: 'whatsapp_business_app_onboarding', enabled: false }],
+                    // Version 5 offers the phone app's number unless told not to.
+                    ...(phoneApp
+                        ? {}
+                        : {
+                              features: [
+                                  { name: 'whatsapp_business_app_onboarding', enabled: false },
+                              ],
+                          }),
                 },
             }
         );

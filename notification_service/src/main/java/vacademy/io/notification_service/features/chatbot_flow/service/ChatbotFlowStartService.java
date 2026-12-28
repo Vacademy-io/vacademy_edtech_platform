@@ -32,6 +32,7 @@ import vacademy.io.notification_service.features.chatbot_flow.repository.Chatbot
 import vacademy.io.notification_service.features.combot.entity.ChannelToInstituteMapping;
 import vacademy.io.notification_service.features.combot.repository.ChannelToInstituteMappingRepository;
 import vacademy.io.notification_service.features.notification_log.repository.NotificationLogRepository;
+import vacademy.io.notification_service.features.whatsapp_connect.PhoneAppMessages;
 
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -119,7 +120,7 @@ public class ChatbotFlowStartService {
                 .filter(l -> instituteId.equals(l.getInstituteId()) && l.getNotificationDate() != null
                         && !l.getNotificationDate().isBefore(started))
                 .map(l -> new FlowOutcome.Message(INCOMING.equals(l.getNotificationType()) ? "CONTACT"
-                        : "INBOX".equals(l.getSource()) ? "TEAM" : "BOT", l.getBody(), l.getNotificationDate()))
+                        : "INBOX".equals(l.getSource()) || PhoneAppMessages.SOURCE.equals(l.getSource()) ? "TEAM" : "BOT", l.getBody(), l.getNotificationDate()))
                 .toList();
 
         Map<String, Object> context = read(s.getContext());

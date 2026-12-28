@@ -106,10 +106,21 @@
         "description": "Sign in with Facebook and verify your number. There are no keys to copy.",
         "needs": {
             "facebook": "A Facebook login that manages your business.",
-            "number": "A phone number that can receive a code by SMS or call, and is not in use on WhatsApp.",
             "payment": "A card to pay Meta for messages. You add it in WhatsApp Manager after connecting."
         },
-        "button": "Connect with Facebook",
+        "phoneApp": {
+            "title": "The number on your WhatsApp Business app",
+            "description": "You keep using the app on your phone, and the same chats also come to Vacademy.",
+            "warning": "All one-to-one chats on this number, personal ones too, can then be read by staff who can open the WhatsApp inbox. A chatbot may answer new messages.",
+            "button": "Connect my app’s number",
+            "keepOpen": "Also in use in the WhatsApp Business app. Open the app on the phone at least once every 13 days, or Meta ends the connection.",
+            "disconnectOnPhone": "Then disconnect on the phone too: in the WhatsApp Business app open Settings > Account > Business Platform > Disconnect Account."
+        },
+        "newNumber": {
+            "title": "A new number",
+            "description": "A phone number that can receive a code by SMS or call, and is not in use on WhatsApp.",
+            "button": "Connect a new number"
+        },
         "connecting": "Connecting…",
         "connectedToast": "WhatsApp is connected",
         "failed": "WhatsApp could not be connected. Please try again.",

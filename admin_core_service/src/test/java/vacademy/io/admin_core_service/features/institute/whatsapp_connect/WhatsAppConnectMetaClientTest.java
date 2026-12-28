@@ -75,6 +75,15 @@ class WhatsAppConnectMetaClientTest {
     }
 
     @Test
+    void phoneDataIsAskedForByKind() {
+        server.expect(requestTo(BASE + "/22/smb_app_data")).andExpect(method(HttpMethod.POST))
+                .andExpect(content().json("{\"messaging_product\":\"whatsapp\",\"sync_type\":\"history\"}"))
+                .andRespond(withSuccess("{\"request_id\":\"r\"}", MediaType.APPLICATION_JSON));
+        client.requestPhoneAppData("tok", "22", "history");
+        server.verify();
+    }
+
+    @Test
     void metasSentenceAndCodeAreKept() {
         server.expect(requestTo(BASE + "/22/register")).andRespond(withStatus(HttpStatus.BAD_REQUEST)
                 .body("{\"error\":{\"message\":\"PIN mismatch\",\"code\":133005}}").contentType(MediaType.APPLICATION_JSON));

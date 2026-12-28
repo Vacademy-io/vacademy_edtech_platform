@@ -163,7 +163,8 @@ class WhatsAppSettingServiceTest {
     // ------------------------------------------------ numbers connected through Meta's sign-up window
 
     private static final ConnectedWhatsAppNumber NUMBER = new ConnectedWhatsAppNumber("tok-9", "app-9", "11111111",
-            "22222222", "+91 90000 00001", "Demo School", "123456", "2026-12-28T00:00:00Z");
+            "22222222", "+91 90000 00001", "Demo School", "123456", "2026-12-28T00:00:00Z",
+            false, "");
 
     private Institute instituteWith(String setting) {
         Institute institute = new Institute();
@@ -214,6 +215,25 @@ class WhatsAppSettingServiceTest {
         Map<String, String> shown = credentials(status, "META");
         assertFalse(shown.containsValue("tok-9"), shown.toString());
         assertFalse(shown.containsValue("123456"), shown.toString());
+    }
+
+    @Test
+    void aNumberOnThePhoneAppKeepsThatAndHowFarItsDataGot() {
+        instituteWith("{}");
+        service.saveConnectedNumber(INSTITUTE, new ConnectedWhatsAppNumber("tok-9", "app-9", "11111111", "22222222",
+                "+91 90000 00001", "Demo School", "", "2026-12-28T00:00:00Z", true, ""));
+        ArgumentCaptor<String> json = ArgumentCaptor.forClass(String.class);
+        verify(writer).save(any(Institute.class), json.capture());
+        instituteWith("{}");
+        service.savePhoneSync(INSTITUTE, ConnectedWhatsAppNumber.SYNC_DONE);
+        verify(writer).save(any(), anyString());
+        instituteWith(json.getValue());
+        assertTrue(service.connectedNumber(INSTITUTE).orElseThrow().onPhoneApp());
+        org.mockito.Mockito.clearInvocations(writer);
+        service.savePhoneSync(INSTITUTE, ConnectedWhatsAppNumber.SYNC_DONE);
+        verify(writer).save(any(Institute.class), json.capture());
+        instituteWith(json.getValue());
+        assertEquals(ConnectedWhatsAppNumber.SYNC_DONE, service.connectedNumber(INSTITUTE).orElseThrow().phoneSync());
     }
 
     @Test

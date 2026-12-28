@@ -2,6 +2,7 @@ package vacademy.io.notification_service.features.whatsapp_connect;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import vacademy.io.notification_service.features.combot.entity.ChannelToInstituteMapping;
 import vacademy.io.notification_service.features.combot.repository.ChannelToInstituteMappingRepository;
 import vacademy.io.notification_service.features.combot.service.CombotWebhookService;
@@ -12,6 +13,7 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.util.HexFormat;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -32,9 +34,11 @@ class WhatsAppConnectWebhookControllerTest {
     private final ChannelToInstituteMappingRepository mappings = mock(ChannelToInstituteMappingRepository.class);
     private final WhatsAppAccountFailureAdminNotifier alerts = mock(WhatsAppAccountFailureAdminNotifier.class);
 
+    private final PhoneAppMessages phoneApp = mock(PhoneAppMessages.class);
+
     private WhatsAppConnectWebhookController controller(String secret) {
         return new WhatsAppConnectWebhookController(new WhatsAppConnectApp(secret), messages, mappings, alerts,
-                new ObjectMapper());
+                phoneApp, new ObjectMapper());
     }
 
     private static String sign(String secret, String body) throws Exception {
@@ -64,11 +68,39 @@ class WhatsAppConnectWebhookControllerTest {
         String status = "{\"field\":\"messages\",\"value\":{\"statuses\":[{\"id\":\"b\"}]}}";
         String other = "{\"field\":\"account_update\",\"value\":{\"messages\":[{\"id\":\"c\"}]}}";
         String body = "{\"entry\":[{\"changes\":[" + message + "," + other + "]},{\"changes\":[" + status + "," + message + "]}]}";
-        doThrow(new IllegalStateException("x")).when(messages).processIncomingMessageFromWebhook(any(), any());
+        doThrow(new IllegalStateException("x")).when(messages).processIncomingMessageFromWebhook(any(), any(), any());
         assertThat(post(SECRET, body, sign(SECRET, body))).isEqualTo(200);
-        verify(messages, times(2)).processIncomingMessageFromWebhook(any(), any());
+        verify(messages, times(2)).processIncomingMessageFromWebhook(any(), any(), any());
         verify(messages, times(1)).processMessageStatusFromWebhook(any(), any());
         verifyNoMoreInteractions(messages);
+    }
+
+    @Test
+    void thePhoneAppsWebhooksGoToTheInboxOnlyAndQuietenTheBotPerNumber() throws Exception {
+        String body = "{\"entry\":[{\"changes\":["
+                + "{\"field\":\"smb_message_echoes\",\"value\":{\"message_echoes\":[]}},"
+                + "{\"field\":\"history\",\"value\":{\"history\":[]}},"
+                + "{\"field\":\"smb_app_state_sync\",\"value\":{\"state_sync\":[]}},"
+                + "{\"field\":\"messages\",\"value\":{\"metadata\":{\"phone_number_id\":\"P1\"},\"messages\":[{\"id\":\"a\"}]}}]}]}";
+        assertThat(post(SECRET, body, sign(SECRET, body))).isEqualTo(200);
+        verify(phoneApp).echoes(any());
+        verify(phoneApp).history(any());
+        ArgumentCaptor<Predicate<String>> quiet = ArgumentCaptor.captor();
+        verify(messages).processIncomingMessageFromWebhook(any(), any(), quiet.capture());
+        verifyNoMoreInteractions(messages);
+        when(phoneApp.isBotQuiet("P1", "919")).thenReturn(true);
+        assertThat(quiet.getValue().test("919")).isTrue();
+        assertThat(quiet.getValue().test("918")).isFalse();
+    }
+
+    @Test
+    void metaIsAskedToRepeatPhoneChatsButNeverLiveMessages() throws Exception {
+        doThrow(new IllegalStateException("db")).when(phoneApp).history(any());
+        String history = "{\"field\":\"history\",\"value\":{}}";
+        String alone = "{\"entry\":[{\"changes\":[" + history + "]}]}";
+        assertThat(post(SECRET, alone, sign(SECRET, alone))).isEqualTo(503);
+        String mixed = "{\"entry\":[{\"changes\":[" + history + ",{\"field\":\"messages\",\"value\":{}}]}]}";
+        assertThat(post(SECRET, mixed, sign(SECRET, mixed))).isEqualTo(200);
     }
 
     @Test

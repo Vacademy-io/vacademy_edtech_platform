@@ -237,7 +237,8 @@ public class WhatsAppSettingService {
                 meta.path("app_id").asText(""), meta.path("wabaId").asText(""),
                 meta.path("phoneNumberId").asText(""), meta.path("display_number").asText(""),
                 meta.path("verified_name").asText(""), meta.path("registration_pin_secret").asText(""),
-                meta.path("connected_at").asText("")));
+                meta.path("connected_at").asText(""), meta.path("on_phone_app").asBoolean(false),
+                meta.path("phone_sync").asText("")));
     }
 
     /**
@@ -283,6 +284,9 @@ public class WhatsAppSettingService {
         // The name ends in "secret" so every reader that blanks credentials blanks it.
         meta.put("registration_pin_secret", number.pin());
         meta.put("connected_at", number.connectedAt());
+        if (number.onPhoneApp()) {
+            meta.put("on_phone_app", true);
+        }
         utilityWhatsapp.put("provider", "META");
         saveSettings(institute, root);
         log.info("WhatsApp number {} connected for institute {}", number.phoneNumberId(), instituteId);
@@ -303,6 +307,17 @@ public class WhatsAppSettingService {
             utilityWhatsapp.put("provider", "");
         }
         saveSettings(institute, root);
+    }
+
+    @Transactional
+    public void savePhoneSync(String instituteId, String phoneSync) {
+        Institute institute = getInstituteLocked(instituteId);
+        ObjectNode root = getMutableSettingNode(institute.getSetting());
+        ObjectNode utilityWhatsapp = getOrCreateUtilityWhatsappNode(root);
+        if (isConnectedNumber(utilityWhatsapp)) {
+            ((ObjectNode) utilityWhatsapp.path("meta")).put("phone_sync", phoneSync);
+            saveSettings(institute, root);
+        }
     }
 
     private static boolean isConnectedNumber(JsonNode utilityWhatsapp) {

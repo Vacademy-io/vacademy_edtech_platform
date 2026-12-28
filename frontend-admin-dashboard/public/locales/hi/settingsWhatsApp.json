@@ -106,10 +106,21 @@
         "description": "Facebook से साइन इन करें और अपना नंबर सत्यापित करें। कोई key कॉपी नहीं करनी है।",
         "needs": {
             "facebook": "Facebook लॉगिन, जिससे आपका बिज़नेस मैनेज होता है।",
-            "number": "ऐसा फ़ोन नंबर जिस पर SMS या कॉल से कोड आ सके और जो WhatsApp पर इस्तेमाल में न हो।",
             "payment": "मैसेज के लिए Meta को भुगतान करने वाला कार्ड। इसे कनेक्ट करने के बाद WhatsApp Manager में जोड़ें।"
         },
-        "button": "Facebook से कनेक्ट करें",
+        "phoneApp": {
+            "title": "आपके WhatsApp Business ऐप वाला नंबर",
+            "description": "आप फ़ोन पर ऐप पहले की तरह चलाते रहेंगे और वही चैट Vacademy में भी आएँगी।",
+            "warning": "इसके बाद इस नंबर की सभी निजी (एक-से-एक) चैट, व्यक्तिगत चैट भी, वह स्टाफ़ पढ़ सकेगा जो WhatsApp इनबॉक्स खोल सकता है। नए संदेशों का जवाब चैटबॉट दे सकता है।",
+            "button": "मेरे ऐप वाला नंबर जोड़ें",
+            "keepOpen": "यह नंबर WhatsApp Business ऐप में भी चल रहा है। फ़ोन पर ऐप को कम से कम हर 13 दिन में एक बार खोलें, नहीं तो Meta कनेक्शन बंद कर देता है।",
+            "disconnectOnPhone": "इसके बाद फ़ोन पर भी डिस्कनेक्ट करें: WhatsApp Business ऐप में Settings > Account > Business Platform > Disconnect Account खोलें।"
+        },
+        "newNumber": {
+            "title": "नया नंबर",
+            "description": "ऐसा फ़ोन नंबर जिस पर SMS या कॉल से कोड आ सके और जो WhatsApp पर इस्तेमाल में न हो।",
+            "button": "नया नंबर जोड़ें"
+        },
         "connecting": "कनेक्ट हो रहा है…",
         "connectedToast": "WhatsApp कनेक्ट हो गया",
         "failed": "WhatsApp कनेक्ट नहीं हो सका। कृपया फिर से कोशिश करें।",

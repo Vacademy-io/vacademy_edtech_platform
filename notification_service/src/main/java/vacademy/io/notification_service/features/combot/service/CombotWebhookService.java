@@ -37,6 +37,7 @@ import vacademy.io.notification_service.util.LogMask;
 
 import java.time.Instant;
 import java.util.*;
+import java.util.function.Predicate;
 
 /**
  * FINAL FULLY CORRECTED SERVICE
@@ -333,6 +334,13 @@ public class CombotWebhookService {
 
     @Transactional
     public void processIncomingMessageFromWebhook(Map<String, Object> value, Map<String, Object> entry) {
+        processIncomingMessageFromWebhook(value, entry, phone -> false);
+    }
+
+    /** {@code botQuiet}: customers whose message is stored, opt-out included, but not answered by a bot. */
+    @Transactional
+    public void processIncomingMessageFromWebhook(Map<String, Object> value, Map<String, Object> entry,
+                                                  Predicate<String> botQuiet) {
         try {
             // 1. Identify Institute
             String receivingPhoneId = extractPhoneNumberId(value);
@@ -387,6 +395,11 @@ public class CombotWebhookService {
                     log.info("Opt-in keyword received from {}", userPhone);
                     handleOptIn(userPhone, instituteId);
                     continue; // Stop flow processing
+                }
+
+                if (botQuiet.test(userPhone)) {
+                    log.info("A person is answering this chat, the bot stays quiet: phone={}", userPhone);
+                    continue;
                 }
 
                 // 3. NEW: Try chatbot flow engine (graph-based) first
@@ -1117,6 +1130,11 @@ public class CombotWebhookService {
         } catch (Exception e) {
             return "";
         }
+    }
+
+    /** What the Inbox shows for a message in Meta's format: its text, or "[image]" and the like. */
+    public String displayText(Map<String, Object> message) {
+        return describeIncomingMessage(message, extractMessageText(message));
     }
 
     /** The caption typed alongside a media message, or null when there is none. */

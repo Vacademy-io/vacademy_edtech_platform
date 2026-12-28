@@ -53,6 +53,7 @@ public class WhatsAppConnectService {
 
     static final String SESSION_VENDOR = "META_WHATSAPP_CONNECT";
     private static final int PIN_SESSION_MINUTES = 30;
+    private static final Duration PHONE_DATA_LIMIT = Duration.ofHours(23);
     private static final Pattern META_ID = Pattern.compile("\\d{5,32}");
     private static final Pattern PIN = Pattern.compile("\\d{6}");
     /** Longer than every call to Meta of one attempt timing out; freed as soon as the attempt ends. */
@@ -69,7 +70,7 @@ public class WhatsAppConnectService {
     private final ObjectMapper objectMapper;
 
     /** A granted number on its way to being connected. */
-    private record Candidate(String accessToken, String accountId, PhoneNumber number) {
+    private record Candidate(String accessToken, String accountId, PhoneNumber number, boolean onPhoneApp) {
     }
 
     public Status status(String instituteId) {
@@ -87,6 +88,11 @@ public class WhatsAppConnectService {
         ConnectedWhatsAppNumber connected = requireConnected(instituteId);
         try {
             PhoneNumber number = meta.phoneNumber(connected.accessToken(), connected.phoneNumberId());
+            if (connected.onPhoneApp() && !number.onBusinessApp()) {
+                return new Health(false, number.status(), number.qualityRating(),
+                        "This number is no longer linked to the WhatsApp Business app. Please disconnect and connect again");
+            }
+            askForPhoneData(instituteId, connected);
             if (!meta.isSubscribed(connected.accessToken(), connected.accountId(), connected.appId())) {
                 return new Health(false, number.status(), number.qualityRating(),
                         "Incoming messages are not reaching Vacademy. Please disconnect and connect again");
@@ -130,8 +136,8 @@ public class WhatsAppConnectService {
         try {
             JsonNode saved = objectMapper.readTree(encryption.decrypt(session.getPagesJsonEnc()));
             String token = encryption.decrypt(session.getUserTokenEnc());
-            candidate = new Candidate(token, saved.path("account_id").asText(),
-                    meta.phoneNumber(token, saved.path("phone_number_id").asText()));
+            PhoneNumber number = meta.phoneNumber(token, saved.path("phone_number_id").asText());
+            candidate = new Candidate(token, saved.path("account_id").asText(), number, number.onBusinessApp());
         } catch (JsonProcessingException e) {
             throw refuse(HttpStatus.CONFLICT, "Please connect again");
         } catch (MetaConnectException e) {
@@ -155,6 +161,36 @@ public class WhatsAppConnectService {
         // The institute may already have removed Vacademy at Meta: that must not keep it connected here.
         unsubscribeIfLast(instituteId, connected.accessToken(), connected.accountId(), connected.phoneNumberId());
         log.info("WhatsApp connect: institute {} disconnected number {}", instituteId, connected.phoneNumberId());
+    }
+
+    /**
+     * Never fails the connection. What did not work is tried again when the settings page is opened,
+     * within Meta's 24 hours. The old chats do not wait for the contacts, which we do not keep.
+     */
+    private void askForPhoneData(String instituteId, ConnectedWhatsAppNumber connected) {
+        if (!connected.onPhoneApp() || ConnectedWhatsAppNumber.SYNC_DONE.equals(connected.phoneSync())) return;
+        try {
+            if (Instant.parse(connected.connectedAt()).isBefore(Instant.now().minus(PHONE_DATA_LIMIT))) return;
+            boolean contacts = ConnectedWhatsAppNumber.SYNC_CONTACTS_ASKED.equals(connected.phoneSync())
+                    || askFor(instituteId, connected, "smb_app_state_sync");
+            if (askFor(instituteId, connected, "history")) {
+                settings.savePhoneSync(instituteId, ConnectedWhatsAppNumber.SYNC_DONE);
+            } else if (contacts) {
+                settings.savePhoneSync(instituteId, ConnectedWhatsAppNumber.SYNC_CONTACTS_ASKED);
+            }
+        } catch (RuntimeException e) {
+            log.warn("WhatsApp connect: phone data of institute {} not noted: {}", instituteId, e.getClass().getSimpleName());
+        }
+    }
+
+    private boolean askFor(String instituteId, ConnectedWhatsAppNumber connected, String type) {
+        try {
+            meta.requestPhoneAppData(connected.accessToken(), connected.phoneNumberId(), type);
+            return true;
+        } catch (MetaConnectException e) {
+            log.warn("WhatsApp connect: {} of institute {} not asked for: {}", type, instituteId, e.getMessage());
+            return false;
+        }
     }
 
     // ------------------------------------------------------------------ steps
@@ -186,11 +222,13 @@ public class WhatsAppConnectService {
         String accountId = pick(request.accountId(), grant.accountIds(), "WhatsApp account");
         String phoneNumberId = pick(request.phoneNumberId(), meta.phoneNumberIds(token, accountId), "phone number");
         PhoneNumber number = meta.phoneNumber(token, phoneNumberId);
-        if (number.onBusinessApp()) {
-            throw refuse(HttpStatus.CONFLICT, "This number is still used in the WhatsApp Business app on a phone. "
-                    + "Using both together is not available yet, so please choose another number");
+        // Either one saying so is enough: registering such a number could log the phone out of WhatsApp.
+        boolean onPhoneApp = request.onPhoneApp() || number.onBusinessApp();
+        if (request.wantsPhoneApp() && !onPhoneApp) {
+            throw refuse(HttpStatus.CONFLICT, "Meta does not show this number as used in the WhatsApp Business app. "
+                    + "Please connect again, or choose to connect a new number");
         }
-        return new Candidate(token, accountId, number);
+        return new Candidate(token, accountId, number, onPhoneApp);
     }
 
     private static String pick(String wanted, List<String> granted, String what) {
@@ -232,13 +270,15 @@ public class WhatsAppConnectService {
             meta.subscribe(candidate.accessToken(), candidate.accountId(), properties.callbackUrl(),
                     properties.verifyToken());
             subscribed = true;
-            meta.register(candidate.accessToken(), number.id(), pin);
+            if (!candidate.onPhoneApp()) meta.register(candidate.accessToken(), number.id(), pin);
             ConnectedWhatsAppNumber connected = new ConnectedWhatsAppNumber(candidate.accessToken(),
                     properties.appId(), candidate.accountId(), number.id(), number.displayNumber(),
-                    number.verifiedName(), pin, Instant.now().toString());
+                    number.verifiedName(), candidate.onPhoneApp() ? "" : pin, Instant.now().toString(),
+                    candidate.onPhoneApp(), "");
             settings.saveConnectedNumber(instituteId, connected);
             channels.refresh(number.id(), instituteId);
             closeSession(sessionId);
+            askForPhoneData(instituteId, connected);
             log.info("WhatsApp connect: institute {} connected number {} by {}", instituteId, number.id(), userId);
             return new Result(Result.CONNECTED, null, connectionOf(connected));
         } catch (MetaConnectException e) {
@@ -378,7 +418,7 @@ public class WhatsAppConnectService {
     }
 
     private static Connection connectionOf(ConnectedWhatsAppNumber number) {
-        return new Connection(number.displayNumber(), number.verifiedName(), number.connectedAt());
+        return new Connection(number.displayNumber(), number.verifiedName(), number.connectedAt(), number.onPhoneApp());
     }
 
     private static VacademyException usedElsewhere() {

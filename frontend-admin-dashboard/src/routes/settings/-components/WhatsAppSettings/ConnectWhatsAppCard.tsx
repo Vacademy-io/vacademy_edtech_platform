@@ -89,18 +89,20 @@ function ConnectNumber({ status, onChanged }: Props) {
         }
     };
 
-    const start = () => {
+    const start = (phoneApp: boolean) => {
         if (!sdk || !status.config_id) return;
         setProblem(null);
         setPinSession(null);
         setBusy(true);
-        openEmbeddedSignup(sdk, status.config_id).then((outcome) => {
+        openEmbeddedSignup(sdk, status.config_id, phoneApp).then((outcome) => {
             if (outcome.kind === 'granted') {
                 void settle(() =>
                     completeWhatsAppConnect({
                         code: outcome.code,
                         account_id: outcome.accountId,
                         phone_number_id: outcome.phoneNumberId,
+                        on_phone_app: outcome.onPhoneApp,
+                        wants_phone_app: phoneApp,
                     })
                 );
                 return;
@@ -131,7 +133,6 @@ function ConnectNumber({ status, onChanged }: Props) {
             <CardContent className="space-y-4">
                 <ul className="list-disc space-y-1 ps-5 text-sm text-muted-foreground">
                     <li>{t('connect.needs.facebook')}</li>
-                    <li>{t('connect.needs.number')}</li>
                     <li>{t('connect.needs.payment')}</li>
                 </ul>
 
@@ -161,15 +162,23 @@ function ConnectNumber({ status, onChanged }: Props) {
                 )}
 
                 {originAllowed && !sdkFailed && !pinSession && (
-                    <MyButton
-                        buttonType="primary"
-                        scale="medium"
-                        onClick={start}
-                        disable={!sdk || busy}
-                    >
-                        <FacebookLogo className="size-4" />
-                        {busy ? t('connect.connecting') : t('connect.button')}
-                    </MyButton>
+                    <div className="grid gap-4 md:grid-cols-2">
+                        <NumberChoice
+                            title={t('connect.phoneApp.title')}
+                            description={t('connect.phoneApp.description')}
+                            warning={t('connect.phoneApp.warning')}
+                            button={busy ? t('connect.connecting') : t('connect.phoneApp.button')}
+                            disabled={!sdk || busy}
+                            onClick={() => start(true)}
+                        />
+                        <NumberChoice
+                            title={t('connect.newNumber.title')}
+                            description={t('connect.newNumber.description')}
+                            button={busy ? t('connect.connecting') : t('connect.newNumber.button')}
+                            disabled={!sdk || busy}
+                            onClick={() => start(false)}
+                        />
+                    </div>
                 )}
 
                 {pinSession && (
@@ -201,6 +210,43 @@ function ConnectNumber({ status, onChanged }: Props) {
                 )}
             </CardContent>
         </Card>
+    );
+}
+
+interface NumberChoiceProps {
+    title: string;
+    description: string;
+    warning?: string;
+    button: string;
+    disabled: boolean;
+    onClick: () => void;
+}
+
+function NumberChoice({
+    title,
+    description,
+    warning,
+    button,
+    disabled,
+    onClick,
+}: NumberChoiceProps) {
+    return (
+        <div className="flex flex-col items-start gap-3 rounded-lg border p-4">
+            <p className="text-sm font-medium">{title}</p>
+            <p className="text-sm text-muted-foreground">{description}</p>
+            {warning && <p className="text-sm text-warning-700">{warning}</p>}
+            <div className="mt-auto">
+                <MyButton
+                    buttonType="secondary"
+                    scale="medium"
+                    onClick={onClick}
+                    disable={disabled}
+                >
+                    <FacebookLogo className="size-4" />
+                    {button}
+                </MyButton>
+            </div>
+        </div>
     );
 }
 
@@ -262,6 +308,11 @@ function ConnectedNumber({ status, onChanged }: Props) {
                         <AlertDescription>{health.problem}</AlertDescription>
                     </Alert>
                 )}
+                {connection?.on_phone_app && (
+                    <p className="text-sm text-muted-foreground">
+                        {t('connect.phoneApp.keepOpen')}
+                    </p>
+                )}
                 <p className="text-sm text-muted-foreground">{t('connect.paymentReminder')}</p>
                 <MyButton buttonType="secondary" scale="small" onClick={() => setConfirming(true)}>
                     {t('connect.disconnect')}
@@ -292,7 +343,10 @@ function ConnectedNumber({ status, onChanged }: Props) {
                     </div>
                 }
             >
-                <p className="text-sm">{t('connect.disconnectWarning')}</p>
+                <div className="space-y-2 text-sm">
+                    <p>{t('connect.disconnectWarning')}</p>
+                    {connection?.on_phone_app && <p>{t('connect.phoneApp.disconnectOnPhone')}</p>}
+                </div>
             </MyDialog>
         </Card>
     );

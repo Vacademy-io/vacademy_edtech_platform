@@ -23,7 +23,8 @@ public final class WhatsAppConnectDtos {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Connection(@JsonProperty("display_number") String displayNumber,
                              @JsonProperty("verified_name") String verifiedName,
-                             @JsonProperty("connected_at") String connectedAt) {
+                             @JsonProperty("connected_at") String connectedAt,
+                             @JsonProperty("on_phone_app") boolean onPhoneApp) {
     }
 
     /** The number as Meta reports it now. {@code problem} is Meta's sentence when it cannot be read. */
@@ -34,9 +35,15 @@ public final class WhatsAppConnectDtos {
                          @JsonProperty("problem") String problem) {
     }
 
+    /**
+     * {@code on_phone_app}: Meta's window said the number stays in the WhatsApp Business app, so it must
+     * never be registered. {@code wants_phone_app}: that is what the customer clicked, said by nobody else.
+     */
     public record CompleteRequest(@JsonProperty("code") String code,
                                   @JsonProperty("account_id") String accountId,
-                                  @JsonProperty("phone_number_id") String phoneNumberId) {
+                                  @JsonProperty("phone_number_id") String phoneNumberId,
+                                  @JsonProperty("on_phone_app") boolean onPhoneApp,
+                                  @JsonProperty("wants_phone_app") boolean wantsPhoneApp) {
     }
 
     public record PinRequest(@JsonProperty("session_id") String sessionId, @JsonProperty("pin") String pin) {

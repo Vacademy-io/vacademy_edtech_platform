@@ -39,12 +39,12 @@ import java.util.Map;
 public class WhatsAppConnectWebhookController {
 
     public static final String PATH = "/notification-service/webhook/v1/whatsapp-connect";
-    private static final String MESSAGES_FIELD = "messages";
 
     private final WhatsAppConnectApp app;
     private final CombotWebhookService messages;
     private final ChannelToInstituteMappingRepository mappings;
     private final WhatsAppAccountFailureAdminNotifier accountAlerts;
+    private final PhoneAppMessages phoneApp;
     private final ObjectMapper objectMapper;
 
     @GetMapping
@@ -78,35 +78,71 @@ public class WhatsAppConnectWebhookController {
         } catch (Exception e) {
             return ResponseEntity.badRequest().body("Invalid payload");
         }
+        boolean phoneAppFailed = false;
+        boolean hasMessages = false;
         for (JsonNode entry : root.path("entry")) {
             Map<String, Object> entryMap = asMap(entry);
             for (JsonNode change : entry.path("changes")) {
-                handle(change, entryMap);
+                String field = change.path("field").asText("");
+                hasMessages |= "messages".equals(field);
+                boolean done = handle(change, entryMap);
+                phoneAppFailed |= !done && ("history".equals(field) || "smb_message_echoes".equals(field));
             }
         }
-        return ResponseEntity.ok("OK");
+        // Old chats are sent once only, so Meta is asked to repeat them. Never with live messages in
+        // the same body: a bot would answer those twice.
+        return phoneAppFailed && !hasMessages
+                ? ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body("Please send again")
+                : ResponseEntity.ok("OK");
     }
 
-    /** One change that fails must not cost the others: Meta would send the whole body again. */
-    private void handle(JsonNode change, Map<String, Object> entry) {
+    /** False if it failed. One change that fails must not cost the others. */
+    private boolean handle(JsonNode change, Map<String, Object> entry) {
         String field = change.path("field").asText("");
         JsonNode value = change.path("value");
-        if (!MESSAGES_FIELD.equals(field)) {
-            log.info("WhatsApp connect webhook: field {} is not handled",
-                    field.replaceAll("[^A-Za-z0-9_]", "?"));
-            return;
-        }
         try {
-            if (!value.path("statuses").isEmpty()) {
-                messages.processMessageStatusFromWebhook(asMap(value), entry);
-                alertOnAccountFailure(value);
+            switch (field) {
+                case "messages" -> messages(value, entry);
+                case "smb_message_echoes" -> phoneApp.echoes(value);
+                case "history" -> phoneApp.history(value);
+                // The phone's address book: Meta has to be asked for it, but we do not keep it.
+                case "smb_app_state_sync" -> log.debug("WhatsApp connect webhook: contacts are not kept");
+                case "account_update" -> accountUpdate(value);
+                default -> log.info("WhatsApp connect webhook: field {} is not handled", word(field));
             }
-            if (!value.path("messages").isEmpty()) {
-                messages.processIncomingMessageFromWebhook(asMap(value), entry);
-            }
+            return true;
         } catch (Exception e) {
             log.error("WhatsApp connect webhook: a change could not be processed", e);
+            return false;
         }
+    }
+
+    private void messages(JsonNode value, Map<String, Object> entry) {
+        if (!value.path("statuses").isEmpty()) {
+            messages.processMessageStatusFromWebhook(asMap(value), entry);
+            alertOnAccountFailure(value);
+        }
+        if (!value.path("messages").isEmpty()) {
+            String number = value.path("metadata").path("phone_number_id").asText("");
+            messages.processIncomingMessageFromWebhook(asMap(value), entry, phone -> phoneApp.isBotQuiet(number, phone));
+        }
+    }
+
+    /** An account that was cut off (phone unused for about 14 days, or disconnected on the phone) goes silent. */
+    private void accountUpdate(JsonNode value) {
+        String event = value.path("event").asText("");
+        JsonNode why = value.path("disconnection_info");
+        String account = word(value.path("waba_info").path("waba_id").asText(""));
+        if ("ACCOUNT_OFFBOARDED".equals(event) || "PARTNER_REMOVED".equals(event)) {
+            log.error("WhatsApp connect: account {} is no longer connected ({}, {})", account, event,
+                    word(why.path("reason").asText("no reason given")));
+        } else {
+            log.info("WhatsApp connect: account {} update {}", account, word(event));
+        }
+    }
+
+    private static String word(String value) {
+        return value.replaceAll("[^A-Za-z0-9_ ]", "?");
     }
 
     /** The whole account cannot send (no card, restricted): its admins are told, at most once a day per reason. */

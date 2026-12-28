@@ -30,6 +30,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -115,6 +116,19 @@ class IncomingMessageBodyTest {
                 "text", Map.of("body", "2")));
 
         assertThat(saved.getBody()).isEqualTo("2");
+        assertThat(routedText()).isEqualTo("2");
+    }
+
+    @Test
+    @DisplayName("while a person answers from the phone, a message is stored but no bot sees it")
+    void botStaysQuiet() {
+        Map<String, Object> message = Map.of("id", "wamid.Q", "from", "919000010170", "type", "text",
+                "text", Map.of("body", "2"));
+        service.processIncomingMessageFromWebhook(incoming(message), Map.of(), "919000010170"::equals);
+        verify(notificationLogRepository, atLeastOnce()).save(any(NotificationLog.class));
+        verifyNoInteractions(chatbotFlowEngine);
+
+        service.processIncomingMessageFromWebhook(incoming(message), Map.of(), "another"::equals);
         assertThat(routedText()).isEqualTo("2");
     }
 

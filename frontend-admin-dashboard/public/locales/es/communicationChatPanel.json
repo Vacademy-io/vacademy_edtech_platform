@@ -31,6 +31,7 @@
     "noMessages": "Aún no hay mensajes en esta conversación",
     "bot": "Bot",
     "team": "Equipo",
+    "sentFromPhone": "Enviado desde el teléfono",
     "viaTemplate": "mediante la plantilla «{{name}}»",
     "notDelivered": "No entregado",
     "accountLevelFailure": "Esto afecta a todos los mensajes de WhatsApp de este número, no solo a este chat.",
