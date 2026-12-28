@@ -845,7 +845,9 @@ export default function StudentDisplaySettings(): JSX.Element {
                         </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
-                        {(['google', 'github', 'usernamePassword', 'emailOtp'] as const).map(
+                        {(
+                            ['google', 'github', 'usernamePassword', 'emailOtp', 'phoneOtp'] as const
+                        ).map(
                             (p) => (
                                 <div key={p} className="flex items-center gap-2">
                                     <Switch
@@ -862,6 +864,11 @@ export default function StudentDisplaySettings(): JSX.Element {
                             )
                         )}
                     </div>
+                    {settings.signup.providers.phoneOtp && (
+                        <p className="text-2xs text-muted-foreground">
+                            {t('loginSignup.phoneOtpHint')}
+                        </p>
+                    )}
                     <div className="flex flex-wrap items-center gap-3">
                         <Label className="text-xs">{t('loginSignup.defaultProvider')}</Label>
                         <Select

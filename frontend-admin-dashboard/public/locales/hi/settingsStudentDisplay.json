@@ -66,6 +66,7 @@
         "cardDescription": "छात्र साइनअप के लिए प्रदाता और डिफ़ॉल्ट सेटिंग्स",
         "signupEnabled": "साइनअप सक्षम है",
         "masterToggleHint": "मास्टर टॉगल: बंद होने पर, कैटलॉग हेडर में \"साइन अप\" लिंक छिपा दिए जाते हैं।",
+        "phoneOtpHint": "phoneOtp: लर्नर अपने नंबर पर आए WhatsApp कोड से साइन अप करते हैं, फिर अपना नाम और ईमेल डालते हैं। इसके लिए WhatsApp OTP टेम्पलेट (OTP_REQUEST) सेट होना चाहिए।",
         "defaultProvider": "डिफ़ॉल्ट प्रदाता",
         "selectProvider": "प्रदाता चुनें",
         "usernameStrategy": "यूज़रनेम रणनीति",

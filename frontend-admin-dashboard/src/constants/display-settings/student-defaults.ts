@@ -129,6 +129,7 @@ export const DEFAULT_STUDENT_DISPLAY_SETTINGS: StudentDisplaySettingsData = {
             github: false,
             usernamePassword: true,
             emailOtp: false,
+            phoneOtp: false,
             defaultProvider: 'google',
         },
         usernameStrategy: 'email',

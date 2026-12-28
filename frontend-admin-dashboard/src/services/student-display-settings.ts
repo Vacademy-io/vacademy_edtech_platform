@@ -282,6 +282,7 @@ function mergeWithDefaults(
                     incoming?.signup?.providers?.usernamePassword ??
                     d.signup.providers.usernamePassword,
                 emailOtp: incoming?.signup?.providers?.emailOtp ?? d.signup.providers.emailOtp,
+                phoneOtp: incoming?.signup?.providers?.phoneOtp ?? d.signup.providers.phoneOtp,
                 defaultProvider:
                     incoming?.signup?.providers?.defaultProvider ??
                     d.signup.providers.defaultProvider,

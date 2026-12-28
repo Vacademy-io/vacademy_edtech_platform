@@ -66,6 +66,7 @@
         "cardDescription": "Fournisseurs et valeurs par défaut pour l'inscription des étudiants",
         "signupEnabled": "Inscription activée",
         "masterToggleHint": "Interrupteur principal : lorsqu'il est désactivé, les liens « S'inscrire » sont masqués dans l'en-tête du catalogue.",
+        "phoneOtpHint": "phoneOtp : les apprenants s'inscrivent avec un code WhatsApp envoyé à leur numéro, puis ajoutent leur nom et leur e-mail. Nécessite le modèle OTP WhatsApp (OTP_REQUEST) configuré.",
         "defaultProvider": "Fournisseur par défaut",
         "selectProvider": "Sélectionner le fournisseur",
         "usernameStrategy": "Stratégie de nom d'utilisateur",
