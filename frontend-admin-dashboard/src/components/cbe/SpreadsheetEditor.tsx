@@ -14,7 +14,8 @@
  *    handling, so a click on Submit / Next would otherwise drop the entry.
  *  - Excel-like input on top of Fortune (helpers in ./grid-input):
  *    the wheel scrolls by its real distance, Shift + wheel scrolls sideways
- *    and the page scrolls on once the grid is at its edge.
+ *    and the page scrolls on once the grid is at its edge; "(30,000)" and
+ *    "1,20,000" are stored as numbers.
  */
 import {
   forwardRef,
@@ -50,6 +51,7 @@ import { CbeErrorBoundary } from "./cbe-error-boundary";
 import { useCbeStrings } from "./cbe-strings";
 import { registerCbeCommit } from "./commit-registry";
 import { ToolButton, ToolDivider, ToolText, Toolbar } from "./cbe-toolbar";
+import type { CellPos } from "./a1";
 import { adjustDecimals } from "./format";
 import {
   cbeSheetSignature,
@@ -60,6 +62,7 @@ import {
 } from "./fortune-adapter";
 import {
   canScroll,
+  normaliseTypedNumber,
   wheelPixels,
 } from "./grid-input";
 import { emptyCbeSheet, type CbeSheet } from "./types";
@@ -68,6 +71,18 @@ const loadWorkbook = () => import("./fortune-workbook");
 
 /** Pixels per wheel "line" (Firefox reports lines): about one default row. */
 const WHEEL_LINE_PX = 20;
+
+/** Fortune's in-cell editor is lifted above the grid (z-index > 0) only while a cell is being edited. */
+function openCellEditor(grid: HTMLElement | null): HTMLElement | null {
+  const box = grid?.querySelector<HTMLElement>(".luckysheet-input-box");
+  const input = grid?.querySelector<HTMLElement>(".luckysheet-cell-input");
+  return box && input && Number(box.style.zIndex) > 0 ? input : null;
+}
+
+/** The editor's text without the trailing line break contenteditable can leave. */
+const editorText = (el: HTMLElement): string => el.innerText.replace(/\n$/, "");
+
+type PendingFormat = { value: number; format: string; sheetId?: string; at: number };
 
 /**
  * A selection box handed to Fortune's setSelection. Fortune normalises the boxes in place,
@@ -213,15 +228,80 @@ export const SpreadsheetEditor = forwardRef<SpreadsheetEditorHandle, Spreadsheet
   // --- commit: save the cell being edited, then emit now ---------------------
   const rootRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * Fortune keeps "(30,000)" and "1,20,000" as text, so sums skip them. Right
+   * before the entry is saved, the editor's text becomes the plain number and
+   * the matching format is applied once Fortune has stored it (afterUpdateCell).
+   */
+  const pendingFormatRef = useRef<PendingFormat | null>(null);
+  /** The cell being edited (the selection's focus while the editor is open). */
+  const editingCell = useCallback((): CellPos | null => {
+    try {
+      const sel = wbRef.current?.getSelection() as Array<Sel & { row_focus?: number; column_focus?: number }> | undefined;
+      const first = sel?.[0];
+      const r = first?.row_focus ?? first?.row?.[0];
+      const c = first?.column_focus ?? first?.column?.[0];
+      return r === undefined || c === undefined ? null : { r, c };
+    } catch {
+      return null;
+    }
+  }, []);
+  const normaliseOpenEntry = useCallback(() => {
+    const grid = gridRef.current;
+    const wb = wbRef.current;
+    const input = openCellEditor(grid);
+    if (readOnly || !grid || !wb || !input) return;
+    // A cell formatted as text (teacher's template) keeps exactly what was typed, as in Excel.
+    const at = editingCell();
+    if (at) {
+      try {
+        const ct = wb.getCellValue(at.r, at.c, { type: "ct" as never }) as { fa?: string } | undefined;
+        if (ct?.fa === "@") return;
+      } catch {
+        /* unknown format: treat as General */
+      }
+    }
+    const fx = grid.querySelector<HTMLElement>(".fortune-fx-input");
+    // An edit typed in the formula bar is saved from the formula bar.
+    const source = fx && document.activeElement === fx ? fx : input;
+    const typed = normaliseTypedNumber(editorText(source));
+    if (!typed) return;
+    input.textContent = typed.text;
+    if (fx) fx.textContent = typed.text;
+    let sheetId: string | undefined;
+    try {
+      sheetId = wb.getSheet()?.id;
+    } catch {
+      sheetId = undefined;
+    }
+    pendingFormatRef.current = { value: typed.value, format: typed.format, sheetId, at: Date.now() };
+  }, [editingCell, readOnly]);
+  const applyPendingFormat = useCallback((r: number, c: number, stored: unknown) => {
+    const pending = pendingFormatRef.current;
+    if (!pending) return;
+    pendingFormatRef.current = null;
+    // Fortune may store the number as a numeric string ("-30000").
+    const raw = (stored as { v?: unknown } | null)?.v;
+    const v = typeof raw === "number" ? raw : typeof raw === "string" && raw.trim() !== "" ? Number(raw) : NaN;
+    if (Date.now() - pending.at > 3000 || !Number.isFinite(v) || Math.abs(v - pending.value) > 1e-9) return;
+    try {
+      wbRef.current?.setCellFormat(r, c, "ct" as never, { fa: pending.format, t: "n" } as never, {
+        id: pending.sheetId,
+      } as never);
+    } catch (e) {
+      console.warn("[cbe] number format could not be applied", e);
+    }
+  }, []);
+
   /** Ends an open in-cell edit the way Enter does. True when one was open. */
   const commitOpenEdit = useCallback((): boolean => {
     const grid = gridRef.current;
     const wb = wbRef.current;
     if (readOnly || !grid || !wb) return false;
-    // Fortune lifts its in-cell editor above the grid (z-index > 0) only while a cell is edited.
-    const box = grid.querySelector<HTMLElement>(".luckysheet-input-box");
-    const input = grid.querySelector<HTMLElement>(".luckysheet-cell-input");
-    if (!box || !input || !(Number(box.style.zIndex) > 0)) return false;
+    const input = openCellEditor(grid);
+    if (!input) return false;
+    normaliseOpenEntry();
     // An open formula suggestion would take the Enter instead of the cell.
     grid
       .querySelectorAll(".luckysheet-formula-search-item-active")
@@ -253,7 +333,7 @@ export const SpreadsheetEditor = forwardRef<SpreadsheetEditorHandle, Spreadsheet
       }
     }
     return true;
-  }, [readOnly]);
+  }, [normaliseOpenEntry, readOnly]);
 
   const commit = useCallback(() => {
     if (readOnly) return;
@@ -316,6 +396,33 @@ export const SpreadsheetEditor = forwardRef<SpreadsheetEditorHandle, Spreadsheet
     return () => grid.removeEventListener("wheel", onWheel, { capture: true });
   }, []);
 
+  // --- keys and clicks that save an entry ----------------------------------
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid || readOnly) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.isComposing) return; // an IME is composing text: its keys are not ours
+      if (!openCellEditor(grid)) return;
+      if ((event.key === "Enter" && !event.altKey && !event.metaKey) || event.key === "Tab") {
+        normaliseOpenEntry();
+      }
+    };
+    // A click on a cell or a row / column header saves the open entry, so it is
+    // normalised first. Other clicks (scrollbars, sheet tabs) leave the entry open.
+    const onMouseDown = (event: MouseEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest(".luckysheet-input-box, .fortune-fx-input")) return;
+      if (!target?.closest(".fortune-cell-area, .fortune-row-header, .fortune-col-header")) return;
+      normaliseOpenEntry();
+    };
+    grid.addEventListener("keydown", onKeyDown, true);
+    grid.addEventListener("mousedown", onMouseDown, true);
+    return () => {
+      grid.removeEventListener("keydown", onKeyDown, true);
+      grid.removeEventListener("mousedown", onMouseDown, true);
+    };
+  }, [normaliseOpenEntry, readOnly]);
+
   // --- toolbar state -----------------------------------------------------
   const [focus, setFocus] = useState<FocusState>(NO_FOCUS);
   const focusPosRef = useRef<{ r: number; c: number } | null>(null);
@@ -353,8 +460,10 @@ export const SpreadsheetEditor = forwardRef<SpreadsheetEditorHandle, Spreadsheet
         setTimeout(refreshFocus, 0);
       },
       afterActivateSheet: (sheetId: string) => recalc(sheetId),
+      afterUpdateCell: (r: number, c: number, _oldValue: unknown, newValue: unknown) =>
+        applyPendingFormat(r, c, newValue),
     }),
-    [recalc, refreshFocus],
+    [applyPendingFormat, recalc, refreshFocus],
   );
 
   const firstSheetId = data[0]?.id;
