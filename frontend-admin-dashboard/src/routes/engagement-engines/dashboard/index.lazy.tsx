@@ -17,6 +17,7 @@ import {
     useEngagementDiagnosis,
     useRefreshEngagementDiagnosis,
 } from '@/services/engagement-diagnosis';
+import { ActionCenterView } from './-components/action-center/ActionCenter';
 import { DashboardActions } from './-components/DashboardActions';
 import { DashboardViewSwitch, type DashboardView } from './-components/DashboardViewSwitch';
 import { DailyReport } from './-components/daily-report/DailyReport';
@@ -52,8 +53,8 @@ export const Route = createLazyFileRoute('/engagement-engines/dashboard/')({
 });
 
 /**
- * Engagement Dashboard, three views behind a switch in the header: the daily report (default),
- * the weekly report and the 7/30/90-day overview. Only the active view mounts, so only its data
+ * Engagement Dashboard, four views behind a switch in the header: the Action Center (default),
+ * the daily report, the weekly report and the 7/30/90-day overview. Only the active view mounts, so only its data
  * is fetched.
  */
 function EngagementDashboardPage() {
@@ -73,6 +74,7 @@ function EngagementDashboardPage() {
             }
         />
     );
+    if (view === 'action') return <ActionCenterView viewSwitch={viewSwitch} />;
     if (view === 'overview') return <EngagementOverview viewSwitch={viewSwitch} />;
     if (view === 'weekly') return <WeeklyPage viewSwitch={viewSwitch} />;
     return <DailyReportView viewSwitch={viewSwitch} />;
@@ -154,7 +156,8 @@ function DailyReportView({ viewSwitch }: { viewSwitch: ReactNode }) {
     const go = (next: Omit<DashboardSearch, 'view' | 'numbers'>) =>
         navigate({
             to: '/engagement-engines/dashboard',
-            search: { ...next, ...numbersPatch(numbersOpen) },
+            // view=daily: with no engine or day the URL would otherwise open the Action Center.
+            search: { ...next, view: 'daily' as const, ...numbersPatch(numbersOpen) },
             replace: true,
         });
     // A single day that is today is left out of the URL: no day means today.
@@ -268,7 +271,7 @@ function DailyReportView({ viewSwitch }: { viewSwitch: ReactNode }) {
                         onOpenChange={(open) =>
                             navigate({
                                 to: '/engagement-engines/dashboard',
-                                search: { ...search, ...numbersPatch(open) },
+                                search: { ...search, view: 'daily', ...numbersPatch(open) },
                                 replace: true,
                             })
                         }

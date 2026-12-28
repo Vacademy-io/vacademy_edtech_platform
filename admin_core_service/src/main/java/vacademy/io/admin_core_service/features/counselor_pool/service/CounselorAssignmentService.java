@@ -122,12 +122,42 @@ public class CounselorAssignmentService {
         return assignCounselorForLead(audienceId, true, skipCounselorIds == null ? Set.of() : skipCounselorIds);
     }
 
+    /**
+     * S12: the next counsellor of the list's pool other than {@code excluded} (the lead's owner who did
+     * not contact it). Empty when nobody else is eligible: never the excluded people again. No alert to the
+     * pool's creator: the caller tells the admins itself.
+     */
+    @Transactional
+    public Optional<String> pickAnotherCounselor(String audienceId, Set<String> excluded) {
+        return assignCounselorForLead(audienceId, false, excluded == null ? Set.of() : excluded, true, false);
+    }
+
+    /**
+     * S7: the rotation for a lead the pool could not place when it arrived (nobody on shift). Same as at
+     * intake, but no "unassigned" bell to the pool's creator: the sweep tries again later.
+     */
+    @Transactional
+    public Optional<String> assignCounselorQuietly(String audienceId) {
+        return assignCounselorForLead(audienceId, true, Set.of(), false, false);
+    }
+
     private Optional<String> assignCounselorForLead(String audienceId, boolean intake) {
         return assignCounselorForLead(audienceId, intake, Set.of());
     }
 
     private Optional<String> assignCounselorForLead(String audienceId, boolean intake,
                                                     Set<String> skipCounselorIds) {
+        return assignCounselorForLead(audienceId, intake, skipCounselorIds, false, true);
+    }
+
+    /**
+     * @param strictSkip true: the skipped counsellors are never picked (empty instead); false: picked
+     *                   when nobody else is eligible
+     * @param alertWhenNone false: no bell to the pool's creator when nobody can be assigned
+     */
+    private Optional<String> assignCounselorForLead(String audienceId, boolean intake,
+                                                    Set<String> skipCounselorIds, boolean strictSkip,
+                                                    boolean alertWhenNone) {
         // Step 1: resolve the pool
         Optional<CounselorPoolAudience> poolAudienceOpt = poolAudienceRepository.findByAudienceId(audienceId);
         if (poolAudienceOpt.isEmpty()) {
@@ -164,18 +194,19 @@ public class CounselorAssignmentService {
                 .findByPoolIdAndAudienceIdOrderByDisplayOrderAsc(pool.getId(), audienceId);
         if (allMembers.isEmpty()) {
             log.info("Pool {} has no members configured for audience={}", poolId, audienceId);
-            sendUnassignedAlertToPoolAdmin(pool, audienceId);
+            if (alertWhenNone) sendUnassignedAlertToPoolAdmin(pool, audienceId);
             return Optional.empty();
         }
         List<CounselorPoolMember> eligible = filterEligibleCandidates(pool, allMembers, mode);
         if (eligible.isEmpty()) {
             log.info("No ACTIVE (eligible) counselors for audience={} in pool={}", audienceId, poolId);
-            sendUnassignedAlertToPoolAdmin(pool, audienceId);
+            if (alertWhenNone) sendUnassignedAlertToPoolAdmin(pool, audienceId);
             return Optional.empty();
         }
         List<CounselorPoolMember> others = skipCounselorIds.isEmpty() ? eligible : eligible.stream()
                 .filter(m -> m.getCounselorUserId() == null || !skipCounselorIds.contains(m.getCounselorUserId()))
                 .toList();
+        if (others.isEmpty() && strictSkip) return Optional.empty();
         List<CounselorPoolMember> candidates = others.isEmpty() ? eligible : others;
 
         // Step 4: pessimistic locks — pool row first (serializes assignments across every list of

@@ -217,7 +217,8 @@ public class EngagementLeadOutcomeService {
             for (EngagementMember m : inst.getValue()) {
                 if (!"ACTIVE".equals(m.getStatus()) && !"PAUSED".equals(m.getStatus())) continue;
                 PolicyGate.LeadBlock block = blocked.get(m.getAudienceResponseId());
-                if (!PolicyGate.isLeadOutcome(block)) continue;
+                // A demo is not an outcome this sweep closes: the member leaves at its next decision.
+                if (!PolicyGate.isLeadOutcome(block) || block == PolicyGate.LeadBlock.DEMO) continue;
                 if (PolicyGate.effectiveLeadBlock(block, engines.get(m.getEngineId()), m) != null) {
                     (block == PolicyGate.LeadBlock.LOST ? lost : leaving).add(m.getId());
                 }

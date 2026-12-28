@@ -398,7 +398,11 @@ public class EngagementReadDao {
                        CASE WHEN ls.group_key = 'CONVERTED' OR ulp.conversion_status = 'CONVERTED'
                             THEN 'CONVERTED'
                             WHEN ls.group_key IN ('LOST', 'NOT_INTERESTED')
-                            THEN 'LOST' END AS lead_stage
+                            THEN 'LOST' END AS lead_stage,
+                       EXISTS (SELECT 1 FROM booking_instance b
+                                WHERE b.audience_response_id = ar.id
+                                  AND b.status IN ('CONFIRMED', 'PENDING', 'COMPLETED', 'NO_SHOW')
+                                  AND b.scheduled_start_utc >= :demoSince) AS has_demo
                 FROM audience_response ar
                 JOIN audience a ON a.id = ar.audience_id
                 CROSS JOIN LATERAL (SELECT regexp_replace(COALESCE(ar.parent_mobile, ''), '[^0-9]', '', 'g') AS digits) d
@@ -411,6 +415,7 @@ public class EngagementReadDao {
                 """)
                 .setParameter("audienceId", audienceId)
                 .setParameter("instituteId", instituteId)
+                .setParameter("demoSince", java.sql.Timestamp.from(java.time.Instant.now().minus(DEMO_OWNS_LEAD)))
                 .getResultList();
         return rows;
     }
@@ -456,7 +461,8 @@ public class EngagementReadDao {
 
     /**
      * The lead rows behind these members, as [id, overall_status, audience_status, lead_stage,
-     * handed_over]. handed_over is true when the row sits in a list some engine of the institute
+     * handed_over, has_demo]. has_demo: a demo with the lead was booked, held or missed in the last
+     * {@link #DEMO_OWNS_LEAD} (N2.6). handed_over is true when the row sits in a list some engine of the institute
      * hands interested leads to (channels.interestedListId): a counsellor owns it (D10).
      * The opt-out list above is keyed by user_id, so an unconverted lead (no user_id) is invisible
      * to it; the lead row itself carries its consent (overall_status) and whether the admin
@@ -478,7 +484,11 @@ public class EngagementReadDao {
                        EXISTS (SELECT 1 FROM engagement_engine e
                                 WHERE e.institute_id = :instituteId
                                   AND e.status NOT IN ('ARCHIVED', 'DRAFT')
-                                  AND e.channels ->> 'interestedListId' = ar.audience_id) AS handed_over
+                                  AND e.channels ->> 'interestedListId' = ar.audience_id) AS handed_over,
+                       EXISTS (SELECT 1 FROM booking_instance b
+                                WHERE b.audience_response_id = ar.id
+                                  AND b.status IN ('CONFIRMED', 'PENDING', 'COMPLETED', 'NO_SHOW')
+                                  AND b.scheduled_start_utc >= :demoSince) AS has_demo
                 FROM audience_response ar
                 JOIN audience a ON a.id = ar.audience_id
                 LEFT JOIN lead_status ls ON ls.id = ar.lead_status_id
@@ -488,9 +498,17 @@ public class EngagementReadDao {
                 """)
                 .setParameter("instituteId", instituteId)
                 .setParameter("ids", audienceResponseIds)
+                // N2.6: a demo booked, held or missed in this window means sales owns the lead.
+                .setParameter("demoSince", java.sql.Timestamp.from(java.time.Instant.now().minus(DEMO_OWNS_LEAD)))
                 .getResultList();
         return rows;
     }
+
+    /**
+     * N2.6: how long after a demo the AI stays away from the lead, whatever list it joins. Sales owns it from
+     * the booked demo on; after this a person may have put it back into nurture.
+     */
+    public static final java.time.Duration DEMO_OWNS_LEAD = java.time.Duration.ofDays(90);
 
     /**
      * Everyone this institute's engines hold as opted out, as [user_id?, audience_response_id?,

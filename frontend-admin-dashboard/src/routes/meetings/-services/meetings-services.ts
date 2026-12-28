@@ -1,4 +1,5 @@
 import {
+    MEETINGS_BASE,
     MEETINGS_BOOK,
     MEETINGS_BOOKING_PAGE_BY_ID,
     MEETINGS_BOOKING_PAGE_CREATE,
@@ -125,6 +126,37 @@ export const fetchBookingsByLead = async (instituteId: string, filters: Bookings
         },
     });
     return response.data as BookingInstanceDTO[];
+};
+
+/** N2: what happened at a demo, and what happens next. See MeetingOutcomeService. */
+export interface MeetingOutcomeRequest {
+    happened: 'HELD' | 'NO_SHOW' | 'CANCELLED' | 'RESCHEDULED';
+    newStart?: string;
+    result?: 'POSITIVE' | 'NEEDS_TIME' | 'WANTS_PROPOSAL' | 'NOT_INTERESTED' | 'NOT_DECISION_MAKER';
+    reason?: string;
+    statusId?: string;
+    nextStep?: string;
+    nextDate?: string;
+    note?: string;
+}
+
+export const recordMeetingOutcome = async (
+    instituteId: string,
+    bookingId: string,
+    data: MeetingOutcomeRequest
+) => {
+    const response = await authenticatedAxiosInstance({
+        method: 'POST',
+        url: `${MEETINGS_BASE}/${bookingId}/outcome`,
+        params: { instituteId },
+        data,
+    });
+    return response.data as {
+        bookingId: string;
+        bookingStatus: string;
+        statusChanged: boolean;
+        followupId?: string;
+    };
 };
 
 export const fetchMeetingsScope = async (instituteId: string) => {

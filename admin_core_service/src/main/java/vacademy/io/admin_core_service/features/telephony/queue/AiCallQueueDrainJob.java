@@ -578,7 +578,7 @@ public class AiCallQueueDrainJob {
             return null;
         }
         try {
-            return engineCallGuard.blockReason(item.getInstituteId(), item.getResponseId());
+            return engineCallGuard.blockReason(item.getInstituteId(), item.getResponseId(), item.getSourceRef());
         } catch (RuntimeException e) {
             log.warn("ai-call queue: engine call guard failed for item {}: {}", item.getId(), e.getMessage());
             return null;

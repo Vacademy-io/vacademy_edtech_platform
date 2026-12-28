@@ -8,24 +8,31 @@ import {
 } from '../dashboard-search';
 
 describe('?view', () => {
-    it('keeps weekly and overview, and drops anything else', () => {
+    it('keeps action, daily, weekly and overview, and drops anything else', () => {
+        expect(normalizeDashboardSearch({ view: 'action' }).view).toBe('action');
         expect(normalizeDashboardSearch({ view: 'weekly' }).view).toBe('weekly');
         expect(normalizeDashboardSearch({ view: 'overview' }).view).toBe('overview');
-        expect(normalizeDashboardSearch({ view: 'daily' }).view).toBeUndefined();
+        expect(normalizeDashboardSearch({ view: 'daily' }).view).toBe('daily');
         expect(normalizeDashboardSearch({ view: 'monthly' }).view).toBeUndefined();
         expect(normalizeDashboardSearch({ view: 7 }).view).toBeUndefined();
         expect(normalizeDashboardSearch({}).view).toBeUndefined();
     });
 
-    it('reads the view of a search, daily by default', () => {
-        expect(viewOfSearch({})).toBe('daily');
+    it('reads the view of a search, the Action Center by default', () => {
+        expect(viewOfSearch({})).toBe('action');
+        expect(viewOfSearch({ view: 'daily' })).toBe('daily');
         expect(viewOfSearch({ view: 'weekly' })).toBe('weekly');
         expect(viewOfSearch({ view: 'overview' })).toBe('overview');
-        expect(viewOfSearch({ view: 'whatever' })).toBe('daily');
+        expect(viewOfSearch({ view: 'whatever' })).toBe('action');
+        // An explicit Action Center wins over an engine or period kept in the URL.
+        expect(viewOfSearch({ view: 'action', engine: 'eng-1', date: '2026-11-04' })).toBe(
+            'action'
+        );
     });
 
-    it('leaves the daily report out of the URL', () => {
-        expect(viewPatch('daily')).toEqual({ view: undefined });
+    it('always writes the view', () => {
+        expect(viewPatch('action')).toEqual({ view: 'action' });
+        expect(viewPatch('daily')).toEqual({ view: 'daily' });
         expect(viewPatch('weekly')).toEqual({ view: 'weekly' });
         expect(viewPatch('overview')).toEqual({ view: 'overview' });
     });

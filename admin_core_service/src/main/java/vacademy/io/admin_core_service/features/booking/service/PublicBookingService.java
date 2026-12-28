@@ -509,6 +509,60 @@ public class PublicBookingService {
                 .orElseThrow(() -> new VacademyException("Booking not found"));
     }
 
+    /**
+     * N2: staff move a meeting that has already started or ended (it did not happen, or the lead asked for
+     * another day), from the result dialog. Unlike {@link #rescheduleInstance} the old time may be past and
+     * the booking page need not be live; the new time must be ahead. The old occurrence is retired the same
+     * way (session, reminders, calendar event) and the new one points back to it.
+     */
+    public BookingInstance rescheduleByStaff(BookingInstance old, String startTime, CustomUserDetails staff) {
+        if ("CANCELLED".equals(old.getStatus()) || "RESCHEDULED".equals(old.getStatus())) {
+            throw new VacademyException("This meeting has already been " + old.getStatus().toLowerCase() + ".");
+        }
+        Instant newStart = parseStart(startTime);
+        if (!newStart.isAfter(Instant.now())) throw new VacademyException("Pick a time in the future");
+        BookingPage page = pageOf(old);
+        String previousStatus = old.getStatus();
+        old.setStatus("RESCHEDULED");
+        try {
+            old = bookingInstanceRepository.saveAndFlush(old);
+        } catch (org.springframework.dao.OptimisticLockingFailureException e) {
+            throw new VacademyException("This meeting was just changed. Reload and try again.");
+        }
+        MeetingBookingRequestDTO booking = MeetingBookingRequestDTO.builder()
+                .instituteId(old.getInstituteId())
+                .bookingPageId(page != null ? page.getId() : null)
+                .hostUserId(old.getHostUserId())
+                .googleAccountId(old.getGoogleAccountId())
+                .startTime(startTime)
+                .inviteeName(old.getInviteeName())
+                .inviteeEmail(old.getInviteeEmail())
+                .inviteePhone(old.getInviteePhone())
+                .inviteeTimezone(old.getInviteeTimezone())
+                .inviteeUserId(old.getInviteeUserId())
+                .audienceResponseId(old.getAudienceResponseId())
+                .customFieldValues(parseStoredCustomFields(old.getCustomFieldValuesJson()))
+                .build();
+        BookingInstanceDTO created;
+        try {
+            created = meetingBookingService.createBooking(booking, staff);
+        } catch (Exception e) {
+            old.setStatus(previousStatus);
+            bookingInstanceRepository.save(old);
+            throw e;
+        }
+        cancelUnderlying(old, "Rescheduled by staff", "RESCHEDULED");
+        BookingInstance replacement = bookingInstanceRepository.findById(created.getId())
+                .orElseThrow(() -> new VacademyException("Booking not found after reschedule"));
+        replacement.setRescheduleOfInstanceId(old.getId());
+        return bookingInstanceRepository.save(replacement);
+    }
+
+    /** N2: staff cancelled a meeting from the result dialog: retire its session, reminders and calendar event. */
+    public void cancelByStaff(BookingInstance instance, String reason) {
+        cancelUnderlying(instance, reason == null || reason.isBlank() ? "Cancelled by staff" : reason, "CANCELLED");
+    }
+
     private void assertMutable(BookingInstance instance) {
         if ("CANCELLED".equals(instance.getStatus()) || "RESCHEDULED".equals(instance.getStatus())) {
             throw new VacademyException("This booking has already been " + instance.getStatus().toLowerCase() + ".");

@@ -34,6 +34,7 @@ public class MeetingsController {
 
     private final BookingPageService bookingPageService;
     private final MeetingBookingService meetingBookingService;
+    private final vacademy.io.admin_core_service.features.booking.service.MeetingOutcomeService meetingOutcomeService;
     private final TeamScopeService teamScopeService;
     private final UserGoogleAccountService userGoogleAccountService;
     private final InstituteAccessValidator instituteAccessValidator;
@@ -191,6 +192,20 @@ public class MeetingsController {
         instituteAccessValidator.validateUserAccess(user, instituteId);
         return ResponseEntity.ok(meetingBookingService.listForLead(
                 instituteId, audienceResponseId, inviteeUserId, inviteeEmail));
+    }
+
+    /**
+     * N2.1: what happened at a meeting (held with a result, no-show, cancelled, rescheduled), the lead's new
+     * status and the next step, recorded in one step by the person who held it. Nothing is sent to the lead.
+     */
+    @PostMapping("/{bookingId}/outcome")
+    public ResponseEntity<vacademy.io.admin_core_service.features.booking.service.MeetingOutcomeService.Recorded> outcome(
+            @PathVariable("bookingId") String bookingId,
+            @RequestParam("instituteId") String instituteId,
+            @RequestBody vacademy.io.admin_core_service.features.booking.service.MeetingOutcomeService.Outcome body,
+            @RequestAttribute("user") CustomUserDetails user) {
+        instituteAccessValidator.validateUserAccess(user, instituteId);
+        return ResponseEntity.ok(meetingOutcomeService.record(bookingId, instituteId, body, user));
     }
 
     /** FE gating: whether to render the Team Meetings tab for this caller. */
