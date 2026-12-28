@@ -59,6 +59,22 @@ import { emptyCbeSheet, type CbeSheet } from "./types";
 
 const loadWorkbook = () => import("./fortune-workbook");
 
+/**
+ * A selection box handed to Fortune's setSelection. Fortune normalises the boxes in place,
+ * inside a React state updater, and immer freezes the plain objects it stores; when React
+ * runs that updater a second time (StrictMode, a re-based render) the second run threw on
+ * the frozen box and the grid fell over ("could not be loaded"). Immer leaves class
+ * instances alone.
+ */
+class SelectionBox {
+  row: number[];
+  column: number[];
+  constructor(row: number[], column: number[]) {
+    this.row = row;
+    this.column = column;
+  }
+}
+
 export const CBE_THOUSANDS_FORMAT = "#,##0";
 export const CBE_PERCENT_FORMAT = "0%";
 
@@ -116,11 +132,14 @@ export const SpreadsheetEditor = forwardRef<SpreadsheetEditorHandle, Spreadsheet
   // --- seed / external value tracking ------------------------------------
   const lastSigRef = useRef<string>(cbeSheetSignature(value ?? emptyCbeSheet()));
   const [seed, setSeed] = useState(() => ({ sheet: value ?? emptyCbeSheet(), key: 0 }));
+  /** The newest content: the seed, or what the grid last reported. A retry rebuilds from it. */
+  const latestSheetRef = useRef<CbeSheet>(seed.sheet);
   useEffect(() => {
     if (!value) return;
     const sig = cbeSheetSignature(value);
     if (sig === lastSigRef.current) return; // our own echo, or no real change
     lastSigRef.current = sig;
+    latestSheetRef.current = value;
     setSeed((s) => ({ sheet: value, key: s.key + 1 }));
   }, [value]);
 
@@ -167,6 +186,7 @@ export const SpreadsheetEditor = forwardRef<SpreadsheetEditorHandle, Spreadsheet
     const sig = cbeSheetSignature(next);
     if (sig === lastSigRef.current) return;
     lastSigRef.current = sig;
+    latestSheetRef.current = next;
     onChangeRef.current?.(next);
   }, []);
   const handleChange = useCallback(
@@ -216,7 +236,8 @@ export const SpreadsheetEditor = forwardRef<SpreadsheetEditorHandle, Spreadsheet
     // Enter also moves the cursor down a row; leave it where the learner was.
     if (Array.isArray(selection) && selection.length) {
       try {
-        wbRef.current?.setSelection(selection as never);
+        const boxes = (selection as Sel[]).map((box) => new SelectionBox([...box.row], [...box.column]));
+        wbRef.current?.setSelection(boxes as never);
       } catch {
         /* selection restore is cosmetic */
       }
@@ -343,7 +364,13 @@ export const SpreadsheetEditor = forwardRef<SpreadsheetEditorHandle, Spreadsheet
       else wb.mergeCells(sel, "merge-all");
     });
 
-  const retry = useCallback(() => setWorkbook(() => lazy(loadWorkbook)), []);
+  // After a grid failure, rebuild from the newest content, never from the sheet the grid was
+  // opened with: the learner's work since then exists only in what the grid reported.
+  const retry = useCallback(() => {
+    flush();
+    setSeed((s) => ({ sheet: latestSheetRef.current, key: s.key + 1 }));
+    setWorkbook(() => lazy(loadWorkbook));
+  }, [flush]);
 
   const showTabs = !readOnly || seed.sheet.sheets.length > 1;
 
