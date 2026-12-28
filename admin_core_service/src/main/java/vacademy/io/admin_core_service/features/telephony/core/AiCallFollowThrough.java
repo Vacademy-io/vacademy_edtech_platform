@@ -74,6 +74,9 @@ public class AiCallFollowThrough {
     @Autowired @Lazy private LeadFollowupRepository leadFollowupRepository;
     @Autowired @Lazy private EngagementCoordinationDao coordinationDao;
     @Autowired @Lazy private BookingInstanceRepository bookingInstanceRepository;
+    /** G6: whether the call hands the lead to a counsellor; optional so a context without the engine starts. */
+    @Autowired(required = false) @Lazy
+    private vacademy.io.admin_core_service.features.engagement.service.EngagementCallOutcomeService engagementCallOutcome;
 
     /** What every follow-up this class creates starts with, so the engine can find and close its own. */
     static final String FOLLOWUP_PREFIX = "AI callback:";
@@ -147,7 +150,8 @@ public class AiCallFollowThrough {
         String when = at != null ? WHEN.format(at.atZone(zone)) + " (" + zone.getId() + ")"
                 : dayOnly != null ? DAY.format(dayOnly) + ", with no time of day fixed"
                 : "a time that could not be read";
-        boolean booked = at != null && isBooked(responseId, at);
+        String bookedStatus = at != null ? bookingStatus(responseId, at) : null;
+        boolean booked = bookedStatus != null;
         String next = booked
                 ? "It is booked on the booking page."
                 : "It is NOT booked anywhere: please confirm the time with them and send the invite.";
@@ -171,6 +175,8 @@ public class AiCallFollowThrough {
         }
         String summary = r.getAiSummary() == null || r.getAiSummary().isBlank() ? ""
                 : "<p>From the call: " + EngagementPointsOfContact.esc(r.getAiSummary().trim()) + "</p>";
+        // G7: one alert per call. When an engine holds the lead it sends the call's alert itself.
+        if (engagementCallOutcome != null && engagementCallOutcome.alertsTeam(r, responseId, userId, instituteId)) return;
         pointsOfContact.alert(instituteId, userId, "Demo agreed on an AI call: " + who,
                 "<p>" + EngagementPointsOfContact.esc(who) + " (" + EngagementPointsOfContact.esc(phone)
                         + ") agreed to a demo for " + EngagementPointsOfContact.esc(when) + ". "
@@ -186,20 +192,20 @@ public class AiCallFollowThrough {
         return t != null && t.toLocalTime().equals(java.time.LocalTime.MIDNIGHT);
     }
 
-    /** Whether the outcome processor's auto-booking (or a person) already holds this lead's slot. */
-    private boolean isBooked(String responseId, Instant at) {
-        if (responseId == null) return false;
+    /** The status of the booking that holds this lead's slot (the auto-booking's or a person's), or null. */
+    private String bookingStatus(String responseId, Instant at) {
+        if (responseId == null) return null;
         try {
             for (BookingInstance b : bookingInstanceRepository.findByAudienceResponseId(responseId)) {
                 if (b.getScheduledStartUtc() == null || b.getStatus() == null) continue;
                 if (b.getStatus().toUpperCase(Locale.ROOT).startsWith("CANCEL")) continue;
                 long apart = Math.abs(b.getScheduledStartUtc().toInstant().getEpochSecond() - at.getEpochSecond());
-                if (apart <= 300) return true;
+                if (apart <= 300) return b.getStatus();
             }
         } catch (Exception e) {
             log.warn("ai-call: booking lookup failed for lead {}: {}", responseId, e.getMessage());
         }
-        return false;
+        return null;
     }
 
     // ------------------------------------------------------------------ the summary on the timeline
@@ -337,6 +343,19 @@ public class AiCallFollowThrough {
         String phone = r.getPhoneNumber() == null ? "" : r.getPhoneNumber();
         String said = r.getCallbackTimeText() == null || r.getCallbackTimeText().isBlank() ? null : r.getCallbackTimeText().trim();
 
+        // G6: an interested caller goes to a counsellor, who makes the call they asked for at that time. No AI
+        // re-dial: the follow-up is the counsellor's, due when they asked.
+        if (engagementCallOutcome != null && engagementCallOutcome.handsOver(r, responseId, userId, instituteId)) {
+            Instant due = at != null ? at : Instant.now().plus(java.time.Duration.ofHours(1));
+            String followupId = createFollowup(r, responseId, userId, instituteId, due,
+                    FOLLOWUP_PREFIX + " " + who + " showed interest and asked to be called back"
+                            + (said == null ? "" : " (\"" + said + "\"") + ". A counsellor calls them: no AI call is scheduled.");
+            journey(responseId, userId, "Asked to be called back",
+                    who + " showed interest and asked to be called back" + (said == null ? "" : ": \"" + said + "\"")
+                            + ". The lead goes to a counsellor, who calls them; the follow-up is due "
+                            + WHEN.format(due.atZone(zone)) + ".", r, said, at, followupId);
+            return;
+        }
         if (at == null) {
             // Nothing to dial at: a human decides when. The follow-up (a day out) is the reminder.
             Instant dueAt = Instant.now().plus(java.time.Duration.ofDays(1));

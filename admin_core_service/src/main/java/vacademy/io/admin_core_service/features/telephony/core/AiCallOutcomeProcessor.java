@@ -555,6 +555,12 @@ public class AiCallOutcomeProcessor {
             } catch (Exception ex) {
                 log.warn("ai-call: engine outcome failed for result {} (non-fatal): {}", rRef.getId(), ex.getMessage());
             }
+            // X4: a call WE broke is dialled again, once a day at most: the lead never had a real call.
+            try {
+                if (isUntrustworthyCall(rRef)) requeueBrokenCall(rRef, leadRef, instRef);
+            } catch (Exception ex) {
+                log.warn("ai-call: re-queue after a broken call failed for result {}: {}", rRef.getId(), ex.getMessage());
+            }
             // The call's outcome is in: the lead's engagement engines look within minutes (B4)
             // rather than at their next scheduled look, days away.
             engagementWakeService.wakeLead(instRef, leadRef.responseId(), leadRef.userId(),
@@ -1162,6 +1168,45 @@ public class AiCallOutcomeProcessor {
         if (status == null || !status.trim().equalsIgnoreCase("completed")) return false;
         Integer d = r.getDurationSeconds();
         return d == null || d >= s.getConnectThresholdSec();
+    }
+
+    /** X4: how long after a broken call the same lead is dialled again, and how often that may happen. */
+    static final java.time.Duration REQUEUE_AFTER = java.time.Duration.ofMinutes(20);
+    static final java.time.Duration REQUEUE_ONCE_PER = java.time.Duration.ofHours(24);
+
+    /** Optional: the AI-call queue, for X4; absent in contexts without it. */
+    @Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private vacademy.io.admin_core_service.features.telephony.queue.AiCallQueueService aiCallQueueService;
+
+    /**
+     * X4: an outbound call the voice bot itself marked broken (isUntrustworthyCall) is queued again with the
+     * same agent, about 20 minutes later and inside calling hours, at most once a day per lead. The dial-time
+     * checks still apply (an opted-out, closed or handed-over lead is not called).
+     */
+    private void requeueBrokenCall(AiCallResult r, Lead lead, String instituteId) {
+        if (aiCallQueueService == null || instituteId == null || r.getCampaignId() == null
+                || r.getPhoneNumber() == null || r.getPhoneNumber().isBlank()
+                || "INBOUND".equalsIgnoreCase(r.getDirection())) return;
+        String responseId = lead != null ? lead.responseId() : null;
+        String userId = lead != null ? lead.userId() : null;
+        if (responseId == null && userId == null) return;
+        java.time.Instant now = java.time.Instant.now();
+        if (aiCallQueueService.hadBrokenCallRequeue(instituteId, responseId, userId, now.minus(REQUEUE_ONCE_PER))) return;
+        var req = new vacademy.io.admin_core_service.features.telephony.core.dto.AiCallRequestDTO();
+        req.setInstituteId(instituteId);
+        req.setResponseId(responseId);
+        req.setUserId(userId);
+        req.setPhoneNumber(r.getPhoneNumber());
+        req.setCampaignId(r.getCampaignId());
+        req.setCustomerName(r.getCustomerName());
+        req.setCustomerEmail(r.getCustomerEmail());
+        Map<String, Object> meta = new java.util.HashMap<>();
+        meta.put(vacademy.io.admin_core_service.features.telephony.queue.AiCallQueueService.META_REQUEUE_OF_BROKEN, r.getId());
+        req.setMetadata(meta);
+        var result = aiCallQueueService.enqueueAt(req, now.plus(REQUEUE_AFTER), "requeue:" + r.getId(), null);
+        log.info("ai-call: call {} broke on our side ({}); {}", r.getId(), r.getDiagFaults(),
+                result != null && result.isQueued() ? "dialling the lead again" : "a call is already waiting for them");
     }
 
     // ── helpers ─────────────────────────────────────────────────────────────────

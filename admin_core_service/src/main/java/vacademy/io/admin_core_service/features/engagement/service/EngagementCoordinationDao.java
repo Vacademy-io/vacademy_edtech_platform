@@ -24,7 +24,13 @@ public class EngagementCoordinationDao {
     @PersistenceContext
     private EntityManager em;
 
-    /** Outbound AI-agent calls per lead row since :since, from whichever system placed them. */
+    /**
+     * Outbound AI-agent calls per lead row since :since, from whichever system placed them. S10: only calls
+     * that reached the person or truly went unanswered count. A dial the provider rejected or we cancelled
+     * (FAILED, CANCELLED), or a call that broke on our side (RED with a fault of ours, the rule of
+     * AiCallOutcomeProcessor.isUntrustworthyCall), says nothing about the
+     * lead and must not use up their weekly calls.
+     */
     public Map<String, Long> aiCallCounts(String instituteId, Collection<String> leadRowIds, Instant since) {
         Map<String, Long> out = new HashMap<>();
         if (leadRowIds == null || leadRowIds.isEmpty()) return out;
@@ -35,6 +41,10 @@ public class EngagementCoordinationDao {
                   AND l.response_id IN (:ids)
                   AND l.provider_type IN (:aiProviders)
                   AND UPPER(COALESCE(l.direction, '')) <> 'INBOUND'
+                  AND UPPER(COALESCE(l.status, '')) NOT IN ('FAILED', 'CANCELLED')
+                  AND NOT EXISTS (SELECT 1 FROM ai_call_result r
+                                   WHERE r.call_log_id = l.id AND r.diag_health = 'RED'
+                                     AND UPPER(COALESCE(r.diag_faults, '')) ~ '(BOT_SILENT|TTS_WEDGE|HANDBACK_LOOP|REPLY_LOOP|CALLER_IGNORED)')
                   AND COALESCE(l.start_time, l.created_at) >= :since
                 GROUP BY l.response_id
                 """)

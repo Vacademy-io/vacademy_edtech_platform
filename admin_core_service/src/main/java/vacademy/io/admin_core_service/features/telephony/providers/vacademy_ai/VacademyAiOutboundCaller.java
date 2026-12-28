@@ -43,6 +43,9 @@ public class VacademyAiOutboundCaller implements AiOutboundCaller {
     @Autowired private TelephonyConfigCache configCache;
     @Autowired private VoiceCallingSettingsService voiceSettings;
     @Autowired private VacademyAiAnswerUrls answerUrls;
+    /** S9: picks the pool's number for this lead; optional so a context without it starts. */
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.telephony.core.AiCallerIdRotation callerIdRotation;
 
     @Override
     public String providerType() {
@@ -74,7 +77,8 @@ public class VacademyAiOutboundCaller implements AiOutboundCaller {
                     + resolved.getConfig().getProviderType() + ".");
         }
 
-        String callerId = resolveCallerId(spec.getInstituteId(), resolved, spec.getPreferredNumberId());
+        String callerId = resolveCallerId(spec.getInstituteId(), resolved, spec.getPreferredNumberId(),
+                spec.getPhoneNumber());
         if (callerId == null || callerId.isBlank()) {
             throw new VacademyException(resolved.isDedicatedAiCarrier()
                     ? "No caller-ID number is set on this institute's AI calling line"
@@ -107,9 +111,23 @@ public class VacademyAiOutboundCaller implements AiOutboundCaller {
 
         // Recording rides on the bot's answer XML (<Record recordSession>), never the
         // create API — which has no record argument at all.
-        Map<String, Object> resp = plivoHttpClient.createCall(
-                resolved.getCredentials(), callerId, dialTo,
-                answerUrl, hangupUrl, null, "40");
+        Map<String, Object> resp;
+        try {
+            resp = plivoHttpClient.createCall(
+                    resolved.getCredentials(), callerId, dialTo,
+                    answerUrl, hangupUrl, null, "40");
+        } catch (RuntimeException rejected) {
+            // S9: a pool number the account cannot dial from (a typo, a released number) must not fail
+            // every call of the leads it was given: retry once from the line's main number.
+            String main = resolved.isDedicatedAiCarrier() ? resolved.getAiCallerId() : null;
+            if (main == null || main.equals(callerId)) throw rejected;
+            log.warn("vacademy-ai: caller-ID {} rejected for corr={} ({}); retrying from the main number {}",
+                    callerId, spec.getCorrelationId(), rejected.getMessage(), main);
+            callerId = main;
+            resp = plivoHttpClient.createCall(
+                    resolved.getCredentials(), callerId, dialTo,
+                    answerUrl, hangupUrl, null, "40");
+        }
 
         String requestUuid = resp == null ? null : asString(resp.get("request_uuid"));
         log.info("vacademy-ai: dialed corr={} inst={} agent={} requestUuid={}",
@@ -118,17 +136,24 @@ public class VacademyAiOutboundCaller implements AiOutboundCaller {
                 .providerCallId(requestUuid)
                 .accepted(true)
                 .message("queued")
+                .callerId(callerId)
                 .build();
     }
 
     private String resolveCallerId(String instituteId, TelephonyConfigCache.Resolved resolved,
-                                   String preferredNumberId) {
+                                   String preferredNumberId, String leadPhone) {
         // A DEDICATED AI line has exactly one caller-ID, stored on the config itself, and
         // it is the only correct answer: the institute's number pool and its Vacademy
         // Voice settings both describe the PRIMARY provider — a different Plivo account
         // entirely (or Airtel), so dialling from either would be rejected by the carrier
         // or would leak the wrong number. Return early; do not fall through.
         if (resolved.isDedicatedAiCarrier()) {
+            // S9: a line with several numbers rotates over them; one number is used as before.
+            java.util.List<String> pool = resolved.getAiCallerIds();
+            if (pool.size() > 1 && callerIdRotation != null) {
+                String picked = callerIdRotation.pick(instituteId, pool, leadPhone);
+                if (picked != null) return picked;
+            }
             return resolved.getAiCallerId();
         }
         // Explicit pick from the AI-call chooser wins — but only if it's an ENABLED number of

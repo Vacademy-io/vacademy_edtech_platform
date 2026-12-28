@@ -97,19 +97,32 @@ class EngagementCallOutcomeServiceTest {
     }
 
     @Test
-    @DisplayName("a booked demo: team alert with what they said, a follow-up due now, SKIP corrected to CALL")
+    @DisplayName("G7: a booked demo with the agreed time: the engine sends the one alert, a follow-up due now, SKIP corrected to CALL")
+    void bookedDemoHasOneAlert() {
+        AiCallResult r = call("Demo_Booked", "SKIP");
+        r.setRawPayload("{\"meetingRequested\":true,\"meetingDatetimeIso\":\"2026-12-31T16:00:00+05:30\"}");
+        service.onCallEnded(r, "r1", "u1", "i1");
+
+        verify(alerts).notifyCallOutcome(eq(engine), eq(member), eq("res1"), eq("Demo agreed: Asha"), any());
+        verify(followThrough).createHotLeadFollowup(any(), eq("r1"), eq("u1"), eq("i1"), any(), contains("Confirm it"));
+        verify(results).updateFollowUp(eq("res1"), eq("CALL"), startsWith("Confirm the demo"));
+        verify(members).prioritise(eq(List.of("m1")), any());
+        verifyNoInteractions(outcomes);
+    }
+
+    @Test
+    @DisplayName("G7: a booked label with no agreed time is interest: the team is told to call, not that a demo was agreed")
     void bookedDemoReachesTheTeam() {
         service.onCallEnded(call("Demo_Booked", "SKIP"), "r1", "u1", "i1");
 
         var detail = org.mockito.ArgumentCaptor.forClass(String.class);
-        verify(alerts).notifyCallOutcome(eq(engine), eq(member), eq("res1"), eq("Demo agreed: Asha"), detail.capture());
+        verify(alerts).notifyCallOutcome(eq(engine), eq(member), eq("res1"), eq("Interested: Asha"), detail.capture());
         assertTrue(detail.getValue().contains("Yes, today after 4 PM."), detail.getValue());
         assertTrue(detail.getValue().contains("Runs civil classes"), detail.getValue());
         assertTrue(detail.getValue().contains("follow-up"), detail.getValue());
         assertFalse(detail.getValue().contains("Email address"), detail.getValue());
         assertFalse(detail.getValue().contains("not to be called"), detail.getValue());
-        verify(followThrough).createHotLeadFollowup(any(), eq("r1"), eq("u1"), eq("i1"), any(), contains("Confirm it"));
-        verify(results).updateFollowUp(eq("res1"), eq("CALL"), startsWith("Confirm the demo"));
+        verify(followThrough).createHotLeadFollowup(any(), eq("r1"), eq("u1"), eq("i1"), any(), contains("Call them"));
         verify(members).prioritise(eq(List.of("m1")), any());
         verifyNoInteractions(outcomes);
     }

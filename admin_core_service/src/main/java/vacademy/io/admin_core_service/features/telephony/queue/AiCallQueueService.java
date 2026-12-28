@@ -171,6 +171,19 @@ public class AiCallQueueService {
                 isBlank(reason) ? "The lead asked not to be called again." : reason);
     }
 
+    /** G6: the lead went to a counsellor: the engine's queued calls and its AI call-backs are cancelled. */
+    public int cancelEngineCallsAndCallbacks(String instituteId, String responseId, String userId, String reason) {
+        return repository.cancelEngineCallsAndCallbacksForLead(instituteId, responseId, userId, reason);
+    }
+
+    /** X4: metadata key on a call re-queued after one that broke on our side. */
+    public static final String META_REQUEUE_OF_BROKEN = "requeueOfBroken";
+
+    /** X4: whether this lead already had a call re-queued after a broken one since then. */
+    public boolean hadBrokenCallRequeue(String instituteId, String responseId, String userId, Instant since) {
+        return repository.countBrokenCallRequeues(instituteId, responseId, userId, since) > 0;
+    }
+
     /** Metadata key on an engine callback whose lead gave no time, so each lead gets only one. */
     public static final String META_NO_TIME_CALLBACK = "noTimeCallback";
 

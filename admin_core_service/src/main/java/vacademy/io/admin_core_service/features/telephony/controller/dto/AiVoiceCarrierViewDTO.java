@@ -47,6 +47,8 @@ public class AiVoiceCarrierViewDTO {
     private boolean webhookTokenSet;
     /** The number AI calls are placed from. */
     private String callerId;
+    /** S9: the line's other numbers; AI calls rotate over callerId and these. */
+    private java.util.List<String> extraCallerIds;
     /** Optional Plivo Application id, only needed if inbound is ever pointed here. */
     private String appId;
     private Boolean recordCalls;

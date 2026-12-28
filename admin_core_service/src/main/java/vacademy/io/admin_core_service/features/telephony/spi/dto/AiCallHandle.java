@@ -14,4 +14,6 @@ public class AiCallHandle {
     String providerCallId;
     boolean accepted;
     String message;
+    /** S9: the number the call was placed from, when the provider adapter knows it; null otherwise. */
+    String callerId;
 }

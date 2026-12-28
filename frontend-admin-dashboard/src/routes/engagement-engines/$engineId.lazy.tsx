@@ -86,6 +86,8 @@ import {
     whatsappEnabled,
 } from './-utils';
 import { EnginePlanPreview } from './-components/EnginePlanPreview';
+import { ReplyHandlingCard } from './-components/ReplyHandling';
+import { useAssets } from './-hooks/assets';
 import { EngineSources } from './-components/EngineSources';
 import type {
     AudienceSelector,
@@ -143,6 +145,8 @@ function EngineDetailPage() {
     const enroll = useEnrollEngine();
     const editPrompt = useEditPrompt();
     const setAutonomy = useSetAutonomy();
+    // The engine's documents: the reply card checks there is something to send (a brochure, a price sheet).
+    const { data: engineAssets } = useAssets(engineId);
     const [amendOpen, setAmendOpen] = useState(false);
     const [confirmArchive, setConfirmArchive] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
@@ -727,7 +731,26 @@ function EngineDetailPage() {
                         channelLabels={channels.map((c) => channelMeta[c].label)}
                         stopOnMeeting={channelsJson.exitOnMeetingBooked === true}
                         autoReply={
-                            !!(channelsJson.WHATSAPP?.enabled && channelsJson.WHATSAPP?.autoReply)
+                            !!(
+                                channelsJson.WHATSAPP?.enabled && channelsJson.WHATSAPP?.autoReply
+                            ) || !!(channelsJson.EMAIL?.enabled && channelsJson.EMAIL?.autoReply)
+                        }
+                    />
+                )}
+
+                {!engine.systemManaged && (
+                    <ReplyHandlingCard
+                        channels={channelsJson}
+                        brief={prompt?.compiledText}
+                        assets={engineAssets ?? []}
+                        onEdit={
+                            canChange
+                                ? () =>
+                                      navigate({
+                                          to: '/engagement-engines/create',
+                                          search: { edit: engine.id },
+                                      })
+                                : undefined
                         }
                     />
                 )}

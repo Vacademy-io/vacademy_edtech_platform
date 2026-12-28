@@ -17,7 +17,10 @@ export type ChannelKey = 'WHATSAPP' | 'EMAIL' | 'IN_APP' | 'AI_CALL';
 export interface ChannelConfig {
     enabled?: boolean;
     auto?: boolean;
-    autoReply?: boolean; // WhatsApp only
+    /** The AI answers a person's reply by itself (WhatsApp and email). */
+    autoReply?: boolean;
+    /** EMAIL only: the AI drafts the answer to a reply and a person sends it. */
+    draftReplies?: boolean;
     emailType?: string; // EMAIL only
     /** EMAIL only: how drafts are written — see EMAIL_MODES in -types/templates. */
     mode?: 'FREE_WRITE' | 'TEMPLATE_ONLY' | 'TEMPLATE_PLUS_AI_LINE';

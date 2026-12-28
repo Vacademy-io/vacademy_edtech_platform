@@ -223,10 +223,15 @@ public class AiAgentAssistService {
               continue from the SAME step — do not restart the script.
             - Program / fee / batch choice must be a RULE the agent can apply (e.g. a small table:
               class + goal -> program -> fee), not "recommend a suitable program".
-            - End with a concrete close: the specific next step (counsellor callback, demo slot,
-              WhatsApp details), confirmed back once, then a short goodbye.
-            - Objections ("send me details", "not interested", "call later", "who gave you my
-              number?"): one sentence acknowledgement + ONE small concrete offer, then accept.
+            - End with a clear next step: when they are interested, a team member calls them (ask what
+              time suits), or WhatsApp details. The agent books a demo itself only when the institute
+              asks for that, and then confirms the exact day and time twice (offer, then read back).
+              Then a short goodbye.
+            - "Busy" or "call later": ask for a good time to call back, confirm it, end politely. No pitch.
+            - Other objections ("send me details", "not interested", "who gave you my number?"): one
+              sentence acknowledgement + ONE small concrete offer, then accept.
+            - Outcome labels: keep demo interest ("Demo_Interested") apart from a demo booked with a
+              confirmed day and time ("Demo_Confirmed").
             """;
 
     private static final String RUBRIC = """
@@ -257,7 +262,7 @@ public class AiAgentAssistService {
             "derived": {
               "opening_line": "<the single spoken opening line — follows every spoken-line rule; only supported placeholders>",
               "extraction_questions": ["<3-6 things the agent should find out, each a short phrase>"],
-              "dispositions": ["<4-6 call outcome labels fitting this agent, e.g. Interested, Demo_Booked, Callback, Not_Interested, Wrong_Person, Incomplete>"]
+              "dispositions": ["<4-6 call outcome labels fitting this agent, e.g. Interested, Demo_Interested, Demo_Confirmed, Callback, Not_Interested, Wrong_Person, Incomplete>"]
             }""";
 
     /** For operations that rewrite: the new prompt and opening line are top-level fields. */
@@ -280,7 +285,7 @@ public class AiAgentAssistService {
             script continues from it and never repeats the introduction). "derived.extraction_questions"
             are exactly the facts the new script collects, in the order it asks them (short phrases in
             English, e.g. "Student's class"). "derived.dispositions" are the outcomes the new script can
-            end in (e.g. Interested, Demo_Booked, Callback, Not_Interested, Wrong_Person, Incomplete).
+            end in (e.g. Interested, Demo_Interested, Demo_Confirmed, Callback, Not_Interested, Wrong_Person, Incomplete).
             Start from the current questions/outcomes given below: keep the ones that still apply
             (same wording, so reports stay comparable), drop ones the script no longer covers, add new
             ones it does.

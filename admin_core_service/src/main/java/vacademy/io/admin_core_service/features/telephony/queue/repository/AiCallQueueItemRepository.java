@@ -668,6 +668,19 @@ public interface AiCallQueueItemRepository extends JpaRepository<AiCallQueueItem
     long countNoTimeCallbacks(@Param("instituteId") String instituteId, @Param("responseId") String responseId,
                               @Param("userId") String userId, @Param("since") Instant since);
 
+    /** X4: calls re-queued for this lead since then after a call that broke on our side (metadata marker). */
+    @Query(value = """
+            SELECT COUNT(*) FROM ai_call_queue q
+             WHERE q.source_ref IS NOT NULL
+               AND q.institute_id = :instituteId
+               AND q.created_at >= :since
+               AND CASE WHEN CAST(:responseId AS text) IS NOT NULL THEN q.response_id = CAST(:responseId AS text)
+                        ELSE q.user_id = CAST(:userId AS text) END
+               AND q.metadata LIKE '%"requeueOfBroken"%'
+            """, nativeQuery = true)
+    long countBrokenCallRequeues(@Param("instituteId") String instituteId, @Param("responseId") String responseId,
+                                 @Param("userId") String userId, @Param("since") Instant since);
+
     /** Cancels every call still waiting for this lead (their words: do not call again). */
     @Modifying
     @Transactional
@@ -697,6 +710,20 @@ public interface AiCallQueueItemRepository extends JpaRepository<AiCallQueueItem
             """, nativeQuery = true)
     int cancelEngineCallsForLead(@Param("instituteId") String instituteId, @Param("responseId") String responseId,
                                  @Param("userId") String userId, @Param("reason") String reason);
+
+    /** G6: as above, and the AI call-backs scheduled after a call (source ENGINE_CALLBACK, re-queues included). */
+    @Modifying
+    @Transactional
+    @Query(value = """
+            UPDATE ai_call_queue
+               SET status = 'CANCELLED', status_reason = :reason, updated_at = NOW()
+             WHERE institute_id = :instituteId AND status = 'QUEUED'
+               AND source IN ('ENGAGEMENT_ENGINE', 'ENGINE_CALLBACK')
+               AND ((CAST(:responseId AS text) IS NOT NULL AND response_id = CAST(:responseId AS text))
+                 OR (CAST(:userId AS text) IS NOT NULL AND user_id = CAST(:userId AS text)))
+            """, nativeQuery = true)
+    int cancelEngineCallsAndCallbacksForLead(@Param("instituteId") String instituteId, @Param("responseId") String responseId,
+                                             @Param("userId") String userId, @Param("reason") String reason);
 
     /** Marks a callback as alerted so the watch never tells anyone twice. */
     @Modifying

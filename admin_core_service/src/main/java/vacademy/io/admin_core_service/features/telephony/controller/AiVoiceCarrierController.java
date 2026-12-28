@@ -47,6 +47,18 @@ public class AiVoiceCarrierController {
         return ResponseEntity.ok(service.save(instituteId, body));
     }
 
+    /**
+     * S9: each number of the AI line over the last 7 days: calls, answered, answer rate, and whether it is
+     * rested now (answered far less than the others, so its leads go to another number).
+     */
+    @GetMapping("/{instituteId}/caller-id-stats")
+    public ResponseEntity<java.util.List<java.util.Map<String, Object>>> callerIdStats(
+            @PathVariable("instituteId") String instituteId,
+            @RequestAttribute("user") CustomUserDetails user) {
+        instituteAccessValidator.validateUserAccess(user, instituteId);
+        return ResponseEntity.ok(service.callerIdStats(instituteId));
+    }
+
     /** Remove the dedicated line — AI calls fall back to the primary provider. */
     @DeleteMapping("/{instituteId}")
     public ResponseEntity<AiVoiceCarrierViewDTO> unlink(
