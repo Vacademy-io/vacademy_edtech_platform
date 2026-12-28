@@ -504,6 +504,45 @@ public interface EngagementActionRepository extends JpaRepository<EngagementActi
             """, nativeQuery = true)
     long countOpenRepliesSince(@Param("memberId") String memberId, @Param("since") Instant since);
 
+    /** E8: holding replies sent to this member since then (one a day at most). */
+    @Query(value = """
+            SELECT count(*) FROM engagement_action
+             WHERE member_id = :memberId AND kind = 'REPLY' AND created_at >= :since
+               AND variables_json ->> '_holding' IS NOT NULL
+            """, nativeQuery = true)
+    long countHoldingRepliesSince(@Param("memberId") String memberId, @Param("since") Instant since);
+
+    /**
+     * E8: replies a person still has to answer, written between :floor and :cut, not expired, and not yet
+     * re-alerted. Notes that need no answer (an opt-out, a likely machine) and holding replies are left out.
+     * The engine alerts once more, instead of letting the task expire unseen.
+     */
+    @Query(value = """
+            SELECT * FROM engagement_action
+             WHERE kind = 'REPLY' AND status IN ('OPEN', 'ACKED')
+               AND created_at < :cut AND created_at >= :floor
+               AND (expires_at IS NULL OR expires_at > :now)
+               AND (variables_json IS NULL OR (variables_json ->> '_realerted' IS NULL
+                                              AND variables_json ->> '_holding' IS NULL
+                                              AND variables_json ->> '_info' IS NULL))
+             ORDER BY created_at
+             LIMIT :limit
+            """, nativeQuery = true)
+    List<EngagementAction> findUnansweredReplies(@Param("cut") Instant cut, @Param("floor") Instant floor,
+                                                 @Param("now") Instant now, @Param("limit") int limit);
+
+    /** E8: this reply was alerted again; it is not alerted a third time. */
+    @Modifying
+    @Transactional
+    @Query(value = """
+            UPDATE engagement_action
+               SET variables_json = COALESCE(variables_json, cast('{}' as jsonb))
+                                    || jsonb_build_object('_realerted', cast(:at as text)),
+                   updated_at = :now
+             WHERE id = :id
+            """, nativeQuery = true)
+    int markRealerted(@Param("id") String id, @Param("at") String at, @Param("now") Instant now);
+
     /** Messages actually sent to one member — the touch count channels.maxTouches limits. */
     long countByMemberIdAndStatus(String memberId, String status);
 
