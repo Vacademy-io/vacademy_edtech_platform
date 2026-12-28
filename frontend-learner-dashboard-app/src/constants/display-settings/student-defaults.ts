@@ -220,6 +220,7 @@ export const DEFAULT_STUDENT_DISPLAY_SETTINGS: StudentDisplaySettingsData = {
     // New defaults
     showCourseConfiguration: true,
     hideTags: false,
+    hideSlideTypeLabels: false,
     showCourseContentPrefixes: true,
     courseOverview: { visible: true, showSlidesData: true },
     slidesView: {

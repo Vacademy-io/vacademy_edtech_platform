@@ -387,6 +387,9 @@ function mergeWithDefaults(
         incoming?.courseDetails?.showCourseConfiguration ??
         d.courseDetails.showCourseConfiguration,
       hideTags: incoming?.courseDetails?.hideTags ?? d.courseDetails.hideTags,
+      hideSlideTypeLabels:
+        incoming?.courseDetails?.hideSlideTypeLabels ??
+        d.courseDetails.hideSlideTypeLabels,
       showCourseContentPrefixes:
         incoming?.courseDetails?.showCourseContentPrefixes ??
         d.courseDetails.showCourseContentPrefixes,
