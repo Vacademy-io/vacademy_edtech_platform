@@ -572,8 +572,15 @@ async def _analyze(outcome: CallOutcome) -> Dict[str, Any]:
         + (f"; questions of interest: {questions}" if questions else "")
         + "), callbackRequested (boolean, see rule 5), callbackTimeText (the caller's own "
         "words for when to call back, e.g. 'tomorrow evening', or null if they gave no time), "
-        "meetingRequested (boolean: true ONLY if the caller AGREED to a scheduled meeting, demo, "
-        "visit or callback at a specific day/time — not vague 'maybe later'), "
+        "meetingRequested (boolean: true ONLY if the caller AGREED to a scheduled meeting, demo "
+        "or visit at a specific day/time — not vague 'maybe later'. A call-back is NEVER a "
+        "meeting: it goes in callbackRequested, and one call is either a call-back or a meeting, "
+        "never both), "
+        "meetingAgreementQuote (the CALLER's exact words agreeing to that day and time, copied "
+        "verbatim from the transcript in the SAME script it is written in (Devanagari stays "
+        "Devanagari), at least two words, e.g. 'haan Thursday teen baje theek hai' or "
+        "'हाँ गुरुवार तीन बजे ठीक है'; null when no caller turn says it — a bare 'ok', 'hmm' "
+        "or 'ji' is not agreement), "
         "meetingDatetimeIso (ISO 8601 with offset for the agreed meeting time resolved from RIGHT "
         f"NOW, e.g. '2026-07-23T15:00:00{now_offset}', or null if none agreed), "
         "meetingDatetimeText (the caller's own words for the time, e.g. 'tomorrow 3 pm', or null), "
@@ -973,46 +980,136 @@ _SLOT_ACCEPT_WORDS = frozenset({
 })
 
 
+# G4: words that only acknowledge; alone they never accept a day or a time.
+_BARE_ACK_WORDS = frozenset({
+    "ok", "okay", "okk", "okey", "ji", "jee", "hmm", "hm", "hmmm", "mm", "achha", "accha", "acha",
+    "theek", "thik", "hai", "sir", "madam", "mam", "ma'am", "acha-acha",
+    "जी", "अच्छा", "ठीक", "है", "हम्म", "ओके",
+})
+# G4: a clear yes to a slot (beyond naming a time back).
+_SLOT_YES_WORDS = frozenset({
+    "yes", "yeah", "yep", "haan", "han", "ha", "hn", "sure", "confirm", "confirmed", "done", "chalega",
+    "chalegi", "perfect", "fine", "works", "pakka", "bilkul", "booked", "book", "alright", "right",
+    "correct", "sahi",
+    "हाँ", "हां", "हा", "पक्का", "बिल्कुल", "चलेगा", "चलेगी", "डन", "कन्फर्म", "फाइन",
+})
+# G4: busy or later — a slot "accepted" in the same breath as these was not accepted.
+_NOT_NOW_RE = re.compile(
+    r"\b(?:busy|(?:call|talk|baat|speak)\s+(?:me\s+|you\s+)?later|later\s+(?:call|baat|dekh)|not now|abhi nahi|abhi nhi|baad (?:me|mein|main)|bad (?:me|mein)|call back|"
+    r"callback|sochk|soch ke|think about|dekhte|dekhenge|maybe|shayad|not sure|pata nahi)\b|"
+    + _dv("बाद", "व्यस्त", "बिजी", "सोच"),
+    re.IGNORECASE)
+
+
 def _caller_accepts_slot(text: str) -> bool:
+    """G4: a CALLER turn accepts the slot just offered: a clear yes or a time named back, never a bare
+    'ok' / 'ji' / 'hmm', and never with busy or later words in the same turn."""
+    if not text or _NOT_NOW_RE.search(text):
+        return False
     words = [w.strip(_WORD_STRIP) for w in text.casefold().split()]
-    if any(w in _AFFIRMATIVE_WORDS or w in _SLOT_ACCEPT_WORDS for w in words):
+    words = [w for w in words if w]
+    if any(w in _SLOT_YES_WORDS or w in _SLOT_ACCEPT_WORDS for w in words):
         return True
     # Naming a time back ("5 baje", "evening better") is engaging with the slot.
     return bool(_TIME_WORD_RE.search(text))
 
 
 def _proposal_unanswered(outcome: CallOutcome) -> bool:
-    """True when the assistant put a day/time on the table and the CALLER never
-    said one accepting or time-naming word after it.
+    """True when the assistant put a day/time on the table and the CALLER's very next turn did not
+    accept it (G4).
 
     Measured from the transcript, because the analyser's own meetingRequested /
-    meetingDatetimeIso are exactly what it gets wrong: call 8d4ba02f
-    (2026-11-19, 23 s) ended on the bot's "दस मिनट दिखा दूँ, कल Friday दोपहर तीन
-    बजे?" with no answer, and the model filled BOTH fields from that proposal
-    ("proposed a demo … which constitutes an agreed booking"), walking straight
-    through _drop_unevidenced_booking.
+    meetingDatetimeIso are exactly what it gets wrong: call 8d4ba02f (2026-11-19, 23 s) ended on the
+    bot's proposal with no answer, and the model filled BOTH fields from that proposal.
 
-    Deliberately one-sided, so a real booking is never lost:
-      * no assistant time mention at all, or the CALLER named a time first →
-        False (their own slot, or nothing to judge — the existing guard still
-        applies);
-      * ANY caller acceptance or time after the FIRST assistant time mention →
-        False, so "haan, 5 baje theek hai" followed by the bot's own "anything
-        else?" still books, and so does a caller who named the slot themselves.
+    The slot that counts is the LAST one the assistant offered or read back: the caller's very next
+    turn must accept it — a clear yes or a time named back, with no busy or later words. A yes several
+    turns later, or a bare "ok/ji/hmm", does not book anything. A caller who named the slot themselves
+    and was never asked about another one is left alone: their own slot.
     """
     turns = [t for t in outcome.transcript
              if t.get("text") and not str(t["text"]).lstrip().startswith("[")
              and t.get("role") in ("user", "assistant")]
-    # The first slot named by EITHER side. A caller who named it first proposed
-    # it ("Friday 4 pm" → bot: "Booked for Friday 4 pm. Thank you!"): the bot's
-    # confirmation is then the last turn, and that is a booking, not a pitch.
-    first = next((i for i, t in enumerate(turns)
-                  if (t["role"] == "assistant" and _SLOT_RE.search(t["text"]))
-                  or (t["role"] == "user" and _TIME_WORD_RE.search(t["text"]))), None)
-    if first is None or turns[first]["role"] == "user":
+    last_offer = None
+    for i, t in enumerate(turns):
+        if _is_slot_offer(turns, i):
+            last_offer = i
+    if last_offer is None:
         return False
-    return not any(t["role"] == "user" and _caller_accepts_slot(t["text"])
-                   for t in turns[first + 1:])
+    nxt = next((t for t in turns[last_offer + 1:] if t["role"] == "user"), None)
+    return nxt is None or not _caller_accepts_slot(nxt["text"])
+
+
+def _is_slot_offer(turns: List[Dict[str, Any]], i: int) -> bool:
+    """An assistant turn that puts a day/time to the caller and waits for their answer: a proposal or a
+    read-back. A statement right after the caller accepted a slot ("Done, Thursday 3 baje book ho gaya")
+    only confirms it and is not a new offer, so it never needs another yes (G4)."""
+    t = turns[i]
+    if t["role"] != "assistant" or not _SLOT_RE.search(t["text"]):
+        return False
+    if "?" in t["text"]:
+        return True
+    prev = next((turns[j] for j in range(i - 1, -1, -1) if turns[j]["role"] == "user"), None)
+    return not (prev is not None and _caller_accepts_slot(prev["text"]))
+
+
+def _norm_quote(text: str) -> str:
+    return " ".join(w.strip(_WORD_STRIP) for w in str(text or "").casefold().split() if w.strip(_WORD_STRIP))
+
+
+def _quoted_yes_found(analysis: Dict[str, Any], outcome: CallOutcome) -> bool:
+    """G5: the analyser quoted the caller's agreement: at least two words, found word for word in one
+    CALLER turn (or two in a row, when the yes spans them), and that text accepts a slot (a clear yes or
+    a time, no busy or later words)."""
+    quote = _norm_quote(analysis.get("meetingAgreementQuote"))
+    if len(quote.split()) < 2:
+        return False
+    said = [str(t["text"]) for t in outcome.transcript if t.get("role") == "user" and t.get("text")]
+    candidates = said + [said[k] + " " + said[k + 1] for k in range(len(said) - 1)]
+    for text in candidates:
+        if f" {quote} " in f" {_norm_quote(text)} " and _caller_accepts_slot(text):
+            return True
+    return False
+
+
+def _interest_label(dispositions: List[str]) -> Optional[str]:
+    """The agent's own label for interest without a booking (Demo_Interested before Interested)."""
+    norm = [(d, _norm_label(d)) for d in dispositions or []]
+    for d, n in norm:
+        if "interest" in n and "demo" in n and "not" not in n:
+            return d
+    for d, n in norm:
+        if "interest" in n and "not" not in n and "un" not in n[:2]:
+            return d
+    return None
+
+
+def _require_quoted_yes(analysis: Dict[str, Any], outcome: CallOutcome, dispositions: List[str]) -> None:
+    """G5: no booking without proof of yes. A meeting or a booking-shaped label stands only when the
+    caller's own words agreeing to that day and time are quoted and found. Otherwise the meeting fields
+    are cleared and the call is logged as interest in a demo (the agent's interest label when it has
+    one), so a counsellor follows it up instead of a calendar entry nobody agreed to."""
+    corr = outcome.corr
+    try:
+        label = str(analysis.get("disposition") or "")
+        booking_label = bool(label) and any(h in _norm_label(label) for h in _BOOKING_LABEL_HINTS) \
+            and "interest" not in _norm_label(label)
+        if not (analysis.get("meetingRequested") or booking_label):
+            return
+        if _quoted_yes_found(analysis, outcome):
+            # G3: one call is a meeting OR a call-back, never both.
+            analysis["callbackRequested"] = False
+            return
+        logger.warning("report: no quoted yes for the meeting (quote %r) — logging demo interest, "
+                       "not a booking corr=%s", analysis.get("meetingAgreementQuote"), corr)
+        analysis["meetingRequested"] = False
+        analysis["meetingDatetimeIso"] = None
+        analysis["demoInterest"] = True
+        if booking_label:
+            analysis["disposition"] = _interest_label(dispositions) or _INSUFFICIENT
+            analysis["dispositionDowngradedFrom"] = label
+    except Exception:
+        logger.exception("report: proof-of-yes check failed corr=%s", corr)
 
 
 def _drop_unanswered_proposal(analysis: Dict[str, Any], outcome: CallOutcome) -> None:
@@ -1121,7 +1218,8 @@ def _is_interest_label(label: str) -> bool:
         return False
     if re.search(r"not|cancel|declin|reject|noshow|lost|uninterest", d):
         return False
-    return not any(h in d for h in _BOOKING_LABEL_HINTS)
+    # admin_core reads interest first now: "Demo_Interested" is interest, not a booking (G7).
+    return True
 
 
 def _interest_evidence(outcome: CallOutcome) -> tuple:
@@ -2779,6 +2877,8 @@ async def _judge_call(outcome: CallOutcome) -> Dict[str, Any]:
         analysis = await _analyze(outcome)
         _drop_unevidenced_booking(analysis, outcome.corr)
         _drop_unanswered_proposal(analysis, outcome)
+        # G5: a booking needs the caller's own quoted yes to that day and time.
+        _require_quoted_yes(analysis, outcome, list((ctx.get("agent") or {}).get("dispositions") or []))
         _drop_unevidenced_interest(analysis, outcome)
         # BEFORE the callback promotion: a caller who wants it and asks to be rung
         # later is an enquiry whose timing is open, and the callback flag still rides.

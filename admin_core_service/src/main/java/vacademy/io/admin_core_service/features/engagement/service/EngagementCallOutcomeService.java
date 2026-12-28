@@ -40,7 +40,15 @@ public class EngagementCallOutcomeService {
     private static final Pattern TURNED_DOWN =
             Pattern.compile("notinterested|wrongnumber|notrelevant|donotcall|wrongperson");
     private static final Pattern NEGATED = Pattern.compile("not|cancel|declin|reject|noshow|lost");
-    private static final Pattern BOOKED = Pattern.compile("book|schedul|appointment|demo|meeting");
+    /**
+     * G7: a label that claims a secured slot. "Demo", "Meeting_Requested" or "Demo_Interested" is interest,
+     * not a booking; a call-back ("Follow_Up_Scheduled", "Callback_Scheduled") is neither.
+     */
+    private static final Pattern BOOKED = Pattern.compile("booked|scheduled|appointment|fixed");
+    /** "Confirmed" is a booking only about a demo, meeting, visit or slot ("Details_Confirmed" is not). */
+    private static final Pattern CONFIRMED_MEETING = Pattern.compile("(?:demo|meeting|visit|slot)\\w*confirmed|confirmed\\w*(?:demo|meeting|visit|slot)");
+    private static final Pattern MEETING_WORD = Pattern.compile("demo|meeting|visit");
+    private static final Pattern CALLBACK_LABEL = Pattern.compile("callback|callmelater|followup|calllater");
     /**
      * S3: labels that mean interest without the word: Hot_Lead, Send_Brochure, Share_Details. Not fees or
      * pricing: agents also name objections that way (Fee_Too_High, Pricing_Objection).
@@ -85,8 +93,27 @@ public class EngagementCallOutcomeService {
         if (d.isEmpty()) return Verdict.NONE;
         if (TURNED_DOWN.matcher(d).find()) return Verdict.TURNED_DOWN;
         if (NEGATED.matcher(d).find() || OBJECTION.matcher(d).find()) return Verdict.NONE;
-        if (BOOKED.matcher(d).find()) return Verdict.BOOKED;
-        return d.contains("interested") || INTEREST_LABEL.matcher(d).find() ? Verdict.INTERESTED : Verdict.NONE;
+        // Interest first: "Interested_Callback" is a hot lead who also wants a call-back.
+        if (d.contains("interest")) return Verdict.INTERESTED;
+        if (CALLBACK_LABEL.matcher(d).find()) return Verdict.NONE;
+        if (BOOKED.matcher(d).find() || CONFIRMED_MEETING.matcher(d).find()) return Verdict.BOOKED;
+        return MEETING_WORD.matcher(d).find() || INTEREST_LABEL.matcher(d).find() ? Verdict.INTERESTED : Verdict.NONE;
+    }
+
+    /**
+     * G7: a booked label counts only with the agreed time the report carries (meetingRequested and a
+     * meetingDatetimeIso, which the voice bot keeps only with the caller's quoted yes). Without it the
+     * call is interest: a counsellor follows it up, nobody is told a demo was agreed.
+     */
+    static boolean hasAgreedTime(AiCallResult r) {
+        if (r == null || r.getRawPayload() == null || r.getRawPayload().isBlank()) return false;
+        try {
+            com.fasterxml.jackson.databind.JsonNode root = new com.fasterxml.jackson.databind.ObjectMapper().readTree(r.getRawPayload());
+            return root.path("meetingRequested").asBoolean(false)
+                    && !root.path("meetingDatetimeIso").asText("").isBlank();
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     /**
@@ -94,8 +121,9 @@ public class EngagementCallOutcomeService {
      * agent's author named differently ("Call_Completed") with interest High is still a hot lead. A
      * refusal in the label always wins.
      */
-    static Verdict verdictOf(AiCallResult r) {
+    public static Verdict verdictOf(AiCallResult r) {
         Verdict byLabel = verdict(r.getDisposition());
+        if (byLabel == Verdict.BOOKED && !hasAgreedTime(r)) return Verdict.INTERESTED;
         if (byLabel != Verdict.NONE) return byLabel;
         String level = r.getInterestLevel() == null ? ""
                 : r.getInterestLevel().replaceAll("[^A-Za-z]", "").toLowerCase(Locale.ROOT);
@@ -165,11 +193,15 @@ public class EngagementCallOutcomeService {
         // D3: interest on the call hands the lead to a counsellor first (the engine's interested-leads list
         // and its pool), so the follow-up below and the alert go to that counsellor. One alert per call:
         // the handover's own is off and this one says where the lead went.
+        // One alert per call: this one (the handover's own is off, and AiCallFollowThrough.demoAgreed stays
+        // quiet when the engine alerts, see alertsTeam).
         var handedOver = engine != null && interestHandover != null
                 ? interestHandover.handOver(engine, target.getMemberId(), "AI_CALL",
                         booked ? "Agreed to a demo on the AI call" : "Showed interest on the AI call",
-                        r.getAiSummary(), false)
+                        withCallbackTime(r), false)
                 : null;
+        // G6: the counsellor makes the call they asked for: no AI re-dial for them.
+        if (handedOver != null) cancelAiCallbacks(instituteId, responseId, userId);
         String followupId = followThrough != null ? followThrough.createHotLeadFollowup(r, responseId, userId,
                 instituteId, now, who + ": " + task + answersOf(r, " ")) : null;
         if (engine == null || member == null) return;
@@ -190,13 +222,84 @@ public class EngagementCallOutcomeService {
         if (interestHandover == null || responseId == null) return;
         try {
             var done = interestHandover.handOverLead(instituteId, responseId, "AI_CALL",
-                    booked ? "Agreed to a demo on an AI call" : "Showed interest on an AI call", r.getAiSummary());
+                    booked ? "Agreed to a demo on an AI call" : "Showed interest on an AI call", withCallbackTime(r));
             if (done != null) {
+                cancelAiCallbacks(instituteId, responseId, null);
                 log.info("Call outcome {} for lead {} (no live engine member): {}", r.getDisposition(), responseId,
                         EngagementInterestHandover.describe(done));
             }
         } catch (RuntimeException e) {
             log.warn("Hand-over after the call of lead {} failed: {}", responseId, e.getMessage());
+        }
+    }
+
+    /**
+     * G7: whether this call's outcome alert comes from the engine (onCallEnded), so the follow-through's own
+     * "demo agreed" alert stays quiet: one alert per call. True when the engine will act on a booked call:
+     * a live member holds the lead and the call is not one we broke.
+     */
+    public boolean alertsTeam(AiCallResult r, String responseId, String userId, String instituteId) {
+        if (verdictOf(r) != Verdict.BOOKED || instituteId == null
+                || vacademy.io.admin_core_service.features.telephony.core.AiCallOutcomeProcessor.isUntrustworthyCall(r)) {
+            return false;
+        }
+        try {
+            String resp = responseId != null ? responseId : "";
+            String user = userId != null ? userId : "";
+            List<LiveMember> live = r.getCampaignId() == null ? List.of()
+                    : memberQueries.findLiveMembersOfLeadForAgent(instituteId, resp, user, r.getCampaignId());
+            if (live.isEmpty()) live = memberQueries.findLiveMembersOfLead(instituteId, resp, user);
+            return !live.isEmpty();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** The call's summary, with the time they asked to be called, for the counsellor (G6). */
+    static String withCallbackTime(AiCallResult r) {
+        String summary = r.getAiSummary() == null ? "" : r.getAiSummary().trim();
+        String when = r.getCallbackTimeText() == null ? "" : r.getCallbackTimeText().trim();
+        if (when.isEmpty()) return summary.isEmpty() ? null : summary;
+        return (summary.isEmpty() ? "" : summary + " ") + "They asked to be called: \"" + when + "\".";
+    }
+
+    /**
+     * G6: whether this call hands the lead to a counsellor: interest (or a demo agreed) on a lead one of
+     * whose live engines names a list for interested leads. The call-back they asked for is then the
+     * counsellor's, not an AI re-dial.
+     */
+    public boolean handsOver(AiCallResult r, String responseId, String userId, String instituteId) {
+        Verdict v = verdictOf(r);
+        if ((v != Verdict.INTERESTED && v != Verdict.BOOKED) || interestHandover == null || instituteId == null) return false;
+        try {
+            List<LiveMember> live = memberQueries.findLiveMembersOfLead(instituteId,
+                    responseId != null ? responseId : "", userId != null ? userId : "");
+            for (LiveMember m : live) {
+                var e = engineRepository.findById(m.getEngineId()).orElse(null);
+                if (EngagementInterestHandover.interestedListId(e) != null) return true;
+            }
+            // No live member: the handover falls back to the last engine that worked the lead (handOverLead).
+            return live.isEmpty() && responseId != null
+                    && !memberQueries.lastMemberInHandingEngine(instituteId, responseId).isEmpty();
+        } catch (Exception e) {
+            log.warn("Hand-over check for call {} failed: {}", r.getId(), e.getMessage());
+        }
+        return false;
+    }
+
+    /** Optional: AI calls still waiting for a lead a counsellor now owns are cancelled (G6). */
+    @Autowired(required = false)
+    @Lazy
+    private vacademy.io.admin_core_service.features.telephony.queue.AiCallQueueService aiCallQueue;
+
+    private void cancelAiCallbacks(String instituteId, String responseId, String userId) {
+        if (aiCallQueue == null || (responseId == null && userId == null)) return;
+        try {
+            // Only the engine's own calls and the AI call-backs it scheduled; a call a person or a campaign
+            // queued stays.
+            aiCallQueue.cancelEngineCallsAndCallbacks(instituteId, responseId, userId, "Handed to a counsellor, who calls them.");
+        } catch (Exception e) {
+            log.warn("Could not cancel AI calls for lead {}: {}", responseId, e.getMessage());
         }
     }
 

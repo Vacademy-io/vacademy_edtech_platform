@@ -497,6 +497,8 @@ public class AiCallService {
         try {
             AiCallHandle handle = registry.caller(provider).placeCall(spec);
             if (handle.getProviderCallId() != null) row.setProviderCallId(handle.getProviderCallId());
+            // S9: which number of the pool dialled, so each number's answer rate can be measured.
+            if (handle.getCallerId() != null && !handle.getCallerId().isBlank()) row.setCallerId(handle.getCallerId());
             row.setStatus(handle.isAccepted() ? CallStatus.QUEUED.name() : CallStatus.FAILED.name());
             if (!handle.isAccepted()) row.setTerminationReason("provider_rejected");
             callLogRepo.save(row);

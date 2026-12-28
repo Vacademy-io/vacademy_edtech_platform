@@ -64,7 +64,12 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useCampaignsList } from '@/routes/audience-manager/list/-hooks/useCampaignsList';
 import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
-import { ContentTerms, OtherTerms, RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import {
+    ContentTerms,
+    OtherTerms,
+    RoleTerms,
+    SystemTerms,
+} from '@/routes/settings/-components/NamingSettings';
 import { buildChannelMeta, CHANNEL_ORDER, buildLanguageOptions } from '../-constants';
 import { EmailChannelOptions } from '../-components/EmailChannelOptions';
 import { CheckList, type CheckOption } from '../-components/CheckList';
@@ -77,6 +82,7 @@ import {
 } from '../-hooks';
 import { useUpdateEngine } from '../-hooks/engine-edit';
 import { useGenerateBrief, useLeadAgentBriefs } from '../-hooks/brief';
+import { ReplyModeChoice } from '../-components/ReplyHandling';
 import { hasAdmissionsDetails, type AdmissionsDetails } from '../-services/brief';
 import { AdmissionsBriefFields } from '../-components/AdmissionsBriefFields';
 import { StartingPointPicker, type EngineUseCase } from '../-components/StartingPointPicker';
@@ -430,7 +436,9 @@ function CreateEnginePage() {
         enabled: !!getInstituteId(),
         staleTime: 5 * 60 * 1000,
     });
-    const activeBookingPages = (bookingPages ?? []).filter((p) => p.id && (p.status ?? 'ACTIVE') === 'ACTIVE');
+    const activeBookingPages = (bookingPages ?? []).filter(
+        (p) => p.id && (p.status ?? 'ACTIVE') === 'ACTIVE'
+    );
     const [holdoutPct, setHoldoutPct] = useState('0');
     const [firstN, setFirstN] = useState('');
     // Advanced (auto-send limit, test group) stays folded unless a value differs from the default.
@@ -487,7 +495,10 @@ function CreateEnginePage() {
 
     const batchesLabel = getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch);
     const audiencesLabel = getTerminologyPlural(OtherTerms.AudienceList, SystemTerms.AudienceList);
-    const learnersLower = getTerminologyPlural(RoleTerms.Learner, SystemTerms.Learner).toLowerCase();
+    const learnersLower = getTerminologyPlural(
+        RoleTerms.Learner,
+        SystemTerms.Learner
+    ).toLowerCase();
 
     // Always-on data points are read whatever the selection, so their sensitivity counts too.
     const highSelected = useMemo(
@@ -683,7 +694,9 @@ function CreateEnginePage() {
                 // Disabling a channel clears its dependent intents — otherwise the auto/autoReply
                 // sub-toggles vanish (they only render when enabled) leaving a stale flag the user
                 // can't clear, which would report a disabled channel as auto-sending.
-                ...(patch?.enabled === false ? { auto: false, autoReply: false } : {}),
+                ...(patch?.enabled === false
+                    ? { auto: false, autoReply: false, draftReplies: false }
+                    : {}),
             },
         }));
 
@@ -759,7 +772,10 @@ function CreateEnginePage() {
             exitOnMeetingBooked: stopOnMeeting,
             ...(bookingPageId ? { bookingPageId } : {}),
             ...(interestedListId
-                ? { interestedListId, interestedContactMinutes: Number(contactMinutes) || DEFAULT_CONTACT_MINUTES }
+                ? {
+                      interestedListId,
+                      interestedContactMinutes: Number(contactMinutes) || DEFAULT_CONTACT_MINUTES,
+                  }
                 : {}),
             actions: crmActions,
         };
@@ -810,9 +826,15 @@ function CreateEnginePage() {
                 {
                     onSuccess: () => {
                         const back = () =>
-                            navigate({ to: '/engagement-engines/$engineId', params: { engineId: editId } });
+                            navigate({
+                                to: '/engagement-engines/$engineId',
+                                params: { engineId: editId },
+                            });
                         if (amendment) {
-                            editPrompt.mutate({ engineId: editId, deltaText: amendment }, { onSettled: back });
+                            editPrompt.mutate(
+                                { engineId: editId, deltaText: amendment },
+                                { onSettled: back }
+                            );
                         } else {
                             back();
                         }
@@ -1192,14 +1214,11 @@ function CreateEnginePage() {
                                 />
                             )}
                             {cfg.enabled && meta.supportsAutoReply && (
-                                <ChannelOption
-                                    title={t('channels.autoReplyTitle')}
-                                    hint={t('channels.autoReplyHint')}
-                                    ariaLabel={t('channels.autoReplyAria', {
-                                        channel: meta.label,
-                                    })}
-                                    checked={!!cfg.autoReply}
-                                    onChange={(v) => toggleChannel(c, { autoReply: v })}
+                                <ReplyModeChoice
+                                    channel={c}
+                                    value={cfg}
+                                    handsOver={!!interestedListId}
+                                    onChange={(patch) => toggleChannel(c, patch)}
                                 />
                             )}
                             {c === 'AI_CALL' && cfg.enabled && (
@@ -1241,22 +1260,14 @@ function CreateEnginePage() {
                     );
                 })}
             </div>
-            <StepSection
-                icon={Lightning}
-                title={t('crmActions.title')}
-                hint={t('crmActions.hint')}
-            >
+            <StepSection icon={Lightning} title={t('crmActions.title')} hint={t('crmActions.hint')}>
                 <CrmActionsPicker
                     value={crmActions}
                     onChange={setCrmActions}
                     implicit={channels.AI_CALL?.enabled ? ['SCHEDULE_AI_CALL'] : []}
                 />
             </StepSection>
-            <StepSection
-                icon={BellRinging}
-                title={t('team.title')}
-                hint={t('team.hint')}
-            >
+            <StepSection icon={BellRinging} title={t('team.title')} hint={t('team.hint')}>
                 <TeamContactsPicker
                     instituteId={instituteId}
                     selected={notifyUserIds}
@@ -1364,11 +1375,17 @@ function CreateEnginePage() {
         setSendDays((prev) =>
             prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d].sort((a, b) => a - b)
         );
-    const autoReplyOn = !!(channels.WHATSAPP?.enabled && channels.WHATSAPP?.autoReply);
+    const autoReplyOn =
+        !!(channels.WHATSAPP?.enabled && channels.WHATSAPP?.autoReply) ||
+        !!(channels.EMAIL?.enabled && channels.EMAIL?.autoReply);
 
     const cadenceStep = (
         <div className="flex flex-col gap-4">
-            <StepSection icon={Clock} title={t('cadence.rhythmTitle')} hint={t('cadence.rhythmHint')}>
+            <StepSection
+                icon={Clock}
+                title={t('cadence.rhythmTitle')}
+                hint={t('cadence.rhythmHint')}
+            >
                 <div className="grid gap-4 md:grid-cols-2">
                     <div className="flex flex-col gap-1">
                         <label className="mb-1 block text-subtitle font-regular">
@@ -1416,7 +1433,9 @@ function CreateEnginePage() {
                         {/* Size on the inner span: cn() would drop text-caption next to a text colour. */}
                         <p className={sendTimeQuiet ? 'text-danger-600' : 'text-neutral-500'}>
                             <span className="text-caption">
-                                {sendTimeQuiet ? t('blocked.sendTimeQuiet') : t('cadence.sendTimeHint')}
+                                {sendTimeQuiet
+                                    ? t('blocked.sendTimeQuiet')
+                                    : t('cadence.sendTimeHint')}
                             </span>
                         </p>
                     </div>
@@ -1474,13 +1493,19 @@ function CreateEnginePage() {
                                         : 'border-neutral-200 hover:bg-neutral-50'
                                 )}
                             >
-                                <I size={18} weight="duotone" className="mt-0.5 shrink-0 text-primary-500" />
+                                <I
+                                    size={18}
+                                    weight="duotone"
+                                    className="mt-0.5 shrink-0 text-primary-500"
+                                />
                                 <span className="flex flex-col">
                                     <span className="font-medium text-neutral-800">
                                         <span className="text-body">{t(`cadence.${key}`)}</span>
                                     </span>
                                     <span className="text-neutral-500">
-                                        <span className="text-caption">{t(`cadence.${key}Hint`)}</span>
+                                        <span className="text-caption">
+                                            {t(`cadence.${key}Hint`)}
+                                        </span>
                                     </span>
                                 </span>
                             </button>
@@ -1557,7 +1582,9 @@ function CreateEnginePage() {
                                 .filter((c) => c.id && !audienceIds.includes(c.id as string))
                                 .map((c) => ({ label: c.campaign_name, value: c.id as string })),
                             ...(interestedListId &&
-                            !(handoverListsPage?.content ?? []).some((c) => c.id === interestedListId)
+                            !(handoverListsPage?.content ?? []).some(
+                                (c) => c.id === interestedListId
+                            )
                                 ? [
                                       {
                                           label: listNames[interestedListId] ?? interestedListId,
@@ -1596,7 +1623,9 @@ function CreateEnginePage() {
                                     ))}
                                 </SelectContent>
                             </Select>
-                            <p className="text-caption text-neutral-500">{t('cadence.contactWithinHint')}</p>
+                            <p className="text-caption text-neutral-500">
+                                {t('cadence.contactWithinHint')}
+                            </p>
                         </div>
                     )}
                 </div>
@@ -1634,35 +1663,39 @@ function CreateEnginePage() {
                     />
                 </CollapsibleTrigger>
                 <CollapsibleContent className="border-t border-neutral-100 p-4">
-                <div className="grid gap-4 md:grid-cols-2">
-                    <div className="flex flex-col gap-1">
-                        <MyInput
-                            label={t('autonomy.firstN')}
-                            inputType="number"
-                            inputPlaceholder={t('autonomy.firstNPlaceholder')}
-                            input={firstN}
-                            onChangeFunction={(e) => setFirstN(e.target.value)}
-                        />
-                        <p className="text-caption text-neutral-500">{t('autonomy.firstNHint')}</p>
+                    <div className="grid gap-4 md:grid-cols-2">
+                        <div className="flex flex-col gap-1">
+                            <MyInput
+                                label={t('autonomy.firstN')}
+                                inputType="number"
+                                inputPlaceholder={t('autonomy.firstNPlaceholder')}
+                                input={firstN}
+                                onChangeFunction={(e) => setFirstN(e.target.value)}
+                            />
+                            <p className="text-caption text-neutral-500">
+                                {t('autonomy.firstNHint')}
+                            </p>
+                        </div>
+                        <div className="flex flex-col gap-1">
+                            <MyInput
+                                label={t('autonomy.holdout')}
+                                inputType="number"
+                                inputPlaceholder="0"
+                                input={holdoutPct}
+                                onChangeFunction={(e) => {
+                                    const v = e.target.value;
+                                    // Keep the field inside 0..100 so what's shown always matches what's sent.
+                                    if (v === '') return setHoldoutPct('');
+                                    const n = Number(v);
+                                    if (Number.isNaN(n)) return;
+                                    setHoldoutPct(String(Math.max(0, Math.min(100, n))));
+                                }}
+                            />
+                            <p className="text-caption text-neutral-500">
+                                {t('autonomy.holdoutHint')}
+                            </p>
+                        </div>
                     </div>
-                    <div className="flex flex-col gap-1">
-                        <MyInput
-                            label={t('autonomy.holdout')}
-                            inputType="number"
-                            inputPlaceholder="0"
-                            input={holdoutPct}
-                            onChangeFunction={(e) => {
-                                const v = e.target.value;
-                                // Keep the field inside 0..100 so what's shown always matches what's sent.
-                                if (v === '') return setHoldoutPct('');
-                                const n = Number(v);
-                                if (Number.isNaN(n)) return;
-                                setHoldoutPct(String(Math.max(0, Math.min(100, n))));
-                            }}
-                        />
-                        <p className="text-caption text-neutral-500">{t('autonomy.holdoutHint')}</p>
-                    </div>
-                </div>
                 </CollapsibleContent>
             </Collapsible>
         </div>
@@ -1718,7 +1751,9 @@ function CreateEnginePage() {
                     <KeyValue label={t('review.crmActions')}>
                         {crmActions.length
                             ? crmActions
-                                  .map((a) => tActions(`types.${typeof a === 'string' ? a : a.type}.label`))
+                                  .map((a) =>
+                                      tActions(`types.${typeof a === 'string' ? a : a.type}.label`)
+                                  )
                                   .join(', ')
                             : t('review.crmActionsNone')}
                     </KeyValue>
@@ -1831,7 +1866,13 @@ function CreateEnginePage() {
                     </div>
                 </div>
                 <Card className="flex flex-col overflow-hidden rounded-xl border-neutral-200 shadow-sm lg:flex-row">
-                    <StepRail keys={stepKeys} current={step} t={t} onGoTo={setStep} freeJump={isEdit} />
+                    <StepRail
+                        keys={stepKeys}
+                        current={step}
+                        t={t}
+                        onGoTo={setStep}
+                        freeJump={isEdit}
+                    />
                     <div className="flex min-w-0 flex-1 flex-col">
                         <div className="flex-1 p-5">{stepBodies[step]}</div>
                         <div className="flex flex-wrap items-center gap-2 border-t border-neutral-100 bg-neutral-50 px-5 py-3">

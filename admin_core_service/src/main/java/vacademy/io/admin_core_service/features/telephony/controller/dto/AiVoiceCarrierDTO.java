@@ -27,6 +27,12 @@ public class AiVoiceCarrierDTO {
     /** The number AI calls are placed from. Required for a dedicated line. */
     private String callerId;
 
+    /**
+     * S9: more numbers of the same line to call from (the pool rotates over callerId and these). Null =
+     * leave as it is; an empty list = no extra numbers.
+     */
+    private java.util.List<String> extraCallerIds;
+
     /** Optional Plivo Application id — only if inbound is ever pointed at this line. */
     private String appId;
 

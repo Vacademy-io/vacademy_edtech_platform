@@ -62,6 +62,7 @@ import {
     type InboxSearch,
 } from './-utils/search';
 import { CrmActionChip } from '../-components/crm-action-ui';
+import { ReplyLabelChip } from '../-components/ReplyHandling';
 import { CrmTaskSection } from '../-components/CrmTaskSection';
 import { isCrmAction } from '../-types/actions';
 import {
@@ -771,6 +772,10 @@ function TaskRow({
                         ) : (
                             <KindChip kind={task.kind} />
                         )}
+                        {/* What the person's reply was about, as the AI read it (wants pricing, complaint). */}
+                        {task.kind === 'REPLY' && (
+                            <ReplyLabelChip variablesJson={task.variablesJson} />
+                        )}
                         {/* A waited decision is "Done" only in the database; it is not a status to show. */}
                         {!waited && <ToneBadge label={statusMeta.label} tone={statusMeta.tone} />}
                         <span className="ms-auto text-neutral-400">
@@ -780,12 +785,16 @@ function TaskRow({
                     {waited ? (
                         // Why the engine held off is what this tab is for, so it gets the room.
                         <span className="line-clamp-4 text-neutral-800">
-                            <span className="text-body">{task.rationale || t('detail.noReason')}</span>
+                            <span className="text-body">
+                                {task.rationale || t('detail.noReason')}
+                            </span>
                         </span>
                     ) : (
                         (task.rationale || task.draftBody) && (
                             <span className="line-clamp-2 text-neutral-500">
-                                <span className="text-caption">{task.rationale || task.draftBody}</span>
+                                <span className="text-caption">
+                                    {task.rationale || task.draftBody}
+                                </span>
                             </span>
                         )
                     )}

@@ -62,9 +62,7 @@ export const buildProposalStatusMeta = (
     QUEUED: { label: t('proposalStatus.queued'), tone: 'warning' },
 });
 
-export const buildLanguageOptions = (
-    t: TFunction
-): { label: string; value: EngineLanguage }[] => [
+export const buildLanguageOptions = (t: TFunction): { label: string; value: EngineLanguage }[] => [
     { label: t('language.english'), value: 'en' },
     { label: t('language.hindi'), value: 'hi' },
     { label: t('language.hinglish'), value: 'hinglish' },
@@ -74,16 +72,14 @@ export const buildChannelMeta = (
     t: TFunction
 ): Record<ChannelKey, { label: string; supportsAuto: boolean; supportsAutoReply: boolean }> => ({
     WHATSAPP: { label: t('channel.whatsapp'), supportsAuto: true, supportsAutoReply: true },
-    EMAIL: { label: t('channel.email'), supportsAuto: true, supportsAutoReply: false },
+    EMAIL: { label: t('channel.email'), supportsAuto: true, supportsAutoReply: true },
     IN_APP: { label: t('channel.inApp'), supportsAuto: true, supportsAutoReply: false },
     AI_CALL: { label: t('channel.aiCall'), supportsAuto: true, supportsAutoReply: false },
 });
 
 export const CHANNEL_ORDER: ChannelKey[] = ['WHATSAPP', 'EMAIL', 'IN_APP', 'AI_CALL'];
 
-export const buildTemplateCategoryOptions = (
-    t: TFunction
-): { label: string; value: string }[] => [
+export const buildTemplateCategoryOptions = (t: TFunction): { label: string; value: string }[] => [
     { label: t('templateCategory.marketing'), value: 'MARKETING' },
     { label: t('templateCategory.utility'), value: 'UTILITY' },
     { label: t('templateCategory.authentication'), value: 'AUTHENTICATION' },
