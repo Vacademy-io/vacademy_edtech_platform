@@ -12,6 +12,9 @@
  *    cell being typed in and emits the pending change at once. A pointerdown
  *    outside the editor does the same: Fortune's in-cell editor has no blur
  *    handling, so a click on Submit / Next would otherwise drop the entry.
+ *  - Excel-like input on top of Fortune (helpers in ./grid-input):
+ *    the wheel scrolls by its real distance, Shift + wheel scrolls sideways
+ *    and the page scrolls on once the grid is at its edge.
  */
 import {
   forwardRef,
@@ -55,9 +58,16 @@ import {
   hasUncomputedFormulas,
   type FortuneSheet,
 } from "./fortune-adapter";
+import {
+  canScroll,
+  wheelPixels,
+} from "./grid-input";
 import { emptyCbeSheet, type CbeSheet } from "./types";
 
 const loadWorkbook = () => import("./fortune-workbook");
+
+/** Pixels per wheel "line" (Firefox reports lines): about one default row. */
+const WHEEL_LINE_PX = 20;
 
 /**
  * A selection box handed to Fortune's setSelection. Fortune normalises the boxes in place,
@@ -275,6 +285,36 @@ export const SpreadsheetEditor = forwardRef<SpreadsheetEditorHandle, Spreadsheet
       document.removeEventListener("pointerdown", onPointerDown, true);
     };
   }, [commit, readOnly]);
+
+  // --- wheel: real distance, Shift = sideways, page scrolls on at the edge ---
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || event.metaKey) return; // zoom gestures stay Fortune's
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target?.closest(".fortune-sheet-container")) return;
+      const sy = grid.querySelector<HTMLElement>(".luckysheet-scrollbar-y");
+      const sx = grid.querySelector<HTMLElement>(".luckysheet-scrollbar-x");
+      if (!sy || !sx) return;
+      const { dx, dy } = wheelPixels(event, WHEEL_LINE_PX, sy.clientHeight || grid.clientHeight);
+      const moveY = canScroll(sy.scrollTop, sy.clientHeight, sy.scrollHeight, dy);
+      const moveX = canScroll(sx.scrollLeft, sx.clientWidth, sx.scrollWidth, dx);
+      // Fortune's own handler moves one row per event and always blocks the page.
+      event.stopPropagation();
+      if (!moveY && !moveX) {
+        // At the edge a vertical wheel scrolls the page on. A mostly sideways one stops
+        // here (on a Mac trackpad it would be the browser's swipe-Back, leaving the page).
+        if (Math.abs(dx) > Math.abs(dy)) event.preventDefault();
+        return;
+      }
+      event.preventDefault();
+      if (moveY) sy.scrollTop += dy;
+      if (moveX) sx.scrollLeft += dx;
+    };
+    grid.addEventListener("wheel", onWheel, { capture: true, passive: false });
+    return () => grid.removeEventListener("wheel", onWheel, { capture: true });
+  }, []);
 
   // --- toolbar state -----------------------------------------------------
   const [focus, setFocus] = useState<FocusState>(NO_FOCUS);
