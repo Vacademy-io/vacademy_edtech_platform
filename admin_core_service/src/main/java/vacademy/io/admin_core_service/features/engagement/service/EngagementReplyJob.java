@@ -54,6 +54,15 @@ public class EngagementReplyJob {
     private final java.util.concurrent.atomic.AtomicReference<Instant> lastSweepStart =
             new java.util.concurrent.atomic.AtomicReference<>();
 
+    /**
+     * D7: an institute whose fetch failed keeps the start of the window it could not read, and the next
+     * sweep reads from there (at most {@link #MAX_CATCH_UP} back). Before, the shared cursor moved on and
+     * that institute's replies in the gap were never read.
+     */
+    private final java.util.concurrent.ConcurrentHashMap<String, Instant> failedSince =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    static final Duration MAX_CATCH_UP = Duration.ofHours(2);
+
     @Scheduled(fixedDelayString = "${engagement.reply.delay-ms:120000}")
     @SchedulerLock(name = "EngagementReplySweep", lockAtMostFor = "PT5M", lockAtLeastFor = "PT10S")
     public void sweep() {
@@ -65,13 +74,14 @@ public class EngagementReplyJob {
         Instant previous = lastSweepStart.get();
         if (previous != null && previous.minus(OVERLAP).isBefore(since)) since = previous.minus(OVERLAP);
         if (since.isBefore(now.minus(MAX_LOOKBACK))) since = now.minus(MAX_LOOKBACK);
-        long sinceMillis = since.toEpochMilli();
         int promoted = 0;
         int answered = 0;
 
         for (String instituteId : institutes) {
+            Instant from = instituteSince(instituteId, since, now);
             try {
-                JsonNode replies = clients.inboundSince(instituteId, sinceMillis);
+                JsonNode replies = clients.inboundSince(instituteId, from.toEpochMilli());
+                failedSince.remove(instituteId);
                 if (replies == null || !replies.isArray() || replies.isEmpty()) continue;
                 // Windows overlap, so a message is often read twice. One already handled must not pull its
                 // members due again: that would undo a hold (a "not interested" reply) or re-wake someone
@@ -79,6 +89,8 @@ public class EngagementReplyJob {
                 replies = withoutHandled(instituteId, replies);
                 // Before the promotion below: a bot's greeting must not wake anyone or open a reply window.
                 replies = withoutAutomatedWhatsApp(instituteId, replies);
+                // D8: several WhatsApp messages from one person in the window are read as one message.
+                replies = burstsCombined(replies);
                 if (replies.isEmpty()) continue;
                 // Batch all this institute's reply phones into ONE promotion (avoids 2 unindexable
                 // full scans of student + audience_response PER reply every 2 minutes). This MUST run
@@ -111,16 +123,25 @@ public class EngagementReplyJob {
                             }
                             continue;
                         }
+                        List<String> earlier = new java.util.ArrayList<>();
+                        reply.path("earlierWamids").forEach(w -> earlier.add(w.asText()));
                         boolean acted = replyResponder.handleReply(instituteId,
                                 reply.path("phone").asText(null), reply.path("text").asText(null),
-                                reply.path("wamid").asText(null));
-                        if (acted) answered++;
+                                reply.path("wamid").asText(null), earlier);
+                        if (acted) {
+                            answered++;
+                            // The earlier messages of the burst were part of this answer: never answer them alone.
+                            for (JsonNode w : reply.path("earlierWamids")) {
+                                memberRepository.claimHandledReply(instituteId, w.asText(), now);
+                            }
+                        }
                     } catch (Exception e) {
                         log.warn("Auto-reply failed for a message in institute {}: {}", instituteId, e.getMessage());
                     }
                 }
             } catch (Exception e) {
-                // One institute's notification-service hiccup must not stall the others.
+                // One institute's notification-service hiccup must not stall the others; its window is kept.
+                failedSince.merge(instituteId, from, (a, b) -> a.isBefore(b) ? a : b);
                 log.warn("Reply sweep failed for institute {}: {}", instituteId, e.getMessage());
             }
         }
@@ -137,6 +158,59 @@ public class EngagementReplyJob {
         } catch (Exception e) {
             log.warn("Handled-reply prune failed: {}", e.getMessage());
         }
+    }
+
+    /** D7: where this institute's window starts: the shared one, or earlier when its last fetch failed. */
+    Instant instituteSince(String instituteId, Instant since, Instant now) {
+        Instant failed = failedSince.get(instituteId);
+        if (failed == null || !failed.isBefore(since)) return since;
+        Instant floor = now.minus(MAX_CATCH_UP);
+        return failed.isBefore(floor) ? floor : failed;
+    }
+
+    /**
+     * D8: notification-service returns every WhatsApp message in the window (it used to return only each
+     * sender's latest, so "hi" + "fees?" + "send brochure" lost the first two). Messages from one phone are
+     * joined in order into one reply with the latest message's id; the earlier ids ride along so they are
+     * claimed once that reply is handled. Emails are left as they are.
+     */
+    static JsonNode burstsCombined(JsonNode replies) {
+        com.fasterxml.jackson.databind.node.ArrayNode out =
+                com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.arrayNode();
+        java.util.Map<String, List<JsonNode>> byPhone = new java.util.LinkedHashMap<>();
+        for (JsonNode r : replies) {
+            String phone = "EMAIL".equals(r.path("channel").asText("")) ? null : last10(r.path("phone").asText(null));
+            if (phone == null) {
+                out.add(r);
+                continue;
+            }
+            byPhone.computeIfAbsent(phone, k -> new java.util.ArrayList<>()).add(r);
+        }
+        for (List<JsonNode> burst : byPhone.values()) {
+            if (burst.size() == 1) {
+                out.add(burst.get(0));
+                continue;
+            }
+            List<JsonNode> ordered = new java.util.ArrayList<>(burst);
+            ordered.sort(java.util.Comparator.comparing(r -> r.path("receivedAt").asText("")));
+            JsonNode latest = ordered.get(ordered.size() - 1);
+            com.fasterxml.jackson.databind.node.ObjectNode joined = ((com.fasterxml.jackson.databind.node.ObjectNode) latest).deepCopy();
+            StringBuilder text = new StringBuilder();
+            com.fasterxml.jackson.databind.node.ArrayNode earlier = joined.putArray("earlierWamids");
+            for (JsonNode r : ordered) {
+                String t = r.path("text").asText("").trim();
+                if (!t.isEmpty()) {
+                    if (text.length() > 0) text.append('\n');
+                    text.append(t);
+                }
+                if (r != latest && r.hasNonNull("wamid")) earlier.add(r.get("wamid").asText());
+            }
+            joined.put("text", text.toString());
+            // Meta's window runs from the first message: the promotion below reads the earliest time.
+            joined.put("firstReceivedAt", ordered.get(0).path("receivedAt").asText(null));
+            out.add(joined);
+        }
+        return out;
     }
 
     /** Emails stay: the responder reads them, because their members must be marked as handled. */
@@ -183,7 +257,8 @@ public class EngagementReplyJob {
         Instant earliest = fallback;
         for (JsonNode reply : replies) {
             try {
-                String at = reply.path("receivedAt").asText(null);
+                String at = reply.hasNonNull("firstReceivedAt") ? reply.path("firstReceivedAt").asText(null)
+                        : reply.path("receivedAt").asText(null);
                 if (at != null) {
                     Instant t = Instant.parse(at);
                     if (t.isBefore(earliest)) earliest = t;

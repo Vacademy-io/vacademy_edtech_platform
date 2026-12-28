@@ -75,6 +75,22 @@ public interface EngagementReplyMemberQueries extends Repository<EngagementMembe
                                             @Param("email") String email);
 
     /**
+     * D4: the live member an engine email was sent to, from that email's action. A reply from another
+     * address (a colleague, a personal mailbox) still reaches the conversation it answers.
+     */
+    @Query(value = """
+            SELECT m.id AS memberId, m.engine_id AS engineId, e.cadence_hours AS cadenceHours,
+                   m.user_id AS userId, m.audience_response_id AS audienceResponseId, m.status AS memberStatus
+            FROM engagement_action a
+            JOIN engagement_member m ON m.id = a.member_id
+            JOIN engagement_engine e ON e.id = m.engine_id
+            WHERE a.id = :actionId AND a.institute_id = :instituteId
+              AND m.status IN ('ACTIVE', 'PAUSED') AND e.status IN ('ACTIVE', 'DRY_RUN')
+            """, nativeQuery = true)
+    List<LiveMember> findLiveMemberOfAction(@Param("instituteId") String instituteId,
+                                            @Param("actionId") String actionId);
+
+    /**
      * Holdout members (the control group, never messaged first) of a live engine reached at this phone
      * (X6). Starts from the few holdout rows, so it does not scan the phone of every lead.
      */

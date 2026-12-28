@@ -102,10 +102,11 @@ public class EngagementLedgerInternalController {
     public ResponseEntity<List<Map<String, Object>>> inboundSince(
             @RequestParam String instituteId,
             @RequestParam(required = false) Long since,
-            @RequestParam(defaultValue = "false") boolean includeEmail) {
+            @RequestParam(defaultValue = "false") boolean includeEmail,
+            @RequestParam(defaultValue = "false") boolean allMessages) {
         try {
             Instant cursor = since != null ? Instant.ofEpochMilli(since) : null;
-            return ResponseEntity.ok(engagementLedgerService.inboundSince(instituteId, cursor, includeEmail));
+            return ResponseEntity.ok(engagementLedgerService.inboundSince(instituteId, cursor, includeEmail, allMessages));
         } catch (IllegalArgumentException e) {
             log.warn("inbound-since rejected: {}", e.getMessage());
             return ResponseEntity.badRequest().build();
