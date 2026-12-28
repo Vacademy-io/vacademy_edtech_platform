@@ -362,7 +362,9 @@ export const CustomFieldRenderer = ({
             <SelectTrigger className="w-full">
               <SelectValue placeholder={placeholder || configPlaceholder || t("customFields.selectField", { name })} />
             </SelectTrigger>
-            <SelectContent>
+            {/* z-70: this renderer also sits inside the z-60 catalogue popup form,
+                whose panel would otherwise cover the default z-50 list. */}
+            <SelectContent className="z-70">
               {(resolvedOptions || []).map((opt, idx) => (
                 <SelectItem key={opt._id ?? idx} value={opt.value}>
                   {opt.label}
