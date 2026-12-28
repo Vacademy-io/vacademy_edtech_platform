@@ -105,10 +105,12 @@ def test_education_agent_prompt_keeps_every_education_rule_and_gets_no_grounding
     ctx = _ctx(a)
     p = b.build_system_prompt(ctx)
     assert "GROUNDING" not in p
-    for original in ("steer toward your goal (demo/next step)", "a real counsellor",
+    # Stage 5 (G1): the goal is the next step the agent's own instructions give, and a demo is booked
+    # only when they say so (no "ten-minute demo" push on every call).
+    for original in ("the next step your instructions give", "a real counsellor",
                      "'Do you take live classes?'", "'Robotics Programs for Schools'",
-                     "a ten-minute demo at a specific time", "a counsellor will call them right back",
-                     "आठवीं क्लास"):
+                     "Book a demo yourself only when your instructions tell you to",
+                     "a counsellor will call them right back", "आठवीं क्लास"):
         assert original in p, original
     # admin_core's booking flag is read for GENERAL agents only.
     assert b.build_system_prompt(_ctx(dict(a, bookingEnabled=True))) == p
@@ -168,8 +170,8 @@ def test_general_rules_keep_their_teaching_purpose():
     p = b.build_system_prompt(_ctx(_agent(_THIN_GENERAL)))
     for kept in ("NEVER repeat a sentence", "FRUSTRATION = STOP", "LISTEN AND RESPOND",
                  "SPEAK PHONE HINDI, NOT TEXTBOOK HINDI", "enquiry (never पूछताछ)",
-                 "ASK LIKE A PERSON, NOT A FORM", "DON'T ACCEPT THE FIRST BRUSH-OFF",
-                 "CLOSE CONCRETELY", "DEVANAGARI", "IDENTITY LOCK",
+                 "ASK LIKE A PERSON, NOT A FORM", "OTHER DEFLECTIONS", "BUSY OR LATER",
+                 "CLOSE IN TWO STEPS", "DEVANAGARI", "IDENTITY LOCK",
                  "say a colleague from the team will call them back"):
         assert kept in p, kept
 
