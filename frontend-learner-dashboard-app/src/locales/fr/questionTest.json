@@ -331,6 +331,8 @@
                 "clearBorders": "Effacer les bordures",
                 "mergeCells": "Fusionner les cellules",
                 "unmergeCells": "Annuler la fusion",
+                "fullScreen": "Plein écran",
+                "exitFullScreen": "Quitter le plein écran (Échap)",
                 "bulletList": "Liste à puces",
                 "numberedList": "Liste numérotée",
                 "insertTable": "Insérer un tableau",

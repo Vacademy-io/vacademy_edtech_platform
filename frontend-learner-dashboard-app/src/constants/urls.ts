@@ -201,6 +201,7 @@ export const QUESTION_SLIDE_MY_RESULT = `${BASE_URL}/admin-core-service/learner-
 // Spreadsheet & Written Response (CBE_RESPONSE) question slide: instant AI check (docs/CBE_RESPONSE_QUESTION.md §5.2).
 export const CBE_QUESTION_SLIDE_SUBMIT = `${BASE_URL}/admin-core-service/learner-tracking/activity-log/question-slide/cbe/submit`;
 export const CBE_QUESTION_SLIDE_MY_ATTEMPTS = `${BASE_URL}/admin-core-service/learner-tracking/activity-log/question-slide/cbe/my-attempts`;
+export const CBE_QUESTION_SLIDE_DRAFT = `${BASE_URL}/admin-core-service/learner-tracking/activity-log/question-slide/cbe/draft`;
 export const INIT_STUDY_LIBRARY = `${BASE_URL}/admin-core-service/v1/learner-study-library/init-details`;
 export const INIT_STUDY_LIBRARY_PUBLIC = `${BASE_URL}/admin-core-service/open/v1/learner-study-library/init-details`;
 export const MODULES_WITH_CHAPTERS = `${BASE_URL}/admin-core-service/open/v1/learner-study-library/modules-with-chapters`;

@@ -52,6 +52,14 @@ export type CbeSlideAttempt = {
   error_code?: string | null;
   /** The latest graded check when this attempt has no grade (refused, failed, still running). */
   last_evaluated?: CbeLastEvaluated | null;
+  /** The learner's unsent answer saved on the server after their latest submission (my-attempts). */
+  draft?: CbeServerDraft | null;
+};
+
+export type CbeServerDraft = {
+  answer?: CbeAnswer | null;
+  /** Browser time of the edit that was saved. */
+  saved_at_millis?: number | null;
 };
 
 export type CbeLastEvaluated = {
@@ -141,9 +149,11 @@ export function withPreviousCbeResult(
 }
 
 /**
- * The answer to put in the workspace on load: an unsent local draft wins when
- * it is newer than the last submission; otherwise the submitted answer; null
- * means "start from each part's template".
+ * The answer to put in the workspace on load. Unsent work wins over the last
+ * submission: this browser's draft when it is newer than the submission, and
+ * the server's draft (which the server only returns when it is newer than the
+ * submission, e.g. typed on another device). With both, the later edit wins.
+ * Otherwise the submitted answer; null means "start from each part's template".
  */
 export function pickInitialCbeAnswer(
   draft: CbeSlideDraft | null,
@@ -151,9 +161,14 @@ export function pickInitialCbeAnswer(
 ): { answer: CbeAnswer | null; fromDraft: boolean } {
   const submitted = attempt?.answer && isRecord(attempt.answer.parts) ? attempt.answer : null;
   const submittedAt = Number(attempt?.submitted_at_millis) || 0;
-  if (draft && (!submitted || draft.savedAt > submittedAt)) {
-    return { answer: draft.answer, fromDraft: true };
-  }
+  const local = draft && (!submitted || draft.savedAt > submittedAt) ? draft : null;
+  const serverAnswer = attempt?.draft?.answer;
+  const server: CbeSlideDraft | null =
+    serverAnswer && isRecord(serverAnswer.parts)
+      ? { answer: { parts: serverAnswer.parts as CbeAnswer["parts"] }, savedAt: Number(attempt?.draft?.saved_at_millis) || 0 }
+      : null;
+  const best = local && server ? (local.savedAt >= server.savedAt ? local : server) : (local ?? server);
+  if (best) return { answer: best.answer, fromDraft: true };
   return { answer: submitted, fromDraft: false };
 }
 

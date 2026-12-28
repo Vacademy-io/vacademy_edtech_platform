@@ -338,6 +338,8 @@
                 "clearBorders": "Убрать границы",
                 "mergeCells": "Объединить ячейки",
                 "unmergeCells": "Разделить ячейки",
+                "fullScreen": "Во весь экран",
+                "exitFullScreen": "Выйти из полноэкранного режима (Esc)",
                 "bulletList": "Маркированный список",
                 "numberedList": "Нумерованный список",
                 "insertTable": "Вставить таблицу",
