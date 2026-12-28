@@ -82,9 +82,11 @@ import java.util.stream.Collectors;
  * <ul>
  *   <li>{@code security.login-membership.live-rows.mode}: where belonging to an institute is what
  *       opens a person's login or account to its staff, it takes a live role row there (ACTIVE,
- *       INVITED, DISABLED or INACTIVE, {@link InviteUserService#LIVE_STATUSES}). The sets that hold
- *       a caller back (target is ADMIN / staff / commerce somewhere, and every institute named by
- *       {@link #mayChangeLoginIdentity}) keep counting every row that is not DELETED;</li>
+ *       INVITED, DISABLED or INACTIVE, {@link InviteUserService#LIVE_STATUSES}). For a person who
+ *       holds no live row in any institute, a row there that is not DELETED is enough, as without
+ *       the rule ({@link #belongsElsewhere}). The sets that hold a caller back (target is ADMIN /
+ *       staff / commerce somewhere, and every institute named by {@link #mayChangeLoginIdentity})
+ *       keep counting every row that is not DELETED;</li>
  *   <li>{@code security.login-membership.shared-accounts.mode}: the login of a person with live
  *       rows in more than one institute is managed by an ADMIN of all of them, or by staff of the
  *       institute the person joined first ({@link #firstInstitutes}). The same goes for a login our
@@ -1269,13 +1271,24 @@ public class UserAccountAccessGuard {
     }
 
     /**
+     * Whether {@code opens} accepts none of the institutes the person belongs to: those where they
+     * hold a live role row. For someone who holds none in any institute, those where a row is not
+     * DELETED: their login opens no institute, and one that still has them enrolled after their roles
+     * there were taken away looks after their account as without the rule.
+     */
+    private static boolean belongsElsewhere(Memberships person, Predicate<String> opens) {
+        return (person.live.isEmpty() ? person.belongs : person.live).stream().noneMatch(opens);
+    }
+
+    /**
      * {@code security.login-membership.live-rows.mode}, for a rule that has just found the target to
-     * belong to {@code instituteId}: with the switch enforcing, that takes a live role row there.
+     * belong to {@code instituteId}: with the switch enforcing, someone with live role rows needs one
+     * there ({@link #belongsElsewhere}).
      */
     private void requireLiveRowIn(String instituteId, CustomUserDetails caller, String targetUserId, Memberships target,
                                   String message) {
         Mode mode = modes.liveRows();
-        if (mode == Mode.OFF || target.live.contains(instituteId)) {
+        if (mode == Mode.OFF || !belongsElsewhere(target, instituteId::equals)) {
             return;
         }
         modes.rowNotLive(OTHER_ROUTE, caller.getUserId(), targetUserId);
@@ -1290,8 +1303,9 @@ public class UserAccountAccessGuard {
      * switch takes away again: nobody while both are {@code log} or {@code off}.
      * <ul>
      *   <li>live rows: the viewer passes {@code opens} (staff of it, ADMIN of it, or working there,
-     *       as the rule before asks) in an institute where the person holds a live row. Worked out
-     *       from the rows already loaded;</li>
+     *       as the rule before asks) in an institute where the person holds a live row, or, when they
+     *       hold none anywhere, one that is not DELETED ({@link #belongsElsewhere}). Worked out from
+     *       the rows already loaded;</li>
      *   <li>shared accounts: {@link #inLaterInstitutesOnly}. At most one more query for the whole
      *       request, and only when someone in it belongs to several institutes.</li>
      * </ul>
@@ -1309,7 +1323,7 @@ public class UserAccountAccessGuard {
         }
         if (liveMode != Mode.OFF) {
             List<String> notLive = given.entrySet().stream()
-                    .filter(e -> e.getValue().live.stream().noneMatch(opens))
+                    .filter(e -> belongsElsewhere(e.getValue(), opens))
                     .map(Map.Entry::getKey).toList();
             if (!notLive.isEmpty()) {
                 if (manyPeople) {

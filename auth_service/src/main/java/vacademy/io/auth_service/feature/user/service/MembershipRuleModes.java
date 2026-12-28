@@ -20,9 +20,9 @@ import java.util.Set;
  *       ({@link AdminRoleGrantGuard}, {@link UserAccountAccessGuard}). Line
  *       {@code ROLE_GRANT_WOULD_REFUSE};</li>
  *   <li>{@code security.login-membership.live-rows.mode} (env
- *       SECURITY_LOGIN_MEMBERSHIP_LIVE_ROWS_MODE): for managing a person's login, the person
- *       belongs to an institute only through a role row that is still live. Line
- *       {@code LOGIN_MEMBERSHIP_WOULD_REFUSE reason=row_not_live};</li>
+ *       SECURITY_LOGIN_MEMBERSHIP_LIVE_ROWS_MODE): for managing a person's login, a person with
+ *       live role rows belongs only to the institutes those are in. Someone without any is managed
+ *       as without this rule. Line {@code LOGIN_MEMBERSHIP_WOULD_REFUSE reason=row_not_live};</li>
  *   <li>{@code security.login-membership.shared-accounts.mode} (env
  *       SECURITY_LOGIN_MEMBERSHIP_SHARED_ACCOUNTS_MODE): the login of a person who belongs to
  *       more than one institute, on the login screens and wherever one of our services works with a

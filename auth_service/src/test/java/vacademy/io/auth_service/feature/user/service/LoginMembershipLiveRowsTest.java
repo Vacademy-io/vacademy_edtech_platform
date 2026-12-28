@@ -22,8 +22,9 @@ import static vacademy.io.auth_service.feature.user.service.InstitutePeople.C;
 
 /**
  * security.login-membership.live-rows.mode: where belonging to an institute opens a person's login
- * or account to its staff, the role row has to be live (ACTIVE, INVITED, DISABLED, INACTIVE).
- * Every status against every rule that reads "belongs", in each mode.
+ * or account to its staff, the role row has to be live (ACTIVE, INVITED, DISABLED, INACTIVE), unless
+ * the person holds no live row in any institute. Every status against every rule that reads
+ * "belongs", in each mode.
  */
 class LoginMembershipLiveRowsTest {
 
@@ -80,6 +81,12 @@ class LoginMembershipLiveRowsTest {
         people.role(userId, A, "STUDENT", status);
     }
 
+    /** Removed in A with this status, and a learner of B. */
+    private void movedOn(String userId, String status) {
+        onlyRowOf(userId, status);
+        people.role(userId, B, "STUDENT");
+    }
+
     private static String line(Reader reader, String target, Mode mode) {
         return "LOGIN_MEMBERSHIP_WOULD_REFUSE route=" + reader.route() + " viewer=" + reader.viewer() + " target="
                 + target + " reason=row_not_live mode=" + mode.word();
@@ -106,10 +113,10 @@ class LoginMembershipLiveRowsTest {
     }
 
     @Test
-    void aPersonWhoseOnlyRowWasRemovedIsRefusedOnlyWhenEnforced() {
+    void aPersonWhoIsNowSomewhereElseIsRefusedOnlyWhenEnforced() {
         int refusedWhenEnforced = 0;
         for (String status : REMOVED) {
-            onlyRowOf("person", status);
+            movedOn("person", status);
             for (Reader reader : READERS) {
                 String what = reader.name() + " with status " + status;
 
@@ -131,6 +138,39 @@ class LoginMembershipLiveRowsTest {
     }
 
     @Test
+    void theStatusOfTheRowSomewhereElseHasToBeLive() {
+        for (String status : LIVE) {
+            onlyRowOf("person", "DELETE");
+            people.role("person", B, "STUDENT", status);
+            refused("You cannot view this user's login details",
+                    () -> guard(Mode.ENFORCE).requireCanViewCredentials(InstitutePeople.caller("teacher"), "person"), status);
+        }
+        people.forgetLines();
+        for (String status : REMOVED) {
+            onlyRowOf("person", "DELETE");
+            people.role("person", B, "STUDENT", status);
+            assertDoesNotThrow(() -> guard(Mode.ENFORCE).requireCanViewCredentials(InstitutePeople.caller("teacher"),
+                    "person"), "status there: " + status);
+        }
+        assertEquals(List.of(), people.lines());
+    }
+
+    /** Their login opens no institute. The institute may still have them enrolled, and manages them as before. */
+    @Test
+    void aPersonWithoutALiveRowAnywhereIsManagedInEveryMode() {
+        for (String status : REMOVED) {
+            onlyRowOf("person", status);
+            for (Reader reader : READERS) {
+                for (Mode mode : Mode.values()) {
+                    assertDoesNotThrow(() -> reader.ask().accept(guard(mode), "person"),
+                            reader.name() + " " + status + " " + mode);
+                }
+            }
+        }
+        assertEquals(List.of(), people.lines());
+    }
+
+    @Test
     void aRowMarkedDeletedCountsInNoModeAndWritesNoLine() {
         onlyRowOf("person", "DELETED");
         for (Reader reader : READERS) {
@@ -142,24 +182,28 @@ class LoginMembershipLiveRowsTest {
     }
 
     @Test
-    void theListsLeaveOutWhoIsNoLongerHereOnlyWhenEnforced() {
+    void theListsLeaveOutWhoIsNowSomewhereElseOnlyWhenEnforced() {
         people.role("live-1", A, "STUDENT");
         people.role("paused", A, "STUDENT", "DISABLED");
-        people.role("left-1", A, "STUDENT", "DELETE");
-        people.role("left-2", A, "PARENT", "CANCEL");
+        people.role("moved-1", A, "STUDENT", "DELETE");
+        people.role("moved-1", B, "STUDENT");
+        people.role("moved-2", A, "PARENT", "CANCEL");
+        people.role("moved-2", C, "PARENT", "INVITED");
+        people.role("left", A, "STUDENT", "CANCEL");
         people.role("gone", A, "STUDENT", "DELETED");
         people.role("elsewhere", B, "STUDENT");
-        List<String> asked = List.of("live-1", "paused", "left-1", "left-2", "gone", "elsewhere", "teacher", "nobody");
-        Set<String> withoutTheRule = Set.of("live-1", "paused", "left-1", "left-2", "teacher");
-        Set<String> liveOnly = Set.of("live-1", "paused", "teacher");
+        List<String> asked = List.of("live-1", "paused", "moved-1", "moved-2", "left", "gone", "elsewhere", "teacher",
+                "nobody");
+        Set<String> withoutTheRule = Set.of("live-1", "paused", "moved-1", "moved-2", "left", "teacher");
+        Set<String> liveOnly = Set.of("live-1", "paused", "left", "teacher");
 
         // POST /user/users-credential.
         assertEquals(liveOnly, guard(Mode.ENFORCE).loginsCallerMayList(InstitutePeople.caller("teacher"), asked));
         assertEquals(withoutTheRule, guard(Mode.LOG).loginsCallerMayList(InstitutePeople.caller("teacher"), asked));
         assertEquals(List.of(
-                "LOGIN_MEMBERSHIP_WOULD_REFUSE route=credentialsList viewer=teacher target=- withheld=2 of=4"
+                "LOGIN_MEMBERSHIP_WOULD_REFUSE route=credentialsList viewer=teacher target=- withheld=2 of=5"
                         + " reason=row_not_live mode=enforce",
-                "LOGIN_MEMBERSHIP_WOULD_REFUSE route=credentialsList viewer=teacher target=- withheld=2 of=4"
+                "LOGIN_MEMBERSHIP_WOULD_REFUSE route=credentialsList viewer=teacher target=- withheld=2 of=5"
                         + " reason=row_not_live mode=log"), people.lines());
         people.forgetLines();
         assertEquals(withoutTheRule, guard(Mode.OFF).loginsCallerMayList(InstitutePeople.caller("teacher"), asked));
@@ -169,9 +213,9 @@ class LoginMembershipLiveRowsTest {
         assertEquals(liveOnly, guard(Mode.ENFORCE).loginsCallerMayView(InstitutePeople.caller("teacher"), asked));
         assertEquals(withoutTheRule, guard(Mode.LOG).loginsUserMayView("teacher", asked));
         assertEquals(List.of(
-                "LOGIN_MEMBERSHIP_WOULD_REFUSE route=other viewer=teacher target=- withheld=2 of=4"
+                "LOGIN_MEMBERSHIP_WOULD_REFUSE route=other viewer=teacher target=- withheld=2 of=5"
                         + " reason=row_not_live mode=enforce",
-                "LOGIN_MEMBERSHIP_WOULD_REFUSE route=other viewer=teacher target=- withheld=2 of=4"
+                "LOGIN_MEMBERSHIP_WOULD_REFUSE route=other viewer=teacher target=- withheld=2 of=5"
                         + " reason=row_not_live mode=log"), people.lines());
         people.forgetLines();
         assertEquals(withoutTheRule, guard(Mode.OFF).loginsCallerMayView(InstitutePeople.caller("teacher"), asked));
@@ -195,13 +239,13 @@ class LoginMembershipLiveRowsTest {
     void endingSeveralLoginsIsAllOrNothingWithOneLine() {
         people.role("live-1", A, "STUDENT");
         people.role("live-2", A, "STUDENT", "INVITED");
-        people.role("left-1", A, "STUDENT", "DELETE");
-        List<String> asked = List.of("live-1", "left-1", "teacher", "live-2");
+        movedOn("moved", "DELETE");
+        List<String> asked = List.of("live-1", "moved", "teacher", "live-2");
 
         refused("You cannot change this user's login details",
                 () -> guard(Mode.ENFORCE).requireCanEndLogins(InstitutePeople.caller("teacher"), asked), "enforce");
         assertDoesNotThrow(() -> guard(Mode.LOG).requireCanEndLogins(InstitutePeople.caller("teacher"), asked));
-        // One line for the request: of the three other people, one is no longer here.
+        // One line for the request: of the three other people, one is now somewhere else.
         assertEquals(List.of(
                 "LOGIN_MEMBERSHIP_WOULD_REFUSE route=endLogins viewer=teacher target=- withheld=1 of=3"
                         + " reason=row_not_live mode=enforce",
@@ -209,9 +253,10 @@ class LoginMembershipLiveRowsTest {
                         + " reason=row_not_live mode=log"), people.lines());
         people.forgetLines();
         assertDoesNotThrow(() -> guard(Mode.OFF).requireCanEndLogins(InstitutePeople.caller("teacher"), asked));
-        // Without the removed person the same request passes when enforced.
+        // Without that person the same request passes when enforced, also with one who is nowhere any more.
+        onlyRowOf("left", "DELETE");
         assertDoesNotThrow(() -> guard(Mode.ENFORCE).requireCanEndLogins(InstitutePeople.caller("teacher"),
-                List.of("live-1", "teacher", "live-2")));
+                List.of("live-1", "teacher", "live-2", "left")));
         assertEquals(List.of(), people.lines());
     }
 
@@ -219,12 +264,12 @@ class LoginMembershipLiveRowsTest {
     void endingLoginsStopsAtTheFirstPersonTheOtherChecksRefuse() {
         people.role("live-1", A, "STUDENT");
         people.role("elsewhere", B, "STUDENT");
-        people.role("left-1", A, "STUDENT", "DELETE");
+        movedOn("moved", "DELETE");
         for (Mode mode : Mode.values()) {
             refused("You cannot change this user's login details", () -> guard(mode).requireCanEndLogins(
-                    InstitutePeople.caller("teacher"), List.of("live-1", "elsewhere", "left-1")), mode.word());
+                    InstitutePeople.caller("teacher"), List.of("live-1", "elsewhere", "moved")), mode.word());
         }
-        // Refused by the membership rule itself: nothing is written about the removed person.
+        // Refused by the membership rule itself: nothing is written about the person who moved on.
         assertEquals(List.of(), people.lines());
     }
 
@@ -257,9 +302,18 @@ class LoginMembershipLiveRowsTest {
         }
         assertEquals(List.of(), people.lines());
 
-        // With no live row left, the admin is refused when enforced.
+        // With no live row anywhere it still asks for an admin.
         people.forget("ex-teacher");
         people.role("ex-teacher", A, "TEACHER", "CANCEL");
+        for (Mode mode : Mode.values()) {
+            refused("You cannot view this user's login details",
+                    () -> guard(mode).requireCanViewCredentials(InstitutePeople.caller("teacher"), "ex-teacher"), mode.word());
+            assertDoesNotThrow(() -> guard(mode).requireCanViewCredentials(InstitutePeople.caller("admin"), "ex-teacher"));
+        }
+        assertEquals(List.of(), people.lines());
+
+        // Now a learner somewhere else: the admin is refused when enforced.
+        people.role("ex-teacher", B, "STUDENT");
         refused("You cannot view this user's login details",
                 () -> guard(Mode.ENFORCE).requireCanViewCredentials(InstitutePeople.caller("admin"), "ex-teacher"), "admin");
         assertDoesNotThrow(() -> guard(Mode.LOG).requireCanViewCredentials(InstitutePeople.caller("admin"), "ex-teacher"));
@@ -286,7 +340,7 @@ class LoginMembershipLiveRowsTest {
 
     @Test
     void onesOwnLoginAndAPlatformSuperAdminAreNotAsked() {
-        onlyRowOf("person", "DELETE");
+        movedOn("person", "DELETE");
         InstitutePeople.withPlatformAccounts(Set.of("platform"), () -> {
             UserAccountAccessGuard enforced = guard(Mode.ENFORCE);
             assertDoesNotThrow(() -> enforced.requireCanViewCredentials(InstitutePeople.caller("person"), "person"));
@@ -306,8 +360,8 @@ class LoginMembershipLiveRowsTest {
     @Test
     void theRuleReadsNoRowItDidNotAlreadyHave() {
         people.role("live-1", A, "STUDENT");
-        people.role("left-1", A, "STUDENT", "DELETE");
-        List<String> asked = new ArrayList<>(List.of("live-1", "left-1"));
+        movedOn("moved", "DELETE");
+        List<String> asked = new ArrayList<>(List.of("live-1", "moved"));
         for (Mode mode : Mode.values()) {
             org.mockito.Mockito.clearInvocations(people.roleRows);
             guard(mode).loginsCallerMayList(InstitutePeople.caller("teacher"), asked);
@@ -317,12 +371,12 @@ class LoginMembershipLiveRowsTest {
 
             org.mockito.Mockito.clearInvocations(people.roleRows);
             try {
-                guard(mode).requireCanViewCredentials(InstitutePeople.caller("teacher"), "left-1");
+                guard(mode).requireCanViewCredentials(InstitutePeople.caller("teacher"), "moved");
             } catch (VacademyException refusedWhenEnforced) {
                 assertEquals(Mode.ENFORCE, mode);
             }
             org.mockito.Mockito.verify(people.roleRows).findInstituteRolesByUserId("teacher");
-            org.mockito.Mockito.verify(people.roleRows).findInstituteRolesByUserId("left-1");
+            org.mockito.Mockito.verify(people.roleRows).findInstituteRolesByUserId("moved");
             org.mockito.Mockito.verifyNoMoreInteractions(people.roleRows);
         }
     }

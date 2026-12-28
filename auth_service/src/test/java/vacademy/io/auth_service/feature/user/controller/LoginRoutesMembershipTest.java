@@ -66,8 +66,11 @@ class LoginRoutesMembershipTest {
         people.role("teacher", A, "TEACHER");
         people.role("teacher-b", B, "TEACHER");
         people.role("learner", A, "STUDENT");
-        // Removed from the institute with the status the member list writes.
+        // Removed from the institute with the status the member list writes, and a learner of B now.
         people.role("left", A, "STUDENT", "DELETE");
+        people.role("left", B, "STUDENT");
+        // Removed as well, and nowhere else: the institute may still have them enrolled.
+        people.role("no-role-left", A, "STUDENT", "CANCEL");
         // A learner of A first, of B later.
         people.roleAt("shared", A, "STUDENT", "ACTIVE", FIRST);
         people.roleAt("shared", B, "STUDENT", "ACTIVE", SECOND);
@@ -123,7 +126,7 @@ class LoginRoutesMembershipTest {
         return byUser;
     }
 
-    // ---- a person whose row was removed (live rows) ---------------------------------------------
+    // ---- a person whose row was removed and who is somewhere else now (live rows) -------------------
 
     @Test
     void theLoginOfARemovedPersonIsShownOnlyWhileTheRuleIsNotEnforced() {
@@ -144,11 +147,15 @@ class LoginRoutesMembershipTest {
         assertEquals("left-pw", users(Mode.OFF, Mode.OFF).getUserCredentials("left", teacher).getBody().getPassword());
         assertEquals(List.of(), people.lines());
 
-        // A learner of the institute is shown in every mode.
+        // A learner of the institute is shown in every mode, and so is one without a live row anywhere.
         for (Mode mode : Mode.values()) {
             assertEquals("learner-pw", users(mode, Mode.OFF).getUserCredentials("learner", teacher).getBody().getPassword());
+            assertEquals("no-role-left-pw",
+                    users(mode, mode).getUserCredentials("no-role-left", teacher).getBody().getPassword());
         }
         assertEquals(List.of(), people.lines());
+        refused("You cannot view this user's login details", () -> users(Mode.OFF, Mode.OFF)
+                .getUserCredentials("no-role-left", InstitutePeople.caller("teacher-b")));
     }
 
     @Test
@@ -180,6 +187,10 @@ class LoginRoutesMembershipTest {
             assertEquals("done", operations(mode, Mode.OFF).updatePassword(ofALearner, true, teacher).getBody());
         }
         verify(operations, times(3)).updateUserPassword(same(ofALearner), same(teacher),
+                org.mockito.ArgumentMatchers.eq(true));
+        UserCredentials withoutALiveRow = newLogin("no-role-left");
+        assertEquals("done", operations(Mode.ENFORCE, Mode.ENFORCE).updatePassword(withoutALiveRow, true, teacher).getBody());
+        verify(operations, times(1)).updateUserPassword(same(withoutALiveRow), same(teacher),
                 org.mockito.ArgumentMatchers.eq(true));
         assertEquals(List.of(), people.lines());
     }
@@ -228,16 +239,17 @@ class LoginRoutesMembershipTest {
 
     @Test
     void theListOfLoginsLeavesARemovedPersonOutOnlyWhenEnforced() {
-        List<String> ids = List.of("learner", "left", "teacher");
-        Map<String, String> withoutTheRule = Map.of("learner", "learner-pw", "left", "left-pw", "teacher", "teacher-pw");
+        List<String> ids = List.of("learner", "left", "no-role-left", "teacher");
+        Map<String, String> withoutTheRule = Map.of("learner", "learner-pw", "left", "left-pw",
+                "no-role-left", "no-role-left-pw", "teacher", "teacher-pw");
 
-        assertEquals(Map.of("learner", "learner-pw", "teacher", "teacher-pw"),
+        assertEquals(Map.of("learner", "learner-pw", "no-role-left", "no-role-left-pw", "teacher", "teacher-pw"),
                 listed(Mode.ENFORCE, Mode.OFF, "teacher", ids));
         assertEquals(withoutTheRule, listed(Mode.LOG, Mode.OFF, "teacher", ids));
         assertEquals(List.of(
-                "LOGIN_MEMBERSHIP_WOULD_REFUSE route=credentialsList viewer=teacher target=- withheld=1 of=2"
+                "LOGIN_MEMBERSHIP_WOULD_REFUSE route=credentialsList viewer=teacher target=- withheld=1 of=3"
                         + " reason=row_not_live mode=enforce",
-                "LOGIN_MEMBERSHIP_WOULD_REFUSE route=credentialsList viewer=teacher target=- withheld=1 of=2"
+                "LOGIN_MEMBERSHIP_WOULD_REFUSE route=credentialsList viewer=teacher target=- withheld=1 of=3"
                         + " reason=row_not_live mode=log"), people.lines());
 
         people.forgetLines();
@@ -309,21 +321,22 @@ class LoginRoutesMembershipTest {
     @Test
     void aRemovedPersonIsSentTheirLoginOnlyWhileTheRuleIsNotEnforced() {
         people.role("left-deleted", A, "STUDENT", "DELETED");
-        List<String> ids = List.of("learner", "left", "teacher", "left-deleted", "without-any-role");
-        String line = "LOGIN_MEMBERSHIP_WOULD_REFUSE route=sendPasswords viewer=teacher target=- withheld=2 of=3"
+        List<String> ids = List.of("learner", "left", "teacher", "no-role-left", "left-deleted", "without-any-role");
+        String line = "LOGIN_MEMBERSHIP_WOULD_REFUSE route=sendPasswords viewer=teacher target=- withheld=2 of=4"
                 + " reason=row_not_live mode=";
 
-        // The two are counted as people the login was not sent to; someone without any role row is sent theirs.
-        assertEquals(List.of(List.of("learner", "teacher", "without-any-role"), 3, 2),
+        // The two are counted as people the login was not sent to; someone without any role row is sent theirs,
+        // and so is a person of this institute without a live row anywhere. A row marked DELETED ties nobody to it.
+        assertEquals(List.of(List.of("learner", "teacher", "no-role-left", "without-any-role"), 4, 2),
                 sent(Mode.ENFORCE, Mode.OFF, "teacher", ids));
         assertEquals(List.of(line + "enforce"), people.lines());
 
         people.forgetLines();
-        assertEquals(List.of(ids, 5, 0), sent(Mode.LOG, Mode.OFF, "teacher", ids));
+        assertEquals(List.of(ids, 6, 0), sent(Mode.LOG, Mode.OFF, "teacher", ids));
         assertEquals(List.of(line + "log"), people.lines());
 
         people.forgetLines();
-        assertEquals(List.of(ids, 5, 0), sent(Mode.OFF, Mode.OFF, "teacher", ids));
+        assertEquals(List.of(ids, 6, 0), sent(Mode.OFF, Mode.OFF, "teacher", ids));
         assertEquals(List.of(), people.lines());
 
         // Alone: the answer the route gives when it may send to nobody.
@@ -459,10 +472,10 @@ class LoginRoutesMembershipTest {
 
     @Test
     void theListForANamedViewerFollowsItsOwnSwitch() {
-        List<String> ids = List.of("learner", "left");
-        Map<String, String> withPasswords = Map.of("learner", "learner-pw", "left", "left-pw");
-        Map<String, String> removedWithout = new LinkedHashMap<>();
-        removedWithout.put("learner", "learner-pw");
+        List<String> ids = List.of("learner", "left", "no-role-left");
+        Map<String, String> withPasswords = Map.of("learner", "learner-pw", "left", "left-pw",
+                "no-role-left", "no-role-left-pw");
+        Map<String, String> removedWithout = new LinkedHashMap<>(withPasswords);
         removedWithout.put("left", null);
 
         // In log the rule changes nothing whichever way the list's own switch stands.
