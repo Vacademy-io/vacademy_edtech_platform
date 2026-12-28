@@ -305,12 +305,12 @@ class EngagementCrmWakeTest {
         }
 
         @Test
-        @DisplayName("a counsellor's note on a lead wakes it as a person's touch")
+        @DisplayName("C3: a counsellor's note wakes the lead but is not a person's touch")
         void note() {
             WakeRequest r = hook.toRequest(event("LEAD", "ar1", "NOTE", "ADMIN", "c1", null));
             assertEquals("ar1", r.leadRowId());
             assertEquals(EngagementWakeService.NOTE, r.reason());
-            assertTrue(r.human());
+            assertFalse(r.human());
             assertEquals("user:c1", r.actorKey());
             assertEquals(INST, r.instituteId());
         }

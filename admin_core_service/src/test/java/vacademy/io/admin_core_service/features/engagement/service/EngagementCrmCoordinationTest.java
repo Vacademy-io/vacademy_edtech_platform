@@ -279,12 +279,14 @@ class EngagementCrmCoordinationTest {
         }
 
         @Test
-        @DisplayName("F1_counsellorTouchHolds: a note or call in the last 24 h means draft-only; after 24 h it lifts")
+        @DisplayName("F1_counsellorTouchHolds: a call or walk-in in the last 72 h means draft-only; after that it lifts")
         void F1_counsellorTouchHolds() throws Exception {
             EngagementMember m = member("m1", "e1", null, "ar1");
             m.setHumanTouchAt(now.minus(Duration.ofHours(5)));
             assertEquals(EngagementCoordinationService.HOLD_HUMAN_TOUCH, verdict(m, "{\"touches\":0}").hold());
             m.setHumanTouchAt(now.minus(Duration.ofHours(30)));
+            assertEquals(EngagementCoordinationService.HOLD_HUMAN_TOUCH, verdict(m, "{\"touches\":0}").hold());
+            m.setHumanTouchAt(now.minus(Duration.ofHours(80)));
             assertNull(verdict(m, "{\"touches\":0}").hold());
         }
 

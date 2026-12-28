@@ -83,6 +83,12 @@ import {
 import { useUpdateEngine } from '../-hooks/engine-edit';
 import { useGenerateBrief, useLeadAgentBriefs } from '../-hooks/brief';
 import { ReplyModeChoice } from '../-components/ReplyHandling';
+import {
+    AutopilotChoice,
+    isAutopilot,
+    withAutopilot,
+    withoutAutopilot,
+} from '../-components/AutopilotChoice';
 import { hasAdmissionsDetails, type AdmissionsDetails } from '../-services/brief';
 import { AdmissionsBriefFields } from '../-components/AdmissionsBriefFields';
 import { StartingPointPicker, type EngineUseCase } from '../-components/StartingPointPicker';
@@ -441,6 +447,8 @@ function CreateEnginePage() {
     );
     const [holdoutPct, setHoldoutPct] = useState('0');
     const [firstN, setFirstN] = useState('');
+    // C1: Autopilot is the default for a new engine; an edited engine shows what it is saved as.
+    const [autopilot, setAutopilot] = useState(true);
     // Advanced (auto-send limit, test group) stays folded unless a value differs from the default.
     const [advancedOpen, setAdvancedOpen] = useState(false);
     // What the engine is for (create only): picks the starting settings and the brief writer.
@@ -487,6 +495,7 @@ function CreateEnginePage() {
         setFirstTouch(qh.firstTouch === 'SCHEDULED' ? 'SCHEDULED' : 'IMMEDIATE');
         setHoldoutPct(String(e.holdoutPct ?? 0));
         setFirstN(e.firstN != null ? String(e.firstN) : '');
+        setAutopilot(isAutopilot(savedChannels, e.firstN));
         setNotifyUserIds(safeParse<string[]>(e.notifyUserIds, []));
         setAdvancedOpen((e.holdoutPct ?? 0) > 0 || e.firstN != null);
         setBrief('');
@@ -691,6 +700,9 @@ function CreateEnginePage() {
             [c]: {
                 ...prev[c],
                 ...patch,
+                // On Autopilot a channel switched on sends on its own straight away. Replies stay
+                // with a person unless the admin picks the AI for them.
+                ...(autopilot && patch?.enabled === true ? { auto: true } : {}),
                 // Disabling a channel clears its dependent intents — otherwise the auto/autoReply
                 // sub-toggles vanish (they only render when enabled) leaving a stale flag the user
                 // can't clear, which would report a disabled channel as auto-sending.
@@ -768,7 +780,8 @@ function CreateEnginePage() {
         // Strip the display-only label the wizard tracks so the backend gets pure {type,id}.
         const audiencePayload = audience.map(({ type, id }) => ({ type, id }));
         const channelsPayload: ChannelsConfig & ChannelsExtras = {
-            ...channels,
+            // On Autopilot every enabled channel is saved as sending on its own.
+            ...(autopilot ? withAutopilot(channels) : channels),
             exitOnMeetingBooked: stopOnMeeting,
             ...(bookingPageId ? { bookingPageId } : {}),
             ...(interestedListId
@@ -790,7 +803,8 @@ function CreateEnginePage() {
             quietHours: JSON.stringify(schedule),
             cadenceHours: Number(cadenceHours),
             holdoutPct: Math.max(0, Math.min(100, Number(holdoutPct) || 0)),
-            firstN: firstN.trim() ? Math.max(0, Number(firstN)) : undefined,
+            // Autopilot needs no approvals first; Supervised uses the number set (or the default).
+            firstN: autopilot ? 0 : firstN.trim() ? Math.max(0, Number(firstN)) : undefined,
             notifyUserIds,
             // Create only: on an existing engine the Assets step saves through its own endpoints.
             assets: isEdit || assets.length === 0 ? undefined : assets.map(toAssetRequest),
@@ -1116,6 +1130,21 @@ function CreateEnginePage() {
     const channelsStep = (
         <div className="flex flex-col gap-4">
             <StepLead>{t('channels.intro')}</StepLead>
+            <AutopilotChoice
+                autopilot={autopilot}
+                onChange={(on) => {
+                    setAutopilot(on);
+                    if (on) {
+                        setFirstN('0');
+                        setChannels((prev) => withAutopilot(prev));
+                    } else {
+                        // Back to step-by-step: nothing sends alone until a person turns it on per
+                        // channel, after the default number of approvals.
+                        setChannels((prev) => withoutAutopilot(prev));
+                        if (firstN === '0') setFirstN('');
+                    }
+                }}
+            />
             <div className="grid gap-3 md:grid-cols-2">
                 {CHANNEL_ORDER.map((c) => {
                     const meta = channelMeta[c];
@@ -1204,7 +1233,7 @@ function CreateEnginePage() {
                                     </span>
                                 </div>
                             )}
-                            {cfg.enabled && meta.supportsAuto && (
+                            {cfg.enabled && meta.supportsAuto && !autopilot && (
                                 <ChannelOption
                                     title={t('channels.autoTitle')}
                                     hint={t('channels.autoHint')}

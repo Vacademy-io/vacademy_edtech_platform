@@ -55,8 +55,12 @@ public class EngagementCoordinationService {
     @Value("${engagement.contact.window-days:7}")
     private int windowDays = 7;
 
-    @Value("${engagement.hold.human-touch-hours:24}")
-    private int holdHours = 24;
+    /**
+     * C2: a person took over when they called or messaged the lead in this window: the engine only drafts
+     * for them until it has passed. A reply from the lead never starts it (it is the reason to answer).
+     */
+    @Value("${engagement.hold.human-touch-hours:72}")
+    private int holdHours = 72;
 
     /** "Today" for a follow-up is the institute's day; the same zone as the quiet-hours floor. */
     @Value("${engagement.quiet.timezone:Asia/Kolkata}")

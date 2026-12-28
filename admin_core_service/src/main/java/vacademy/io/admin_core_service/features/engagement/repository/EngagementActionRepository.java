@@ -673,6 +673,13 @@ public interface EngagementActionRepository extends JpaRepository<EngagementActi
             """, nativeQuery = true)
     long countPendingActions(@Param("memberId") String memberId);
 
+    /** Replies from this person still waiting for a person to read them. While one is open nothing goes out on its own. */
+    @Query(value = """
+            SELECT count(*) FROM engagement_action
+             WHERE member_id = :memberId AND kind = 'REPLY' AND status IN ('OPEN', 'ACKED')
+            """, nativeQuery = true)
+    long countOpenReplies(@Param("memberId") String memberId);
+
     /** AI call tasks still waiting for an approval, oldest first. One a run refused carries the reason. */
     @Query(value = """
             SELECT * FROM engagement_action

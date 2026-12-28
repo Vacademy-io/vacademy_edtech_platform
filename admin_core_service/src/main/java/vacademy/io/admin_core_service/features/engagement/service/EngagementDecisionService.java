@@ -571,7 +571,12 @@ public class EngagementDecisionService {
             boolean draftReady = (!"WHATSAPP".equals(chosenChannel) || action.getTemplateName() != null)
                     && (!emailTemplateOnly || action.getTemplateName() != null);
             boolean autoSend = !dryRun
-                    && !everReplied(bundle, member)
+                    // C2: their reply never stops automation; an unanswered one is answered first (by the
+                    // reply AI or a person), and a person in the conversation holds it (coordinated.hold).
+                    && !hasUnansweredReply(bundle, member)
+                    // A reply handed to a person (a stop request, a call-back, a question the AI would not
+                    // answer) holds automatic sending until that person has dealt with it.
+                    && actionRepository.countOpenReplies(member.getId()) == 0
                     && !humanTouchedSinceLastDecision(member)
                     && coordinated.hold() == null      // B5: counsellor active, follow-up today, do-not-automate
                     && chosenChannel != null
@@ -631,23 +636,6 @@ public class EngagementDecisionService {
         memberRepository.recordDecision(member.getId(), now, fingerprint, member.getConsecutiveNoOps(),
                 heldLease, member.getNextActionAt());
         return true;
-    }
-
-    /**
-     * True when the person has ever written back on WhatsApp or email (the ledger's lastReplyAt).
-     * Once someone replies, a human owns the conversation: the engine still drafts, but as a task.
-     */
-    private boolean everReplied(DataPointRegistry.CohortBundle bundle, EngagementMember m) {
-        // The ledger shows only the latest reply, and hides it when a bot wrote it: a person who wrote
-        // earlier has this window from then, because a bot's message no longer opens it.
-        if (m.getWindowOpenUntil() != null) return true;
-        JsonNode ledger = bundle.payloadsFor(m.getId()).get("ledger");
-        if (ledger == null) return false;
-        for (String ch : List.of("whatsapp", "email")) {
-            JsonNode c = ledger.get(ch);
-            if (c != null && !c.isNull() && parseInstant(c.path("lastReplyAt").asText(null)) != null) return true;
-        }
-        return false;
     }
 
     /**
