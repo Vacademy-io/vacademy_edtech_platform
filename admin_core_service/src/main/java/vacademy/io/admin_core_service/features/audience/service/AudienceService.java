@@ -2195,6 +2195,20 @@ public class AudienceService {
         leadAssignmentNotifier.notifyAssigned(instituteId, counselorUserId, leadFullName, campaignName, leadUserId);
     }
 
+    /**
+     * S7: a lead its list's pool could not place when it arrived (nobody on shift, everyone inactive) gets
+     * a counsellor now, the same way as at intake. Quiet when there is still nobody: the sweep tries again.
+     * Returns the counsellor's id, or null.
+     */
+    public String assignFromPoolLater(String leadUserId, String instituteId, String audienceId,
+            String leadFullName) {
+        if (!StringUtils.hasText(leadUserId) || !StringUtils.hasText(audienceId)) return null;
+        String counselorUserId = counselorAssignmentService.assignCounselorQuietly(audienceId).orElse(null);
+        if (counselorUserId == null) return null;
+        assignPoolCounsellor(leadUserId, instituteId, counselorUserId, leadFullName, null);
+        return counselorUserId;
+    }
+
     /** Journey row and bell for a counsellor the pool picked after an AI call. Never throws. */
     public void announceAiAssignment(UserLeadProfile profile, String leadUserId, String instituteId,
             String audienceId, String counsellorId) {

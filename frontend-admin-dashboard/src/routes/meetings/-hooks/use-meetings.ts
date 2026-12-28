@@ -10,6 +10,8 @@ import {
     fetchMyCalendar,
     fetchTeamCalendar,
     getMyGoogle,
+    type MeetingOutcomeRequest,
+    recordMeetingOutcome,
     updateBookingPage,
 } from '../-services/meetings-services';
 import {
@@ -145,6 +147,20 @@ export const useCreateMeetingBooking = () => {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: (data: CreateMeetingBookingRequest) => createMeetingBooking(data),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: [MEETINGS_KEYS.myCalendar] });
+            queryClient.invalidateQueries({ queryKey: [MEETINGS_KEYS.teamCalendar] });
+            queryClient.invalidateQueries({ queryKey: [MEETINGS_KEYS.byLead] });
+        },
+    });
+};
+
+/** Record a demo's result; the lead's meetings, calendars and follow-ups refresh. */
+export const useRecordMeetingOutcome = (instituteId: string | undefined) => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (args: { bookingId: string; data: MeetingOutcomeRequest }) =>
+            recordMeetingOutcome(instituteId ?? '', args.bookingId, args.data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: [MEETINGS_KEYS.myCalendar] });
             queryClient.invalidateQueries({ queryKey: [MEETINGS_KEYS.teamCalendar] });

@@ -94,11 +94,11 @@ public class PolicyGate {
      * lead (see {@link #effectiveLeadBlock}), and the member leaves as EXITED. LOST: the CRM marked
      * the lead Lost or Not interested (L2); handled exactly like CONVERTED.
      */
-    public enum LeadBlock { OPTED_OUT, EXITED, CONVERTED, LOST }
+    public enum LeadBlock { OPTED_OUT, EXITED, CONVERTED, LOST, DEMO }
 
     /** The lead's pipeline ended (Converted or Lost): stops the engine's own sends, not a human's. */
     public static boolean isLeadOutcome(LeadBlock block) {
-        return block == LeadBlock.CONVERTED || block == LeadBlock.LOST;
+        return block == LeadBlock.CONVERTED || block == LeadBlock.LOST || block == LeadBlock.DEMO;
     }
 
     private static final ObjectMapper AUDIENCE_READER = new ObjectMapper();
@@ -111,7 +111,22 @@ public class PolicyGate {
      */
     public static LeadBlock effectiveLeadBlock(LeadBlock block, EngagementEngine engine, EngagementMember member) {
         if (!isLeadOutcome(block)) return block;
+        if (block == LeadBlock.DEMO && keepsLeadsWithMeetings(engine)) return null;
         return member == null || stopsAsLead(engine, member.getUserId()) ? block : null;
+    }
+
+    /**
+     * N2.6: an engine whose admin set channels.exitOnMeetingBooked to false on purpose (to keep sending
+     * before a meeting, such as reminders) keeps leads with a demo. Not set at all means the demo block applies.
+     */
+    public static boolean keepsLeadsWithMeetings(EngagementEngine engine) {
+        if (engine == null || engine.getChannels() == null) return false;
+        try {
+            JsonNode flag = AUDIENCE_READER.readTree(engine.getChannels()).get("exitOnMeetingBooked");
+            return flag != null && !flag.isNull() && !flag.asBoolean(false);
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     /**
@@ -160,6 +175,10 @@ public class PolicyGate {
                 out.put(id, LeadBlock.CONVERTED);
             } else if (row.length > 3 && "LOST".equals(row[3])) {
                 out.put(id, LeadBlock.LOST);
+            } else if (row.length > 5 && Boolean.TRUE.equals(row[5])) {
+                // N2.6: a demo is booked or was held for this enquiry: sales owns it, and no engine that
+                // reaches it as a lead writes to or calls it.
+                out.put(id, LeadBlock.DEMO);
             }
         }
         for (String id : ids) {

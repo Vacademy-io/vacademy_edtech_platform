@@ -179,6 +179,7 @@ public class EngagementEngineService {
         // A lead the CRM marked Converted is not enrolled where it would only be reached as a lead
         // (PolicyGate.effectiveLeadBlock), so it leaves as EXITED instead of being revived nightly.
         boolean targetsLearners = PolicyGate.targetsLearners(engine);
+        boolean keepsDemoLeads = PolicyGate.keepsLeadsWithMeetings(engine);
         try {
             JsonNode selectors = objectMapper.readTree(engine.getAudience());
             for (JsonNode sel : selectors) {
@@ -191,7 +192,10 @@ public class EngagementEngineService {
                         String userId = (String) row[1];
                         // Converted or Lost / Not interested (L2): the lead's pipeline is over.
                         boolean closed = row.length > 3 && ("CONVERTED".equals(row[3]) || "LOST".equals(row[3]));
-                        if (closed && (userId == null || !targetsLearners)) return;
+                        // N2.6: a lead with a demo belongs to sales; enrolling it only to exit it again
+                        // at its next decision would revive it every night.
+                        boolean demo = row.length > 4 && Boolean.TRUE.equals(row[4]) && !keepsDemoLeads;
+                        if ((closed || demo) && (userId == null || !targetsLearners)) return;
                         raw.add(new Target(userId, (String) row[0], row.length > 2 ? (String) row[2] : null));
                     });
                     case "USER" -> userSelectorIds.add(id);   // validated below against the institute

@@ -27,6 +27,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -70,6 +71,15 @@ public class EngagementHandoverWatchJob {
     private final EngagementCoordinationDao coordinationDao;
     private final NotificationService notificationService;
     private final AuthService authService;
+
+    /** S12: the interested list's pool and the lead's owner, to give the lead to another counsellor. Optional. */
+    @Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private vacademy.io.admin_core_service.features.counselor_pool.service.CounselorAssignmentService counselorAssignment;
+
+    @Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private vacademy.io.admin_core_service.features.audience.service.UserLeadProfileService userLeadProfileService;
 
     @Autowired(required = false)
     private LeadSlaConfigService leadSlaConfigService;
@@ -194,6 +204,13 @@ public class EngagementHandoverWatchJob {
         }
 
         if (!vars.hasNonNull("escalatedAt") && !now.isBefore(handedAt.plus(ESCALATE_AFTER))) {
+            // S12: a day with no contact, and the list's pool has another counsellor: the lead goes to them,
+            // with a fresh contact deadline. Once per hand-over, so a lead never bounces back and forth.
+            String reassignedTo = reassign(note.getInstituteId(), leadRowId, counsellorId, leadName + contact, handedAt, now);
+            if (reassignedTo != null) {
+                vars.put("reassignedTo", reassignedTo);
+                vars.put("reassignedFrom", counsellorId == null ? "" : counsellorId);
+            }
             Set<String> ids = new LinkedHashSet<>();
             try {
                 ids.addAll(authService.getActiveUserIdsByRoles(note.getInstituteId(), List.of("ADMIN")));
@@ -210,8 +227,11 @@ public class EngagementHandoverWatchJob {
                 String body = leadName + contact + " showed interest " + ago(handedAt, now) + " ago and "
                         + (counsellorId != null ? "was handed to " + (counsellorName != null ? counsellorName : "a counsellor")
                            : "has no counsellor (the list's pool could not assign one)")
-                        + ", but nobody has contacted them yet. Please make sure someone calls them today, or "
-                        + "give the lead to another counsellor.";
+                        + ", but nobody has contacted them yet. "
+                        + (reassignedTo != null
+                           ? "The lead has been given to " + Optional.ofNullable(nameOf(reassignedTo)).orElse("another counsellor")
+                             + ", who has been asked to call them now."
+                           : "Please make sure someone calls them today, or give the lead to another counsellor.");
                 tell(note.getInstituteId(), List.copyOf(ids), title, body, leadRowId);
                 told = true;
             }
@@ -219,6 +239,42 @@ public class EngagementHandoverWatchJob {
         }
         save(note, vars);
         return told;
+    }
+
+    /**
+     * S12: give a not-contacted lead to the next counsellor of its list's pool, never the current owner,
+     * and tell both. Null when there is nobody else, the lead has no account to hold an owner, or anything
+     * fails (the escalation alert still goes out).
+     */
+    String reassign(String instituteId, String leadRowId, String currentId, String who, Instant handedAt, Instant now) {
+        if (counselorAssignment == null || userLeadProfileService == null) return null;
+        try {
+            @SuppressWarnings("unchecked")
+            List<Object[]> rows = em.createNativeQuery(
+                    "SELECT ar.audience_id, ar.user_id FROM audience_response ar WHERE ar.id = :id")
+                    .setParameter("id", leadRowId).getResultList();
+            if (rows.isEmpty() || rows.get(0)[0] == null || rows.get(0)[1] == null) return null;
+            String audienceId = rows.get(0)[0].toString();
+            String userId = rows.get(0)[1].toString();
+            Set<String> exclude = currentId == null ? Set.of() : Set.of(currentId);
+            String next = counselorAssignment.pickAnotherCounselor(audienceId, exclude).orElse(null);
+            if (next == null || next.equals(currentId)) return null;
+            String nextName = nameOf(next);
+            userLeadProfileService.reassignCounselor(userId, instituteId, next, nextName);
+            tell(instituteId, List.of(next), "New interested lead for you: " + who,
+                    who + " showed interest " + ago(handedAt, now) + " ago and nobody has contacted them yet. "
+                            + "The lead is now yours: please call them now and update the lead's status.", leadRowId);
+            if (currentId != null) {
+                tell(instituteId, List.of(currentId), "Lead moved to another counsellor: " + who,
+                        who + " was not contacted for a day after showing interest, so the lead has been given to "
+                                + (nextName != null ? nextName : "another counsellor") + ".", leadRowId);
+            }
+            log.info("Hand-over: lead {} not contacted by {}, given to {}", leadRowId, currentId, next);
+            return next;
+        } catch (Exception e) {
+            log.warn("Hand-over: reassigning lead {} failed: {}", leadRowId, e.getMessage());
+            return null;
+        }
     }
 
     /** The engine's limit in minutes (channels.interestedContactMinutes), else 2 hours. */

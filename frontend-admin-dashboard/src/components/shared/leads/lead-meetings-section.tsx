@@ -13,6 +13,7 @@ import { format } from 'date-fns';
 import {
     ArrowSquareOut,
     CalendarBlank,
+    ClipboardText,
     CalendarPlus,
     User,
     WarningCircle,
@@ -28,15 +29,19 @@ import { parseUtc, statusToChip } from '@/routes/meetings/-utils/meetings-utils'
 import { CreateBookingDialog } from '@/routes/meetings/-components/create-booking-dialog';
 import { BookingInstanceDTO } from '@/routes/meetings/-types/meetings-types';
 import { cn } from '@/lib/utils';
+import { MeetingOutcomeDialog } from './lead-meeting-outcome-dialog';
 
 /** Statuses for which the join link is still actionable. */
 const JOINABLE_STATUSES = new Set(['CONFIRMED', 'PENDING']);
 
 const MeetingRow = ({ booking }: { booking: BookingInstanceDTO }) => {
+    const [outcomeOpen, setOutcomeOpen] = useState(false);
     const start = parseUtc(booking.scheduled_start_utc);
     const end = parseUtc(booking.scheduled_end_utc);
-    const joinable =
-        !!booking.meet_link && JOINABLE_STATUSES.has((booking.status || '').toUpperCase());
+    const open = JOINABLE_STATUSES.has((booking.status || '').toUpperCase());
+    // N2: a meeting that has ended but still reads as booked has no result yet.
+    const resultPending = open && end.getTime() < Date.now();
+    const joinable = !!booking.meet_link && open && !resultPending;
 
     return (
         <div className="flex items-center gap-3 px-3 py-2.5">
@@ -51,6 +56,14 @@ const MeetingRow = ({ booking }: { booking: BookingInstanceDTO }) => {
                         textSize="text-caption"
                         showIcon={false}
                     />
+                    {resultPending && (
+                        <StatusChip
+                            text="Result pending"
+                            status="WARNING"
+                            textSize="text-caption"
+                            showIcon={false}
+                        />
+                    )}
                 </div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-caption text-neutral-500">
                     <span>
@@ -81,6 +94,27 @@ const MeetingRow = ({ booking }: { booking: BookingInstanceDTO }) => {
                     <ArrowSquareOut className="size-3.5" />
                 </MyButton>
             )}
+            {resultPending && (
+                <>
+                    <MyButton
+                        type="button"
+                        buttonType="secondary"
+                        scale="small"
+                        className="shrink-0"
+                        onClick={() => setOutcomeOpen(true)}
+                    >
+                        <ClipboardText className="mr-1 size-3.5" />
+                        Record result
+                    </MyButton>
+                    {outcomeOpen && (
+                        <MeetingOutcomeDialog
+                            booking={booking}
+                            open={outcomeOpen}
+                            onOpenChange={setOutcomeOpen}
+                        />
+                    )}
+                </>
+            )}
         </div>
     );
 };
@@ -110,7 +144,9 @@ export const LeadMeetingsSection = ({ className }: { className?: string }) => {
         // Guard the shape: a non-array answer must not crash the whole app.
         const items = Array.isArray(query.data) ? [...query.data] : [];
         return items.sort(
-            (a, b) => parseUtc(a.scheduled_start_utc).getTime() - parseUtc(b.scheduled_start_utc).getTime()
+            (a, b) =>
+                parseUtc(a.scheduled_start_utc).getTime() -
+                parseUtc(b.scheduled_start_utc).getTime()
         );
     }, [query.data]);
 

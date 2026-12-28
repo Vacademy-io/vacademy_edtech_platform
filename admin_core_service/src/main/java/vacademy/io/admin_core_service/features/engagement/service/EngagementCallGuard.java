@@ -61,6 +61,7 @@ public class EngagementCallGuard {
             // renewals): the engine's own exit rules decide that, not the queue.
             case CONVERTED -> null;
             case LOST -> "Not called: the lead was marked Lost or Not interested.";
+            case DEMO -> "Not called: a demo is booked or was held with the lead, so sales owns it (N2.6).";
             case EXITED -> "Not called: the lead was deleted, or handed to a counsellor as interested, so the AI "
                     + "no longer contacts it.";
         };

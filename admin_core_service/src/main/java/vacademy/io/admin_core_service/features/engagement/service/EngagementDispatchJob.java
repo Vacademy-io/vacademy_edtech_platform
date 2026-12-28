@@ -435,6 +435,9 @@ public class EngagementDispatchJob {
         if (block == PolicyGate.LeadBlock.LOST && !promise) {
             return "Not sent: this lead was marked Lost or Not interested in the CRM after the decision.";
         }
+        if (block == PolicyGate.LeadBlock.DEMO && !promise) {
+            return "Not sent: a demo was booked with this lead after the decision; sales owns the lead now.";
+        }
         return null;
     }
 
