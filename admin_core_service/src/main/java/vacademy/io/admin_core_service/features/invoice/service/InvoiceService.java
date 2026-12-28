@@ -3199,7 +3199,7 @@ public class InvoiceService {
             filled = filled.replace("{{gst_item_rows}}", GstItemRows.build(
                     invoiceData.getLineItems(),
                     taxShares.stream().map(share -> new GstItemRows.Tax(share.rate(), share.amount())).toList(),
-                    reference.isEmpty() ? mode : mode + "<br/>" + reference,
+                    itemPaymentDetails(mode, reference, invoiceSettings),
                     ov.apply("hsn_code", hsnSacCode),
                     value -> symbol + money(value),
                     InvoiceService::escapeHtml,
@@ -8731,6 +8731,32 @@ public class InvoiceService {
             return StringUtils.hasText(sub) ? mode + " · " + sub : mode;
         }
         return paymentLog.getVendor();
+    }
+
+    /** INVOICE_SETTING key: whether an item's Description cell shows how the payment was made. */
+    static final String ITEM_SHOWS_PAYMENT_MODE_KEY = "itemDescriptionShowPaymentMode";
+    /** INVOICE_SETTING key: whether an item's Description cell shows the payment's transaction id. */
+    static final String ITEM_SHOWS_TRANSACTION_ID_KEY = "itemDescriptionShowTransactionId";
+
+    /**
+     * The payment part of an item's Description cell in {@code {{gst_item_rows}}}: the payment mode
+     * above the transaction id, each only when the institute has not switched it off in
+     * INVOICE_SETTING (both are shown when the keys are absent). Both parts are already escaped.
+     */
+    static String itemPaymentDetails(String mode, String reference, Map<String, Object> invoiceSettings) {
+        String shownMode = settingSwitchOn(invoiceSettings, ITEM_SHOWS_PAYMENT_MODE_KEY) && mode != null ? mode : "";
+        String shownReference = settingSwitchOn(invoiceSettings, ITEM_SHOWS_TRANSACTION_ID_KEY) && reference != null
+                ? reference : "";
+        if (shownMode.isEmpty()) {
+            return shownReference;
+        }
+        return shownReference.isEmpty() ? shownMode : shownMode + "<br/>" + shownReference;
+    }
+
+    /** A boolean INVOICE_SETTING switch that is on unless stored as false. */
+    private static boolean settingSwitchOn(Map<String, Object> settings, String key) {
+        Object value = settings == null ? null : settings.get(key);
+        return !(Boolean.FALSE.equals(value) || (value instanceof String s && "false".equalsIgnoreCase(s.trim())));
     }
 
     /**
