@@ -54,7 +54,9 @@ public class WebSecurityConfig {
             // (GET verification handshake + POST events), so they must be public or
             // Meta's webhook verification fails with 403.
             "/notification-service/webhook/v1/meta",
-            "/notification-service/webhook/v1/meta/**"
+            "/notification-service/webhook/v1/meta/**",
+            // The same, for numbers connected with "Connect WhatsApp" (signed by our own Meta app).
+            "/notification-service/webhook/v1/whatsapp-connect"
     };
 
     /**

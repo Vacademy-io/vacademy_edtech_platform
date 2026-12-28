@@ -282,11 +282,12 @@ public class CombotMessageProvider implements ChatbotMessageProvider {
 
     /**
      * Credentials for WhatsApp calling. Only a direct Meta Cloud API connection can take calls: the
-     * Com.bot proxy has no calling endpoints, so it gets null.
+     * Com.bot proxy has no calling endpoints, so it gets null. So does a number connected with "Connect
+     * WhatsApp": its webhook does not handle calls yet, and a call nobody can answer is worse than none.
      */
     public ProviderCallingCredentials callingCredentials(String instituteId) {
         ProviderConfig config = resolveConfig(instituteId);
-        if (config == null || config.apiUrl == null || !config.apiUrl.startsWith("https://graph.facebook.com")
+        if (config == null || config.connected || config.apiUrl == null || !config.apiUrl.startsWith("https://graph.facebook.com")
                 || config.apiKey == null || config.apiKey.isBlank()
                 || config.phoneNumberId == null || config.phoneNumberId.isBlank()) {
             return null;
@@ -420,7 +421,8 @@ public class CombotMessageProvider implements ChatbotMessageProvider {
                 config = new ProviderConfig(
                         combot.path("apiUrl").asText(combot.path("api_url").asText()),
                         combot.path("apiKey").asText(combot.path("api_key").asText()),
-                        combot.path("phone_number_id").asText(combot.path("phoneNumberId").asText())
+                        combot.path("phone_number_id").asText(combot.path("phoneNumberId").asText()),
+                        false
                 );
             } else {
                 // Direct META
@@ -432,7 +434,8 @@ public class CombotMessageProvider implements ChatbotMessageProvider {
                 config = new ProviderConfig(
                         "https://graph.facebook.com/v22.0",
                         accessToken,
-                        phoneNumberId
+                        phoneNumberId,
+                        "EMBEDDED_SIGNUP".equals(meta.path("connected_via").asText())
                 );
             }
 
@@ -446,5 +449,6 @@ public class CombotMessageProvider implements ChatbotMessageProvider {
         }
     }
 
-    private record ProviderConfig(String apiUrl, String apiKey, String phoneNumberId) {}
+    /** {@code connected}: set up with "Connect WhatsApp" (admin_core's WhatsAppSettingService writes the mark). */
+    private record ProviderConfig(String apiUrl, String apiKey, String phoneNumberId, boolean connected) {}
 }

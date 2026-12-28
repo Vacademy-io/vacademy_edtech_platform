@@ -100,5 +100,40 @@
         "saving": "Saving…",
         "saved": "Alert recipients saved",
         "saveError": "Could not save. Please try again."
+    },
+    "connect": {
+        "title": "Connect WhatsApp",
+        "description": "Sign in with Facebook and verify your number. There are no keys to copy.",
+        "needs": {
+            "facebook": "A Facebook login that manages your business.",
+            "number": "A phone number that can receive a code by SMS or call, and is not in use on WhatsApp.",
+            "payment": "A card to pay Meta for messages. You add it in WhatsApp Manager after connecting."
+        },
+        "button": "Connect with Facebook",
+        "connecting": "Connecting…",
+        "connectedToast": "WhatsApp is connected",
+        "failed": "WhatsApp could not be connected. Please try again.",
+        "cancelled": "The Facebook window was closed before the last step. Nothing was changed.",
+        "otherAddress": "To connect, open this page on {{address}}.",
+        "scriptBlocked": "Facebook could not be loaded. An ad blocker may be stopping it.",
+        "retry": "Try again",
+        "pin": {
+            "title": "This number already has a PIN",
+            "description": "Enter the 6-digit two-step verification PIN set for this number earlier.",
+            "placeholder": "6-digit PIN",
+            "submit": "Continue",
+            "invalid": "The PIN has 6 digits.",
+            "wrong": "That PIN is not right. Please check it and try again."
+        },
+        "connectedTitle": "WhatsApp number",
+        "working": "Working",
+        "needsAttention": "Needs attention",
+        "healthUnknown": "The number's status could not be checked just now.",
+        "paymentReminder": "Meta bills you directly for messages. Make sure a card is added in WhatsApp Manager.",
+        "disconnect": "Disconnect",
+        "disconnectTitle": "Disconnect this number?",
+        "disconnectWarning": "Vacademy will stop sending and receiving WhatsApp messages on this number. Past chats stay in your inbox. The number stays yours at Meta.",
+        "disconnectedToast": "WhatsApp is disconnected",
+        "disconnectFailed": "The number could not be disconnected. Please try again."
     }
 }

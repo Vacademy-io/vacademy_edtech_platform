@@ -25,6 +25,11 @@ public interface InstituteRepository extends CrudRepository<Institute, String> {
     @Query("SELECT i FROM Institute i WHERE i.id = :id")
     Optional<Institute> findByIdForUpdate(@Param("id") String id);
 
+    /** Whether another institute's settings hold {@code text}. Scans the settings: for rare, one-off checks. */
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM institutes WHERE id <> :instituteId AND strpos(setting_json, :text) > 0)",
+            nativeQuery = true)
+    boolean isInAnotherInstitutesSettings(@Param("instituteId") String instituteId, @Param("text") String text);
+
     @Query(value = "SELECT DISTINCT i.* " +
             "FROM staff s " +
             "JOIN institutes i ON s.institute_id = i.id " +

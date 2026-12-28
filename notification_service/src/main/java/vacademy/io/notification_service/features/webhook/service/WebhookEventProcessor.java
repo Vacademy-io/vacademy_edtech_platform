@@ -83,7 +83,7 @@ public class WebhookEventProcessor {
      * 131042 business eligibility / payment method, 131031 account restricted or locked,
      * 131045 phone number not registered or certificate problem.
      */
-    private static final Set<String> ACCOUNT_LEVEL_FAILURE_CODES = Set.of("131042", "131031", "131045");
+    public static final Set<String> ACCOUNT_LEVEL_FAILURE_CODES = Set.of("131042", "131031", "131045");
 
     private static final long ACCOUNT_FAILURE_ALERT_WINDOW_MS = 30 * 60 * 1000L;
 

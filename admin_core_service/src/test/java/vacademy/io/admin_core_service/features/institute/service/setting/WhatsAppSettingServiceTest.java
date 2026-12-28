@@ -159,4 +159,69 @@ class WhatsAppSettingServiceTest {
                 Map.of("app_secret", "stored-secret", "access_token", "stored-token", "phoneNumberId", "55")));
         assertFalse(redactor.isSensitive("app_id"));
     }
+
+    // ------------------------------------------------ numbers connected through Meta's sign-up window
+
+    private static final ConnectedWhatsAppNumber NUMBER = new ConnectedWhatsAppNumber("tok-9", "app-9", "11111111",
+            "22222222", "+91 90000 00001", "Demo School", "123456", "2026-12-28T00:00:00Z");
+
+    private Institute instituteWith(String setting) {
+        Institute institute = new Institute();
+        institute.setSetting(setting);
+        when(institutes.findById(INSTITUTE)).thenReturn(Optional.of(institute));
+        when(institutes.findByIdForUpdate(INSTITUTE)).thenReturn(Optional.of(institute));
+        return institute;
+    }
+
+    /** The institute after the connected number was saved. */
+    private void connectOnAnEmptyInstitute() {
+        instituteWith("{\"setting\":{\"OTHER\":{\"data\":1}}}");
+        service.saveConnectedNumber(INSTITUTE, NUMBER);
+        ArgumentCaptor<String> json = ArgumentCaptor.forClass(String.class);
+        verify(writer).save(any(Institute.class), json.capture());
+        assertTrue(json.getValue().contains("\"OTHER\""), "other settings stay");
+        instituteWith(json.getValue());
+        org.mockito.Mockito.clearInvocations(writer);
+    }
+
+    @Test
+    void anyOlderShapeCountsAsSetUpAndIsNeverWrittenOver() {
+        String whatsapp = "{\"setting\":{\"WHATSAPP_SETTING\":{\"data\":%s}}}";
+        for (String data : List.of(
+                "{\"UTILITY_WHATSAPP\":{\"provider\":\"META\",\"meta\":{\"access_token\":\"t\"}}}",
+                "{\"UTILITY_WHATSAPP\":{\"access_token\":\"t\"}}",
+                "{\"UTILITY_WHATSAPP\":{\"wati\":{\"apiKey\":\"k\"}}}",
+                "{\"UTILITY_META_WHATSAPP\":{\"access_token\":\"t\"}}")) {
+            instituteWith(whatsapp.formatted(data));
+            assertTrue(service.hasAnyProvider(INSTITUTE), data);
+            assertTrue(service.connectedNumber(INSTITUTE).isEmpty(), data);
+            assertThrows(VacademyException.class, () -> service.saveConnectedNumber(INSTITUTE, NUMBER), data);
+            service.removeConnectedNumber(INSTITUTE);
+        }
+        verify(writer, never()).save(any(), anyString());
+        for (String setting : new String[]{null, "", "{}", whatsapp.formatted("{\"UTILITY_WHATSAPP\":{\"provider\":\"\"}}")}) {
+            instituteWith(setting);
+            assertFalse(service.hasAnyProvider(INSTITUTE), String.valueOf(setting));
+        }
+    }
+
+    @Test
+    void aConnectedNumberIsActiveAndItsKeysAreShownToNobody() {
+        connectOnAnEmptyInstitute();
+        assertEquals(NUMBER, service.connectedNumber(INSTITUTE).orElseThrow());
+        WhatsAppProviderStatusResponse status = service.getProviderStatusWithKeys(INSTITUTE);
+        assertEquals("META", status.getActiveProvider());
+        Map<String, String> shown = credentials(status, "META");
+        assertFalse(shown.containsValue("tok-9"), shown.toString());
+        assertFalse(shown.containsValue("123456"), shown.toString());
+    }
+
+    @Test
+    void aConnectedNumberIsOnlyChangedByDisconnecting() throws Exception {
+        connectOnAnEmptyInstitute();
+        assertThrows(VacademyException.class, () -> save("META", new HashMap<>(Map.of("access_token", "typed"))));
+        verify(writer, never()).save(any(), anyString());
+        service.removeConnectedNumber(INSTITUTE);
+        assertTrue(saved("meta").isMissingNode());
+    }
 }

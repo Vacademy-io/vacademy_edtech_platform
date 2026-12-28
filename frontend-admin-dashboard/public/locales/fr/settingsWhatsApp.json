@@ -100,5 +100,40 @@
         "saving": "Enregistrement…",
         "saved": "Destinataires enregistrés",
         "saveError": "Impossible d'enregistrer. Veuillez réessayer."
+    },
+    "connect": {
+        "title": "Connecter WhatsApp",
+        "description": "Connectez-vous avec Facebook et vérifiez votre numéro. Aucune clé à copier.",
+        "needs": {
+            "facebook": "Un compte Facebook qui gère votre entreprise.",
+            "number": "Un numéro de téléphone pouvant recevoir un code par SMS ou appel et qui n’est pas utilisé sur WhatsApp.",
+            "payment": "Une carte pour payer les messages à Meta. Vous l’ajoutez dans WhatsApp Manager après la connexion."
+        },
+        "button": "Se connecter avec Facebook",
+        "connecting": "Connexion…",
+        "connectedToast": "WhatsApp est connecté",
+        "failed": "WhatsApp n’a pas pu être connecté. Veuillez réessayer.",
+        "cancelled": "La fenêtre Facebook a été fermée avant la dernière étape. Rien n’a été modifié.",
+        "otherAddress": "Pour vous connecter, ouvrez cette page sur {{address}}.",
+        "scriptBlocked": "Facebook n’a pas pu être chargé. Un bloqueur de publicités l’empêche peut-être.",
+        "retry": "Réessayer",
+        "pin": {
+            "title": "Ce numéro a déjà un code PIN",
+            "description": "Saisissez le code PIN de vérification en deux étapes à 6 chiffres défini auparavant pour ce numéro.",
+            "placeholder": "Code PIN à 6 chiffres",
+            "submit": "Continuer",
+            "invalid": "Le code PIN comporte 6 chiffres.",
+            "wrong": "Ce code PIN est incorrect. Vérifiez-le et réessayez."
+        },
+        "connectedTitle": "Numéro WhatsApp",
+        "working": "Fonctionne",
+        "needsAttention": "À vérifier",
+        "healthUnknown": "L’état du numéro n’a pas pu être vérifié pour le moment.",
+        "paymentReminder": "Meta vous facture directement les messages. Vérifiez qu’une carte est ajoutée dans WhatsApp Manager.",
+        "disconnect": "Déconnecter",
+        "disconnectTitle": "Déconnecter ce numéro ?",
+        "disconnectWarning": "Vacademy n’enverra et ne recevra plus de messages WhatsApp sur ce numéro. Les anciennes discussions restent dans votre boîte de réception. Le numéro reste le vôtre chez Meta.",
+        "disconnectedToast": "WhatsApp est déconnecté",
+        "disconnectFailed": "Le numéro n’a pas pu être déconnecté. Veuillez réessayer."
     }
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,6 +19,11 @@ import {
     type ProviderDetails,
     type CredentialField,
 } from '@/services/whatsapp-provider-service';
+import {
+    getWhatsAppConnectStatus,
+    whatsAppConnectStatusKey,
+} from '@/services/whatsapp-connect-service';
+import { ConnectWhatsAppCard } from './ConnectWhatsAppCard';
 import { WebhookSetup } from './WebhookSetup';
 import { SetupGuideCard } from './SetupGuideCard';
 import { AccountAlertsCard } from './AccountAlertsCard';
@@ -57,6 +63,18 @@ export default function WhatsAppSettings({ isTab = false }: Props) {
     const [saving, setSaving] = useState(false);
     const [switching, setSwitching] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
+
+    // Staff who are not admins are refused: they see the page as it was.
+    const { data: connectStatus } = useQuery({
+        queryKey: whatsAppConnectStatusKey(),
+        queryFn: getWhatsAppConnectStatus,
+        retry: false,
+    });
+    // Its keys and webhook are managed by Vacademy, so there is nothing to type in or register.
+    const isConnectedNumber = Boolean(connectStatus?.connection);
+    const shownProviders = PROVIDER_ORDER.filter(
+        (name) => !(isConnectedNumber && name === 'META')
+    );
 
     const loadStatus = async () => {
         try {
@@ -166,6 +184,10 @@ export default function WhatsAppSettings({ isTab = false }: Props) {
                 </div>
             )}
 
+            {connectStatus && (
+                <ConnectWhatsAppCard status={connectStatus} onChanged={loadStatus} />
+            )}
+
             <SetupGuideCard />
 
             {error && (
@@ -194,7 +216,7 @@ export default function WhatsAppSettings({ isTab = false }: Props) {
             )}
 
             {/* Provider Cards */}
-            {PROVIDER_ORDER.map((providerName) => {
+            {shownProviders.map((providerName) => {
                 const provider = providers.find((p) => p.name === providerName);
                 const config = PROVIDER_CONFIG[providerName] ?? { name: providerName, description: '' };
                 const isActive =
@@ -423,7 +445,9 @@ export default function WhatsAppSettings({ isTab = false }: Props) {
             })}
 
             {/* Webhook Setup */}
-            <WebhookSetup activeProvider={activeProvider} providers={providers} />
+            {!(isConnectedNumber && activeProvider === 'META') && (
+                <WebhookSetup activeProvider={activeProvider} providers={providers} />
+            )}
 
             {/* Who is told when Meta rejects the whole account (payment, restriction, number) */}
             <AccountAlertsCard />

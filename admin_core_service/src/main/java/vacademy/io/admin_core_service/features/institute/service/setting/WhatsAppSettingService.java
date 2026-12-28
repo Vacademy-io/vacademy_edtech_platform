@@ -28,6 +28,10 @@ public class WhatsAppSettingService {
     /** Where messages for a provider are sent (WATI, Com.bot); Meta's address is fixed. */
     private static final List<String> PROVIDER_ADDRESS_FIELDS = List.of("apiUrl", "api_url");
 
+    /** Marks {@code meta} as connected through Meta's sign-up window ({@link ConnectedWhatsAppNumber}). */
+    static final String CONNECTED_VIA = "connected_via";
+    static final String EMBEDDED_SIGNUP = "EMBEDDED_SIGNUP";
+
     private final InstituteRepository instituteRepository;
     private final ObjectMapper objectMapper;
     private final InstituteSettingWriter instituteSettingWriter;
@@ -57,6 +61,8 @@ public class WhatsAppSettingService {
         boolean hasCombot = isConfigured(utilityWhatsapp, "combot", "apiKey");
         boolean hasWati = isConfigured(utilityWhatsapp, "wati", "apiKey");
         boolean hasMeta = isConfigured(utilityWhatsapp, "meta", "access_token");
+        // A connected number's token belongs to Vacademy's app: nobody types it in, so nobody is shown it.
+        boolean metaWithKeys = withKeys && !isConnectedNumber(utilityWhatsapp);
 
         return WhatsAppProviderStatusResponse.builder()
                 .instituteId(instituteId)
@@ -80,7 +86,7 @@ public class WhatsAppSettingService {
                                 .name("META")
                                 .isConfigured(hasMeta)
                                 .isActive("META".equals(activeProvider))
-                                .credentials(extractCredentials(utilityWhatsapp, "meta", withKeys))
+                                .credentials(extractCredentials(utilityWhatsapp, "meta", metaWithKeys))
                                 .savedKeys(savedKeys(utilityWhatsapp.path("meta")))
                                 .build()))
                 .build();
@@ -139,6 +145,8 @@ public class WhatsAppSettingService {
         ObjectNode root = getMutableSettingNode(institute.getSetting());
         ObjectNode utilityWhatsapp = getOrCreateUtilityWhatsappNode(root);
 
+        refuseForConnectedNumber(utilityWhatsapp, providerName);
+
         // Fetch or create the particular provider node
         ObjectNode providerNode;
         if (utilityWhatsapp.has(providerName)) {
@@ -182,6 +190,8 @@ public class WhatsAppSettingService {
         ObjectNode root = getMutableSettingNode(institute.getSetting());
         ObjectNode utilityWhatsapp = getOrCreateUtilityWhatsappNode(root);
 
+        refuseForConnectedNumber(utilityWhatsapp, providerName);
+
         // Step 1: Remove the provider credentials entirely from JSON
         if (utilityWhatsapp.has(providerName)) {
             utilityWhatsapp.remove(providerName);
@@ -213,7 +223,133 @@ public class WhatsAppSettingService {
         log.info("Successfully removed WhatsApp credentials for '{}' in Institute '{}'", providerName, instituteId);
     }
 
+    // --- Numbers connected through Meta's sign-up window ---
+
+    /** The connected number, or empty when there is none or its keys were typed in by hand. */
+    @Transactional
+    public Optional<ConnectedWhatsAppNumber> connectedNumber(String instituteId) {
+        JsonNode utilityWhatsapp = utilityWhatsapp(getInstitute(instituteId));
+        if (!isConnectedNumber(utilityWhatsapp)) {
+            return Optional.empty();
+        }
+        JsonNode meta = utilityWhatsapp.path("meta");
+        return Optional.of(new ConnectedWhatsAppNumber(meta.path("access_token").asText(""),
+                meta.path("app_id").asText(""), meta.path("wabaId").asText(""),
+                meta.path("phoneNumberId").asText(""), meta.path("display_number").asText(""),
+                meta.path("verified_name").asText(""), meta.path("registration_pin_secret").asText(""),
+                meta.path("connected_at").asText("")));
+    }
+
+    /**
+     * Whether any WhatsApp provider is set up, in any of the shapes older institutes have. Such an
+     * institute is never connected through the sign-up window: its messages must keep going out as they do.
+     */
+    @Transactional
+    public boolean hasAnyProvider(String instituteId) {
+        return hasAnyProvider(getInstitute(instituteId));
+    }
+
+    private boolean hasAnyProvider(Institute institute) {
+        JsonNode data = whatsappData(institute);
+        return holdsAnyKey(data.path("UTILITY_WHATSAPP")) || holdsAnyKey(data.path("UTILITY_META_WHATSAPP"));
+    }
+
+    /** Keys typed in by hand need no entry in the messaging service, so it cannot answer this alone. */
+    @Transactional
+    public boolean isNumberInAnotherInstitute(String instituteId, String phoneNumberId) {
+        return instituteRepository.isInAnotherInstitutesSettings(instituteId, "\"" + phoneNumberId + "\"");
+    }
+
+    /** Refuses when a provider was set up in the meantime, so it never writes over one. */
+    @Transactional
+    @org.springframework.cache.annotation.CacheEvict(value = { "openInstituteDetails",
+            "openInstituteDetailsNonBatches" }, key = "#instituteId")
+    public void saveConnectedNumber(String instituteId, ConnectedWhatsAppNumber number) {
+        Institute institute = getInstituteLocked(instituteId);
+        if (hasAnyProvider(institute)) {
+            throw new VacademyException(HttpStatus.CONFLICT, "This institute already has WhatsApp set up");
+        }
+        ObjectNode root = getMutableSettingNode(institute.getSetting());
+        ObjectNode utilityWhatsapp = getOrCreateUtilityWhatsappNode(root);
+        ObjectNode meta = utilityWhatsapp.putObject("meta");
+        meta.put(CONNECTED_VIA, EMBEDDED_SIGNUP);
+        meta.put("access_token", number.accessToken());
+        meta.put("app_id", number.appId());
+        // No app_secret: it is the platform's, and stays out of an institute's settings.
+        meta.put("phoneNumberId", number.phoneNumberId());
+        meta.put("wabaId", number.accountId());
+        meta.put("display_number", number.displayNumber());
+        meta.put("verified_name", number.verifiedName());
+        // The name ends in "secret" so every reader that blanks credentials blanks it.
+        meta.put("registration_pin_secret", number.pin());
+        meta.put("connected_at", number.connectedAt());
+        utilityWhatsapp.put("provider", "META");
+        saveSettings(institute, root);
+        log.info("WhatsApp number {} connected for institute {}", number.phoneNumberId(), instituteId);
+    }
+
+    @Transactional
+    @org.springframework.cache.annotation.CacheEvict(value = { "openInstituteDetails",
+            "openInstituteDetailsNonBatches" }, key = "#instituteId")
+    public void removeConnectedNumber(String instituteId) {
+        Institute institute = getInstituteLocked(instituteId);
+        ObjectNode root = getMutableSettingNode(institute.getSetting());
+        ObjectNode utilityWhatsapp = getOrCreateUtilityWhatsappNode(root);
+        if (!isConnectedNumber(utilityWhatsapp)) {
+            return;
+        }
+        utilityWhatsapp.remove("meta");
+        if ("META".equalsIgnoreCase(utilityWhatsapp.path("provider").asText(""))) {
+            utilityWhatsapp.put("provider", "");
+        }
+        saveSettings(institute, root);
+    }
+
+    private static boolean isConnectedNumber(JsonNode utilityWhatsapp) {
+        return EMBEDDED_SIGNUP.equals(utilityWhatsapp.path("meta").path(CONNECTED_VIA).asText(""));
+    }
+
+    private static void refuseForConnectedNumber(JsonNode utilityWhatsapp, String providerName) {
+        if ("meta".equals(providerName) && isConnectedNumber(utilityWhatsapp)) {
+            throw new VacademyException(HttpStatus.CONFLICT,
+                    "This number was connected with Facebook. Disconnect it first");
+        }
+    }
+
+    /** A key at any depth: older settings keep them beside {@code provider} instead of under its name. */
+    private static boolean holdsAnyKey(JsonNode node) {
+        if (!node.isObject()) {
+            return false;
+        }
+        Iterator<Map.Entry<String, JsonNode>> fields = node.fields();
+        while (fields.hasNext()) {
+            Map.Entry<String, JsonNode> field = fields.next();
+            JsonNode value = field.getValue();
+            if (value.isObject() ? holdsAnyKey(value)
+                    : PublicSettingRedactor.isSecretFieldName(field.getKey()) && !isBlank(value.asText(""))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private JsonNode whatsappData(Institute institute) {
+        JsonNode root = getSettingNode(institute.getSetting());
+        JsonNode settingsMap = root.has("setting") ? root.get("setting") : root;
+        return settingsMap.path("WHATSAPP_SETTING").path("data");
+    }
+
+    private JsonNode utilityWhatsapp(Institute institute) {
+        return whatsappData(institute).path("UTILITY_WHATSAPP");
+    }
+
     // --- Helper Methods ---
+
+    /** Locks the row: two saves at once would each miss the other's change. */
+    private Institute getInstituteLocked(String instituteId) {
+        return instituteRepository.findByIdForUpdate(instituteId)
+                .orElseThrow(() -> new VacademyException(HttpStatus.NOT_FOUND, "Institute not found"));
+    }
 
     private Institute getInstitute(String instituteId) {
         return instituteRepository.findById(instituteId)

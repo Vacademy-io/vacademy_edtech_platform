@@ -168,6 +168,7 @@ jobs:
           SES_VERIFICATION_ENABLED: true
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          META_WHATSAPP_CONNECT_APP_SECRET: ${{ secrets.META_APP_SECRET }}
         run: |
           kubectl set env deployment/notification-service \
             "DB_PASSWORD=${DB_PASSWORD//[$'\r\n']/}" \
@@ -206,7 +207,8 @@ jobs:
             "EMAIL_UNSUBSCRIBE_BASE_URL=${EMAIL_UNSUBSCRIBE_BASE_URL//[$'\r\n']/}" \
             "SES_VERIFICATION_ENABLED=${SES_VERIFICATION_ENABLED//[$'\r\n']/}" \
             "SENTRY_DSN=${SENTRY_DSN//[$'\r\n']/}" \
-            "SENTRY_AUTH_TOKEN=${SENTRY_AUTH_TOKEN//[$'\r\n']/}"
+            "SENTRY_AUTH_TOKEN=${SENTRY_AUTH_TOKEN//[$'\r\n']/}" \
+            "META_WHATSAPP_CONNECT_APP_SECRET=${META_WHATSAPP_CONNECT_APP_SECRET//[$'\r\n']/}"
 
       - name: Roll out the freshly-built image by its immutable :<sha> tag
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch')

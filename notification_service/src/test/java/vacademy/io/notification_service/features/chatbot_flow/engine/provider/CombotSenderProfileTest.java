@@ -54,6 +54,19 @@ class CombotSenderProfileTest {
     }
 
     @Test
+    void onlyNumbersConnectedWithTheButtonGetNoCalling() {
+        settings(META_SETTINGS);
+        assertThat(provider.callingCredentials(INSTITUTE)).as("keys typed in by hand").isNotNull();
+        provider.evictConfig(INSTITUTE);
+        settings("""
+                {"setting":{"WHATSAPP_SETTING":{"data":{"UTILITY_WHATSAPP":{"provider":"META","meta":{
+                  "connected_via":"EMBEDDED_SIGNUP","access_token":"tok","app_id":"9","phoneNumberId":"1234567890"}}}}}}""");
+        assertThat(provider.callingCredentials(INSTITUTE)).isNull();
+        metaAnswers("{\"verified_name\":\"Demo\",\"display_phone_number\":\"+91 1\"}");
+        assertThat(provider.senderProfile(INSTITUTE).businessName()).as("sending still works").isEqualTo("Demo");
+    }
+
+    @Test
     @SuppressWarnings("unchecked")
     void readsTheBusinessNameAndNumberFromThePhoneNumber() {
         settings(META_SETTINGS);
