@@ -1320,6 +1320,25 @@ export default function StudentDisplaySettings(): JSX.Element {
                         />
                         <Label className="text-xs">{t('courseDetails.hideTags')}</Label>
                     </div>
+                    <div className="flex items-start gap-2">
+                        <Switch
+                            checked={settings.courseDetails.hideSlideTypeLabels ?? false}
+                            onCheckedChange={(v) =>
+                                update('courseDetails', {
+                                    ...settings.courseDetails,
+                                    hideSlideTypeLabels: v,
+                                })
+                            }
+                        />
+                        <div className="flex flex-col gap-0.5">
+                            <Label className="text-xs">
+                                {t('courseDetails.hideSlideTypeLabels')}
+                            </Label>
+                            <p className="max-w-prose text-xs text-muted-foreground">
+                                {t('courseDetails.hideSlideTypeLabelsHint')}
+                            </p>
+                        </div>
+                    </div>
                     <div className="flex items-center gap-2">
                         <Switch
                             checked={settings.courseDetails.showCourseContentPrefixes}

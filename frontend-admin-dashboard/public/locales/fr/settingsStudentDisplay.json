@@ -146,6 +146,8 @@
         "showTeachers": "Afficher les enseignants (page des détails du cours)",
         "showCourseConfiguration": "Afficher la configuration du cours",
         "hideTags": "Masquer les étiquettes du cours (ENGLISH, E-LEARNING…) au-dessus du titre",
+        "hideSlideTypeLabels": "Masquer le type des diapositives (Video, PDF, Document, SCORM, Quiz…)",
+        "hideSlideTypeLabelsHint": "Les apprenants ne voient que le titre de diapositive que vous avez saisi, sans type, sur la page du cours du site, le catalogue, l'aperçu gratuit, leur page de cours, le tableau de bord et la visionneuse de diapositives.",
         "showCourseContentPrefixes": "Afficher les préfixes du contenu du cours",
         "courseOverviewVisible": "Aperçu du cours visible",
         "showSlidesData": "Afficher les données des diapositives",

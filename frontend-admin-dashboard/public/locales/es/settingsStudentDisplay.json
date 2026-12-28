@@ -146,6 +146,8 @@
         "showTeachersHint": "El primer autor siempre se muestra con su foto, subtítulo y biografía. Actívalo para listar a todos los profesores asignados al lote. Los correos electrónicos nunca se muestran a los estudiantes.",
         "showCourseConfiguration": "Mostrar la configuración del curso",
         "hideTags": "Ocultar las etiquetas del curso (ENGLISH, E-LEARNING…) sobre el título",
+        "hideSlideTypeLabels": "Ocultar el tipo de diapositiva (Video, PDF, Document, SCORM, Quiz…)",
+        "hideSlideTypeLabelsHint": "Los estudiantes solo ven el título de diapositiva que escribiste, sin tipo, en la página del curso del sitio web, el catálogo, la vista previa gratuita, su página del curso, el panel y el visor de diapositivas.",
         "showCourseContentPrefixes": "Mostrar prefijos del contenido del curso",
         "courseOverviewVisible": "Resumen del curso visible",
         "showSlidesData": "Mostrar datos de las diapositivas",

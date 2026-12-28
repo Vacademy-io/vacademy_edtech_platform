@@ -147,6 +147,8 @@
         "showTeachersHint": "The first author is always shown with their photo, subtitle and bio. Turn this on to list every teacher assigned to the batch. Email addresses are never shown to learners.",
         "showCourseConfiguration": "Show Course Configuration",
         "hideTags": "Hide the course tags (ENGLISH, E-LEARNING…) above the title",
+        "hideSlideTypeLabels": "Hide slide type labels (Video, PDF, Document, SCORM, Quiz…)",
+        "hideSlideTypeLabelsHint": "Learners see only the slide title you typed, with no type label, on the website course page, the catalogue, free preview, their course page, the dashboard and the slide viewer.",
         "showCourseContentPrefixes": "Show Course Content Prefixes",
         "courseOverviewVisible": "Course Overview Visible",
         "showSlidesData": "Show Slides Data",
