@@ -105,7 +105,9 @@
             "formatLabel": "Formato del curso desde el sitio web",
             "noFormat": "No mostrar el formato del curso",
             "missingSite": "{{tag}} (sitio web no encontrado)",
-            "formatHint": "Muestra el formato de cada curso (libros electrónicos, sesiones en vivo…) según los formatos de curso de este sitio web."
+            "formatHint": "Muestra el formato de cada curso (libros electrónicos, sesiones en vivo…) según los formatos de curso de este sitio web.",
+            "paymentMode": "Mostrar el método de pago (p. ej., UPI, Razorpay)",
+            "transactionId": "Mostrar el ID de transacción"
         }
     },
     "tax": {

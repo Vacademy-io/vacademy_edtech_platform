@@ -108,7 +108,9 @@
             "formatLabel": "Course format from website",
             "noFormat": "Don't show course format",
             "missingSite": "{{tag}} (website not found)",
-            "formatHint": "Shows each course's format (E-books, Live sessions…) as set up in this website's course formats."
+            "formatHint": "Shows each course's format (E-books, Live sessions…) as set up in this website's course formats.",
+            "paymentMode": "Show payment mode (e.g. UPI, Razorpay)",
+            "transactionId": "Show transaction ID"
         }
     },
     "tax": {

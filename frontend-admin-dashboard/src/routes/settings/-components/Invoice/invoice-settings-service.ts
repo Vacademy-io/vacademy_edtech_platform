@@ -202,6 +202,10 @@ export interface InvoiceSettingsData {
      * CourseFormatResolver on the backend.
      */
     courseFormatSiteTag?: string;
+    /** Show how the payment was made in an invoice item's Description. Unset = shown. */
+    itemDescriptionShowPaymentMode?: boolean;
+    /** Show the payment's transaction id in an invoice item's Description. Unset = shown. */
+    itemDescriptionShowTransactionId?: boolean;
     /** Date the receipt by the payment's date instead of the day it is generated. Read by InvoiceService. */
     receiptDateFromPayment?: boolean;
     /**

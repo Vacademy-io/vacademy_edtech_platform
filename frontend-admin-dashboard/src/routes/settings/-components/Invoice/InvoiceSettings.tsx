@@ -778,6 +778,8 @@ export default function InvoiceSettings() {
 
                     <InvoiceItemDescriptionSection
                         courseFormatSiteTag={settings.courseFormatSiteTag}
+                        showPaymentMode={settings.itemDescriptionShowPaymentMode !== false}
+                        showTransactionId={settings.itemDescriptionShowTransactionId !== false}
                         onChange={update}
                     />
                 </CardContent>

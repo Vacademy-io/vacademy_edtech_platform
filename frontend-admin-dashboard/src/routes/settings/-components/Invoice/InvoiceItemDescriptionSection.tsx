@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import {
     Select,
@@ -16,18 +17,28 @@ const NO_FORMAT = '__none__';
 
 export interface InvoiceItemDescriptionPatch {
     courseFormatSiteTag?: string;
+    itemDescriptionShowPaymentMode?: boolean;
+    itemDescriptionShowTransactionId?: boolean;
 }
 
 interface Props {
     courseFormatSiteTag: string | undefined;
+    showPaymentMode: boolean;
+    showTransactionId: boolean;
     onChange: (patch: InvoiceItemDescriptionPatch) => void;
 }
 
 /**
  * What an invoice item's Description shows: the course format taken from one of the
- * institute's websites (INVOICE_SETTING.courseFormatSiteTag).
+ * institute's websites (INVOICE_SETTING.courseFormatSiteTag), the payment mode and the
+ * transaction id (INVOICE_SETTING.itemDescriptionShowPaymentMode / ...ShowTransactionId).
  */
-export function InvoiceItemDescriptionSection({ courseFormatSiteTag, onChange }: Props) {
+export function InvoiceItemDescriptionSection({
+    courseFormatSiteTag,
+    showPaymentMode,
+    showTransactionId,
+    onChange,
+}: Props) {
     const { t } = useTranslation('settingsInvoice');
     const instituteId = getCurrentInstituteId();
     const { data: sites, isLoading } = useQuery({
@@ -80,6 +91,26 @@ export function InvoiceItemDescriptionSection({ courseFormatSiteTag, onChange }:
                 <p className="text-xs text-muted-foreground">
                     {t('general.itemDescription.formatHint')}
                 </p>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+                <Label htmlFor="invoice-item-payment-mode" className="cursor-pointer">
+                    {t('general.itemDescription.paymentMode')}
+                </Label>
+                <Switch
+                    id="invoice-item-payment-mode"
+                    checked={showPaymentMode}
+                    onCheckedChange={(v) => onChange({ itemDescriptionShowPaymentMode: v })}
+                />
+            </div>
+            <div className="flex items-center justify-between gap-4">
+                <Label htmlFor="invoice-item-transaction-id" className="cursor-pointer">
+                    {t('general.itemDescription.transactionId')}
+                </Label>
+                <Switch
+                    id="invoice-item-transaction-id"
+                    checked={showTransactionId}
+                    onCheckedChange={(v) => onChange({ itemDescriptionShowTransactionId: v })}
+                />
             </div>
         </div>
     );
