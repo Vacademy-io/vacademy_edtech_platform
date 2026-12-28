@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useHideSlideTypeLabels } from "@/hooks/use-hide-slide-type-labels";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Storage } from "@/utils/storage-plugin";
@@ -111,6 +112,7 @@ const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
 const AssessmentSlideViewer = ({ activeItem }: AssessmentSlideViewerProps) => {
   const { t } = useTranslation("studyContent");
+  const hideTypeLabel = useHideSlideTypeLabels();
   const navigate = useNavigate();
   // package_session_id of the course this slide is being viewed in — the batch
   // the learner is enrolled in for this assessment.
@@ -379,9 +381,11 @@ const AssessmentSlideViewer = ({ activeItem }: AssessmentSlideViewerProps) => {
             <ListChecks className="size-6" />
           </div>
           <div className="flex flex-col gap-1">
-            <span className="text-2xs uppercase tracking-wide text-neutral-500">
-              {t("assessmentSlide.eyebrow")}
-            </span>
+            {!hideTypeLabel && (
+              <span className="text-2xs uppercase tracking-wide text-neutral-500">
+                {t("assessmentSlide.eyebrow")}
+              </span>
+            )}
             <h2 className="text-xl font-semibold leading-snug text-neutral-900">
               {isLoading
                 ? t("assessmentSlide.loading")

@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import { useHideSlideTypeLabels } from "@/hooks/use-hide-slide-type-labels";
 import DOMPurify from "dompurify";
 import { useTranslation } from "react-i18next";
 import {
@@ -288,6 +289,7 @@ function ThreadBody({
  */
 export function DiscussionSlide({ slide }: { slide: Slide }) {
   const { t } = useTranslation("studyContent");
+  const hideTypeLabel = useHideSlideTypeLabels();
   const prompt = readDiscussionPrompt(slide.document_slide?.published_data);
   const { ids, ready } = useDiscussionContext(slide.id);
   const query = useDiscussionThread(ids, ready);
@@ -311,12 +313,14 @@ export function DiscussionSlide({ slide }: { slide: Slide }) {
             "[.ui-play_&]:rounded-play-card [.ui-cleaner-play_&]:bg-cp-gold-tint"
           )}
         >
-          <p className="inline-flex items-center gap-2 text-caption font-semibold text-muted-foreground">
-            <span className="flex size-7 items-center justify-center rounded-full bg-background text-primary-500">
-              <ChatsCircle size={16} weight="fill" aria-hidden />
-            </span>
-            {t("discussion.eyebrow")}
-          </p>
+          {!hideTypeLabel && (
+            <p className="inline-flex items-center gap-2 text-caption font-semibold text-muted-foreground">
+              <span className="flex size-7 items-center justify-center rounded-full bg-background text-primary-500">
+                <ChatsCircle size={16} weight="fill" aria-hidden />
+              </span>
+              {t("discussion.eyebrow")}
+            </p>
+          )}
           <DiscussionPrompt html={prompt} fallback={slide.title} />
           {thread && VisibilityIcon && (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-caption text-muted-foreground">

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useHideSlideTypeLabels } from "@/hooks/use-hide-slide-type-labels";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { MyButton } from "@/components/design-system/button";
@@ -79,6 +80,7 @@ export const QuizStartCard: React.FC<QuizStartCardProps> = ({
   onStart,
 }) => {
   const { t } = useTranslation("libraryCommonB");
+  const hideTypeLabel = useHideSlideTypeLabels();
   const isFun = useFunTheme();
   const timed = timeLimitMinutes != null && timeLimitMinutes > 0;
   const limited = maxAttempts != null;
@@ -108,7 +110,10 @@ export const QuizStartCard: React.FC<QuizStartCardProps> = ({
     <div className="flex min-h-full w-full items-center justify-center overflow-y-auto bg-white p-4 sm:p-8">
       <QuizAttemptScreenGuard />
       <div className="w-full max-w-md">
-        <p className="text-xs font-medium text-neutral-500">{t("quizViewer.start.eyebrow")}</p>
+        {/* Labels hidden: an untitled quiz keeps the word as its only heading. */}
+        {(!hideTypeLabel || !title) && (
+          <p className="text-xs font-medium text-neutral-500">{t("quizViewer.start.eyebrow")}</p>
+        )}
         {title && <h2 className="mt-1 text-xl font-semibold leading-snug text-neutral-900">{title}</h2>}
         {about && <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-neutral-600">{about}</p>}
 
