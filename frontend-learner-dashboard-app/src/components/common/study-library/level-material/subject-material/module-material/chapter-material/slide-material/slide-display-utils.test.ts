@@ -31,4 +31,23 @@ describe("computeDisplayTitles", () => {
   it("still drops a pasted heading", () => {
     expect(titles("The World of Science | Notes", "The World of Science | Doubt 01")).toEqual(["Notes", "Doubt 01"]);
   });
+  describe("a slide named exactly like its chapter", () => {
+    const slides = [
+      { id: "a", source_type: "QUIZ", title: "Introduction" },
+      { id: "b", source_type: "QUIZ", title: "Introduction" },
+      { id: "c", source_type: "QUIZ", title: "Introduction: Key Terms" },
+    ] as unknown as Slide[];
+    it("is named by its type by default", () => {
+      const out = computeDisplayTitles(slides, ["Introduction"]);
+      expect(out.get("a")).toMatch(/ 1$/);
+      expect(out.get("b")).toMatch(/ 2$/);
+      expect(out.get("a")).not.toBe("Introduction");
+    });
+    it("keeps the admin's own title when type labels are hidden", () => {
+      const out = computeDisplayTitles(slides, ["Introduction"], true);
+      expect(out.get("a")).toBe("Introduction");
+      expect(out.get("b")).toBe("Introduction");
+      expect(out.get("c")).toBe(computeDisplayTitles(slides, ["Introduction"]).get("c"));
+    });
+  });
 });

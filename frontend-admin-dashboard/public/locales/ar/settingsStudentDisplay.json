@@ -146,6 +146,8 @@
         "showTeachers": "إظهار المعلمين (صفحة تفاصيل الدورة)",
         "showCourseConfiguration": "إظهار إعدادات الدورة",
         "hideTags": "إخفاء وسوم الدورة (ENGLISH, E-LEARNING…) فوق العنوان",
+        "hideSlideTypeLabels": "إخفاء نوع الشريحة (Video, PDF, Document, SCORM, Quiz…)",
+        "hideSlideTypeLabelsHint": "يرى المتعلمون عنوان الشريحة الذي كتبته فقط دون نوعها، في صفحة الدورة على الموقع والكتالوج والمعاينة المجانية وصفحة دورتهم ولوحة التحكم وعارض الشرائح.",
         "showCourseContentPrefixes": "إظهار بادئات محتوى الدورة",
         "courseOverviewVisible": "نظرة عامة على الدورة مرئية",
         "showSlidesData": "إظهار بيانات الشرائح",

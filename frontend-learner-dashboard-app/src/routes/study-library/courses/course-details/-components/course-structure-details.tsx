@@ -10,6 +10,7 @@ import { LockedBadge, LockNotice } from "@/components/drip-conditions";
 import { useDripConditionStore } from "@/stores/study-library/drip-conditions-store";
 import { useCourseDripSchedule } from "@/hooks/use-course-drip-schedule";
 import { useShowContentDescriptions } from "@/hooks/use-content-descriptions";
+import { useHideSlideTypeLabels } from "@/hooks/use-hide-slide-type-labels";
 import { getAuthoredChapterDescription } from "@/constants/chapter-description";
 import type { ContentCardImageFit } from "@/types/student-display-settings";
 import { evaluateDripCondition } from "@/utils/drip-conditions";
@@ -324,6 +325,8 @@ export const CourseStructureDetails = ({
   // Module / chapter descriptions on the Content Structure cards. Follows the
   // admin's Settings → Courses → "Show Module & Chapter Descriptions" toggle.
   const showContentDescriptions = useShowContentDescriptions();
+  // Student Display → hideSlideTypeLabels: rows show the slide title only.
+  const hideSlideTypeLabels = useHideSlideTypeLabels();
   // Helper: format video duration from millis to h:mm:ss or m:ss
   // Outline meta shows rounded minutes ("48 min", "1h 22m") — second
   // precision is noise in a course outline and the old "47:36 mins" read as
@@ -1845,7 +1848,9 @@ export const CourseStructureDetails = ({
         slideId: funCurrent.slide.id,
         title: funCurrent.slide.title ?? "",
         chapterName: funCurrent.chapterName ?? "",
-        typeLabel: getSlideTypeDisplay(funCurrent.slide) || "",
+        typeLabel: hideSlideTypeLabels
+          ? ""
+          : getSlideTypeDisplay(funCurrent.slide) || "",
         fromResume: funCurrent.slide.id === funResumeSlideId,
         subjectId: funCurrent.subjectId,
         moduleId: funCurrent.moduleId,
@@ -1902,9 +1907,12 @@ export const CourseStructureDetails = ({
       }}
       meta={
         getSlideMetaText(slide) ||
-        (slideKind(slide) === "quiz" ? "" : getSlideTypeDisplay(slide)) ||
+        (hideSlideTypeLabels || slideKind(slide) === "quiz"
+          ? ""
+          : getSlideTypeDisplay(slide)) ||
         ""
       }
+      hideTypeTag={hideSlideTypeLabels}
       trailing={
         <DownloadNodeButton
           nodeId={slide.id}
@@ -2786,9 +2794,9 @@ export const CourseStructureDetails = ({
                                                       <span
                                                         className="shrink-0"
                                                         title={
-                                                          getSlideTypeDisplay(
-                                                            slide,
-                                                          ) || undefined
+                                                          hideSlideTypeLabels
+                                                            ? undefined
+                                                            : getSlideTypeDisplay(slide) || undefined
                                                         }
                                                       >
                                                         {getIcon(slide, "4")}
@@ -3116,8 +3124,9 @@ export const CourseStructureDetails = ({
                                         <span
                                           className="shrink-0"
                                           title={
-                                            getSlideTypeDisplay(slide) ||
-                                            undefined
+                                            hideSlideTypeLabels
+                                              ? undefined
+                                              : getSlideTypeDisplay(slide) || undefined
                                           }
                                         >
                                           {getIcon(slide, "4")}
@@ -3362,7 +3371,9 @@ export const CourseStructureDetails = ({
                                   <span
                                     className="shrink-0"
                                     title={
-                                      getSlideTypeDisplay(slide) || undefined
+                                      hideSlideTypeLabels
+                                        ? undefined
+                                        : getSlideTypeDisplay(slide) || undefined
                                     }
                                   >
                                     {getIcon(slide, "4")}
@@ -3541,7 +3552,11 @@ export const CourseStructureDetails = ({
                         )}
                         <span
                           className="shrink-0"
-                          title={getSlideTypeDisplay(slide) || undefined}
+                          title={
+                            hideSlideTypeLabels
+                              ? undefined
+                              : getSlideTypeDisplay(slide) || undefined
+                          }
                         >
                           {getIcon(slide, "4")}
                         </span>
@@ -4134,16 +4149,18 @@ export const CourseStructureDetails = ({
                             </div>
 
                             <div className="flex flex-wrap items-center gap-2 mt-2">
-                              <Badge
-                                variant="secondary"
-                                className="bg-neutral-100 text-neutral-500 font-normal hover:bg-neutral-200 text-xs"
-                              >
-                                {getSlideTypeDisplay(sl) ||
-                                  getTerminology(
-                                    ContentTerms.Slides,
-                                    SystemTerms.Slides,
-                                  )}
-                              </Badge>
+                              {!hideSlideTypeLabels && (
+                                <Badge
+                                  variant="secondary"
+                                  className="bg-neutral-100 text-neutral-500 font-normal hover:bg-neutral-200 text-xs"
+                                >
+                                  {getSlideTypeDisplay(sl) ||
+                                    getTerminology(
+                                      ContentTerms.Slides,
+                                      SystemTerms.Slides,
+                                    )}
+                                </Badge>
+                              )}
 
                               {isSlideLocked && <LockedBadge size="sm" />}
                               {/* Offline download for this slide. The card-style

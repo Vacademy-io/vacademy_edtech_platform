@@ -11,6 +11,7 @@ import { firstGrapheme } from "@/components/design-system/fun/CourseArt";
 import { brandNearLiveRed } from "@/components/design-system/fun/brand-colours";
 import { courseIdsNeedingBatchNames, useBatchNames } from "@/components/design-system/fun/batch-names";
 import { useHideProgress } from "@/hooks/use-hide-progress";
+import { useHideSlideTypeLabels } from "@/hooks/use-hide-slide-type-labels";
 import { useFunVariant } from "@/hooks/use-fun-variant";
 import { useEnrolledFurthestPercent, useEnrolledStanding } from "@/hooks/use-enrolled-standing";
 import { countWorthShowing, NEARLY_DONE_PERCENT, shownCoursePercent } from "@/lib/learner-state/course-progress";
@@ -149,6 +150,8 @@ export function FunHomeTop(props: FunHomeTopProps) {
     taskProgress: props.taskProgress,
   });
   const hideProgress = useHideProgress();
+  // Student Display → hideSlideTypeLabels: no "Video" / "PDF" under the lesson title.
+  const hideSlideTypeLabels = useHideSlideTypeLabels();
   const standing = useEnrolledStanding();
   const furthestPercent = useEnrolledFurthestPercent();
   const enrolled = useFunEnrolledCourses();
@@ -221,7 +224,7 @@ export function FunHomeTop(props: FunHomeTopProps) {
       // No bar at 0%: the card says Continue, and an empty bar beside it reads as nothing done.
       const shown = heroBarPercent(percent, hideProgress);
       const listed = props.serverSlides?.find((s) => s.slide_id === resume.slideId);
-      const typeKey = listed?.source_type ? `hero.type.${listed.source_type}` : null;
+      const typeKey = listed?.source_type && !hideSlideTypeLabels ? `hero.type.${listed.source_type}` : null;
       const typeLabel = typeKey && t(typeKey) !== typeKey ? t(typeKey) : null;
       const quietNote = hideProgress === true ? typeLabel ?? (heroEnrolled?.levelName || null) : null;
       card = (

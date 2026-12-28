@@ -146,6 +146,8 @@
         "showTeachers": "शिक्षक दिखाएं (कोर्स विवरण पेज)",
         "showCourseConfiguration": "कोर्स कॉन्फ़िगरेशन दिखाएं",
         "hideTags": "शीर्षक के ऊपर कोर्स टैग (ENGLISH, E-LEARNING…) छिपाएं",
+        "hideSlideTypeLabels": "स्लाइड टाइप लेबल (Video, PDF, Document, SCORM, Quiz…) छिपाएं",
+        "hideSlideTypeLabelsHint": "लर्नर को सिर्फ़ वही स्लाइड टाइटल दिखेगा जो आपने लिखा है, टाइप लेबल नहीं — वेबसाइट कोर्स पेज, कैटलॉग, फ़्री प्रीव्यू, उनके कोर्स पेज, डैशबोर्ड और स्लाइड व्यूअर में।",
         "showCourseContentPrefixes": "कोर्स कंटेंट प्रीफ़िक्स दिखाएं",
         "courseOverviewVisible": "कोर्स ओवरव्यू दृश्यमान",
         "showSlidesData": "स्लाइड्स डेटा दिखाएं",

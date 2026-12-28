@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 vi.mock("react-i18next", () => ({ useTranslation: (ns: string) => ({ t: (key: string) => `${ns}:${key}` }) }));
+// The institute's "hide slide type labels" setting is read over the network; off here.
+vi.mock("@/hooks/use-hide-slide-type-labels", () => ({ useHideSlideTypeLabels: () => false }));
 vi.mock("./use-quiz-place", () => ({
   useQuizPlace: () => ({ courseId: "", colourClass: "", courseName: null, chapterName: null, courseTerm: "Course", toCourse: () => {} }),
 }));

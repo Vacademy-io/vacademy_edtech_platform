@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useHideSlideTypeLabels } from "@/hooks/use-hide-slide-type-labels";
 import { announceSlideCompleted } from "@/services/slide-engagement";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -17,6 +18,7 @@ import { parsePollSlide, votePercent } from "./activity-utils";
  */
 export function PollSlide({ slide }: { slide: Slide }) {
   const { t } = useTranslation("studyContent");
+  const hideTypeLabel = useHideSlideTypeLabels();
   const queryClient = useQueryClient();
   const poll = useMemo(
     () => parsePollSlide(slide.document_slide?.published_data),
@@ -61,9 +63,11 @@ export function PollSlide({ slide }: { slide: Slide }) {
           <ChartBar size={20} weight="duotone" aria-hidden />
         </span>
         <div className="min-w-0 space-y-1">
-          <p className="text-caption font-medium uppercase tracking-wide text-muted-foreground">
-            {t("activity.poll.label")}
-          </p>
+          {!hideTypeLabel && (
+            <p className="text-caption font-medium uppercase tracking-wide text-muted-foreground">
+              {t("activity.poll.label")}
+            </p>
+          )}
           <h2 dir="auto" className="whitespace-pre-wrap text-h3 font-semibold text-foreground">
             {poll.question}
           </h2>

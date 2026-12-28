@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
+import { useHideSlideTypeLabels } from "@/hooks/use-hide-slide-type-labels";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -60,6 +61,7 @@ function when(iso: string | null, locale: string): string {
  */
 export function SimulationSlide({ slide }: { slide: Slide }) {
   const { t, i18n } = useTranslation("studyContent");
+  const hideTypeLabel = useHideSlideTypeLabels();
   const { ids, ready } = useDiscussionContext(slide.id);
   const manifest = useMemo(
     () => parseSimulationManifest(slide.document_slide?.published_data),
@@ -182,10 +184,12 @@ export function SimulationSlide({ slide }: { slide: Slide }) {
         <div className="flex flex-col gap-6 p-card-lg lg:col-span-3 lg:p-8">
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="outline" className="border-primary-200 bg-primary-50 text-primary-500">
-                <Strategy className="size-3.5" weight="fill" aria-hidden />
-                {t("simulation.label")}
-              </Badge>
+              {!hideTypeLabel && (
+                <Badge variant="outline" className="border-primary-200 bg-primary-50 text-primary-500">
+                  <Strategy className="size-3.5" weight="fill" aria-hidden />
+                  {t("simulation.label")}
+                </Badge>
+              )}
               <Badge variant="outline" className="border-border bg-background text-muted-foreground">
                 {t(assessment ? "simulation.mode.assessment" : "simulation.mode.practice")}
               </Badge>

@@ -31,6 +31,7 @@ import type { FreeLesson } from "./free-preview/free-preview-api";
 import { FreeTag, freeLessonLimitText } from "./free-preview/FreeTag";
 import { mapWithConcurrency } from "../-utils/map-with-concurrency";
 import { SubjectTileGrid, ContentDrillCrumb } from "./SubjectTileGrid";
+import { useHideSlideTypeLabels } from "@/hooks/use-hide-slide-type-labels";
 
 interface SubjectType {
   id: string;
@@ -135,8 +136,10 @@ const SlideRow: React.FC<{
   Icon: React.ElementType;
   color: string;
   label: string;
+  /** Student Display → hideSlideTypeLabels: title only, no "(Video)". */
+  hideLabel?: boolean;
   freePreview?: FreePreviewRows;
-}> = ({ slide, Icon, color, label, freePreview }) => {
+}> = ({ slide, Icon, color, label, hideLabel = false, freePreview }) => {
   const { t } = useTranslation("coursePlayerB");
   const free = freePreview?.lessons.find((l) => l.slide_id === slide.id);
   const limit = free ? freeLessonLimitText(t, free) : "";
@@ -146,11 +149,14 @@ const SlideRow: React.FC<{
       <div className="flex-1 min-w-0 overflow-hidden">
         <div className="flex items-center gap-2 min-w-0">
           <span className="text-sm font-medium text-catalogue-text-primary break-words truncate">
-            {slide.title}
+            {/* An untitled slide keeps its type as the name, so the row is never blank. */}
+            {slide.title || (hideLabel ? label : null)}
           </span>
-          <span className="text-xs text-catalogue-text-muted whitespace-nowrap flex-shrink-0">
-            ({label})
-          </span>
+          {!hideLabel && (
+            <span className="text-xs text-catalogue-text-muted whitespace-nowrap flex-shrink-0">
+              ({label})
+            </span>
+          )}
         </div>
         {limit && <span className="block text-xs text-catalogue-text-muted">{limit}</span>}
       </div>
@@ -189,6 +195,7 @@ export const CourseStructureDetails: React.FC<CourseStructureDetailsProps> = ({
   freePreview,
 }) => {
   const { t } = useTranslation("coursePlayerA");
+  const hideSlideTypeLabels = useHideSlideTypeLabels(instituteId);
   const courseTerm = getTerminology(ContentTerms.Course, SystemTerms.Course);
   const moduleTerm = getTerminology(ContentTerms.Modules, SystemTerms.Modules);
   const chapterTerm = getTerminology(ContentTerms.Chapters, SystemTerms.Chapters);
@@ -708,7 +715,7 @@ export const CourseStructureDetails: React.FC<CourseStructureDetailsProps> = ({
         {slides.map((slide, index) => {
           const { Icon, color, label } = getSlideIcon(slide);
           return (
-            <SlideRow key={`${slide.id}-${index}`} slide={slide} Icon={Icon} color={color} label={label} freePreview={freePreview} />
+            <SlideRow key={`${slide.id}-${index}`} slide={slide} Icon={Icon} color={color} label={label} hideLabel={hideSlideTypeLabels} freePreview={freePreview} />
           );
         })}
       </div>
@@ -864,7 +871,7 @@ export const CourseStructureDetails: React.FC<CourseStructureDetailsProps> = ({
             slides.forEach((slide, slideIndex) => {
               const { Icon, color, label } = getSlideIcon(slide);
               result.push(
-                <SlideRow key={`${slide.id}-${slideIndex}`} slide={slide} Icon={Icon} color={color} label={label} freePreview={freePreview} />
+                <SlideRow key={`${slide.id}-${slideIndex}`} slide={slide} Icon={Icon} color={color} label={label} hideLabel={hideSlideTypeLabels} freePreview={freePreview} />
               );
             });
           }
@@ -935,7 +942,7 @@ export const CourseStructureDetails: React.FC<CourseStructureDetailsProps> = ({
             slides.forEach((slide: Slide, slideIndex: number) => {
               const { Icon, color, label } = getSlideIcon(slide);
               result.push(
-                <SlideRow key={`${slide.id}-${slideIndex}`} slide={slide} Icon={Icon} color={color} label={label} freePreview={freePreview} />
+                <SlideRow key={`${slide.id}-${slideIndex}`} slide={slide} Icon={Icon} color={color} label={label} hideLabel={hideSlideTypeLabels} freePreview={freePreview} />
               );
             });
           }
@@ -1099,7 +1106,7 @@ export const CourseStructureDetails: React.FC<CourseStructureDetailsProps> = ({
               slides.forEach((slide: Slide, slideIndex: number) => {
                 const { Icon, color, label } = getSlideIcon(slide);
                 result.push(
-                  <SlideRow key={`${slide.id}-${slideIndex}`} slide={slide} Icon={Icon} color={color} label={label} freePreview={freePreview} />
+                  <SlideRow key={`${slide.id}-${slideIndex}`} slide={slide} Icon={Icon} color={color} label={label} hideLabel={hideSlideTypeLabels} freePreview={freePreview} />
                 );
               });
             }
@@ -1342,7 +1349,7 @@ export const CourseStructureDetails: React.FC<CourseStructureDetailsProps> = ({
                 slides.forEach((slide: Slide, slideIndex: number) => {
                   const { Icon, color, label } = getSlideIcon(slide);
                   result.push(
-                    <SlideRow key={`${slide.id}-${slideIndex}`} slide={slide} Icon={Icon} color={color} label={label} freePreview={freePreview} />
+                    <SlideRow key={`${slide.id}-${slideIndex}`} slide={slide} Icon={Icon} color={color} label={label} hideLabel={hideSlideTypeLabels} freePreview={freePreview} />
                   );
                 });
               }

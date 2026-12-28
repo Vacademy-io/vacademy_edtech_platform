@@ -263,6 +263,13 @@ export interface StudentCourseDetailsSettings {
     showCourseConfiguration: boolean;
     /** Hide the course's tag chips (ENGLISH, E-LEARNING…) above its title. Default false (shown). */
     hideTags?: boolean;
+    /**
+     * Hide the slide TYPE labels (Video, PDF, Document, SCORM Package, Quiz…)
+     * learners see beside slide titles — website course page, catalogue,
+     * free preview, course page and the slide viewer. Only the title the admin
+     * typed stays. Default false (labels shown).
+     */
+    hideSlideTypeLabels?: boolean;
     showCourseContentPrefixes: boolean;
     courseOverview: { visible: boolean; showSlidesData: boolean };
     slidesView: {

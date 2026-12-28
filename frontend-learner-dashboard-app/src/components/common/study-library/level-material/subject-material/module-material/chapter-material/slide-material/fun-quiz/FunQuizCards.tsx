@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useHideSlideTypeLabels } from "@/hooks/use-hide-slide-type-labels";
 import { useTranslation } from "react-i18next";
 import { Alarm, ClockCountdown, Lightning, Question, Timer } from "@phosphor-icons/react";
 import { FunButton } from "@/components/design-system/fun/FunButton";
@@ -47,6 +48,7 @@ export function FunQuizStartCard({
   guard,
 }: FunQuizStartCardProps) {
   const { t } = useTranslation("libraryCommonB");
+  const hideTypeLabel = useHideSlideTypeLabels();
   const place = useQuizPlace();
   const where = joinPlace(place.courseName, place.chapterName);
   const timed = timeLimitMinutes != null && timeLimitMinutes > 0;
@@ -56,12 +58,14 @@ export function FunQuizStartCard({
     <div className={cn("fun-quiz fun-quiz-start", place.colourClass)}>
       {guard}
       <div className="fun-quiz-start__body">
-        <p className="fun-quiz-start__kind">
-          <span aria-hidden="true" className="fun-quiz-start__kind-icon">
-            <Lightning weight="fill" />
-          </span>
-          {t("quizViewer.start.eyebrow")}
-        </p>
+        {(!hideTypeLabel || !title) && (
+          <p className="fun-quiz-start__kind">
+            <span aria-hidden="true" className="fun-quiz-start__kind-icon">
+              <Lightning weight="fill" />
+            </span>
+            {t("quizViewer.start.eyebrow")}
+          </p>
+        )}
         {title && <h2 className="fun-quiz-start__title">{title}</h2>}
         {where && <p className="fun-quiz-start__where">{where}</p>}
         {about && <p className="fun-quiz-start__about">{about}</p>}

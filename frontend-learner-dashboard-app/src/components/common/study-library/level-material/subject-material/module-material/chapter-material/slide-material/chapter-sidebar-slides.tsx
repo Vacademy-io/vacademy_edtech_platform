@@ -47,6 +47,7 @@ import { getSlideTypeColors } from "./slide-type-colors";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 import { useFunTheme } from "@/hooks/use-fun-theme";
+import { useHideSlideTypeLabels } from "@/hooks/use-hide-slide-type-labels";
 import { courseColourClass } from "@/components/design-system/fun/course-palette";
 import { FunSlideRow } from "@/routes/study-library/courses/course-details/-components/fun/FunOutline";
 import { slideKind, slideRowState } from "@/routes/study-library/courses/course-details/-components/fun/course-outline";
@@ -334,6 +335,7 @@ const SlideItem = ({
   isLocked,
   unlockMessage,
   packageSessionId,
+  hideTypeLabel = false,
 }: {
   slide: Slide;
   index: number;
@@ -342,6 +344,8 @@ const SlideItem = ({
   isLocked?: boolean;
   unlockMessage?: string;
   packageSessionId?: string;
+  /** Student Display → hideSlideTypeLabels: title only, no "Video"/"PDF" line. */
+  hideTypeLabel?: boolean;
 }) => {
   const { t } = useTranslation("studyContent");
   const [mediaKind, setMediaKind] = useState<"audio" | "video" | null>(null);
@@ -504,7 +508,7 @@ const SlideItem = ({
           return t("slideDetails.questionCount", { count: questionCount });
         }
       }
-      return t("slideType.assignment");
+      return hideTypeLabel ? "" : t("slideType.assignment");
     }
 
     // Quiz slides - check for quiz questions
@@ -521,7 +525,7 @@ const SlideItem = ({
           return t("slideDetails.questionCount", { count: questionCount });
         }
       }
-      return t("slideType.quiz");
+      return hideTypeLabel ? "" : t("slideType.quiz");
     }
 
     return "";
@@ -597,19 +601,23 @@ const SlideItem = ({
                 >
                   {getSlideTitle()}
                 </h4>
-                <div className="flex items-center gap-1.5 mt-0.5">
-                  <span className={`inline-flex items-center gap-0.5 text-xs font-medium [.ui-play_&]:font-semibold ${typeColors.text}`}>
-                    <span className={`w-1 h-1 rounded-full ${typeColors.dot}`}></span>
-                    {slide.source_type === "VIDEO" && mediaKind === "audio"
-                      ? "Audio"
-                      : getSlideTypeDisplay(slide)}
-                  </span>
-                  {getContentDetails(slide) && (
-                    <span className="text-3xs text-gray-400">
-                      {getContentDetails(slide)}
-                    </span>
-                  )}
-                </div>
+                {(!hideTypeLabel || getContentDetails(slide)) && (
+                  <div className="flex items-center gap-1.5 mt-0.5">
+                    {!hideTypeLabel && (
+                      <span className={`inline-flex items-center gap-0.5 text-xs font-medium [.ui-play_&]:font-semibold ${typeColors.text}`}>
+                        <span className={`w-1 h-1 rounded-full ${typeColors.dot}`}></span>
+                        {slide.source_type === "VIDEO" && mediaKind === "audio"
+                          ? "Audio"
+                          : getSlideTypeDisplay(slide)}
+                      </span>
+                    )}
+                    {getContentDetails(slide) && (
+                      <span className="text-3xs text-gray-400">
+                        {getContentDetails(slide)}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Right side: progress or status */}
@@ -654,11 +662,18 @@ const SlideItem = ({
           sideOffset={4}
         >
           <p className="font-medium text-xs leading-snug">{getSlideTitle()}</p>
-          <p className="text-3xs text-gray-400 mt-0.5">
-            {getSlideTypeDisplay(slide)}
-            {getContentDetails(slide) && ` · ${getContentDetails(slide)}`}
-            {slide.percentage_completed != null && ` · ${slide.percentage_completed.toFixed(0)}%`}
-          </p>
+          {(() => {
+            const parts = [
+              hideTypeLabel ? "" : getSlideTypeDisplay(slide),
+              getContentDetails(slide),
+              slide.percentage_completed != null
+                ? `${slide.percentage_completed.toFixed(0)}%`
+                : "",
+            ].filter(Boolean);
+            return parts.length > 0 ? (
+              <p className="text-3xs text-gray-400 mt-0.5">{parts.join(" · ")}</p>
+            ) : null;
+          })()}
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>
@@ -689,6 +704,7 @@ const assessmentLockMessage = (
 
 export const ChapterSidebarSlides = () => {
   const { t } = useTranslation("studyContent");
+  const hideSlideTypeLabels = useHideSlideTypeLabels();
   const { activeItem, setActiveItem, items, slideEvaluations } =
     useContentStore();
   const router = useRouter();
@@ -839,7 +855,12 @@ export const ChapterSidebarSlides = () => {
                   unlockMessage={unlockMessage}
                   clickable={!locked}
                   onOpen={openSlide}
-                  meta={slideKind(slide) === "quiz" ? "" : getSlideTypeDisplay(slide)}
+                  meta={
+                    hideSlideTypeLabels || slideKind(slide) === "quiz"
+                      ? ""
+                      : getSlideTypeDisplay(slide)
+                  }
+                  hideTypeTag={hideSlideTypeLabels}
                   activeStyle
                   trailing={
                     <DownloadNodeButton
@@ -863,6 +884,7 @@ export const ChapterSidebarSlides = () => {
               isLocked={locked}
               unlockMessage={unlockMessage}
               packageSessionId={sessionId}
+              hideTypeLabel={hideSlideTypeLabels}
               onClick={async () => {
                 // Don't navigate if slide is locked
                 if (locked) {

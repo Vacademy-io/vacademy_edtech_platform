@@ -5,6 +5,7 @@ import { BookOpen, FilePdf, FileText, Headphones, ListChecks, PlayCircle, Presen
 import type { DashbaordResponse, DashboardSlide } from "../../-types/dashboard-data-types";
 import { ChevronIcon } from "./fun-icons";
 import { foldCount } from "./home-state";
+import { useHideSlideTypeLabels } from "@/hooks/use-hide-slide-type-labels";
 
 /**
  * The Continue Learning widget in the Fun skin ("Jump back in"). The hero offers one
@@ -49,6 +50,7 @@ export function FunContinueFold({
   onResumeClick?: (slide: DashboardSlide) => void;
 }) {
   const { t } = useTranslation("funHome");
+  const hideSlideTypeLabels = useHideSlideTypeLabels();
   if (isLoading || !data?.slides?.length) return null;
   const others = foldCount(
     data.slides.map((slide) => slide.slide_id),
@@ -83,7 +85,8 @@ export function FunContinueFold({
         {rows.map((slide) => {
           const TypeIcon = TYPE_ICON[slide.source_type] ?? BookOpen;
           const typeKey = `hero.type.${slide.source_type}`;
-          const type = t(typeKey) !== typeKey ? t(typeKey) : null;
+          const typeName = t(typeKey) !== typeKey ? t(typeKey) : null;
+          const type = hideSlideTypeLabels ? null : typeName;
           return (
             <li key={slide.slide_id}>
               <button type="button" className="fun-row fun-row--link fun-jump__row" onClick={() => onResumeClick!(slide)}>
@@ -92,7 +95,8 @@ export function FunContinueFold({
                 </span>
                 <span className="fun-row__words">
                   <span className="fun-row__title fun-clamp-2">
-                    <bdi>{slide.slide_title}</bdi>
+                    {/* Labels hidden: an untitled lesson still goes by its type. */}
+                    <bdi>{slide.slide_title || (hideSlideTypeLabels ? typeName : null)}</bdi>
                   </span>
                   {type && <span className="fun-row__meta fun-jump__meta">{type}</span>}
                 </span>
