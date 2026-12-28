@@ -312,7 +312,8 @@ class CompleteCallback(BaseModel):
 # Machine codes for a failed copy (spec 8.3). ai_service emits the ones it can
 # detect; the rest are set by assessment_service.
 CopyFailureCode = Literal[
-    "copy_unreadable", "language_not_supported", "language_needs_confirmation", "file_missing", "file_unavailable",
+    "copy_unreadable", "language_not_supported", "language_needs_confirmation", "paper_mismatch", "file_missing",
+    "file_unavailable",
     "no_gradable_questions", "timed_out", "cancelled", "insufficient_credits",
     "engine_unavailable", "identify_failed",
 ]

@@ -24,7 +24,7 @@ from ..api_key_resolver import ApiKeyResolver
 from ..chat_llm_client import ChatLLMClient
 from ...repositories.copy_check_rubric_repository import CopyCheckRubricRepository
 from ...repositories import copy_check_render_snapshot_repository as render_snapshot
-from . import annotator, answer_language, batch_grading, callbacks, cbe_render, cancellation, copy_structure, deduction_check, deduction_scheme, evaluation_table, language_check, language_feedback, language_vision, locate, math_reread, option_letter, orientation, page_order, review, token_ledger, typed_answers, vision_transcript
+from . import annotator, answer_language, batch_grading, callbacks, cbe_render, cancellation, copy_structure, deduction_check, deduction_scheme, evaluation_table, language_check, language_feedback, language_vision, locate, math_reread, option_letter, orientation, page_order, paper_match, review, token_ledger, typed_answers, vision_transcript
 from .annotator import numbered_otherwise as _numbered_otherwise
 from .choice_groups import counted_awarded, counted_flags, resolve_paper_max
 from .failure import (
@@ -34,6 +34,7 @@ from .failure import (
     LANGUAGE_NEEDS_CONFIRMATION,
     LANGUAGE_NOT_SUPPORTED,
     NO_GRADABLE_QUESTIONS,
+    PAPER_MISMATCH,
     CANCELLED as FAILURE_CANCELLED,
     CopyCheckFailure,
     error_code_for,
@@ -1399,6 +1400,16 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
             await callbacks.question_done(
                 callback_base, process_id, job_id, reported, rubric_version=rubric_version,
             )
+
+        # 3b. A copy written for another paper (the right student, the wrong
+        # test) is refused here, before it is drawn and billed: most of the
+        # paper went unanswered and most of the writing answers none of its
+        # questions (paper_match.py). It used to ship as a 0-mark checked copy.
+        # Dashboard copies only; a partner API copy is returned as before.
+        if not is_api_actor(billing["billing_actor"]) and paper_match.enabled():
+            mismatch = paper_match.check(verdicts, layout_map, choice_groups)
+            if mismatch is not None:
+                raise CopyCheckFailure(PAPER_MISMATCH, paper_match.message(mismatch))
 
         # 4. Burn the corrections onto the copy so the admin screens that resolve
         # a checked copy through evaluated_file_id have a file to show. Best

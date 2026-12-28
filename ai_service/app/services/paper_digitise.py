@@ -21,6 +21,7 @@ Rules that matter here and not in the generic PDF→questions tool:
 from __future__ import annotations
 
 import asyncio
+import copy
 import io
 import json
 import logging
@@ -185,6 +186,7 @@ Extract EVERY question exactly as printed, in order. Return ONLY this JSON:
   "total_marks": number | null,            // the maximum marks the paper states ("MM: 40", "M.M. 40", "Max. Marks 40", "Maximum Marks: 40", "Full Marks 40"), else null
   "duration_minutes": number | null,       // the time allowed the paper states, else null
   "sections": [ {{ "name": "Section A", "instruction": "string", "marks_each": number | null, "question_count": number | null, "total_marks": number | null, "attempt": number | null }} ],
+  "choice_groups": [ {{ "question_numbers": ["11(i)", "11(ii)", "11(iii)"], "section": "Section D" | null, "attempt": number }} ],   // a choice printed on ONE question inside a section (rule 10); [] when there is none
   "questions": [
     {{
       "question_number": "1",              // as printed: "1", "2(a)", "Q7"
@@ -218,6 +220,7 @@ Rules:
 8. If the numbering restarts inside a section (a second passage or part printed 1, 2, 3… again), give that block its own section name — the printed heading if there is one ("Passage II", "Part B"), else "<Section> · Block 2" — so no two questions share the same section AND number. Questions starting at 1 after a numbered instructions list are not a restart, and a new page is not a section: a block belongs to the part the paper's instructions and headings put it in, and never takes the marks of a part printed after it.
 9. Valid JSON only. No markdown fences, no commentary outside the JSON.
 10. Internal choice. When a section lets the student answer only SOME of its questions ("Answer any FOUR of the following", "Attempt any 4", "Do any two", "any 3 out of 5"), set that section's "attempt" to how many must be answered (4 here) - in the field, not only in a note - and still list EVERY printed question of the section. A header such as "(4 × 3M = 12)" on such a section means attempt 4, marks_each 3, total_marks 12 (the total counts only the attempted questions; question_count is then the number to attempt, 4, not the number printed). "attempt" is null when every question of the section must be answered. An "Either … OR …" inside one question is rule 3, not this.
+    When the choice is printed on ONE question whose parts are listed as separate questions, and the rest of its section is compulsory ("10. Answer any TWO of the three extracts (a), (b), (c)", "11. Answer any FIVE of the following six questions"), leave the section's "attempt" null and add one "choice_groups" entry for that question: the question_number of each of its parts exactly as you wrote them in "questions", its section, and "attempt" = how many parts must be answered (2, 5). Each part keeps its own marks; a header such as "(5 × 2 = 10)" on it counts only the answered parts. A part belongs to at most one entry.
 """
 
 _CONTINUATION = (
@@ -384,13 +387,19 @@ DEFAULT_CHOICE_POLICY = "best"
 
 
 def choice_groups_for(raw_questions: List[Dict[str, Any]],
-                      sections: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+                      sections: List[Dict[str, Any]],
+                      blocks: Sequence[Dict[str, Any]] = ()) -> List[Dict[str, Any]]:
     """The paper's internal choices: per section with an "attempt", the positions
     (in `raw_questions` order) of its questions and how many of them count.
 
     A section whose attempt is not below its number of questions is not a
     choice at all (every question is answered) and is left out, so a model
     that writes attempt = 5 on a five-question section changes nothing.
+
+    `blocks` are choices printed on one question inside a section ("11. Answer
+    any FIVE of the following six"), as `_resolve_blocks` returns them. They
+    follow the section groups; a block that shares a question with an earlier
+    group, or no longer offers a choice among the questions here, is left out.
     """
     groups: List[Dict[str, Any]] = []
     for section in sections:
@@ -405,7 +414,143 @@ def choice_groups_for(raw_questions: List[Dict[str, Any]],
         groups.append({"label": name, "question_indexes": members,
                        "question_numbers": [str(raw_questions[i].get("question_number") or "") for i in members],
                        "attempt": attempt, "policy": DEFAULT_CHOICE_POLICY})
+    taken = {i for g in groups for i in g["question_indexes"]}
+    position = {id(q): i for i, q in enumerate(raw_questions)}
+    for block in blocks:
+        # By identity: the same question objects are handed on to the questions kept.
+        members = [position[id(q)] for q in block["members"] if id(q) in position]
+        if block["attempt"] >= len(members) or taken.intersection(members):
+            continue
+        taken.update(members)
+        groups.append({"label": block["label"], "question_indexes": members,
+                       "question_numbers": [str(raw_questions[i].get("question_number") or "") for i in members],
+                       "attempt": block["attempt"], "policy": DEFAULT_CHOICE_POLICY})
     return groups
+
+
+def _number_key(value: Any) -> str:
+    """A printed question number compared loosely: "Q 11 (ii)" is "11(ii)"."""
+    return re.sub(r"^q\.?", "", re.sub(r"\s+", "", str(value or "")).lower())
+
+
+def _parent_number(value: Any) -> Optional[str]:
+    """The question a part belongs to: "11(ii)" -> "11", "Q10b" -> "10"; None when unnumbered."""
+    m = re.match(r"(\d{1,3})", _number_key(value))
+    return str(int(m.group(1))) if m else None
+
+
+def _model_blocks(rounds: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The model's choices printed on one question ({"question_numbers", "section",
+    "attempt"}). A question cut by a continuation round comes back as two entries
+    with the same question, section and count; they are joined."""
+    blocks: List[Dict[str, Any]] = []
+    for data in rounds:
+        entries = data.get("choice_groups")
+        for entry in entries if isinstance(entries, list) else []:
+            if not isinstance(entry, dict):
+                continue
+            numbers = entry.get("question_numbers")
+            numbers = [numbers] if isinstance(numbers, (str, int)) else numbers
+            numbers = [str(n).strip() for n in numbers if str(n or "").strip()] if isinstance(numbers, list) else []
+            attempt = _attempt(entry.get("attempt"))
+            if not numbers or not attempt:
+                continue
+            section = str(entry.get("section") or "").strip()
+            parent = _parent_number(numbers[0])
+            same = next((b for b in blocks if parent is not None and b["attempt"] == attempt
+                         and b["section"].lower() == section.lower()
+                         and _parent_number(b["question_numbers"][0]) == parent), None)
+            if same is None:
+                blocks.append({"question_numbers": numbers, "section": section, "attempt": attempt})
+                continue
+            known = {_number_key(n) for n in same["question_numbers"]}
+            same["question_numbers"] += [n for n in numbers if _number_key(n) not in known]
+    return blocks
+
+
+def _declared_blocks(raw_questions: List[Dict[str, Any]],
+                     declared: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The choices the paper prints on a question ("11. Answer any FIVE of the
+    following six", paper_numbering.declared_choices) whose parts were read as
+    exactly that many questions of one section."""
+    blocks: List[Dict[str, Any]] = []
+    for row in declared:
+        members = [q for q in raw_questions
+                   if _parent_number(q.get("question_number")) == row["number"]
+                   and _number_key(q.get("question_number")) != row["number"]]
+        sections = {str(q.get("section") or "").strip().lower() for q in members}
+        if len(members) != row["of"] or len(sections) != 1:
+            continue
+        blocks.append({"question_numbers": [str(q.get("question_number")) for q in members],
+                       "section": str(members[0].get("section") or "").strip(), "attempt": row["attempt"]})
+    return blocks
+
+
+def _resolve_blocks(raw_questions: List[Dict[str, Any]], blocks: Sequence[Dict[str, Any]],
+                    taken: Sequence[Dict[str, Any]] = (),
+                    labels: Sequence[str] = ()) -> List[Dict[str, Any]]:
+    """[{"label", "members", "attempt"}]: the blocks whose every number names
+    exactly one question (the block's section decides a number printed in two
+    sections), that still offer a choice, and share no question with `taken` or
+    with an earlier block. Anything less sure is dropped whole: a wrong choice
+    would silently leave answers out of the total."""
+    used = {id(q) for q in taken}
+    names = {str(n).lower() for n in labels}
+    out: List[Dict[str, Any]] = []
+    for block in blocks:
+        members: List[Dict[str, Any]] = []
+        for number in block["question_numbers"]:
+            key = _number_key(number)
+            hits = [q for q in raw_questions if _number_key(q.get("question_number")) == key]
+            if len(hits) > 1 and block["section"]:
+                hits = [q for q in hits if str(q.get("section") or "").strip().lower() == block["section"].lower()]
+            if len(hits) != 1:
+                members = []
+                break
+            if all(hits[0] is not m for m in members):
+                members.append(hits[0])
+        if block["attempt"] >= len(members) or any(id(m) in used for m in members):
+            continue
+        used.update(id(m) for m in members)
+        parents = {_parent_number(m.get("question_number")) for m in members}
+        first, last = members[0].get("question_number"), members[-1].get("question_number")
+        label = f"Q{parents.pop()}" if len(parents) == 1 and None not in parents else f"Q{first} - Q{last}"
+        if label.lower() in names and block["section"]:
+            label = f"{label} ({block['section']})"
+        names.add(label.lower())
+        out.append({"label": label, "members": members, "attempt": block["attempt"]})
+    return out
+
+
+def _choice_blocks(raw_questions: List[Dict[str, Any]], sections: List[Dict[str, Any]],
+                   rounds: Sequence[Dict[str, Any]], declared: Sequence[Dict[str, Any]],
+                   target: Optional[float]) -> List[Dict[str, Any]]:
+    """The choices printed on one question inside a section: the model's, plus
+    the ones read off the paper's own headers when, and only when, they make the
+    questions add up to the paper's maximum (`target`) and the model's alone do not.
+    A model that read "any FIVE of six" only into a note left all six in the
+    total: 86 on an 80-mark paper."""
+    section_groups = choice_groups_for(raw_questions, sections)
+    in_sections = [raw_questions[i] for g in section_groups for i in g["question_indexes"]]
+    labels = [g["label"] for g in section_groups]
+    blocks = _resolve_blocks(raw_questions, _model_blocks(rounds), in_sections, labels)
+    if not declared or not target:
+        return blocks
+    extra = _resolve_blocks(raw_questions, _declared_blocks(raw_questions, declared),
+                            in_sections + [m for b in blocks for m in b["members"]],
+                            labels + [b["label"] for b in blocks])
+    if not extra:
+        return blocks
+    # Marks as the read below will fill them; the questions themselves are filled there.
+    filled = copy.deepcopy(raw_questions)
+    reconcile_marks(filled, sections, target, None)
+
+    def total(chosen: List[Dict[str, Any]]) -> float:
+        return paper_total(filled, choice_groups_for(raw_questions, sections, chosen))
+
+    if abs(total(blocks) - target) > 0.01 and abs(total(blocks + extra) - target) <= 0.01:
+        return blocks + extra
+    return blocks
 
 
 def paper_total(raw_questions: List[Dict[str, Any]], groups: Sequence[Dict[str, Any]]) -> float:
@@ -1058,10 +1203,12 @@ def build_paper(
     expected_total: Optional[float],
     has_answer_key_document: bool = False,
     declared: Sequence[Dict[str, Any]] = (),
+    declared_choices: Sequence[Dict[str, Any]] = (),
 ) -> DigitisedPaper:
     """Merge the LLM round(s) into one paper and shape it for the assessment builder.
 
-    `declared` is the split of parts the paper's instructions state, if any.
+    `declared` is the split of parts the paper's instructions state, if any;
+    `declared_choices` the "any N of M" headers printed on its questions.
     """
     title = ""
     total_marks: Optional[float] = None
@@ -1105,8 +1252,9 @@ def build_paper(
     # A model's note about a block that no longer exists would only confuse.
     notes = [n for n in notes if not any(name in n for name in held["stale_sections"])]
 
+    blocks = _choice_blocks(raw_questions, sections, rounds, declared_choices, total_marks or expected_total)
     warnings = held["warnings"] + reconcile_marks(raw_questions, sections, total_marks, expected_total,
-                                                  choice_groups_for(raw_questions, sections))
+                                                  choice_groups_for(raw_questions, sections, blocks))
 
     formatted: List[Dict[str, Any]] = []
     kept: List[Dict[str, Any]] = []
@@ -1163,7 +1311,7 @@ def build_paper(
         questions=formatted,
         warnings=warnings,
         # Positions in the questions that were kept: a dropped question leaves its group.
-        choice_groups=choice_groups_for(kept, sections),
+        choice_groups=choice_groups_for(kept, sections, blocks),
     )
 
 
@@ -1236,7 +1384,8 @@ async def extract_questions(
             break
 
     paper = build_paper(rounds, pdf_url=pdf_url, file_name=file_name, expected_total=expected_total,
-                        has_answer_key_document=bool(answer_key_html), declared=declared)
+                        has_answer_key_document=bool(answer_key_html), declared=declared,
+                        declared_choices=paper_numbering.declared_choices(paper_html))
     paper.model = model_used
     paper.prompt_tokens = prompt_tokens
     paper.completion_tokens = completion_tokens
