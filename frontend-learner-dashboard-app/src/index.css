@@ -400,6 +400,21 @@ html, body {
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
 
+  /* A navigation menu drawn on a fixed white panel (the catalogue header's
+     profile sheet, logoutSidebar.tsx). The institute's own menu colours
+     (--nav-*, written on <html> by theme-provider) are picked for the
+     institute's menu background, so light menu text (white on a dark menu)
+     disappears on this white panel. Inside it the rows use the plain
+     light-panel set. Built from the shared tokens, so a skin that repaints
+     white panels (Pulse turns them to night) stays readable too. */
+  .nav-on-light-panel {
+    --nav-surface: var(--background);
+    --nav-surface-hover: var(--muted);
+    --nav-active: var(--primary-50);
+    --nav-active-text: var(--primary-500);
+    --nav-text: var(--foreground);
+  }
+
   .dark {
     --background: 222.2 84% 4.9%;
     --foreground: 210 40% 98%;

@@ -137,7 +137,10 @@ export const LogoutSidebar = ({
       <SheetContent
         side="right"
         hideCloseButton={isIOS}
-        className="sidebar-content flex flex-col bg-white border-s border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800 p-0 w-vw-86 sm:w-80 transition-all duration-300 ease-in-out shadow-xl"
+        // nav-on-light-panel (index.css): the rows below read the --nav-*
+        // colours; on this white sheet they must not take the institute's
+        // menu text colour, which can be white.
+        className="sidebar-content nav-on-light-panel flex flex-col bg-white border-s border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800 p-0 w-vw-86 sm:w-80 transition-all duration-300 ease-in-out shadow-xl"
       >
         <SheetHeader className={`px-5 py-5 border-b border-neutral-100 dark:border-neutral-800 bg-gradient-to-r from-white to-neutral-50 dark:from-neutral-900 dark:to-neutral-900 ${isIOS ? 'mt-10' : ''}`}>
           <div className="flex items-center justify-center">
