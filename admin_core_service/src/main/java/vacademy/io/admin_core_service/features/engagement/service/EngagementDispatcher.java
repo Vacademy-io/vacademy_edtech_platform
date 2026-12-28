@@ -24,6 +24,7 @@ import vacademy.io.admin_core_service.features.timeline.enums.LeadJourneyActionT
 import vacademy.io.admin_core_service.features.timeline.service.TimelineEventService;
 import vacademy.io.common.exceptions.VacademyException;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -110,6 +111,10 @@ public class EngagementDispatcher {
     @Autowired(required = false)
     private EngagementEmailTemplateCatalog emailCatalog;
 
+    /** The engine's approved WhatsApp templates (Q8); optional so a context without it still starts. */
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.engagement.repository.EngagementTemplateProposalRepository templateRepository;
+
     /** The bounce blocklist; optional so a context without it still starts. */
     @Autowired(required = false)
     private EngagementEmailSuppression emailSuppression;
@@ -124,6 +129,30 @@ public class EngagementDispatcher {
     private static class SendRejectedException extends RuntimeException {
         SendRejectedException(String m) { super(m); }
     }
+
+    /**
+     * Q6: the provider said "not now" (throttled, the sender's daily cap, no credits): nothing went out
+     * and the same message may go later. An automatic send is rescheduled, not failed for good.
+     */
+    static final class SendLaterException extends RuntimeException {
+        final Instant retryAt;
+        SendLaterException(String m, Instant retryAt) { super(m); this.retryAt = retryAt; }
+    }
+
+    /**
+     * Q6/Q8: this message can never go as it is: the person unsubscribed or opted out of the channel, the
+     * address is blocked, or its WhatsApp template was paused or retired. Nothing went out; the engine
+     * looks again and picks another message or channel. {@code channel} is set when the channel itself
+     * cannot reach this person.
+     */
+    static final class NotReachableException extends RuntimeException {
+        final String channel;
+        NotReachableException(String m, String channel) { super(m); this.channel = channel; }
+    }
+
+    /** Q6: how long a throttled send waits, and one held by a daily cap or missing credits. */
+    static final Duration THROTTLE_RETRY = Duration.ofMinutes(30);
+    static final Duration CAP_RETRY = Duration.ofHours(6);
 
     public EngagementAction dispatchClaimed(EngagementAction action, String editedBody, String actorId) {
         return dispatchClaimed(action, editedBody, actorId, false);
@@ -206,6 +235,42 @@ public class EngagementDispatcher {
             action.setDispatchedAt(Instant.now());
             action.setCompletedAt(Instant.now());
             writeReachoutTimeline(action, member, subject, body, actorId);
+        } catch (SendLaterException later) {
+            // Q6: not sent, and it may go later. An automatic send waits for its retry time; a person
+            // pressing send is told, and the draft stays theirs.
+            action.setErrorMessage(cap(later.getMessage()));
+            if ("SEND".equalsIgnoreCase(action.getKind())) {
+                // Never past its own expiry: a message written for that day must not go out days later, and
+                // while it waits no new decision is made for the person. Past it, the engine decides afresh.
+                if (action.getExpiresAt() != null && !later.retryAt.isBefore(action.getExpiresAt())) {
+                    action.setStatus("EXPIRED");
+                    EngagementAction saved = actionRepository.save(action);
+                    wakeAfterNotSent(action.getMemberId(), Instant.now());
+                    return saved;
+                }
+                action.setStatus("OPEN");
+                action.setScheduledFor(later.retryAt);
+                return actionRepository.save(action);
+            }
+            action.setStatus("OPEN");
+            actionRepository.save(action);
+            throw new VacademyException(later.getMessage());
+        } catch (NotReachableException gone) {
+            // Q6/Q8: this message can never go as it is. Remember a channel that cannot reach them, so the
+            // engine stops choosing it, and have the engine look again now for another message.
+            Instant now = Instant.now();
+            if (gone.channel != null) markUnreachable(action.getMemberId(), gone.channel, gone.getMessage(), now);
+            if ("SEND".equalsIgnoreCase(action.getKind())) {
+                action.setStatus("EXPIRED");
+                action.setErrorMessage(cap(gone.getMessage()));
+                EngagementAction saved = actionRepository.save(action);
+                wakeAfterNotSent(action.getMemberId(), now);
+                return saved;
+            }
+            action.setStatus("OPEN");
+            action.setErrorMessage(cap(gone.getMessage()));
+            actionRepository.save(action);
+            throw new VacademyException(gone.getMessage());
         } catch (SendRejectedException re) {
             // Nothing was sent (pre-send guard). Return to OPEN so the human can re-handle.
             action.setStatus("OPEN");
@@ -398,6 +463,12 @@ public class EngagementDispatcher {
                     "WhatsApp needs a Meta-approved template. Send this on email/in-app, or wait for "
                     + "template approval. (The AI draft is a preview of intent, not a sendable WhatsApp message.)");
         }
+        // Q8: Meta paused or disabled the template, or a person retired it, after this was drafted. Sent
+        // anyway it fails at Meta (and repeated failures hurt the number's quality).
+        if (!templateStillApproved(action)) {
+            throw new NotReachableException("Not sent: the WhatsApp template '" + action.getTemplateName()
+                    + "' was paused or retired after this was drafted. The engine drafts another message.", null);
+        }
         // A media header is only rendered as an IMAGE if headerType is literally "image".
         // WhatsAppService.buildHeaderConfig decides with
         //     "image".equalsIgnoreCase(headerType) ? "image" : "document"
@@ -537,11 +608,118 @@ public class EngagementDispatcher {
 
     private void requireAccepted(UnifiedSendResponse resp, String what) {
         if (resp == null || resp.getAccepted() < 1) {
-            String err = resp != null && resp.getResults() != null && !resp.getResults().isEmpty()
-                    ? resp.getResults().get(0).getError() : "send not accepted";
+            UnifiedSendResponse.RecipientResult first = resp != null && resp.getResults() != null
+                    && !resp.getResults().isEmpty() ? resp.getResults().get(0) : null;
+            String err = first != null ? first.getError() : "send not accepted";
+            RuntimeException typed = notAccepted(what, first != null ? first.getStatus() : null, err,
+                    resp != null ? resp.getStatus() : null, Instant.now());
+            if (typed != null) throw typed;
             throw new IllegalStateException(what + " send not accepted: " + err);
         }
     }
+
+    /**
+     * Q6: what a definite "not sent" from notification_service means, or null for an unknown failure
+     * (which stays FAILED: the message may have gone). {@code what} is "email" or "whatsapp".
+     */
+    static RuntimeException notAccepted(String what, String status, String error, String batchStatus, Instant now) {
+        String channel = "email".equals(what) ? "EMAIL" : "WHATSAPP";
+        String s = status != null ? status.toUpperCase(java.util.Locale.ROOT) : "";
+        String e = error != null ? error : "";
+        switch (s) {
+            case "QUEUED", "RATE_LIMITED" -> {
+                return new SendLaterException("Not sent yet: the " + what + " provider is throttling. Trying again shortly.",
+                        now.plus(THROTTLE_RETRY));
+            }
+            case "CAPPED", "DEFERRED" -> {
+                return new SendLaterException("Not sent yet: this sender's daily limit is reached. Trying again later.",
+                        now.plus(CAP_RETRY));
+            }
+            case "BLOCKED_NO_CREDITS" -> {
+                return new SendLaterException("Not sent yet: the institute has no free messages or credits left. "
+                        + "Trying again later.", now.plus(CAP_RETRY));
+            }
+            case "SKIPPED_UNSUBSCRIBED" -> {
+                return new NotReachableException("Not sent: this person unsubscribed from the institute's "
+                        + ("EMAIL".equals(channel) ? "emails" : "WhatsApp messages") + ".", channel);
+            }
+            case "SKIPPED_OPT_OUT" -> {
+                return new NotReachableException("Not sent: this number replied STOP to the institute.", channel);
+            }
+            case "SKIPPED_BLOCKED" -> {
+                return new NotReachableException("Not sent: this email address is blocked (it bounced).", channel);
+            }
+            default -> { }
+        }
+        if ("INSUFFICIENT_CREDITS".equalsIgnoreCase(batchStatus)) {
+            return new SendLaterException("Not sent yet: the institute has no free messages or credits left. "
+                    + "Trying again later.", now.plus(CAP_RETRY));
+        }
+        // WhatsApp throttling comes back as a FAILED result with Meta's code in the text.
+        if ("WHATSAPP".equals(channel) && (e.contains("130429") || e.contains("131056") || e.contains("131048")
+                || e.toLowerCase(java.util.Locale.ROOT).contains("rate limit"))) {
+            return new SendLaterException("Not sent yet: WhatsApp is limiting how fast this number may send. "
+                    + "Trying again shortly.", now.plus(Duration.ofHours(1)));
+        }
+        return null;
+    }
+
+    /**
+     * Q8: false only on evidence that the template stopped: the engine has a proposal with this name, none
+     * of its versions is live, and one was paused by Meta, retired or replaced. A template that is not the
+     * engine's own (an AI-call rule sends the institute's own Meta template) is never blocked here.
+     */
+    private boolean templateStillApproved(EngagementAction action) {
+        if (templateRepository == null || action.getEngineId() == null
+                || EngagementAction.SOURCE_AI_CALL.equals(action.getSource())) return true;
+        try {
+            return !templateStopped(templateRepository.statusesByName(action.getEngineId(), action.getInstituteId(),
+                    action.getTemplateName().trim()));
+        } catch (Exception e) {
+            log.warn("Template check failed for action {}, sending: {}", action.getId(), e.getMessage());
+            return true;
+        }
+    }
+
+    /** Q8: the statuses of one template name show it stopped (and no version of it is live). */
+    static boolean templateStopped(List<String> statuses) {
+        if (statuses == null || statuses.isEmpty()) return false;
+        boolean live = statuses.stream().anyMatch(s -> "META_APPROVED".equals(s) || "META_RECATEGORISED".equals(s));
+        boolean stopped = statuses.stream().anyMatch(s -> "META_DISABLED".equals(s) || "WITHDRAWN".equals(s)
+                || "SUPERSEDED".equals(s));
+        return stopped && !live;
+    }
+
+    /** Q6: remember that this channel cannot reach the person (memory_json.unreachable), for the decision. */
+    private void markUnreachable(String memberId, String channel, String why, Instant now) {
+        try {
+            // jsonb_set does not create a missing parent, so the whole object is written.
+            com.fasterxml.jackson.databind.node.ObjectNode marks = objectMapper.createObjectNode();
+            EngagementMember m = memberRepository.findById(memberId).orElse(null);
+            if (m != null && m.getMemoryJson() != null) {
+                JsonNode old = objectMapper.readTree(m.getMemoryJson()).path(EngagementDecisionService.MEMORY_UNREACHABLE);
+                if (old.isObject()) marks.setAll((com.fasterxml.jackson.databind.node.ObjectNode) old);
+            }
+            marks.set(channel, objectMapper.createObjectNode().put("why", why == null ? "" : why).put("at", now.toString()));
+            memberRepository.setMemoryFact(memberId, "{" + EngagementDecisionService.MEMORY_UNREACHABLE + "}",
+                    marks.toString(), now);
+        } catch (Exception e) {
+            log.warn("Could not mark {} unreachable for member {}: {}", channel, memberId, e.getMessage());
+        }
+    }
+
+    /** The engine looks at this person again soon, to choose another message (Q6/Q8). */
+    private void wakeAfterNotSent(String memberId, Instant now) {
+        try {
+            memberRepository.wake(List.of(memberId), now, now.plus(WAKE_AFTER_NOT_SENT),
+                    EngagementWakeService.NOT_SENT, false, false);
+        } catch (Exception e) {
+            log.warn("Could not wake member {} after a send that cannot go: {}", memberId, e.getMessage());
+        }
+    }
+
+    /** At least a decision lease out, so a wake never shortens a lease in progress (see wake). */
+    static final Duration WAKE_AFTER_NOT_SENT = Duration.ofMinutes(16);
 
     /**
      * The engine's email sender: channels.EMAIL.emailType names one of the institute's sender nodes
@@ -601,5 +779,9 @@ public class EngagementDispatcher {
     private static String truncate(String s, int n) {
         if (s == null) return null;
         return s.length() <= n ? s : s.substring(0, n);
+    }
+
+    private static String cap(String s) {
+        return s == null || s.length() <= 1000 ? s : s.substring(0, 1000);
     }
 }

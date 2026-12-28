@@ -223,6 +223,17 @@ public interface EngagementTemplateProposalRepository extends JpaRepository<Enga
             """, nativeQuery = true)
     int retireLive(@Param("id") String id, @Param("instituteId") String instituteId, @Param("now") Instant now);
 
+    /**
+     * Q8: the states of this engine's proposals with this name (any version). Empty when the template is
+     * not one of the engine's own (an AI-call rule sends the institute's own Meta template).
+     */
+    @Query(value = """
+            SELECT status FROM engagement_template_proposal
+             WHERE engine_id = :engineId AND institute_id = :instituteId AND name = :name
+            """, nativeQuery = true)
+    List<String> statusesByName(@Param("engineId") String engineId, @Param("instituteId") String instituteId,
+                                @Param("name") String name);
+
     /** Highest round used for an engine so far (0 if none) — the next batch is round+1. */
     @Query(value = "SELECT COALESCE(MAX(round), 0) FROM engagement_template_proposal WHERE engine_id = :engineId",
             nativeQuery = true)

@@ -67,6 +67,14 @@ public class InboundEmailService {
         this.credentialMailText = credentialMailText;
     }
 
+    /** D1: the engine's Reply-To addresses carry their institute; optional so tests need not build it. */
+    private EngineReplyAddress engineReplyAddress;
+
+    @Autowired(required = false)
+    public void setEngineReplyAddress(EngineReplyAddress engineReplyAddress) {
+        this.engineReplyAddress = engineReplyAddress;
+    }
+
     @Value("${aws.s3.inbound-email-bucket}")
     private String inboundBucket;
 
@@ -128,8 +136,13 @@ public class InboundEmailService {
             // mirroring how WhatsApp uses sender_business_channel_id for the institute's WA number.
             String instituteId = null;
             String matchedInstituteAddress = null;
-            Optional<EmailAddressMapping> mapping = findMailboxOwner(toAddresses, inReplyTo, fromAddress);
-            if (mapping.isPresent()) {
+            // D1: a reply to an engine email's Reply-To names its institute in the address itself.
+            String replyToInstitute = engineReplyAddress != null ? engineReplyAddress.instituteOf(toAddresses) : null;
+            Optional<EmailAddressMapping> mapping = replyToInstitute != null ? Optional.empty()
+                    : findMailboxOwner(toAddresses, inReplyTo, fromAddress);
+            if (replyToInstitute != null) {
+                instituteId = replyToInstitute;
+            } else if (mapping.isPresent()) {
                 instituteId = mapping.get().getInstituteId();
                 matchedInstituteAddress = mapping.get().getEmailAddress();
             }
@@ -144,6 +157,22 @@ public class InboundEmailService {
             if (parent.isPresent()) {
                 parentLogId = parent.get().getId();
                 userId = parent.get().getUserId();
+                // D1: through the Reply-To, the institute mailbox is the one the email was sent from, so the
+                // thread shows under that sender in the inbox, as a reply to it directly would.
+                if (replyToInstitute != null && matchedInstituteAddress == null) {
+                    matchedInstituteAddress = parent.get().getSenderBusinessChannelId();
+                }
+            } else if (replyToInstitute != null && fromAddress != null) {
+                // No In-Reply-To (some mail apps drop it): this institute's latest email to the sender.
+                Optional<NotificationLog> latest = notificationLogRepository
+                        .findTopByChannelIdAndNotificationTypeAndNotificationDateBeforeOrderByNotificationDateDesc(
+                                fromAddress, "EMAIL", Instant.now().plus(Duration.ofMinutes(5)))
+                        .filter(sent -> replyToInstitute.equals(sent.getInstituteId()));
+                if (latest.isPresent()) {
+                    parentLogId = latest.get().getId();
+                    userId = latest.get().getUserId();
+                    matchedInstituteAddress = latest.get().getSenderBusinessChannelId();
+                }
             }
 
             // 7. userId fallback: resolve from most recent outbound email to this sender

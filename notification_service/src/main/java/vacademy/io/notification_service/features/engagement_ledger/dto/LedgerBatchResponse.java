@@ -43,6 +43,8 @@ public class LedgerBatchResponse {
         private long touches;
         /** Last message a person sent from the inbox, any time in the window (the counsellor hold). */
         private Instant lastHumanSentAt;
+        /** Q10: the last campaign (announcement) message in the window; the engine waits a day after it. */
+        private Instant lastOtherSentAt;
     }
 
     @Data

@@ -436,6 +436,7 @@ class EngagementInboxNoiseTest {
             when(gate.optedOutUserIds(anyString(), anyList())).thenReturn(Set.of());
             when(gate.preDecision(any(), any())).thenReturn(PolicyGate.Verdict.PROCEED);
             when(gate.scheduleSend(any(), any(), any())).thenAnswer(inv -> inv.getArgument(1));
+            when(gate.scheduleSend(any(), any(), any(), any())).thenAnswer(inv -> inv.getArgument(1));
             when(contacts.resolve(anyList())).thenReturn(List.of(
                     Subject.builder().memberId("m1").phone("9000000001").name("Ravi Kumar").build()));
 

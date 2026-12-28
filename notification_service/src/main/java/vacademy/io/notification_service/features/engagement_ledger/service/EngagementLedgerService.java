@@ -238,14 +238,19 @@ public class EngagementLedgerService {
                                                      EngagementContactRepository.ContactRow byEmail) {
         long touches = 0;
         Instant lastHuman = null;
+        Instant lastOther = null;
         for (EngagementContactRepository.ContactRow r : new EngagementContactRepository.ContactRow[]{byPhone, byEmail}) {
             if (r == null) continue;
             touches += r.getTouches() != null ? r.getTouches() : 0;
             if (r.getLastHumanSentAt() != null && (lastHuman == null || r.getLastHumanSentAt().isAfter(lastHuman))) {
                 lastHuman = r.getLastHumanSentAt();
             }
+            if (r.getLastOtherSentAt() != null && (lastOther == null || r.getLastOtherSentAt().isAfter(lastOther))) {
+                lastOther = r.getLastOtherSentAt();
+            }
         }
-        return LedgerBatchResponse.ContactLedger.builder().touches(touches).lastHumanSentAt(lastHuman).build();
+        return LedgerBatchResponse.ContactLedger.builder().touches(touches).lastHumanSentAt(lastHuman)
+                .lastOtherSentAt(lastOther).build();
     }
 
     private LedgerBatchResponse.ChannelLedger buildWhatsAppLedger(WhatsAppLedgerRow agg,

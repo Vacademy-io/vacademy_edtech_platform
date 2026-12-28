@@ -172,6 +172,7 @@ class EngagementStage2Test {
             when(gate.optedOutUserIds(anyString(), anyList())).thenReturn(Set.of());
             when(gate.preDecision(any(), any())).thenReturn(PolicyGate.Verdict.PROCEED);
             when(gate.scheduleSend(any(), any(), any())).thenAnswer(inv -> inv.getArgument(1));
+            when(gate.scheduleSend(any(), any(), any(), any())).thenAnswer(inv -> inv.getArgument(1));
             when(crm.menu(any())).thenReturn(EngagementBrainClient.ActionMenu.NONE);
             when(brain.decide(any(), anyString(), any(), any(), any(), any())).thenReturn(
                     new EngagementBrainClient.Decision("NO_OP", null, null, null, null, null, "wait", 0, null, null, null, null));

@@ -14,11 +14,26 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class EngagementContactLedgerTest {
 
     private static EngagementContactRepository.ContactRow row(long touches, Instant lastHuman) {
+        return row(touches, lastHuman, null);
+    }
+
+    private static EngagementContactRepository.ContactRow row(long touches, Instant lastHuman, Instant lastOther) {
         return new EngagementContactRepository.ContactRow() {
             public String getChannelId() { return "x"; }
             public Long getTouches() { return touches; }
             public Instant getLastHumanSentAt() { return lastHuman; }
+            public Instant getLastOtherSentAt() { return lastOther; }
         };
+    }
+
+    @Test
+    @DisplayName("Q10: the latest campaign, by phone or email, comes back for the engine")
+    void Q10_lastCampaignSend() {
+        Instant early = Instant.parse("2026-12-20T10:00:00Z");
+        Instant late = Instant.parse("2026-12-26T04:00:00Z");
+        LedgerBatchResponse.ContactLedger c = EngagementLedgerService.contact(row(1, null, late), row(1, null, early));
+        assertEquals(late, c.getLastOtherSentAt());
+        assertNull(EngagementLedgerService.contact(row(2, null), null).getLastOtherSentAt());
     }
 
     @Test

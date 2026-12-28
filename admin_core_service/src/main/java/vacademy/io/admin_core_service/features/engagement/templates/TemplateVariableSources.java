@@ -165,6 +165,52 @@ public final class TemplateVariableSources {
         return null;
     }
 
+    /**
+     * Q5: the value a template variable is sent with, for one person; null when there is none (the
+     * caller must then not send). The template's declared source decides:
+     * <ul>
+     *   <li>the person's data, the brief or a fixed text: only that (the model's value is never used,
+     *       so it cannot put a made-up name or link into an approved template);</li>
+     *   <li>"ai": the model's text, never a link and at most 300 characters; when it gave none, the
+     *       person's own data as for a variable the model left out;</li>
+     *   <li>no source (templates made before sources existed): the person's own data first, then the
+     *       model's text under the same rules, where a link is allowed only in a link variable and
+     *       only when the brief has that link.</li>
+     * </ul>
+     */
+    public static String forSend(String var, String modelValue, Map<String, String> sources,
+                                 Map<String, JsonNode> payloads, String brief) {
+        if (var == null) return null;
+        List<String> links = briefLinks(brief);
+        String src = sources == null ? null : sources.get(var);
+        src = src == null || src.isBlank() ? null : src.trim();
+        if (src != null && !src.equals("ai")) {
+            return fromLeadData(var, sources, payloads, links);
+        }
+        if (src != null) {
+            String ai = valueFor(var, "ai", null, links, modelValue == null ? Map.of() : Map.of(var, modelValue));
+            return ai != null && !ai.isBlank() ? ai : fromLeadData(var, sources, payloads, links);
+        }
+        String own = fromLeadData(var, sources, payloads, links);
+        return own != null ? own : modelText(var, modelValue, brief);
+    }
+
+    /** The model's value for a variable with no declared source: one line, short, and a link only from the brief. */
+    static String modelText(String var, String raw, String brief) {
+        if (raw == null) return null;
+        String one = raw.replaceAll("[\\r\\n]+", " ").trim();
+        if (one.isEmpty() || one.length() > MAX_AI_VALUE_CHARS) return null;
+        List<String> found = new ArrayList<>();
+        Matcher m = URL.matcher(one);
+        while (m.find()) found.add(m.group().replaceAll("[.,;:!?*_~]+$", ""));
+        if (found.isEmpty()) return isLinkVariable(var) ? null : one;
+        if (!isLinkVariable(var)) return null;
+        for (String url : found) {
+            if (!linkInBrief(url, brief)) return null;
+        }
+        return one;
+    }
+
     /** Variables that mean the person's full name, and their first name (normalised: lower case, letters/digits only). */
     private static final java.util.Set<String> NAME_VARS = java.util.Set.of(
             "name", "fullname", "leadname", "studentname", "parentname", "contactname", "customername");
