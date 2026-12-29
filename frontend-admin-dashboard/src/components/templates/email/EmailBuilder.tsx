@@ -202,7 +202,8 @@ const membershipRenewalMergeTags = {
         'Practice Name': '{{practice_name}}',
         'Membership End Date (14 November 2026)': '{{expiry_date_long}}',
         'Membership End Date (2026-11-14)': '{{expiry_date}}',
-        'Manage / Cancel Subscription Link': '{{subscription_link}}',
+        'Manage Subscription Link': '{{subscription_link}}',
+        'Cancel Membership Link': '{{subscription_cancel_link}}',
     },
 };
 

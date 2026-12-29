@@ -256,7 +256,7 @@ public class WorkflowAiCatalogController {
         q.add(query("getUpcomingAutopayCharges",
                 List.of("packageSessionIds"), List.of("daysAhead", "trialOnly"),
                 PrebuiltQueryOutputs.keysOf("getUpcomingAutopayCharges").orElseThrow(),
-                "autopayDueList[]: userPlanId, userId, name, mobileNumber, username, nextChargeAt, "
+                "autopayDueList[]: userPlanId, userId, name, email, mobileNumber, username, nextChargeAt, "
                         + "endDate, chargeDate ('11 Aug 2026' label), isTrial. THE audience for pre-charge "
                         + "notices ('we auto-deduct tomorrow'): plans whose next charge is exactly daysAhead "
                         + "days away (default 1), autopay still ON — cancelled learners excluded. Use this, "
