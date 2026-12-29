@@ -75,6 +75,11 @@ export interface ReattemptSettings {
      * the old one is flagged its duplicate, so the lists show the person once. Default off.
      */
     closedRepeatTakesOver: boolean;
+    /**
+     * A website form filled again by someone already in its list puts the new answers on their
+     * lead; what they were before goes in its journey. Default off.
+     */
+    updateAnswers: boolean;
 }
 
 /** Raw shape persisted at LEAD_SETTING.data.dedup.repeatLead (backend contract). */
@@ -144,6 +149,7 @@ export const REATTEMPT_SETTINGS_DEFAULTS: ReattemptSettings = {
     duplicateOpenOnly: true,
     duplicatesTabOnly: false,
     closedRepeatTakesOver: false,
+    updateAnswers: false,
 };
 
 export const REPEAT_LEAD_SETTINGS_DEFAULTS: RepeatLeadSettings = {
@@ -209,6 +215,7 @@ function withRepeatLeadDefaults(subtree: RepeatLeadSettingsSubtree | undefined):
             duplicateOpenOnly: subtree?.reattempt?.duplicateOpenOnly !== false,
             duplicatesTabOnly: subtree?.reattempt?.duplicatesTabOnly === true,
             closedRepeatTakesOver: subtree?.reattempt?.closedRepeatTakesOver === true,
+            updateAnswers: subtree?.reattempt?.updateAnswers === true,
         },
     };
 }

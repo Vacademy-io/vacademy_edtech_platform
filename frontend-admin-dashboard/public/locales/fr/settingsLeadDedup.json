@@ -117,6 +117,10 @@
                 "label": "La répétition d'un prospect clos le remplace dans les listes",
                 "hint": "Quand un prospect converti ou écarté revient, la nouvelle demande devient le prospect et l'ancienne passe dessous comme doublon : les listes montrent la personne une seule fois, à la nouvelle date. Ses relances ouvertes passent à la nouvelle demande s'il s'agit de la même personne."
             },
+            "updateAnswers": {
+                "label": "Mettre à jour les réponses lors d'une demande répétée",
+                "hint": "Quand une personne remplit à nouveau le même formulaire du site avec d'autres réponses, le prospect affiche les nouvelles et les anciennes restent dans son parcours. Un nom, un téléphone ou un e-mail différent est noté dans le parcours, sans changer sur le prospect."
+            },
             "journeyEntry": {
                 "label": "Ajouter une entrée Nouvelle tentative au parcours",
                 "hint": "Le parcours du prospect d'origine indique quand et par quelle source la personne s'est à nouveau manifestée."

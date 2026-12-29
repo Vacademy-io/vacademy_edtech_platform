@@ -79,6 +79,7 @@ type ReattemptSwitchKey = Exclude<
 /** Reattempt switches in display order; labels/hints live under repeatLead.reattempt.<key>. */
 const REATTEMPT_SWITCHES: ReattemptSwitchKey[] = [
     'markDuplicate',
+    'updateAnswers',
     'journeyEntry',
     'notifyOwner',
     'followUp',

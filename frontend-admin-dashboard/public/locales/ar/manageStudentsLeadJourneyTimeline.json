@@ -27,6 +27,7 @@
         "statusChange": "تم تغيير الحالة",
         "fallback": "حدث",
         "reEnquiry": "تواصل مجددًا",
+        "answersUpdated": "تم تحديث الإجابات",
         "reattempt": "محاولة جديدة"
     },
     "statusChangeMeta": {

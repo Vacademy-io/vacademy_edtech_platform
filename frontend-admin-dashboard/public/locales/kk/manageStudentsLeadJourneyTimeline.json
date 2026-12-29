@@ -28,6 +28,7 @@
         "statusChange": "Күй өзгертілді",
         "fallback": "Оқиға",
         "reEnquiry": "Қайта хабарласты",
+        "answersUpdated": "Жауаптар жаңартылды",
         "reattempt": "Қайта әрекет"
     },
     "statusChangeMeta": {

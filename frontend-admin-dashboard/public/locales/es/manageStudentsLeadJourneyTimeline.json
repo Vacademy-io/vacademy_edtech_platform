@@ -28,6 +28,7 @@
         "statusChange": "Estado cambiado",
         "fallback": "Evento",
         "reEnquiry": "Contactó de nuevo",
+        "answersUpdated": "Respuestas actualizadas",
         "reattempt": "Reintento"
     },
     "statusChangeMeta": {

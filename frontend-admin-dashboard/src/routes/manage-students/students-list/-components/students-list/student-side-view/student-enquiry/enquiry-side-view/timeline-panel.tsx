@@ -128,6 +128,12 @@ const ACTION_CONFIG: Record<string, { icon: ReactNode; color: string; bgColor: s
         color: 'text-warning-600',
         bgColor: 'bg-warning-100',
     },
+    // The same form filled again with other answers, now on the lead (repeat-lead handling).
+    ANSWERS_UPDATED: {
+        icon: <NotePencil weight="fill" className="size-4" />,
+        color: 'text-info-600',
+        bgColor: 'bg-info-100',
+    },
     DEFAULT: {
         icon: <PushPin weight="fill" className="size-4" />,
         color: 'text-neutral-600',

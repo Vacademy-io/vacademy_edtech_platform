@@ -69,6 +69,7 @@ const CATEGORY_MAP: Record<string, Category> = {
     DUPLICATE_MERGED: 'enrollment',
     RE_ENQUIRY: 'communication',
     REATTEMPT: 'communication',
+    ANSWERS_UPDATED: 'communication',
     CAMPUS_VISIT: 'admission',
 };
 
@@ -105,6 +106,7 @@ const EVENT_STYLE_MAP: Record<string, EventStyle> = {
     DUPLICATE_MERGED:        { icon: GitMerge,             tone: 'neutral' },
     RE_ENQUIRY:              { icon: WhatsappLogo,         tone: 'info' },
     REATTEMPT:               { icon: Repeat,               tone: 'warning' },
+    ANSWERS_UPDATED:         { icon: NotePencil,           tone: 'info' },
 };
 const FALLBACK_STYLE: EventStyle = { icon: BookOpen, tone: 'neutral' };
 

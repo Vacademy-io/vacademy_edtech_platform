@@ -28,6 +28,7 @@
         "statusChange": "Статус изменён",
         "fallback": "Событие",
         "reEnquiry": "Повторное обращение",
+        "answersUpdated": "Ответы обновлены",
         "reattempt": "Повторная попытка"
     },
     "statusChangeMeta": {

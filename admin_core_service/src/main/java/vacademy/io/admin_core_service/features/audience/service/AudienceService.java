@@ -129,6 +129,9 @@ public class AudienceService {
     private vacademy.io.admin_core_service.features.intake.service.LeadInterestWriter leadInterestWriter;
 
     @Autowired
+    private RepeatEnquiryAnswersService repeatEnquiryAnswersService;
+
+    @Autowired
     private vacademy.io.admin_core_service.features.intake.service.LeadInterestReader leadInterestReader;
 
     @Autowired
@@ -931,12 +934,14 @@ public class AudienceService {
                         StringUtils.hasText(dto.getSourceType()) ? dto.getSourceType() : "COURSE_CATALOGUE",
                         dto.getEmail(), dto.getMobileNumber(), null, null, null, createdUser.getFullName(), null);
                 if (repeatedLeadId != null) {
+                    takeRepeatAnswers(repeatLeadSettings, audience, userId, customFieldValues, dto.getSourceType(), false);
                     return repeatedLeadId;
                 }
             }
             // Their lead may have been soft-deleted — revive it rather than leaving them
             // permanently invisible. Return either way: this is still a duplicate submission.
             reactivateSoftDeletedLeads(audience.getId(), userId);
+            takeRepeatAnswers(repeatLeadSettings, audience, userId, customFieldValues, dto.getSourceType(), false);
             logRepeatSubmission(audience.getId(), userId,
                     StringUtils.hasText(dto.getSourceType()) ? dto.getSourceType() : "COURSE_CATALOGUE", false);
             return "You have already submitted your response for this campaign";
@@ -1736,11 +1741,15 @@ public class AudienceService {
                                 requestDTO.getCounsellorName(), createdUser.getFullName(), null);
                         if (repeatedLeadId != null) {
                             recordRepeatInterest(latestActiveLeadInList(requestDTO.getAudienceId(), userId), requestDTO);
+                            takeRepeatAnswers(repeatLeadSettings, audience, userId, requestDTO.getCustomFieldValues(),
+                                    requestDTO.getSourceType(), StringUtils.hasText(requestDTO.getCreatedByUserId()));
                             return repeatedLeadId;
                         }
                     }
                     // Revive a soft-deleted lead instead of blackholing the resubmission.
                     reactivateSoftDeletedLeads(requestDTO.getAudienceId(), userId);
+                    takeRepeatAnswers(repeatLeadSettings, audience, userId, requestDTO.getCustomFieldValues(),
+                            requestDTO.getSourceType(), StringUtils.hasText(requestDTO.getCreatedByUserId()));
                     recordRepeatInterest(latestActiveLeadInList(requestDTO.getAudienceId(), userId), requestDTO);
                     logRepeatSubmission(requestDTO.getAudienceId(), userId, requestDTO.getSourceType(),
                             StringUtils.hasText(requestDTO.getCreatedByUserId()));
@@ -2580,8 +2589,8 @@ public class AudienceService {
      * that lead if it was soft-deleted, applies what a cross-list repeat gets (counsellor
      * policy, reattempt follow-up / bell / tier, status reset) against it, and writes a
      * Reattempt entry on its journey whatever the reattempt switches say, since no new lead
-     * row shows the enquiry. Lead score, form answers and workflows of the existing lead are
-     * left as they are.
+     * row shows the enquiry. Lead score and workflows of the existing lead are left as they
+     * are; its form answers too, unless the caller goes on to {@link #takeRepeatAnswers}.
      *
      * @return the existing lead's id, the same success result a new lead returns; null when
      *         no lead of this person is found in the list (the caller keeps its old answer)
@@ -2635,6 +2644,31 @@ public class AudienceService {
         AudienceResponse existing = latestActiveLeadInList(audienceId, userId);
         return existing != null && (!"META_LEAD_ADS".equals(existing.getSourceType())
                 || StringUtils.hasText(existing.getPlatformLeadId()));
+    }
+
+    /**
+     * repeatLead.reattempt.updateAnswers: the answers of a website form filled again by someone
+     * already in this list go on their lead. Not for rows staff add or upload, which are not the
+     * person answering, nor for ad-form webhooks, which can deliver an old fill again. Best effort.
+     */
+    private void takeRepeatAnswers(LeadDedupSettingService.RepeatLeadSettings repeatLeadSettings, Audience audience,
+            String userId, Map<String, String> answers, String sourceType, boolean addedByStaff) {
+        if (repeatLeadSettings == null || !repeatLeadSettings.reattempt().updateAnswers()
+                || repeatEnquiryAnswersService == null || CollectionUtils.isEmpty(answers) || addedByStaff
+                || LeadSourceFamily.of(sourceType, false) == LeadSourceFamily.COLD_PROSPECT) {
+            return;
+        }
+        try {
+            AudienceResponse lead = latestActiveLeadInList(audience.getId(), userId);
+            if (lead == null) return;
+            Map<String, String> byField = new LinkedHashMap<>();
+            resolveFieldValues(lead.getId(), answers, audience.getInstituteId(), audience.getId())
+                    .forEach(answer -> byField.put(answer.getKey(), answer.getValue()));
+            repeatEnquiryAnswersService.apply(lead, byField, sourceType);
+        } catch (Exception e) {
+            logger.error("Repeat enquiry to list {}: new answers not put on the lead: {}", audience.getId(),
+                    e.getMessage());
+        }
     }
 
     /** This person's newest live lead in this list, or null. */
@@ -3295,11 +3329,15 @@ public class AudienceService {
                                 requestDTO.getCounsellorName(), createdUser.getFullName(), null);
                         if (repeatedLeadId != null) {
                             recordRepeatInterest(latestActiveLeadInList(requestDTO.getAudienceId(), userId), requestDTO);
+                            takeRepeatAnswers(repeatLeadSettings, audience, userId, requestDTO.getCustomFieldValues(),
+                                    requestDTO.getSourceType(), StringUtils.hasText(requestDTO.getCreatedByUserId()));
                             return repeatedLeadId;
                         }
                     }
                     // Revive a soft-deleted lead instead of blackholing the resubmission.
                     reactivateSoftDeletedLeads(requestDTO.getAudienceId(), userId);
+                    takeRepeatAnswers(repeatLeadSettings, audience, userId, requestDTO.getCustomFieldValues(),
+                            requestDTO.getSourceType(), StringUtils.hasText(requestDTO.getCreatedByUserId()));
                     recordRepeatInterest(latestActiveLeadInList(requestDTO.getAudienceId(), userId), requestDTO);
                     logRepeatSubmission(requestDTO.getAudienceId(), userId, requestDTO.getSourceType(),
                             StringUtils.hasText(requestDTO.getCreatedByUserId()));
@@ -6297,6 +6335,24 @@ public class AudienceService {
 
     private void saveCustomFieldValues(String responseId, Map<String, String> fieldValues, String instituteId,
             String audienceId) {
+        List<CustomFieldValues> customFieldValuesList = resolveFieldValues(responseId, fieldValues, instituteId, audienceId)
+                .stream()
+                .map(entry -> CustomFieldValues.builder()
+                        .sourceType("AUDIENCE_RESPONSE")
+                        .sourceId(responseId)
+                        .customFieldId(entry.getKey())
+                        .value(entry.getValue())
+                        .build())
+                .collect(Collectors.toList());
+        if (!customFieldValuesList.isEmpty()) {
+            customFieldValuesRepository.saveAll(customFieldValuesList);
+            logger.info("Saved {} custom field values for response {}", customFieldValuesList.size(), responseId);
+        }
+    }
+
+    /** The answers that belong to a real field, by its id. {@code responseId} is for the log only. */
+    private List<Map.Entry<String, String>> resolveFieldValues(String responseId, Map<String, String> fieldValues,
+            String instituteId, String audienceId) {
         // Build a lookup to resolve incoming keys (field_key, field_name, or
         // alternate UUID) to the canonical custom_field_id for this audience.
         Map<String, String> keyToCanonicalId = new HashMap<>();
@@ -6350,29 +6406,20 @@ public class AudienceService {
             customFieldRepository.findAllById(toCheck).forEach(cf -> knownIds.add(cf.getId()));
         }
 
-        List<CustomFieldValues> customFieldValuesList = new ArrayList<>();
+        List<Map.Entry<String, String>> known = new ArrayList<>();
         List<String> skippedKeys = new ArrayList<>();
         for (Map.Entry<String, String> entry : resolvedValues) {
             if (!knownIds.contains(entry.getKey())) {
                 skippedKeys.add(entry.getKey());
                 continue;
             }
-            customFieldValuesList.add(CustomFieldValues.builder()
-                    .sourceType("AUDIENCE_RESPONSE")
-                    .sourceId(responseId)
-                    .customFieldId(entry.getKey())
-                    .value(entry.getValue())
-                    .build());
+            known.add(entry);
         }
         if (!skippedKeys.isEmpty()) {
             logger.info("Response {}: skipped {} value(s) with no matching custom field: {}",
                     responseId, skippedKeys.size(), skippedKeys);
         }
-
-        if (!customFieldValuesList.isEmpty()) {
-            customFieldValuesRepository.saveAll(customFieldValuesList);
-            logger.info("Saved {} custom field values for response {}", customFieldValuesList.size(), responseId);
-        }
+        return known;
     }
 
     /**

@@ -180,6 +180,13 @@ function buildActionConfig(t: TFunction): Record<string, ActionConfig> {
             iconColor: 'text-warning-600',
             label: t('actionConfig.reattempt'),
         },
+        // The same form filled again with other answers, now on the lead (repeat-lead handling).
+        ANSWERS_UPDATED: {
+            Icon: NotePencil,
+            dotBg: 'bg-info-50 ring-info-200',
+            iconColor: 'text-info-600',
+            label: t('actionConfig.answersUpdated'),
+        },
         PAYMENT_RECEIVED: {
             Icon: CurrencyCircleDollar,
             dotBg: 'bg-success-50 ring-success-200',

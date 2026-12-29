@@ -117,6 +117,10 @@
                 "label": "La repetición de un lead cerrado lo reemplaza en las listas",
                 "hint": "Cuando un lead convertido o descartado vuelve a consultar, la nueva consulta pasa a ser el lead y el anterior queda debajo como duplicado, de modo que las listas muestran a la persona una vez, con la nueva fecha. Sus seguimientos abiertos pasan a la nueva consulta cuando es la misma persona."
             },
+            "updateAnswers": {
+                "label": "Actualizar las respuestas en una consulta repetida",
+                "hint": "Cuando alguien rellena de nuevo el mismo formulario web con otras respuestas, el lead muestra las nuevas y las anteriores quedan en su recorrido. Un nombre, teléfono o correo distinto se anota en el recorrido, pero no cambia en el lead."
+            },
             "journeyEntry": {
                 "label": "Añadir una entrada de Reintento al recorrido del lead",
                 "hint": "El recorrido del lead original muestra cuándo y por qué fuente la persona volvió a consultar."

@@ -27,6 +27,7 @@
         "statusChange": "स्थिति बदली गई",
         "fallback": "इवेंट",
         "reEnquiry": "फिर से संपर्क किया",
+        "answersUpdated": "जवाब अपडेट हुए",
         "reattempt": "दोबारा पूछताछ"
     },
     "statusChangeMeta": {

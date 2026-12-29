@@ -57,6 +57,9 @@ import java.util.List;
  *       "notifyOwner": false,         // bell to the lead's counsellor
  *       "showBadge": false,           // "Duplicate" badge next to the name in lead tables (FE only)
  *       "followUp": false,            // open a priority follow-up for the counsellor, listed first
+ *       "updateAnswers": false,       // a website form filled again by someone already in its
+ *                                     // list puts the new answers on their lead; what they
+ *                                     // were before goes in its journey
  *       "tier": null                  // lead_tier key to set on the lead, e.g. "VERY_HOT"; null = keep
  *     }
  *   }
@@ -135,13 +138,22 @@ public class LeadDedupSettingService {
      * flagged a duplicate of it, so the lists show the person once, as the new enquiry; the
      * reattempt follow-up goes to the new one, and so do the old lead's open follow-ups when
      * both are the same person. Off = the repeat comes in as a second lead, as before.
+     * {@code updateAnswers} (default off): see {@link RepeatEnquiryAnswersService}.
      */
     public record ReattemptSettings(boolean markDuplicate, boolean journeyEntry, boolean notifyOwner,
             boolean showBadge, boolean followUp, String tier, boolean duplicateOpenOnly,
-            boolean duplicatesTabOnly, boolean closedRepeatTakesOver) {
+            boolean duplicatesTabOnly, boolean closedRepeatTakesOver, boolean updateAnswers) {
 
         public static final ReattemptSettings OFF =
-                new ReattemptSettings(false, false, false, false, false, null, true, false, false);
+                new ReattemptSettings(false, false, false, false, false, null, true, false, false, false);
+
+        /** {@code updateAnswers} off, its default. */
+        public ReattemptSettings(boolean markDuplicate, boolean journeyEntry, boolean notifyOwner,
+                boolean showBadge, boolean followUp, String tier, boolean duplicateOpenOnly,
+                boolean duplicatesTabOnly, boolean closedRepeatTakesOver) {
+            this(markDuplicate, journeyEntry, notifyOwner, showBadge, followUp, tier, duplicateOpenOnly,
+                    duplicatesTabOnly, closedRepeatTakesOver, false);
+        }
 
         /** {@code closedRepeatTakesOver} off, its default. */
         public ReattemptSettings(boolean markDuplicate, boolean journeyEntry, boolean notifyOwner,
@@ -399,6 +411,7 @@ public class LeadDedupSettingService {
                 node.path("tier").isTextual() ? node.path("tier").asText() : null,
                 node.path("duplicateOpenOnly").asBoolean(true),
                 node.path("duplicatesTabOnly").asBoolean(false),
-                node.path("closedRepeatTakesOver").asBoolean(false));
+                node.path("closedRepeatTakesOver").asBoolean(false),
+                node.path("updateAnswers").asBoolean(false));
     }
 }

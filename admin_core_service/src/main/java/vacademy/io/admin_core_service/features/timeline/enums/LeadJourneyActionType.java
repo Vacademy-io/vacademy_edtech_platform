@@ -29,6 +29,12 @@ public enum LeadJourneyActionType {
      */
     REATTEMPT,
     /**
+     * An existing lead filled the same form again with other answers, which are now on the lead
+     * (metadata: changes = [{field, before, now, applied}]). The repeat itself is a RE_ENQUIRY or
+     * REATTEMPT of its own; this only keeps what the answers were before.
+     */
+    ANSWERS_UPDATED,
+    /**
      * The Lead Agent found this organisation on the public web and delivered it into the list;
      * the description is its evidence (quotes with source URLs). A system event, so it never
      * counts as a counsellor response (metadata: external_id = lead_candidate id, source_id).
