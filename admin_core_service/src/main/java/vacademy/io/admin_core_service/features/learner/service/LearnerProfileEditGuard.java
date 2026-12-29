@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 
 /**
  * Who may edit a learner's profile through the learner-info routes (PUT /learner/info/v1/profile
@@ -35,6 +36,8 @@ import java.util.Set;
  *   <li>changing the e-mail, mobile number or username that signs the target in additionally
  *       needs ADMIN of every institute the target belongs to, except one where the caller is
  *       staff and the target is a learner only;</li>
+ *   <li>that same change, for a learner, also takes the right to change learners' logins
+ *       ({@link LearnerContactRule}): an admin's, or that of a role an admin allowed it;</li>
  *   <li>a password is only set here by the user themselves; staff use the existing reset
  *       password flow.</li>
  * </ul>
@@ -56,6 +59,10 @@ public class LearnerProfileEditGuard {
      */
     @Autowired(required = false)
     private TeacherEditPolicy teacherEditPolicy;
+
+    /** Who may change what a learner signs in with. Optional for the same reason. */
+    @Autowired(required = false)
+    private LearnerContactRule learnerContactRule;
 
     public LearnerProfileEditGuard(AuthService authService) {
         this.authService = authService;
@@ -102,7 +109,39 @@ public class LearnerProfileEditGuard {
             if (!allowed) {
                 throw forbidden("Only an admin of every institute this learner belongs to can change their email, mobile number or username");
             }
+            requireContactRight("learnerProfile", caller, callerRoles, targetUserId, target,
+                    () -> changesContact(targetUserId, requested));
         }
+    }
+
+    /**
+     * The e-mail or mobile number of a lead is about to change, after
+     * {@link #requireCanChangeAccountFrom}. A lead who is a learner too signs in with them, so the
+     * change takes what {@link LearnerContactRule} asks for; one who never enrolled holds no role and
+     * stays with whoever works on the lead.
+     */
+    public void requireCanChangeContactOfLead(CustomUserDetails caller, String targetUserId) {
+        if (learnerContactRule == null || learnerContactRule.isOff() || caller == null
+                || targetUserId == null || targetUserId.equals(caller.getUserId()) || isSuperAdmin(caller)) {
+            return;
+        }
+        Memberships target = memberships(targetUserId);
+        if (target.belongs.isEmpty()) {
+            return;
+        }
+        requireContactRight("leadProfile", caller, memberships(caller.getUserId()), targetUserId, target, () -> true);
+    }
+
+    private void requireContactRight(String route, CustomUserDetails caller, Memberships callerRoles,
+                                     String targetUserId, Memberships target, BooleanSupplier changes) {
+        if (learnerContactRule == null || learnerContactRule.isOff()
+                || target.belongs.stream().anyMatch(callerRoles::isAdmin) || !changes.getAsBoolean()) {
+            return;
+        }
+        Map<String, Set<String>> staffRoleIds = new HashMap<>();
+        target.belongs.stream().filter(callerRoles::isStaff).forEach(i ->
+                staffRoleIds.put(i, callerRoles.staffRoleIds.getOrDefault(i, Set.of())));
+        learnerContactRule.requireAllowed(route, caller.getUserId(), targetUserId, staffRoleIds);
     }
 
     /**
@@ -196,6 +235,36 @@ public class LearnerProfileEditGuard {
         return emailChanges || mobileChanges || usernameChanges;
     }
 
+    /**
+     * {@link #changesLoginIdentity} for {@link LearnerContactRule}: the edit form sends the whole
+     * profile, and a mobile number that only gained or lost its country code is the same number.
+     */
+    private boolean changesContact(String targetUserId, UserDTO requested) {
+        UserDTO stored;
+        try {
+            List<UserDTO> users = authService.getUsersFromAuthServiceByUserIds(List.of(targetUserId));
+            stored = users == null || users.isEmpty() ? null : users.get(0);
+        } catch (Exception e) {
+            stored = null; // unknown stored values: a sent value counts as a change
+        }
+        if (stored == null) {
+            return true;
+        }
+        return differs(requested.getEmail(), stored.getEmail())
+                || differs(requested.getUsername(), stored.getUsername())
+                || (StringUtils.hasText(requested.getMobileNumber())
+                        && !lastTen(requested.getMobileNumber()).equals(lastTen(stored.getMobileNumber())));
+    }
+
+    private static boolean differs(String sent, String stored) {
+        return StringUtils.hasText(sent) && !sent.trim().equalsIgnoreCase(stored == null ? "" : stored.trim());
+    }
+
+    private static String lastTen(String number) {
+        String all = digits(number);
+        return all.length() <= 10 ? all : all.substring(all.length() - 10);
+    }
+
     private static String digits(String number) {
         return number == null ? "" : number.replaceAll("[^0-9]", "");
     }
@@ -236,6 +305,10 @@ public class LearnerProfileEditGuard {
             }
             if (ACCESS_GRANTING_STATUSES.contains(status)) {
                 m.activeRoleNames.computeIfAbsent(institute, k -> new HashSet<>()).add(role);
+                if (row.get("role_id") != null && !LEARNER_ROLES.contains(role.toUpperCase(Locale.ROOT))
+                        && !InstituteAccessValidator.isCommerceRoleName(role)) {
+                    m.staffRoleIds.computeIfAbsent(institute, k -> new HashSet<>()).add(row.get("role_id"));
+                }
             }
             if (!"DELETED".equals(status)) {
                 m.belongs.add(institute);
@@ -254,6 +327,8 @@ public class LearnerProfileEditGuard {
     /** Caller side: active role names per institute. Target side: where it belongs / is staff. */
     private static final class Memberships {
         final Map<String, Set<String>> activeRoleNames = new HashMap<>();
+        /** The ids of the active roles that are staff roles. */
+        final Map<String, Set<String>> staffRoleIds = new HashMap<>();
         final Set<String> belongs = new HashSet<>();
         final Set<String> staff = new HashSet<>();
 

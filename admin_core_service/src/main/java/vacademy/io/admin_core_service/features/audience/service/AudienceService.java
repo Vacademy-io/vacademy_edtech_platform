@@ -6187,6 +6187,7 @@ public class AudienceService {
             if (changedEmail != null || changedPhone != null) {
                 learnerProfileEditGuard.requireCanChangeAccountFrom(caller, leadUserId, getInstituteIdOfLead(responseId),
                         "Only an admin of every institute this person belongs to can change their email or mobile number");
+                learnerProfileEditGuard.requireCanChangeContactOfLead(caller, leadUserId);
                 // Institute-configured dedup (LEAD_SETTING.data.dedup) — the same check used
                 // at lead creation, so editing a lead's contact info can't silently collide
                 // with another lead the admin's field/scope setting is supposed to catch.
