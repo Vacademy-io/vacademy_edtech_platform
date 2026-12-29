@@ -71,6 +71,7 @@ import {
 import { HeaderComponent } from "./components/HeaderComponent";
 import { headerOffsetClass } from "./header/header-chrome";
 import { HtmlPageSection } from './components/HtmlPageSection';
+import { normalizeEffects } from '../-utils/html-page-effects';
 import { HtmlBlockSection } from "./components/HtmlBlockSection";
 import { ProductPageOfferComponent } from "./components/ProductPageOfferComponent";
 import { FolderBrowserComponent } from "./components/FolderBrowserComponent";
@@ -682,6 +683,7 @@ export const JsonRenderer: React.FC<JsonRendererProps> = ({
             siteCss={(globalSettings as any)?.customCss as string | undefined}
             tagName={tagName}
             courseData={courseData}
+            effects={normalizeEffects(props.effects)}
           />
         );
 
