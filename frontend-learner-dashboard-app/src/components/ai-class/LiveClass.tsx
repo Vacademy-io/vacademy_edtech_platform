@@ -84,7 +84,7 @@ export const Caption: React.FC<{ controller: AiClassController; teacherName: str
 };
 
 /** In the class: a wide screen has everything side by side, a phone keeps doubts and scores in a sheet. */
-export const LiveClass: React.FC<{ controller: AiClassController; camera: OwnCamera; onLeave(): void }> = ({ controller, camera, onLeave }) => {
+export const LiveClass: React.FC<{ controller: AiClassController; camera: OwnCamera; /** Left out = the way out is not here (in a meeting). */ onLeave?(): void }> = ({ controller, camera, onLeave }) => {
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
   const wide = useMediaQuery("(min-width: 1024px)");
@@ -103,6 +103,8 @@ export const LiveClass: React.FC<{ controller: AiClassController; camera: OwnCam
   // Staff who run the class: their own panel in place of what a learner has.
   const runs = state.assistant;
   const speakerName = useSpeakerName(controller);
+  // A learner sees themselves here; in a meeting they have the meeting's own camera for that.
+  const ownCamera = !runs && !controller.meeting;
 
   // A question or a turn to speak does not wait behind an open sheet. What was being written is kept.
   const calls = moment === "question" ? `q-${state.question?.round.round_id}-${state.question?.round.opens_at_ms}` : moment === "my_turn" ? "turn" : null;
@@ -159,10 +161,12 @@ export const LiveClass: React.FC<{ controller: AiClassController; camera: OwnCam
     return (
       <div className="flex h-full flex-col bg-canvas">
         <ClassHeader controller={controller} cameraInUse={camera.on}>
-          <MyButton type="button" buttonType="secondary" onClick={onLeave} className="min-h-11 min-w-0 gap-2">
-            <SignOut size={18} />
-            {t("leave.action")}
-          </MyButton>
+          {onLeave && (
+            <MyButton type="button" buttonType="secondary" onClick={onLeave} className="min-h-11 min-w-0 gap-2">
+              <SignOut size={18} />
+              {t("leave.action")}
+            </MyButton>
+          )}
         </ClassHeader>
         {strips}
         <div className="flex min-h-0 flex-1 gap-5 p-5">
@@ -185,7 +189,7 @@ export const LiveClass: React.FC<{ controller: AiClassController; camera: OwnCam
             {runs ? (
               <AssistantPanel controller={controller} camera={camera} work={work} look={look} />
             ) : (
-              <OwnCameraTile camera={camera} seen={controller.seen} quiet={taught} />
+              ownCamera && <OwnCameraTile camera={camera} seen={controller.seen} quiet={taught} />
             )}
             {taught && (
               <section className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3 shadow-sm">
@@ -243,12 +247,12 @@ export const LiveClass: React.FC<{ controller: AiClassController; camera: OwnCam
               // Three whole lines of each size: never the top half of a fourth.
               className="h-20 min-w-0 flex-1 py-1 text-body sm:py-px sm:text-subtitle"
             />
-            {!runs && <OwnCameraThumb camera={camera} seen={controller.seen} />}
+            {ownCamera && <OwnCameraThumb camera={camera} seen={controller.seen} />}
           </>
         )}
       </div>
       <main className="relative flex min-h-0 flex-1 flex-col">
-        <ClassStage controller={controller} teacherName={teacherName} camera={runs ? null : camera} runCamera={runs ? camera : null} edgeToEdge />
+        <ClassStage controller={controller} teacherName={teacherName} camera={ownCamera ? camera : null} runCamera={runs ? camera : null} edgeToEdge />
         {floating && (
           <SpeakerTile
             controller={controller}
@@ -281,7 +285,7 @@ export const LiveClass: React.FC<{ controller: AiClassController; camera: OwnCam
           />
         )}
         {taught && <BarButton icon={<Ranking size={24} />} label={t("bar.scores")} hint={t("scores.title")} onClick={() => setSheet("scores")} />}
-        <BarButton icon={<SignOut size={24} />} label={t("leave.action")} hint={t("leave.confirm")} onClick={onLeave} />
+        {onLeave && <BarButton icon={<SignOut size={24} />} label={t("leave.action")} hint={t("leave.confirm")} onClick={onLeave} />}
       </nav>
 
       <Sheet open={sheet !== null} onOpenChange={(open) => !open && closeSheet()}>
@@ -333,7 +337,7 @@ export const LiveClass: React.FC<{ controller: AiClassController; camera: OwnCam
               <TabsContent value="scores" className="mt-0 flex flex-col gap-5">
                 {scores}
                 {!runs && <NamesHere controller={controller} className="border-0 p-0 shadow-none" />}
-                {!runs && <OwnCameraTile camera={camera} seen={controller.seen} />}
+                {ownCamera && <OwnCameraTile camera={camera} seen={controller.seen} />}
               </TabsContent>
             </div>
           </Tabs>

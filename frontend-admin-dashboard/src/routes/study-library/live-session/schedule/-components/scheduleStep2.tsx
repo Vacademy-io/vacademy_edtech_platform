@@ -76,6 +76,7 @@ import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingS
 import { LiveSessionParticipantsTab } from './LiveSessionParticipantsTab';
 import { SectionCard } from './SectionCard';
 import { AiClassSavedNotice } from './AiClassSavedNotice';
+import { meetingAiIn } from '../../-utils/ai-class';
 import { InstructorPicker } from '../../-components/InstructorPicker';
 import { ClashNotice } from '../../-components/classes/ClashNotice';
 import { CLASH_KINDS, clashPolicyOf } from '@/services/live-session-settings';
@@ -187,6 +188,7 @@ export default function ScheduleStep2() {
     const { sessionId, step1Data } = useLiveSessionStore();
     const isEditState = useLiveSessionStore((state) => state.isEdit);
     const isAiClass = !isBulkFlow && step1Data?.sessionPlatform === StreamingPlatform.AI_CLASS;
+    const hasMeetingAi = !isBulkFlow && !!step1Data && meetingAiIn(step1Data) !== null;
     const { sessionDetails } = useSessionDetailsStore();
     const { settings: liveSessionSettings } = useLiveSessionSettings();
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -1539,7 +1541,9 @@ export default function ScheduleStep2() {
                         </div>
                     )}
 
-                    {isAiClass && <AiClassSavedNotice liveSessionId={sessionId} />}
+                    {(isAiClass || hasMeetingAi) && (
+                        <AiClassSavedNotice liveSessionId={sessionId} />
+                    )}
 
                     <SectionCard
                         icon={<Chalkboard size={18} />}

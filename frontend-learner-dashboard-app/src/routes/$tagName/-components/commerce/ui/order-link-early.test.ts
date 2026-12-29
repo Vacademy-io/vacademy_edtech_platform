@@ -97,7 +97,7 @@ describe('the early order-link script in index.html', () => {
 
     it('is plain ES5, like the rest of the early script', () => {
         const code = page().script.replace(/\/\/.*$/gm, '');
-        expect(code).not.toMatch(/=>|`|\b(let|const|class)\b|\.\.\./);
+        expect(code).not.toMatch(/=>|`|\b(let|const)\b|\bclass\s|\.\.\./);
     });
 });
 

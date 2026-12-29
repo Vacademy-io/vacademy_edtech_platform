@@ -23,13 +23,13 @@ export const LeadCard: React.FC<{ controller: AiClassController }> = ({ controll
       <div className="flex flex-col gap-3 rounded-xl border border-primary-200 bg-primary-50 p-3">
         <p role="status" className="flex items-start gap-2 text-body font-semibold text-foreground">
           <ChalkboardTeacher size={20} className="mt-0.5 shrink-0" aria-hidden="true" />
-          <span className="min-w-0 break-words">{call.on ? doing : t(assist.floor === "mine" ? "assist.lead.readyLive" : "assist.lead.ready")}</span>
+          <span className="min-w-0 break-words">{call.on ? doing : t(assist.floor === "mine" || controller.meeting ? "assist.lead.readyLive" : "assist.lead.ready")}</span>
         </p>
         <MyButton type="button" scale="large" onClick={assist.stopCall} className="min-h-12 w-full gap-2">
           <Stop size={18} weight="fill" />
           {t(call.on ? "assist.lead.stop" : "assist.lead.cancel")}
         </MyButton>
-        {call.what !== "rest" && (
+        {call.what !== "rest" && !controller.meeting && (
           <label className="flex min-h-11 items-center justify-between gap-3 text-body text-foreground">
             {t("assist.lead.back")}
             <Switch checked={assist.comesBack} onCheckedChange={assist.setComesBack} />
@@ -38,10 +38,12 @@ export const LeadCard: React.FC<{ controller: AiClassController }> = ({ controll
       </div>
     );
   }
+  // Nothing was prepared for it: there are no steps to call her for.
+  const bare = controller.details?.bare === true;
   const busy = state.phase === "ended" || (assist.floor === "none" && state.speaker !== null);
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-caption text-muted-foreground">{t("assist.lead.idle")}</p>
+      <p className="text-caption text-muted-foreground">{t(bare ? "meet.idle" : "assist.lead.idle")}</p>
       <MyButton
         type="button" buttonType="secondary" disable={busy || desk?.can_answer !== true}
         onClick={() => assist.call("questions")} className="min-h-11 w-full gap-2"
@@ -50,14 +52,18 @@ export const LeadCard: React.FC<{ controller: AiClassController }> = ({ controll
         {t("assist.lead.askQuestions")}
       </MyButton>
       {desk?.can_answer !== true && <p className="text-caption text-muted-foreground">{t("assist.lead.noQuestions")}</p>}
-      <MyButton
-        type="button" buttonType="secondary" disable={busy || desk?.more_to_teach !== true}
-        onClick={() => assist.call("rest")} className="min-h-11 w-full gap-2"
-      >
-        <FastForward size={18} />
-        {t("assist.lead.askRest")}
-      </MyButton>
-      <p className="text-caption text-muted-foreground">{t("assist.lead.restHint")}</p>
+      {!bare && (
+        <>
+          <MyButton
+            type="button" buttonType="secondary" disable={busy || desk?.more_to_teach !== true}
+            onClick={() => assist.call("rest")} className="min-h-11 w-full gap-2"
+          >
+            <FastForward size={18} />
+            {t("assist.lead.askRest")}
+          </MyButton>
+          <p className="text-caption text-muted-foreground">{t("assist.lead.restHint")}</p>
+        </>
+      )}
     </div>
   );
 };

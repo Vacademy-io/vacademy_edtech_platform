@@ -240,4 +240,22 @@ class GuestControllerBbbJoinTest {
         assertTrue(!controller.guestBbbJoin(SCHEDULE, "Walk-in", null).getBody().get("joinUrl")
                 .contains("hideWhiteboard"));
     }
+
+    @Test
+    @DisplayName("a class with the AI teacher: the visitor joins it as a learner of the class's own institute")
+    void visitorInAClassWithTheAiTeacher() {
+        var tokens = mock(vacademy.io.admin_core_service.features.live_session.provider.service.BbbAiClassTokenService.class);
+        ReflectionTestUtils.setField(controller, "aiClassTokenService", tokens);
+        registered(SESSION, "Riya Jain");
+        when(liveSessionRepository.findById(SESSION)).thenReturn(Optional.of(LiveSession.builder().id(SESSION)
+                .instituteId("inst-1").bbbConfigJson("{\"ai_class\":\"TEACHER\"}").build()));
+        when(tokens.joinParams(any(), eq(SCHEDULE), eq("inst-1"), eq(REGISTRATION), eq("Riya Jain"), eq(false)))
+                .thenReturn(Map.of("userdata-vacademy_ai_class", "t"));
+        when(bbbMeetingManager.buildJoinUrlForUser(eq(MEETING), eq("Riya Jain"), eq(REGISTRATION), eq("VIEWER"), isNull(),
+                eq(SERVER), isNull(), isNull(), anyBoolean(), isNull(), eq(true), isNull(),
+                eq(Map.of("userdata-vacademy_ai_class", "t")))).thenReturn("https://bbb/join?ai");
+
+        assertEquals("https://bbb/join?ai",
+                controller.guestBbbJoin(SCHEDULE, "Guest", REGISTRATION).getBody().get("joinUrl"));
+    }
 }

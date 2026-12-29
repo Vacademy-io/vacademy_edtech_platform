@@ -19,7 +19,7 @@ import { FeedbackStats } from './-components/FeedbackStats';
 import { useTranslation } from 'react-i18next';
 import { AiClassSection } from './-components/ai-class/AiClassSection';
 import { PlatformName } from '../-components/ai-class/AiClassBits';
-import { isAiClassLinkType } from '../-utils/ai-class';
+import { isAiClassLinkType, meetingAiOf } from '../-utils/ai-class';
 // Migrated from lucide-react to @phosphor-icons/react per design-system
 // governance (`docs/design-system/06-governance.md` — banned-icon-library
 // rule). Phosphor uses slightly different names for some glyphs, so
@@ -1329,7 +1329,8 @@ function ViewLiveSession() {
                             </CardContent>
                         </Card>
 
-                        {isAiClassLinkType(schedule.link_type) && (
+                        {(isAiClassLinkType(schedule.link_type) ||
+                            meetingAiOf(schedule.bbb_config?.ai_class) !== 'OFF') && (
                             <AiClassSection
                                 sessionId={sessionId}
                                 timezone={schedule.timezone}

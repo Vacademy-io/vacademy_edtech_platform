@@ -767,5 +767,29 @@
         "face": "No face in view",
         "missed_one": "Missed {{count}} question",
         "missed_other": "Missed {{count}} questions in a row"
+    },
+    "meet": {
+        "title": "Profesora de IA",
+        "helper": "Profesora de IA. Pregúntame lo que quieras sobre esta clase.",
+        "helpsYou": "Tu profesora de IA en esta clase",
+        "ask": "Preguntar a {{name}}",
+        "over": "La profesora de IA ha terminado esta clase",
+        "overBeside": "La profesora de IA ha salido de esta clase",
+        "nothing": "No hay nada preparado para la profesora de IA",
+        "nothingBody": "Solo tú ves esto. Abre esta clase en tu horario y elige qué enseña.",
+        "off": "La profesora de IA no está aquí",
+        "offBody": "No puede unirse a esta clase. La reunión sigue como siempre.",
+        "credits": "No hay suficientes créditos de IA para esta clase. Solo tú ves esto.",
+        "waits": "La clase es tuya. La profesora de IA está esperando.",
+        "yours": "La clase es tuya. Habla en la reunión: activa allí tu micrófono.",
+        "take": "Tomar la clase",
+        "taking": "Tomando la clase…",
+        "takeBody": "La profesora de IA se detiene y espera. Los alumnos te oyen y te ven en la reunión.",
+        "idle": "Está en silencio hasta que la llames.",
+        "listenHint": "Mientras tu micrófono está activado en la reunión, lo que dices se convierte en texto. Lo usa para sugerirte preguntas rápidas y responder por escrito a los alumnos.",
+        "listenWaits": "Escucha mientras tu micrófono está activado en la reunión.",
+        "end": "Despedir a la profesora de IA",
+        "endTitle": "¿Despedir a la profesora de IA?",
+        "endBody": "Sale de esta clase para todos y no puede volver a ella. La reunión continúa."
     }
 }

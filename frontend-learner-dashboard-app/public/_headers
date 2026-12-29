@@ -165,3 +165,11 @@
 /assets/*.wasm
   Content-Type: application/wasm
   Cache-Control: public, max-age=31536000, immutable
+
+# The AI teacher inside a Vacademy Meet meeting (BBB plugin vacademy-ai-class).
+# Must stay frameable: never add X-Frame-Options / frame-ancestors.
+/ai-class-meet
+  X-Content-Type-Options: nosniff
+
+/ai-class-meet/*
+  X-Content-Type-Options: nosniff

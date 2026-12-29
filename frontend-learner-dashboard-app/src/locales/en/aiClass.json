@@ -767,5 +767,29 @@
         "face": "No face in view",
         "missed_one": "Missed {{count}} question",
         "missed_other": "Missed {{count}} questions in a row"
+    },
+    "meet": {
+        "title": "AI teacher",
+        "helper": "AI teacher. Ask me anything about this class.",
+        "helpsYou": "Your AI teacher in this class",
+        "ask": "Ask {{name}}",
+        "over": "The AI teacher has finished this class",
+        "overBeside": "The AI teacher has left this class",
+        "nothing": "Nothing is prepared for the AI teacher",
+        "nothingBody": "Only you see this. Open this class in your schedule and choose what she teaches.",
+        "off": "The AI teacher is not here",
+        "offBody": "She cannot join this class. The meeting goes on as usual.",
+        "credits": "There are not enough AI credits for this class. Only you see this.",
+        "waits": "You have the class. The AI teacher is waiting.",
+        "yours": "You have the class. Speak in the meeting: turn your microphone on there.",
+        "take": "Take over",
+        "taking": "Taking over…",
+        "takeBody": "The AI teacher stops and waits. Learners hear and see you in the meeting.",
+        "idle": "She is quiet until you call her.",
+        "listenHint": "What you say in the meeting is turned into text while your microphone is on there. She uses it to suggest quick questions to you, and to answer learners' questions in writing.",
+        "listenWaits": "She listens while your microphone is on in the meeting.",
+        "end": "Send the AI teacher away",
+        "endTitle": "Send the AI teacher away?",
+        "endBody": "She leaves this class for everyone, and cannot come back to it. The meeting goes on."
     }
 }

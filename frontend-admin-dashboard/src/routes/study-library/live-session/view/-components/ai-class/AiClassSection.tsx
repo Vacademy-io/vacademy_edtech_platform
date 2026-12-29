@@ -12,7 +12,7 @@ import {
     useAiClassSetup,
     type AiClassSetup,
 } from '../../../-services/ai-class';
-import { picksFromSetup, refusalSentence } from '../../../-utils/ai-class';
+import { isBareMeetingClass, picksFromSetup, refusalSentence } from '../../../-utils/ai-class';
 import { AiClassSummary } from '../../../-components/ai-class/AiClassSummary';
 import { AiClassReport } from './AiClassReport';
 
@@ -65,6 +65,16 @@ function WhatItTeaches({ setup }: { setup: AiClassSetup | null }) {
     const { t, minutes, credits, language } = useAiClassText();
 
     const agenda = setup ? picksFromSetup(setup).lessons : [];
+    if (setup && isBareMeetingClass(setup)) {
+        return (
+            <>
+                {setup.enabled === false ? (
+                    <WarningNote>{t('meeting.featureOff')}</WarningNote>
+                ) : null}
+                <p className="text-body text-neutral-600">{t('meeting.bare')}</p>
+            </>
+        );
+    }
     if (!setup || agenda.length === 0) {
         return <WarningNote>{t('view.notSetUp')}</WarningNote>;
     }
@@ -73,7 +83,11 @@ function WhatItTeaches({ setup }: { setup: AiClassSetup | null }) {
     return (
         <section className="flex flex-col gap-3">
             <h3 className="text-subtitle font-semibold text-neutral-700">{t('view.teaches')}</h3>
-            {setup.enabled === false ? <WarningNote>{t('view.featureOff')}</WarningNote> : null}
+            {setup.enabled === false ? (
+                <WarningNote>
+                    {t(setup.host ? 'meeting.featureOff' : 'view.featureOff')}
+                </WarningNote>
+            ) : null}
             <AiClassSummary setup={setup} />
             {skipped === agenda.length ? (
                 <WarningNote>{t('view.nothingReady')}</WarningNote>

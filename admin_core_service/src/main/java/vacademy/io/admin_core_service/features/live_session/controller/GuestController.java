@@ -14,6 +14,7 @@ import vacademy.io.admin_core_service.features.live_session.entity.SessionGuestR
 import vacademy.io.admin_core_service.features.live_session.entity.SessionSchedule;
 import vacademy.io.admin_core_service.features.live_session.util.SharedClassRoom;
 import vacademy.io.admin_core_service.features.live_session.provider.manager.BbbMeetingManager;
+import vacademy.io.admin_core_service.features.live_session.provider.service.BbbAiClassTokenService;
 import vacademy.io.admin_core_service.features.live_session.repository.LiveSessionLogsRepository;
 import vacademy.io.admin_core_service.features.live_session.repository.LiveSessionRepository;
 import vacademy.io.admin_core_service.features.live_session.repository.SessionGuestRegistrationRepository;
@@ -41,6 +42,9 @@ public class GuestController {
 
     @Autowired
     private BbbMeetingManager bbbMeetingManager;
+
+    @Autowired
+    private BbbAiClassTokenService aiClassTokenService;
 
     @Autowired
     private SessionScheduleRepository scheduleRepository;
@@ -205,9 +209,19 @@ public class GuestController {
         String guestId = registration.map(SessionGuestRegistration::getId)
                 .orElseGet(() -> "guest-" + UUID.randomUUID().toString().substring(0, 8));
 
-        String joinUrl = bbbMeetingManager.buildJoinUrlForUser(
-                providerMeetingId, displayName, guestId, "VIEWER", null, bbbServerId, null, null,
-                hidesWhiteboardOnJoin(room.getSessionId()));
+        Map<String, Object> bbbConfig = guestBbbConfig(room.getSessionId());
+        boolean hideWhiteboard = Boolean.TRUE.equals(bbbConfig.get("hide_whiteboard_on_join"));
+        // A visitor is in the meeting's AI class like any learner, never as its staff.
+        Map<String, String> aiClass = BbbAiClassTokenService.modeOf(bbbConfig) == null ? Map.of()
+                : aiClassTokenService.joinParams(bbbConfig, room.getId(),
+                        liveSessionRepository.findById(room.getSessionId()).map(LiveSession::getInstituteId).orElse(null),
+                        guestId, displayName, false);
+        String joinUrl = aiClass.isEmpty()
+                ? bbbMeetingManager.buildJoinUrlForUser(
+                        providerMeetingId, displayName, guestId, "VIEWER", null, bbbServerId, null, null, hideWhiteboard)
+                : bbbMeetingManager.buildJoinUrlForUser(
+                        providerMeetingId, displayName, guestId, "VIEWER", null, bbbServerId, null, null, hideWhiteboard,
+                        null, true, null, aiClass);
 
         markGuestBbbAttendance(schedule.getSessionId(), scheduleId, userSourceType, guestId,
                 displayName, providerMeetingId);
@@ -249,25 +263,25 @@ public class GuestController {
     }
 
     /**
-     * The session's bbb_config.hide_whiteboard_on_join. Missing or unreadable config
-     * keeps the whiteboard open, as before the option existed.
+     * The session's bbb_config; empty when missing or unreadable (whiteboard open, no AI),
+     * as before those options existed.
      */
-    private boolean hidesWhiteboardOnJoin(String sessionId) {
+    private Map<String, Object> guestBbbConfig(String sessionId) {
         if (sessionId == null) {
-            return false;
+            return Map.of();
         }
         try {
             String json = liveSessionRepository.findById(sessionId)
                     .map(LiveSession::getBbbConfigJson)
                     .orElse(null);
             if (json == null || json.isBlank()) {
-                return false;
+                return Map.of();
             }
             Map<String, Object> cfg = objectMapper.readValue(json, new TypeReference<Map<String, Object>>() {});
-            return cfg != null && Boolean.TRUE.equals(cfg.get("hide_whiteboard_on_join"));
+            return cfg != null ? cfg : Map.of();
         } catch (Exception e) {
             log.warn("[BBB] Failed to read bbb config for guest join, session {}: {}", sessionId, e.getMessage());
-            return false;
+            return Map.of();
         }
     }
 

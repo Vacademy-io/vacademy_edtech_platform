@@ -6,9 +6,12 @@ import { AI_CLASS_ANSWERS, type AiClassAnswers } from '../../-services/ai-class'
 /** Whether the AI teacher answers learners' questions in writing while the class goes on. */
 export function AiClassAnswerFields({
     answers,
+    inMeeting = false,
     onChange,
 }: {
     answers: AiClassAnswers;
+    /** In a Vacademy Meet class the teacher gets what an assistant gets elsewhere. */
+    inMeeting?: boolean;
     onChange: (next: { answers: AiClassAnswers }) => void;
 }) {
     const { t } = useAiClassText();
@@ -33,13 +36,15 @@ export function AiClassAnswerFields({
                                 {t(`answers.${choice}`)}
                             </Label>
                             <p className="text-caption text-neutral-500">
-                                {t(`answers.${choice}Hint`)}
+                                {t(`${inMeeting ? 'meeting.' : ''}answers.${choice}Hint`)}
                             </p>
                         </div>
                     </div>
                 ))}
             </RadioGroup>
-            <p className="text-caption text-neutral-600">{t('answers.private')}</p>
+            <p className="text-caption text-neutral-600">
+                {t(inMeeting ? 'meeting.answers.private' : 'answers.private')}
+            </p>
         </div>
     );
 }

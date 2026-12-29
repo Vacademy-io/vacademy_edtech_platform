@@ -92,7 +92,9 @@ import { PlaceFields } from '../../-components/classes/PlaceFields';
 import { BBB_LAYOUTS, bbbLayoutChoices } from '../../-constants/enums';
 import { SectionCard } from './SectionCard';
 import { AiClassFields } from './AiClassFields';
+import { AiClassMeetFields } from './AiClassMeetFields';
 import { useAiClassStep } from '../-hooks/useAiClassStep';
+import { meetingAiOf } from '../../-utils/ai-class';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import {
@@ -354,6 +356,7 @@ export default function ScheduleStep1() {
             bbbEndWhenNoModerator: liveSessionSettings.defaultBbbEndWhenNoModerator ?? false,
             // Per-session opt-in only — no institute default yet.
             bbbActivenessScore: false,
+            bbbAiClass: 'OFF' as const,
             // Per-session opt-in only — classes keep the whiteboard unless ticked.
             bbbHideWhiteboardOnJoin: false,
             bbbCameraBackground: true,
@@ -1006,6 +1009,7 @@ export default function ScheduleStep1() {
             bbbHideUserList: schedule.bbb_config?.hide_user_list ?? false,
             bbbEndWhenNoModerator: schedule.bbb_config?.end_when_no_moderator ?? false,
             bbbActivenessScore: schedule.bbb_config?.activeness_score ?? false,
+            bbbAiClass: meetingAiOf(schedule.bbb_config?.ai_class),
             bbbHideWhiteboardOnJoin: schedule.bbb_config?.hide_whiteboard_on_join ?? false,
             bbbCameraBackground: schedule.bbb_config?.camera_background ?? true,
             bbbHostShowParticipantList: schedule.bbb_config?.host_show_participant_list ?? undefined,
@@ -1567,7 +1571,7 @@ export default function ScheduleStep1() {
                 body.clash_override_reason = clashOverrideReason;
             }
 
-            const isAiClassSave = data.sessionPlatform === StreamingPlatform.AI_CLASS;
+            const isAiClassSave = aiClassStep.hasMoreToSave(data);
             const response = await createLiveSessionStep1(body);
             setSessionId(response.id);
             if (isAiClassSave) {
@@ -4079,6 +4083,13 @@ export default function ScheduleStep1() {
 
                             {isAiClass && (
                                 <AiClassFields
+                                    batches={instituteDetails?.batches_for_sessions ?? []}
+                                    saveError={aiClassStep.saveError}
+                                />
+                            )}
+
+                            {isBbbPlatform && !isInPersonOnly && aiClassStep.offersMeeting && (
+                                <AiClassMeetFields
                                     batches={instituteDetails?.batches_for_sessions ?? []}
                                     saveError={aiClassStep.saveError}
                                 />

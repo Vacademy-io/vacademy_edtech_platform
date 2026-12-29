@@ -79,6 +79,14 @@ def merge(lessons: List[sm.LessonPlan]) -> sm.LessonPlan:
                    topics=topics, objectives=objectives, slide_title="", style="lesson", kind="lesson")
 
 
+def open_lesson(title: str, language: str) -> sm.LessonPlan:
+    """Nothing prepared: a person teaches this class in a meeting, and the AI
+    teacher is there for questions and quizzes. One topic with nothing in it,
+    so that wherever the class stands there is a topic to stand in."""
+    return sm.LessonPlan(plan_id="open", slide_id="", version=1, language=language, objectives=[], slide_title=title,
+                         topics=[sm.Topic(id="open", title="", order=0, concepts=[], summary_ops=[])])
+
+
 def load(db: Session, slide_ids: Sequence[str], plan_ids: Sequence[str]) -> Optional[sm.LessonPlan]:
     """The lesson of a class: each slide from the plan version the class was
     made with, or its newest teachable one when that version is gone. None

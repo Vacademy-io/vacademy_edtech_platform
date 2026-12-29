@@ -18,6 +18,7 @@ import vacademy.io.admin_core_service.features.live_session.enums.LiveSessionSta
 import vacademy.io.admin_core_service.features.live_session.util.TimezoneNormalizer;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.live_session.provider.manager.BbbHostView;
+import vacademy.io.admin_core_service.features.live_session.provider.service.BbbAiClassTokenService;
 import vacademy.io.admin_core_service.features.live_session.repository.LiveSessionRepository;
 import vacademy.io.admin_core_service.features.live_session.repository.SessionScheduleRepository;
 import vacademy.io.admin_core_service.features.live_session.repository.ScheduleNotificationRepository;
@@ -687,6 +688,8 @@ public class Step1Service {
             if (!mayChooseHostView(user, session.getInstituteId())) {
                 BbbHostView.keepStoredChoice(request.getBbbConfig(), session.getBbbConfigJson());
             }
+            // The same for a form that does not know the AI teacher (an admin page opened before it came).
+            BbbAiClassTokenService.keepStoredChoice(request.getBbbConfig(), session.getBbbConfigJson());
             try {
                 session.setBbbConfigJson(new com.fasterxml.jackson.databind.ObjectMapper()
                         .writeValueAsString(request.getBbbConfig()));

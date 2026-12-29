@@ -9,7 +9,7 @@ import {
     StreamingPlatform,
     WaitingRoomType,
 } from '../../-constants/enums';
-import { isPreparing, isStuckItem } from '../../-utils/ai-class';
+import { MEETING_AI, isPreparing, isStuckItem, meetingAiIn } from '../../-utils/ai-class';
 import {
     FieldRole,
     classifyFieldRole,
@@ -194,7 +194,9 @@ export const sessionFormSchema = z
         // Whether the host sees students' names / count; undefined = Live Class setting
         bbbHostShowParticipantList: z.boolean().optional(),
         bbbHostShowParticipantCount: z.boolean().optional(),
-        // Only used when sessionPlatform = 'ai_class'
+        // The AI teacher in the meeting (what she does there is in `aiClass`)
+        bbbAiClass: z.enum(MEETING_AI).optional(),
+        // Used when sessionPlatform = 'ai_class', and in a meeting with the AI teacher
         aiClass: aiClassPicksSchema.optional(),
         // Zoom meeting configuration (only used when sessionPlatform = 'zoom' and an
         // account is selected). When no account is chosen, Zoom falls back to the
@@ -262,13 +264,18 @@ export const sessionFormSchema = z
             (data.sessionPlatform === 'zoom' && !!data.zoomAccountId) ||
             (data.sessionPlatform === 'google meet' && !!data.googleMeetAccountId);
 
-        if (isAiClass && data.deliveryMode !== 'IN_PERSON' && !data.aiClass?.locked) {
+        const meetingAi = meetingAiIn(data);
+        if (
+            ((isAiClass && data.deliveryMode !== 'IN_PERSON') || meetingAi) &&
+            !data.aiClass?.locked
+        ) {
             const agenda = data.aiClass?.lessons ?? [];
             const problem = agenda.some(isPreparing)
                 ? t('validation.aiClassTopicPreparing')
                 : agenda.some(isStuckItem)
                   ? t('validation.aiClassItemNotPrepared')
-                  : agenda.every((lesson) => lesson.unprepared)
+                  : // Beside a teacher she needs nothing prepared: she takes questions and quizzes.
+                    meetingAi !== 'TEACHER' && agenda.every((lesson) => lesson.unprepared)
                     ? t('validation.aiClassLessonRequired')
                     : null;
             if (problem) {

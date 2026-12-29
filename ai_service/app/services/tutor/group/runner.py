@@ -65,6 +65,8 @@ from .voice import ClassVoice
 logger = logging.getLogger(__name__)
 
 SETTING_INSTITUTES = "tutor.class.institutes"
+# Which of them may also put the AI teacher into a meeting (Vacademy Meet): a switch of its own.
+SETTING_MEETING_INSTITUTES = "tutor.class.meeting.institutes"
 # This process, as the database knows it.
 POD_ID = f"{socket.gethostname()[:60]}:{os.getpid()}:{secrets.token_hex(3)}"
 
@@ -129,15 +131,24 @@ def server_ready() -> bool:
     return tokens.available() and bridge_proc.available()
 
 
+def _listed(db: Optional[Session], setting: str, institute_id: str) -> bool:
+    try:
+        allowed = parse_allowlist(get_platform_setting(setting, default="[]", db=db))
+    except Exception:  # noqa: BLE001
+        logger.warning("could not read %s; it stays off", setting, exc_info=True)
+        return False
+    return allowed == ALL_INSTITUTES or institute_id in allowed
+
+
 def enabled_for(db: Optional[Session], institute_id: str) -> bool:
     if not institute_id or not server_ready():
         return False
-    try:
-        allowed = parse_allowlist(get_platform_setting(SETTING_INSTITUTES, default="[]", db=db))
-    except Exception:  # noqa: BLE001
-        logger.warning("could not read %s; group classes stay off", SETTING_INSTITUTES, exc_info=True)
-        return False
-    return allowed == ALL_INSTITUTES or institute_id in allowed
+    return _listed(db, SETTING_INSTITUTES, institute_id)
+
+
+def meeting_enabled_for(db: Optional[Session], institute_id: str) -> bool:
+    """May this institute put the AI teacher into its meetings?"""
+    return enabled_for(db, institute_id) and _listed(db, SETTING_MEETING_INSTITUTES, institute_id)
 
 
 # ── what a class is made with ────────────────────────────────────────────────
@@ -221,14 +232,24 @@ def assistants_of(setup: Dict[str, Any]) -> List[str]:
 
 
 def led_by_person(setup: Dict[str, Any]) -> bool:
-    """A person leads this class (there has to be one who can)."""
+    """A person leads this class (there has to be one who can: in a meeting,
+    whoever hosts it)."""
     options = setup.get("options") if isinstance(setup.get("options"), dict) else {}
-    return options.get("lead") == "person" and bool(assistants_of(setup))
+    return options.get("lead") == "person" and (bool(assistants_of(setup)) or bool(host_of(setup)))
+
+
+def host_of(setup: Dict[str, Any]) -> str:
+    """The kind of meeting this class is given in; "" = our own class screen."""
+    options = setup.get("options") if isinstance(setup.get("options"), dict) else {}
+    return store.HOST_BBB if options.get("host") == store.HOST_BBB else ""
 
 
 def records(setup: Dict[str, Any]) -> bool:
-    """Classes are recorded unless staff said not to."""
+    """Classes are recorded unless staff said not to. One a person leads in a
+    meeting is recorded by the meeting: here there would be none of their words."""
     options = setup.get("options") if isinstance(setup.get("options"), dict) else {}
+    if host_of(setup) and led_by_person(setup):
+        return False
     return options.get("record", True) is not False
 
 
@@ -237,12 +258,17 @@ CAMERA_CHOICES = ("off", "on", "required")
 
 def camera_of(setup: Dict[str, Any]) -> str:
     """The learners' own cameras (see `ClassConfig.camera`). A class set up
-    before there was a choice stays as it was: off."""
+    before there was a choice stays as it was: off. In a meeting the cameras
+    are the meeting's."""
+    if host_of(setup):
+        return "off"
     options = setup.get("options") if isinstance(setup.get("options"), dict) else {}
     return options.get("camera") if options.get("camera") in CAMERA_CHOICES else "off"
 
 
 def shows_names(setup: Dict[str, Any]) -> bool:
+    if host_of(setup):
+        return False                       # who is here is the meeting's to show
     options = setup.get("options") if isinstance(setup.get("options"), dict) else {}
     return options.get("show_names") is True
 
@@ -272,15 +298,17 @@ def plan_class(db: Session, *, institute_id: str, live_session_id: str, setup: D
     broken = {item_of(s) for s in wanted_ids if s not in have and item_of(s)}
     if broken:
         plans = [(sid, p) for sid, p in plans if item_of(sid) not in broken]
-    if not plans:
+    # A person who teaches in a meeting may have nothing prepared: the AI teacher is there for questions and quizzes.
+    opened = not plans and not wanted_ids and bool(host_of(setup)) and led_by_person(setup)
+    if not plans and not opened:
         raise CannotGive("no_lesson")
     slide_ids, plan_ids = [sid for sid, _ in plans], [p.id for _, p in plans]
-    lesson = lessons.load(db, slide_ids, plan_ids)
+    lesson = lessons.open_lesson("", "en") if opened else lessons.load(db, slide_ids, plan_ids)
     if lesson is None:
         raise CannotGive("no_lesson")
     ps, package_id = package_for(db, live_session_id=live_session_id, package_session_id=setup.get("package_session_id"))
     s = resolve_settings(db, package_id=package_id, institute_id=institute_id)
-    course_lang = tutor_langs.normalize(plans[0][1].language)
+    course_lang = tutor_langs.normalize(plans[0][1].language) if plans else tutor_langs.normalize(setup.get("language"))
     wanted = tutor_langs.normalize(setup.get("language"), default=course_lang)
     language = wanted if wanted in tutor_langs.pair(course_lang) else course_lang
     options = setup.get("options") if isinstance(setup.get("options"), dict) else {}
@@ -289,7 +317,7 @@ def plan_class(db: Session, *, institute_id: str, live_session_id: str, setup: D
     quiz_seconds = clean_quiz_seconds(options.get("quiz_seconds"))
     seconds = lessons.estimate_seconds(lesson, lang=language, course_lang=course_lang, quiz_seconds=quiz_seconds,
                                        pace=s.voice_pace)
-    minutes = lessons.minutes_of(seconds)
+    minutes = 0 if opened else lessons.minutes_of(seconds)
     config = {
         "v": 1, "slide_ids": slide_ids, "package_session_id": ps, "package_id": package_id,
         # which save of the schedule screen this was planned from: a later one is noticed
@@ -302,6 +330,8 @@ def plan_class(db: Session, *, institute_id: str, live_session_id: str, setup: D
         "assistants": assistants_of(setup), "wait_for_assistant": bool(options.get("wait_for_assistant")),
         # One of them leads it, and the AI teacher only comes when called.
         "led": led_by_person(setup),
+        # Given inside a meeting (""= on our own class screen), and with nothing prepared.
+        "host": host_of(setup), "open": opened,
         # Kept to be watched again. Everyone who comes in is told, so it is settled with the class.
         "record": records(setup),
         "camera": camera_of(setup), "show_names": shows_names(setup), "answers": answers_of(setup),
@@ -328,6 +358,19 @@ def doors(facts: store.ScheduleFacts) -> Tuple[Optional[datetime], Optional[date
     return facts.starts_at - OPEN_BEFORE, closes
 
 
+def lets_in(facts: store.ScheduleFacts, now: datetime) -> str:
+    """open | not_open | closed: whether the class may be made now. One in a
+    meeting goes by the meeting: whoever has a ticket is in it, so it is on,
+    whatever the hour. Only a class the AI teacher gives does not begin long
+    before its bell."""
+    opens, closes = doors(facts)
+    if opens is None or closes is None:
+        return "closed"
+    if now < opens:
+        return "open" if facts.is_hosted and facts.led else "not_open"
+    return "closed" if now > closes and not facts.is_hosted else "open"
+
+
 def class_for_entry(db: Session, facts: store.ScheduleFacts) -> Dict[str, Any]:
     """The class of this scheduled occurrence, made if this is the first
     person in. Raises CannotGive: not_open (with opens_at), closed,
@@ -337,19 +380,16 @@ def class_for_entry(db: Session, facts: store.ScheduleFacts) -> Dict[str, Any]:
         return row
     if row is not None and not store.may_reopen(row):
         raise CannotGive("ended", row=row)
-    opens, closes = doors(facts)
-    now = db_now(db)
-    if opens is None or closes is None:
-        raise CannotGive("closed")
-    if now < opens:
-        raise CannotGive("not_open", opens_at=opens)
-    if now > closes:
+    may = lets_in(facts, db_now(db))
+    if may == "not_open":
+        raise CannotGive("not_open", opens_at=doors(facts)[0])
+    if may == "closed":
         raise CannotGive("ended", row=row) if row is not None else CannotGive("closed")
     setup = store.get_setup(db, facts.live_session_id)
     if setup is None:
         raise CannotGive("no_lesson")
     plan = plan_class(db, institute_id=facts.institute_id, live_session_id=facts.live_session_id, setup=setup)
-    credit = billing.preflight(db, facts.institute_id, plan["minutes"])
+    credit = billing.preflight(db, facts.institute_id, max(plan["minutes"], 1))
     if not credit["ok"]:
         raise CannotGive("credits", credits=credit.get("credits"), balance=credit.get("balance"))
     if row is None:
@@ -399,10 +439,13 @@ def class_config(row: Dict[str, Any]) -> ClassConfig:
         language=str(row["language"] or c.get("language") or "en"), course_language=str(c.get("course_language") or "en"),
         lobby_seconds=LOBBY_SECONDS, quiz_seconds=clean_quiz_seconds(c.get("quiz_seconds")),
         start_wait_seconds=ASSISTANT_WAIT_SECONDS
-        if (c.get("wait_for_assistant") or c.get("led")) and c.get("assistants") else 0.0,
+        if (c.get("wait_for_assistant") or c.get("led")) and (c.get("assistants") or c.get("host")) else 0.0,
         camera=c.get("camera") if c.get("camera") in CAMERA_CHOICES else "off", show_names=c.get("show_names") is True,
         answers=c.get("answers") if c.get("answers") in ANSWER_CHOICES else "off", recorded=recording.wanted(c),
-        led=bool(c.get("led") and c.get("assistants")), led_max_minutes=MAX_CLASS_MINUTES,
+        led=bool(c.get("led") and (c.get("assistants") or c.get("host"))), led_max_minutes=MAX_CLASS_MINUTES,
+        hosted=bool(c.get("host")),
+        # Whoever teaches in a meeting is in the meeting, whether or not their panel is: the class does not end for that.
+        leader_gone_seconds=0.0 if c.get("host") else ClassConfig.leader_gone_seconds,
         max_minutes=int(cap) if isinstance(cap, (int, float)) and not isinstance(cap, bool) and cap > 0 else MAX_CLASS_MINUTES,
         starts_at_ms=ms(row["starts_at"]))
 
@@ -421,6 +464,8 @@ def face_config(config: Dict[str, Any]) -> Optional[FaceConfig]:
 
 
 def _load_lesson(row: Dict[str, Any]) -> Optional[sm.LessonPlan]:
+    if row["config"].get("open"):
+        return lessons.open_lesson(row["title"] or "", str(row["config"].get("course_language") or "en"))
     with db_session() as db:
         return lessons.load(db, list(row["config"].get("slide_ids") or []), row["plan_ids"])
 
@@ -437,7 +482,7 @@ def _replan(class_id: str, me: str, facts: store.ScheduleFacts) -> str:
             plan = plan_class(db, institute_id=facts.institute_id, live_session_id=facts.live_session_id, setup=setup)
         except CannotGive:
             return "no_lesson"
-        if not billing.preflight(db, facts.institute_id, plan["minutes"])["ok"]:
+        if not billing.preflight(db, facts.institute_id, max(plan["minutes"], 1))["ok"]:
             return "credits"
         done = store.replan_waiting(db, class_id, me, language=plan["language"], plan_ids=plan["plan_ids"],
                                     config=plan["config"])
@@ -585,12 +630,12 @@ class ClassRun:
                 logger.info("class %s: its scheduled class was called off; ending", self.class_id)
                 await engine.end("cancelled")
                 return
-            opens, closes = doors(facts)
+            _opens, closes = doors(facts)
             engine.cfg.doors_close_ms = ms(closes)
             if engine.started_ms is not None:
                 return                     # a class that has begun is not moved, and its lesson is not swapped
             if facts.starts_at != self._starts_at:
-                if opens is None or closes is None or now < opens or now > closes:
+                if lets_in(facts, now) != "open":
                     logger.info("class %s: moved to %s; closing it until then", self.class_id, facts.starts_at)
                     await engine.end("rescheduled")
                     return
@@ -853,7 +898,9 @@ async def _alert_staff(row: Dict[str, Any]) -> bool:
     def people() -> List[str]:
         with db_session() as db:
             setup = store.get_setup(db, row["live_session_id"]) or {}
-        return list(dict.fromkeys(u for u in [*assistants_of({"options": row["config"]}), setup.get("created_by_user_id")] if u))
+            # In a meeting the staff are whoever came to host it.
+            here = store.staff_in(db, cid) if row["config"].get("host") else []
+        return list(dict.fromkeys(u for u in [*assistants_of({"options": row["config"]}), *here, setup.get("created_by_user_id")] if u))
     for wait in ALERT_WAIT_SECONDS:
         try:
             if wait:
@@ -1016,8 +1063,9 @@ async def shutdown() -> None:
 
 
 __all__ = [
-    "ANSWER_CHOICES", "ASSISTANT_WAIT_SECONDS", "CannotGive", "ClassRun", "MAX_AGENDA", "MAX_ASSISTANTS", "POD_ID", "SETTING_INSTITUTES",
+    "ANSWER_CHOICES", "ASSISTANT_WAIT_SECONDS", "CannotGive", "ClassRun", "MAX_AGENDA", "MAX_ASSISTANTS", "POD_ID", "SETTING_INSTITUTES", "SETTING_MEETING_INSTITUTES",
     "agenda_of", "agenda_slide_ids", "answers_of", "assistants_of", "class_config", "class_for_entry",
-    "clean_quiz_seconds", "db_now", "doors", "enabled_for", "ensure_running", "face_config", "led_by_person", "max_classes", "ms",
+    "clean_quiz_seconds", "db_now", "doors", "enabled_for", "ensure_running", "face_config", "host_of", "led_by_person", "lets_in", "meeting_enabled_for",
+    "max_classes", "ms",
     "pass_seconds", "plan_class", "records", "running", "server_ready", "settle_owed", "shutdown", "start",
 ]

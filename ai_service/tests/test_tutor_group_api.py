@@ -146,7 +146,7 @@ def test_nothing_answers_until_the_room_server_is_set_up_and_the_institute_is_li
     monkeypatch.setenv("LIVEKIT_API_SECRET", SECRET)                # both: on, for the listed institute only
     monkeypatch.setattr(api, "_prepare_rate", lambda db: 2.0)
     assert world.as_staff().get("/tutor-class/v1/availability").json() == {
-        "enabled": True, "link_type": "ai_class", "credits_per_minute": 10.0, "credits_per_hour": 600.0, "max_lessons": 8,
+        "enabled": True, "link_type": "ai_class", "meeting": True, "credits_per_minute": 10.0, "credits_per_hour": 600.0, "max_lessons": 8,
         "languages": ["en", "hi", "bn", "kn"], "max_agenda": 12, "max_assistants": 10,
         "topic": {"min_minutes": 5, "max_minutes": 90, "part_minutes": 5, "credits_per_part": 2.0},
         "quiz": {"max_questions": 30},
@@ -290,7 +290,8 @@ def test_a_learner_comes_in_with_a_pass_that_can_watch_and_answer_but_never_be_s
     assert (body["state"], body["role"], body["name"], body["face"]) == ("open", "learner", "Amit Shah", None)
     assert body["class"] == {"id": row["id"], "title": "Forces and motion", "teacher_name": "Asha",
                              "teacher_avatar_file_id": None, "language": "en", "starts_at_ms": status["starts_at_ms"],
-                             "minutes": status["minutes"], "recorded": True, "camera": "off", "show_names": False}
+                             "minutes": status["minutes"], "recorded": True, "camera": "off", "show_names": False,
+                             "host": None, "led": False, "open": False}
     assert (body["teacher_identity"], body["avatar_identity"], body["topic"], body["big_topic"]) == \
         ("teacher", "spatius-avatar-agent", "class", "class.big")
     assert body["room"]["url"] == "wss://rtc.example"

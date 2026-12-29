@@ -78,6 +78,9 @@ export const Suggestions: React.FC<{ controller: AiClassController }> = ({ contr
   const { t } = useTranslation("aiClass");
   const { assist, state } = controller;
   const { suggest } = assist;
+  const { meeting } = controller;
+  // In a meeting she listens to the microphone that is on there.
+  const hears = meeting ? meeting.mic && (state.led || assist.floor === "mine") : assist.floor === "mine";
   return (
     <div className="flex flex-col gap-2">
       {suggest.available && (
@@ -90,7 +93,7 @@ export const Suggestions: React.FC<{ controller: AiClassController }> = ({ contr
         <p role="alert" className="text-caption text-foreground">{t(suggest.problem === "failing" ? "assist.suggest.failing" : "assist.suggest.unavailable")}</p>
       ) : (
         <p role="status" className="text-caption text-muted-foreground">
-          {t(!suggest.on ? "assist.suggest.hint" : assist.floor === "mine" ? "assist.suggest.listening" : "assist.suggest.waiting")}
+          {t(!suggest.on ? (meeting ? "meet.listenHint" : "assist.suggest.hint") : hears ? "assist.suggest.listening" : meeting ? "meet.listenWaits" : "assist.suggest.waiting")}
         </p>
       )}
       {state.suggestions.length > 0 && (

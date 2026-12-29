@@ -34,6 +34,9 @@ from .doubts import DoubtBoard
 logger = logging.getLogger(__name__)
 
 AI_CLASS_LINK_TYPE = "ai_class"
+# Where a class is given when it is not on our own class screen: inside a Vacademy Meet (BigBlueButton) meeting.
+# There the meeting carries the people's voices, cameras and screens, and the class screen opens inside it.
+HOST_BBB = "bbb"
 DEFAULT_TIMEZONE = "Asia/Kolkata"
 WAITING, LIVE, ENDED = "WAITING", "LIVE", "ENDED"
 _UTC_NOW = "(now() AT TIME ZONE 'utc')"
@@ -62,10 +65,18 @@ class ScheduleFacts:
     link_type: str
     session_status: str
     schedule_status: str
+    # From what the schedule screen saved: where the class is given, and whether a person leads it.
+    host: str = ""
+    led: bool = False
+
+    @property
+    def is_hosted(self) -> bool:
+        """An AI class inside a meeting."""
+        return self.host == HOST_BBB and HOST_BBB in self.link_type.strip().lower()
 
     @property
     def is_ai_class(self) -> bool:
-        return self.link_type.strip().lower() == AI_CLASS_LINK_TYPE
+        return self.link_type.strip().lower() == AI_CLASS_LINK_TYPE or self.is_hosted
 
     @property
     def cancelled(self) -> bool:
@@ -89,9 +100,11 @@ def schedule_facts(db: Session, schedule_id: str) -> Optional[ScheduleFacts]:
         SELECT ss.id, s.id, s.institute_id, s.title, COALESCE(NULLIF(s.timezone, ''), :tz),
                ss.meeting_date, ss.start_time, ss.last_entry_time,
                COALESCE(NULLIF(NULLIF(ss.link_type, 'UNKNOWN'), ''), s.link_type, ''),
-               COALESCE(s.status, ''), COALESCE(ss.status, '')
+               COALESCE(s.status, ''), COALESCE(ss.status, ''),
+               COALESCE(t.options_json ->> 'host', ''), COALESCE(t.options_json ->> 'lead', '')
         FROM session_schedules ss
         JOIN live_session s ON s.id = ss.session_id
+        LEFT JOIN tutor_class_setup t ON t.live_session_id = s.id AND t.institute_id = s.institute_id
         WHERE ss.id = :id
     """), {"id": schedule_id, "tz": DEFAULT_TIMEZONE}).first()
     if row is None:
@@ -102,7 +115,7 @@ def schedule_facts(db: Session, schedule_id: str) -> Optional[ScheduleFacts]:
         last_entry += timedelta(days=1)            # a class that runs past midnight
     return ScheduleFacts(schedule_id=row[0], live_session_id=row[1], institute_id=row[2] or "", title=row[3] or "",
                          timezone=row[4], starts_at=starts, last_entry_at=last_entry, link_type=row[8] or "",
-                         session_status=row[9], schedule_status=row[10])
+                         session_status=row[9], schedule_status=row[10], host=row[11], led=row[12] == "person")
 
 
 def live_session_institute(db: Session, live_session_id: str) -> Optional[Tuple[str, str]]:
@@ -185,6 +198,11 @@ def save_setup(db: Session, *, live_session_id: str, institute_id: str, slide_id
         WHERE tutor_class_setup.institute_id = EXCLUDED.institute_id
     """), {"id": live_session_id, "i": institute_id, "slides": _j(slide_ids), "ps": package_session_id,
            "lang": language, "opts": _j(options or {}), "u": user_id})
+
+
+def drop_setup(db: Session, live_session_id: str, institute_id: str) -> None:
+    db.execute(text("DELETE FROM tutor_class_setup WHERE live_session_id = :id AND institute_id = :i"),
+               {"id": live_session_id, "i": institute_id})
 
 
 # ── a class ──────────────────────────────────────────────────────────────────
@@ -329,6 +347,13 @@ def seat_for(db: Session, *, class_id: str, user_id: str, name: str, staff: bool
     """), {"id": str(uuid4()), "c": class_id, "u": user_id, "identity": tokens.new_identity(), "name": name,
            "role": ("ASSISTANT" if assistant else "STAFF") if staff else "LEARNER"}).first()
     return row[0]
+
+
+def staff_in(db: Session, class_id: str) -> List[str]:
+    """The user ids of the staff who came to run this class."""
+    rows = db.execute(text("SELECT user_id FROM tutor_class_member WHERE class_id = :c AND role = 'ASSISTANT' ORDER BY joined_at"),
+                      {"c": class_id}).fetchall()
+    return [r[0] for r in rows if r[0]]
 
 
 def is_member(db: Session, class_id: str, user_id: str) -> bool:

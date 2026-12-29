@@ -11,7 +11,7 @@ import type { AiClassController } from "@/lib/ai-class/controller";
 import { MAX_REPLY_CHARS, type AnswerMode, type AnswersEvent, type DeskDoubt, type DeskTaken, type WrittenAnswer } from "@/lib/ai-class/protocol";
 
 import { AnswerText, useLookedAt, useSeen, type LookAt } from "./OwnQuestions";
-import { screenShared } from "./ScreenStage";
+import { othersMaySee } from "./ScreenStage";
 import { goesTo, onItsWay, openOnDesk, steadyRows, type DeskWork, type ReplyTo, type Writing } from "./use-desk-work";
 import { useNumbers } from "./use-numbers";
 
@@ -317,7 +317,7 @@ export const PrivateMessages: React.FC<{ controller: AiClassController; work: De
     (controller.state.desk?.taken ?? []).filter((message) => writing[message.id]?.kind !== "open"), about.map((w) => w.row),
   );
   if (rows.length === 0 && taken.length === 0) return null;
-  const closed = screenShared(controller) === "mine";
+  const closed = othersMaySee(controller);
   return (
     <div className="flex flex-col gap-2">
       {rows.length > 0 && (
@@ -536,8 +536,10 @@ export const Questions: React.FC<{ controller: AiClassController; work: DeskWork
   const shown = all ? rows : rows.filter((row, place) => place < FIRST || work.writing[row.id]?.kind === "open");
   // The ones on the screen, and no other: a person looks at an answer before it goes out.
   const drafts = shown.filter((row) => row.draft && row.to !== undefined && !work.writing[row.id]).map((row) => row.id);
-  const canListen = assist.floor === "mine" && assist.suggest.available && !assist.suggest.on;
-  const deaf = answers?.unheard === true && !(assist.floor === "mine" && assist.suggest.on);
+  // Whoever teaches: live here, or in the meeting the class is given in.
+  const teaches = assist.floor === "mine" || (Boolean(controller.meeting) && state.led);
+  const canListen = teaches && assist.suggest.available && !assist.suggest.on;
+  const deaf = answers?.unheard === true && !(teaches && assist.suggest.on);
   return (
     <div tabIndex={-1} className="flex flex-col gap-2 focus:outline-none">
       {drafts.length > 1 && (

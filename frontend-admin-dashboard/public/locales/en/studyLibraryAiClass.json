@@ -316,5 +316,28 @@
         "off": "Off",
         "offHint": "No written answers from the AI teacher. She answers the most wanted questions aloud; in a class an assistant leads, only when they call her for it.",
         "private": "If a message sounds like a learner needs help, the AI teacher never answers it and other learners never see it. The class’s assistants and the person who set up the class get an alert."
+    },
+    "meeting": {
+        "title": "AI teacher in this class",
+        "description": "The AI teacher works inside Vacademy Meet. Choose who teaches.",
+        "who": "Who teaches",
+        "OFF": "No AI teacher",
+        "OFFHint": "An ordinary Vacademy Meet class.",
+        "TEACHER": "Your teacher teaches, the AI teacher helps",
+        "TEACHERHint": "Learners ask the AI teacher in a panel beside the class and get written answers. Your teacher sees the questions it could not answer, can start a quiz, and can call it to explain something aloud.",
+        "AI": "The AI teacher teaches",
+        "AIHint": "The AI teacher gives the class on the main stage, with voice, whiteboard and quizzes. A host must open the class first: learners cannot come in before. Learners’ microphones are off in the meeting; they ask by typing or with a short recording.",
+        "optional": "You can leave this empty. The AI teacher then takes questions and quizzes, and your teacher answers what it does not know.",
+        "repeats": "This class repeats: the AI teacher gets the same plan on every date.",
+        "charge": "Only the minutes the AI teacher teaches aloud are charged, the same for any number of learners.",
+        "bare": "Nothing is prepared for the AI teacher. It takes learners’ questions and your teacher’s quizzes.",
+        "featureOff": "The AI teacher in Vacademy Meet is switched off for this institute. This class goes on without it until it is switched on again.",
+        "recordHint": "What the AI teacher shows and says can be watched again afterwards. This is separate from the meeting’s own recording.",
+        "answers": {
+            "autoHint": "The AI teacher answers in writing from what is prepared here, and from what your teacher says if your teacher lets it listen. Only the learner who asked sees the answer. All other questions go to your teacher and on the class’s list.",
+            "draftHint": "The AI teacher writes a draft. The learner gets it only when your teacher sends it.",
+            "offHint": "No written answers from the AI teacher. Questions go to your teacher.",
+            "private": "If a message sounds like a learner needs help, the AI teacher never answers it and other learners never see it. The hosts in the class and the person who set up the class get an alert."
+        }
     }
 }

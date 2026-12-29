@@ -51,7 +51,7 @@ export const LobbyCard: React.FC<{
         {state.assistant && (
           <MyButton type="button" scale="large" onClick={() => startClass(controller, runCamera)} className="min-h-12 w-full gap-2">
             <Play size={18} weight="fill" />
-            {t(state.led ? "assist.lead.start" : "assist.start")}
+            {t(state.led && !controller.meeting ? "assist.lead.start" : "assist.start")}
           </MyButton>
         )}
         <MyButton

@@ -59,6 +59,7 @@ import { Route as AuthTransferIndexRouteImport } from './routes/auth-transfer/in
 import { Route as AudienceResponseIndexRouteImport } from './routes/audience-response/index'
 import { Route as AssessmentIndexRouteImport } from './routes/assessment/index'
 import { Route as AiSettingsIndexRouteImport } from './routes/ai-settings/index'
+import { Route as AiClassMeetIndexRouteImport } from './routes/ai-class-meet/index'
 import { Route as AiClassAssistIndexRouteImport } from './routes/ai-class-assist/index'
 import { Route as AccountDeletionIndexRouteImport } from './routes/account-deletion/index'
 import { Route as TagNameIndexRouteImport } from './routes/$tagName/index'
@@ -398,6 +399,11 @@ const AssessmentIndexRoute = AssessmentIndexRouteImport.update({
 const AiSettingsIndexRoute = AiSettingsIndexRouteImport.update({
   id: '/ai-settings/',
   path: '/ai-settings/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AiClassMeetIndexRoute = AiClassMeetIndexRouteImport.update({
+  id: '/ai-class-meet/',
+  path: '/ai-class-meet/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AiClassAssistIndexRoute = AiClassAssistIndexRouteImport.update({
@@ -912,6 +918,7 @@ export interface FileRoutesByFullPath {
   '/$tagName': typeof TagNameIndexRoute
   '/account-deletion': typeof AccountDeletionIndexRoute
   '/ai-class-assist': typeof AiClassAssistIndexRoute
+  '/ai-class-meet': typeof AiClassMeetIndexRoute
   '/ai-settings': typeof AiSettingsIndexRoute
   '/assessment': typeof AssessmentIndexRoute
   '/audience-response': typeof AudienceResponseIndexRoute
@@ -1052,6 +1059,7 @@ export interface FileRoutesByTo {
   '/$tagName': typeof TagNameIndexRoute
   '/account-deletion': typeof AccountDeletionIndexRoute
   '/ai-class-assist': typeof AiClassAssistIndexRoute
+  '/ai-class-meet': typeof AiClassMeetIndexRoute
   '/ai-settings': typeof AiSettingsIndexRoute
   '/assessment': typeof AssessmentIndexRoute
   '/audience-response': typeof AudienceResponseIndexRoute
@@ -1193,6 +1201,7 @@ export interface FileRoutesById {
   '/$tagName/': typeof TagNameIndexRoute
   '/account-deletion/': typeof AccountDeletionIndexRoute
   '/ai-class-assist/': typeof AiClassAssistIndexRoute
+  '/ai-class-meet/': typeof AiClassMeetIndexRoute
   '/ai-settings/': typeof AiSettingsIndexRoute
   '/assessment/': typeof AssessmentIndexRoute
   '/audience-response/': typeof AudienceResponseIndexRoute
@@ -1336,6 +1345,7 @@ export interface FileRouteTypes {
     | '/$tagName'
     | '/account-deletion'
     | '/ai-class-assist'
+    | '/ai-class-meet'
     | '/ai-settings'
     | '/assessment'
     | '/audience-response'
@@ -1476,6 +1486,7 @@ export interface FileRouteTypes {
     | '/$tagName'
     | '/account-deletion'
     | '/ai-class-assist'
+    | '/ai-class-meet'
     | '/ai-settings'
     | '/assessment'
     | '/audience-response'
@@ -1616,6 +1627,7 @@ export interface FileRouteTypes {
     | '/$tagName/'
     | '/account-deletion/'
     | '/ai-class-assist/'
+    | '/ai-class-meet/'
     | '/ai-settings/'
     | '/assessment/'
     | '/audience-response/'
@@ -1758,6 +1770,7 @@ export interface RootRouteChildren {
   TagNameIndexRoute: typeof TagNameIndexRoute
   AccountDeletionIndexRoute: typeof AccountDeletionIndexRoute
   AiClassAssistIndexRoute: typeof AiClassAssistIndexRoute
+  AiClassMeetIndexRoute: typeof AiClassMeetIndexRoute
   AiSettingsIndexRoute: typeof AiSettingsIndexRoute
   AssessmentIndexRoute: typeof AssessmentIndexRoute
   AudienceResponseIndexRoute: typeof AudienceResponseIndexRoute
@@ -2230,6 +2243,13 @@ declare module '@tanstack/react-router' {
       path: '/ai-settings'
       fullPath: '/ai-settings'
       preLoaderRoute: typeof AiSettingsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ai-class-meet/': {
+      id: '/ai-class-meet/'
+      path: '/ai-class-meet'
+      fullPath: '/ai-class-meet'
+      preLoaderRoute: typeof AiClassMeetIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ai-class-assist/': {
@@ -2914,6 +2934,7 @@ const rootRouteChildren: RootRouteChildren = {
   TagNameIndexRoute: TagNameIndexRoute,
   AccountDeletionIndexRoute: AccountDeletionIndexRoute,
   AiClassAssistIndexRoute: AiClassAssistIndexRoute,
+  AiClassMeetIndexRoute: AiClassMeetIndexRoute,
   AiSettingsIndexRoute: AiSettingsIndexRoute,
   AssessmentIndexRoute: AssessmentIndexRoute,
   AudienceResponseIndexRoute: AudienceResponseIndexRoute,

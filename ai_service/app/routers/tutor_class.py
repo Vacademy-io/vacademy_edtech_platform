@@ -41,6 +41,7 @@ from sqlalchemy.orm import Session
 from ..config import Settings, get_settings
 from ..core.chat_auth import check_rate_limit
 from ..core.security import get_pinned_principal
+from ..core.service_token import accepted_extras
 from ..db import db_dependency, db_session
 from ..services import speech_to_text as stt
 from ..services import spatius_service
@@ -110,9 +111,11 @@ def _refuse(code: int, reason: str, **more: Any) -> HTTPException:
 
 class Caller:
     def __init__(self, institute_id: str, user_id: str, roles: List[str], full_name: Optional[str],
-                 *, staff: Optional[bool] = None):
+                 *, staff: Optional[bool] = None, hosted: bool = False):
         self.institute_id, self.user_id, self.roles, self.full_name = institute_id, user_id, roles, full_name
         self._staff = staff              # known already (a ticket given to a member of staff)
+        # In the meeting a class is given in: the meeting let them in, and that is what counts there.
+        self.hosted = hosted
 
     @property
     def is_staff(self) -> bool:
@@ -149,7 +152,7 @@ def availability(caller: Caller = Depends(_caller), db: Session = Depends(db_dep
     out: Dict[str, Any] = {"enabled": enabled, "link_type": store.AI_CLASS_LINK_TYPE}
     if enabled and caller.is_staff:
         rate = _rate(db)
-        out.update({"credits_per_minute": rate, "credits_per_hour": rate * 60, "max_lessons": lessons.MAX_LESSONS,
+        out.update({"meeting": runner.meeting_enabled_for(db, caller.institute_id), "credits_per_minute": rate, "credits_per_hour": rate * 60, "max_lessons": lessons.MAX_LESSONS,
                     "languages": list(tutor_langs.SUPPORTED_LANGS), "max_agenda": runner.MAX_AGENDA,
                     "max_assistants": runner.MAX_ASSISTANTS,
                     # A topic written on the schedule screen: how long it may be, and what preparing it costs.
@@ -247,6 +250,8 @@ class SetupRequest(BaseModel):
     wait_for_assistant: bool = False
     # Who leads: the AI teacher, or one of the assistants (who starts it, and calls the AI teacher when needed).
     lead: str = Field(default="ai", pattern=r"^(ai|person)$")
+    # The class is given inside a meeting of this kind (Vacademy Meet); left out = on our own class screen.
+    host: Optional[str] = Field(default=None, pattern=r"^bbb$")
     package_session_id: Optional[str] = Field(default=None, max_length=255)
     language: Optional[str] = Field(default=None, pattern=r"^(en|hi|bn|kn)$")
     face: bool = True
@@ -291,7 +296,7 @@ def _setup_view(db: Session, institute_id: str, setup: Dict[str, Any]) -> Dict[s
         "live_session_id": setup["live_session_id"], "slide_ids": list(setup["slide_ids"]),
         "agenda": _agenda_view(db, institute_id, setup),
         "assistants": runner.assistants_of(setup), "wait_for_assistant": bool(options.get("wait_for_assistant")),
-        "lead": "person" if runner.led_by_person(setup) else "ai", "record": runner.records(setup),
+        "lead": "person" if runner.led_by_person(setup) else "ai", "host": runner.host_of(setup) or None, "record": runner.records(setup),
         "camera": runner.camera_of(setup), "show_names": runner.shows_names(setup), "answers": runner.answers_of(setup),
         "package_session_id": setup.get("package_session_id"), "language": setup.get("language"),
         "face": options.get("face", True) is not False, "quiz_seconds": options.get("quiz_seconds") or {},
@@ -328,7 +333,7 @@ def _own_live_session(db: Session, caller: Caller, live_session_id: str) -> None
 @router.put("/setup/{live_session_id}", summary="Say what an AI class teaches (lessons, language, face)")
 def save_setup(live_session_id: str, body: SetupRequest, caller: Caller = Depends(_staff),
                db: Session = Depends(db_dependency)) -> Dict[str, Any]:
-    if not runner.enabled_for(db, caller.institute_id):
+    if not (runner.meeting_enabled_for if body.host else runner.enabled_for)(db, caller.institute_id):
         raise _refuse(404, "off")
     _own_live_session(db, caller, live_session_id)
     if store.being_given(db, live_session_id):
@@ -348,7 +353,7 @@ def save_setup(live_session_id: str, body: SetupRequest, caller: Caller = Depend
         seen.add(key)
         agenda.append({"kind": "lesson", "slide_id": e["slide_id"]} if e["kind"] == "lesson"
                       else {"kind": e["kind"], "item_id": e["item_id"]})
-    if not agenda:
+    if not agenda and not (body.host and body.lead == "person"):
         raise HTTPException(status_code=422, detail=("Pick at least one lesson" if body.agenda is None else
                                                      "Say what the AI teacher does in this class: add at least one thing."))
     if len(agenda) > runner.MAX_AGENDA:
@@ -407,6 +412,13 @@ def save_setup(live_session_id: str, body: SetupRequest, caller: Caller = Depend
             options["wait_for_assistant"] = True
         if body.lead == "person":
             options["lead"] = "person"
+    if body.host:
+        # Whoever hosts the meeting runs the class: nobody has to be named for it.
+        options["host"] = body.host
+        if body.wait_for_assistant:
+            options["wait_for_assistant"] = True
+        if body.lead == "person":
+            options["lead"] = "person"
     quiz_seconds = runner.clean_quiz_seconds(body.quiz_seconds)
     if quiz_seconds:
         options["quiz_seconds"] = quiz_seconds
@@ -427,7 +439,24 @@ def get_setup(live_session_id: str, caller: Caller = Depends(_staff), db: Sessio
     setup = store.get_setup(db, live_session_id)
     if setup is None or setup["institute_id"] != caller.institute_id:
         raise HTTPException(status_code=404, detail="This live session has no AI class set up")
-    return {**_setup_view(db, caller.institute_id, setup), "enabled": runner.enabled_for(db, caller.institute_id)}
+    on = runner.meeting_enabled_for if runner.host_of(setup) else runner.enabled_for
+    return {**_setup_view(db, caller.institute_id, setup), "enabled": on(db, caller.institute_id)}
+
+
+@router.delete("/setup/{live_session_id}", summary="Take the AI out of a class given in a meeting")
+def drop_setup(live_session_id: str, caller: Caller = Depends(_staff), db: Session = Depends(db_dependency)) -> Dict[str, Any]:
+    """Only for a class inside a meeting, which goes on without it. (A class
+    on our own class screen is nothing without its setup.)"""
+    _own_live_session(db, caller, live_session_id)
+    setup = store.get_setup(db, live_session_id)
+    if setup is None or setup["institute_id"] != caller.institute_id or not runner.host_of(setup):
+        return {"removed": False}
+    if store.being_given(db, live_session_id):
+        raise _refuse(409, "started")
+    store.drop_setup(db, live_session_id, caller.institute_id)
+    db.flush()
+    _plan_cache.clear()
+    return {"removed": True}
 
 
 # ── a topic or a quiz written on the schedule screen ─────────────────────────
@@ -603,8 +632,12 @@ def _facts(db: Session, caller: Caller, schedule_id: str) -> store.ScheduleFacts
     facts = store.schedule_facts(db, schedule_id)
     if facts is None or facts.institute_id != caller.institute_id or not facts.is_ai_class:
         raise _refuse(404, "not_found")
-    if not runner.enabled_for(db, facts.institute_id):
+    if not (runner.meeting_enabled_for if facts.is_hosted else runner.enabled_for)(db, facts.institute_id):
         raise _refuse(404, "off")
+    if caller.hosted:
+        if not facts.is_hosted:
+            raise _refuse(404, "not_found")
+        return facts
     if not caller.is_staff and not store.learner_may_attend(db, live_session_id=facts.live_session_id,
                                                            institute_id=facts.institute_id, user_id=caller.user_id):
         raise _refuse(403, "not_yours")
@@ -626,7 +659,8 @@ def _planned(db: Session, facts: store.ScheduleFacts) -> Dict[str, Any]:
             cfg = plan["config"]
             out = {"ready": True, "teacher_name": cfg["teacher_name"], "minutes": plan["minutes"],
                    "teacher_avatar_file_id": cfg.get("teacher_avatar_file_id"), "language": plan["language"],
-                   "recorded": bool(cfg.get("record")), "camera": cfg["camera"], "show_names": cfg["show_names"]}
+                   "recorded": bool(cfg.get("record")), "camera": cfg["camera"], "show_names": cfg["show_names"],
+                   "host": cfg["host"] or None, "led": cfg["led"], "open": cfg["open"]}
         except CannotGive:
             pass
     if len(_plan_cache) > 2000:
@@ -643,7 +677,9 @@ def _class_view(row: Dict[str, Any]) -> Dict[str, Any]:
             # Said at the door, and shown all through the class.
             "recorded": recording.wanted(cfg),
             # Whether their camera is asked for, and whether their name is shown to the others.
-            "camera": cfg.get("camera") or "off", "show_names": bool(cfg.get("show_names"))}
+            "camera": cfg.get("camera") or "off", "show_names": bool(cfg.get("show_names")),
+            # Given inside a meeting; whether a person leads it; whether nothing was prepared for it.
+            "host": cfg.get("host") or None, "led": bool(cfg.get("led")), "open": bool(cfg.get("open"))}
 
 
 def _status(db: Session, facts: store.ScheduleFacts) -> Dict[str, Any]:
@@ -662,12 +698,10 @@ def _status(db: Session, facts: store.ScheduleFacts) -> Dict[str, Any]:
         state = "live" if row["status"] == store.LIVE else "open"
     elif row is not None and not store.may_reopen(row):
         state = "ended"
-    elif opens is None or closes is None or now > closes:
-        state = "ended" if row is not None else "missed"
-    elif now < opens:
-        state = "not_open"
     else:
-        state = "open"
+        state = runner.lets_in(facts, now)
+        if state == "closed":
+            state = "ended" if row is not None else "missed"
     # A class called off in the middle has an ending of its own, like any class that was taught.
     if row is not None and (row["status"] != store.ENDED or state == "ended"
                             or (state == "cancelled" and row["started_at"] is not None)):
@@ -675,11 +709,12 @@ def _status(db: Session, facts: store.ScheduleFacts) -> Dict[str, Any]:
         out.update({"teacher_name": view["teacher_name"], "teacher_avatar_file_id": view["teacher_avatar_file_id"],
                     "minutes": view["minutes"], "language": view["language"], "class_id": row["id"],
                     "end_reason": row["end_reason"], "recorded": view["recorded"], "camera": view["camera"], "show_names": view["show_names"],
+                    "host": view["host"], "led": view["led"], "open": view["open"],
                     # It can be watched again.
                     "replay": row["status"] == store.ENDED and store.has_timeline(db, row["id"])})
     elif state in ("open", "not_open"):
         planned = _planned(db, facts)
-        out.update({k: planned.get(k) for k in ("teacher_name", "teacher_avatar_file_id", "minutes", "language", "recorded", "camera", "show_names")})
+        out.update({k: planned.get(k) for k in ("teacher_name", "teacher_avatar_file_id", "minutes", "language", "recorded", "camera", "show_names", "host", "led", "open")})
         if not planned["ready"]:
             state, out["reason"] = "unavailable", "no_lesson"
     out["state"] = state
@@ -723,7 +758,7 @@ def _enter(caller: Caller, schedule_id: str) -> Dict[str, Any]:
             raise _refuse(409, "no_lesson")
         name = "" if caller.is_staff else store.person_name(db, caller.user_id)
         name = (name or (caller.full_name or "").strip() or ("Teacher" if caller.is_staff else "Learner"))[:120]
-        assistant = _runs_class(caller, row["config"].get("assistants"))
+        assistant = _runs_class(caller, row["config"])
         identity = store.seat_for(db, class_id=row["id"], user_id=caller.user_id, name=name, staff=caller.is_staff,
                                   assistant=assistant)
         now = runner.db_now(db)
@@ -731,11 +766,15 @@ def _enter(caller: Caller, schedule_id: str) -> Dict[str, Any]:
                 "pass_seconds": runner.pass_seconds(row, now, runner.doors(facts)[1])}
 
 
-def _runs_class(caller: Caller, assistants: Any) -> bool:
+def _runs_class(caller: Caller, config: Dict[str, Any]) -> bool:
     """Staff who run this class with the AI teacher: the ones assigned to
-    it; when nobody is, any member of staff who comes in."""
+    it; when nobody is, any member of staff who comes in. In a meeting it is
+    whoever hosts the meeting."""
     if not caller.is_staff:
         return False
+    if config.get("host"):
+        return True
+    assistants = config.get("assistants")
     assigned = [a for a in assistants if isinstance(a, str) and a] if isinstance(assistants, list) else []
     return not assigned or caller.user_id in assigned
 
@@ -758,7 +797,7 @@ def assist_ticket(schedule_id: str, caller: Caller = Depends(_staff), db: Sessio
     if facts.cancelled:
         raise _refuse(410, "cancelled")
     setup = store.get_setup(db, facts.live_session_id) or {}
-    if not _runs_class(caller, runner.assistants_of(setup)):
+    if not _runs_class(caller, {"assistants": runner.assistants_of(setup), "host": runner.host_of(setup)}):
         raise _refuse(403, "not_assigned")
     ticket = tokens.assist_ticket(_platform_secret(), schedule_id=schedule_id, institute_id=caller.institute_id,
                                   user_id=caller.user_id, name=(caller.full_name or "").strip())
@@ -768,10 +807,24 @@ def assist_ticket(schedule_id: str, caller: Caller = Depends(_staff), db: Sessio
 
 
 def _ticket_caller(ticket: str) -> Tuple[Caller, str]:
+    """A member of staff with a ticket: from the admin app, or from the meeting they host."""
     got = tokens.read_assist_ticket(_platform_secret(), ticket)
     if got is None:
-        raise _refuse(401, "bad_ticket")
+        caller, schedule_id = _hosted_caller(ticket)
+        if not caller.is_staff:
+            raise _refuse(401, "bad_ticket")
+        return caller, schedule_id
     return Caller(got["institute_id"], got["user_id"], [], got["name"] or None, staff=True), got["schedule_id"]
+
+
+def _hosted_caller(ticket: str) -> Tuple[Caller, str]:
+    """Anyone in a meeting, with the ticket the meeting's service gave them."""
+    settings = get_settings()
+    got = tokens.read_hosted_ticket((settings.internal_service_token, *accepted_extras(settings)), ticket)
+    if got is None:
+        raise _refuse(401, "bad_ticket")
+    return Caller(got["institute_id"], got["user_id"], [], got["name"] or None, staff=got["role"] == "staff",
+                  hosted=True), got["schedule_id"]
 
 
 @router.post("/assist/status", summary="Where an AI class stands, asked with a ticket",
@@ -787,6 +840,43 @@ async def assist_join(body: AssistJoinRequest) -> Dict[str, Any]:
     return await join_class(schedule_id, caller)
 
 
+# ── a class inside a meeting (Vacademy Meet) ─────────────────────────────────
+#
+# The class screen opens inside the meeting, where nobody is signed in to the learner app: everyone comes with
+# the ticket the meeting gave them. Staff use the `/assist/...` calls with theirs for what only they may do.
+
+@router.post("/hosted/status", summary="Where the AI class of a meeting stands, asked with the meeting's ticket",
+             dependencies=[Depends(_relay_ready)])
+def hosted_status(body: AssistJoinRequest, db: Session = Depends(db_dependency)) -> Dict[str, Any]:
+    caller, schedule_id = _hosted_caller(body.ticket)
+    return {**_status(db, _facts(db, caller, schedule_id)), "role": "assistant" if caller.is_staff else "learner"}
+
+
+@router.post("/hosted/join", summary="Come into the AI class of a meeting, with the meeting's ticket")
+async def hosted_join(body: AssistJoinRequest) -> Dict[str, Any]:
+    caller, schedule_id = _hosted_caller(body.ticket)
+    return await join_class(schedule_id, caller)
+
+
+@router.post("/hosted/speech-to-text", summary="Turn a learner's short recording into text, asked with the meeting's ticket")
+async def hosted_speech_to_text(ticket: str = Form(..., min_length=10, max_length=2000),
+                                file: UploadFile = File(...)) -> Dict[str, Any]:
+    caller, schedule_id = _hosted_caller(ticket)
+    return await class_speech_to_text(schedule_id, file, caller)
+
+
+@router.post("/hosted/my-report", summary="My own result in the AI class of a meeting")
+def hosted_my_report(body: AssistJoinRequest, db: Session = Depends(db_dependency)) -> Dict[str, Any]:
+    caller, schedule_id = _hosted_caller(body.ticket)
+    return my_report(schedule_id, caller, db)
+
+
+@router.post("/hosted/replay", summary="The AI class of a meeting, once it is over, to be watched again")
+async def hosted_replay(body: AssistJoinRequest, request: Request) -> Response:
+    caller, schedule_id = _hosted_caller(body.ticket)
+    return await _replay_answer(caller, schedule_id, request)
+
+
 @router.post("/classes/{schedule_id}/join", summary="Come into an AI class: a pass to the class room")
 async def join_class(schedule_id: str, caller: Caller = Depends(_caller)) -> Dict[str, Any]:
     server = tokens.room_server()
@@ -797,8 +887,9 @@ async def join_class(schedule_id: str, caller: Caller = Depends(_caller)) -> Dic
     # Whichever server has the class gives it; if none has, this one takes it.
     _, ice = await asyncio.gather(runner.ensure_running(row["id"]), relay.ice_servers())
     face = row["config"].get("face")
-    # An assistant's pass may carry a microphone and a camera; nobody else's can.
-    make_pass = tokens.assistant_token if got["assistant"] else tokens.learner_token
+    # An assistant's pass may carry a microphone and a camera; nobody else's can. In a meeting nobody's does:
+    # there they speak and show themselves in the meeting.
+    make_pass = tokens.assistant_token if got["assistant"] and not row["config"].get("host") else tokens.learner_token
     return {
         "state": "live" if row["status"] == store.LIVE else "open",
         "room": {"url": server.url, "token": make_pass(server, row["room_name"], identity,
@@ -898,7 +989,7 @@ async def assist_listen(ticket: str = Form(..., min_length=10, max_length=2000),
     An empty transcript = no words in this clip."""
     caller, schedule_id = _ticket_caller(ticket)
     row = await asyncio.to_thread(_member_class, caller, schedule_id, open_only=True)
-    if not _runs_class(caller, row["config"].get("assistants")):
+    if not _runs_class(caller, row["config"]):
         raise _refuse(403, "not_assigned")
     if row["status"] != store.LIVE:
         raise _refuse(409, "not_started")

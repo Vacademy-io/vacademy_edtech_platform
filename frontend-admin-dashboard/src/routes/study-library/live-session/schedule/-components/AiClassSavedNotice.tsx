@@ -4,7 +4,12 @@ import { LoadProblem, WarningNote } from '../../-components/ai-class/AiClassBits
 import { AiClassSummary } from '../../-components/ai-class/AiClassSummary';
 import { useAiClassText } from '../../-components/ai-class/useAiClassText';
 import { useAiClassSetup } from '../../-services/ai-class';
-import { picksFromSetup, refusalSentence } from '../../-utils/ai-class';
+import {
+    isBareMeetingClass,
+    isBesideTeacher,
+    picksFromSetup,
+    refusalSentence,
+} from '../../-utils/ai-class';
 
 /** Step 2, AI class only: what was saved, what it will cost, and whether it can start. */
 export function AiClassSavedNotice({ liveSessionId }: { liveSessionId: string }) {
@@ -18,6 +23,14 @@ export function AiClassSavedNotice({ liveSessionId }: { liveSessionId: string })
                 text={refusalSentence(error) ?? t('form.setupFailed')}
                 onRetry={() => void refetch()}
             />
+        );
+    }
+    if (setup && isBareMeetingClass(setup)) {
+        return (
+            <div className="rounded-lg border border-neutral-200 p-4">
+                <p className="text-body font-semibold text-neutral-700">{t('saved.title')}</p>
+                <p className="text-body text-neutral-600">{t('meeting.bare')}</p>
+            </div>
         );
     }
     const estimate = setup?.estimate;
@@ -48,7 +61,9 @@ export function AiClassSavedNotice({ liveSessionId }: { liveSessionId: string })
                             ? null
                             : t('saved.balance', { credits: credits(estimate.balance) })}
                     </p>
-                    <p className="text-caption text-neutral-500">{t('estimate.charge')}</p>
+                    <p className="text-caption text-neutral-500">
+                        {t(isBesideTeacher(setup) ? 'meeting.charge' : 'estimate.charge')}
+                    </p>
                 </div>
             </div>
             {estimate.enough ? null : <WarningNote>{t('saved.notEnough')}</WarningNote>}

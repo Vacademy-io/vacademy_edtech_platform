@@ -16,6 +16,8 @@ export type AiClassQuestionKind = 'mcq' | 'numeric' | 'open' | 'poll';
 export interface AiClassAvailability {
     enabled: boolean;
     link_type: string;
+    /** May the AI teacher be put into this institute's Vacademy Meet classes? */
+    meeting?: boolean;
     credits_per_minute?: number;
     credits_per_hour?: number;
     max_lessons?: number;
@@ -188,6 +190,8 @@ export interface AiClassSetup {
     answers?: AiClassAnswers;
     /** Who leads: the AI teacher, or one of the assistants, who calls the AI teacher when needed. */
     lead?: 'ai' | 'person';
+    /** Given inside a Vacademy Meet meeting. */
+    host?: 'bbb' | null;
     /** Slide ids that were picked but have no prepared lesson any more: the class skips them. */
     not_ready: string[];
     estimate: AiClassEstimate | null;
@@ -207,6 +211,7 @@ export interface AiClassSetupRequest {
     show_names: boolean;
     answers: AiClassAnswers;
     lead: 'ai' | 'person';
+    host?: 'bbb';
     package_session_id?: string;
     language?: string;
     face?: boolean;
@@ -362,6 +367,11 @@ export const saveAiClassSetup = async (liveSessionId: string, body: AiClassSetup
         )
     ).data;
 
+/** Takes the AI teacher out of a Vacademy Meet class. A class that has none is left as it is. */
+export const removeAiClassSetup = async (liveSessionId: string) => {
+    await authenticatedAxiosInstance.delete(`${BASE}/setup/${encodeURIComponent(liveSessionId)}`);
+};
+
 export const getAiClassReport = async (scheduleId: string) =>
     (
         await authenticatedAxiosInstance.get<AiClassReport>(
@@ -492,6 +502,10 @@ export const useAiClassReport = (scheduleId: string) =>
             return state === 'open' || state === 'live' ? RUNNING_REFRESH_MS : false;
         },
     });
+
+/** After the AI teacher was taken out of a class. */
+export const forgetAiClassSetup = (client: QueryClient, liveSessionId: string) =>
+    client.setQueryData(setupKey(liveSessionId), null);
 
 /** True when this browser has seen a saved set of lessons for the class. */
 export const hasAiClassSetup = (client: QueryClient, liveSessionId: string): boolean =>

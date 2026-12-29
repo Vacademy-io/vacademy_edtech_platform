@@ -27,7 +27,7 @@ import os
 import secrets
 import time
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterable, List, Optional
 
 import jwt
 
@@ -47,6 +47,11 @@ ASSIST_TICKET_TTL_SECONDS = 6 * 60 * 60
 # To come into the room of one look (see `watch.py`). Whoever is in it is kept in by the room server.
 LOOK_TTL_SECONDS = 10 * 60
 _ASSIST_AUDIENCE = "ai-class-assist"
+# A class given inside a Vacademy Meet (BigBlueButton) meeting: whoever joins the meeting is handed a ticket
+# for the class screen that opens inside it. The meeting's own service signs it (`BbbAiClassTokenService`).
+_HOSTED_AUDIENCE = "ai-class-hosted"
+HOSTED_TICKET_TTL_SECONDS = 12 * 60 * 60
+HOSTED_ROLES = ("staff", "learner")
 
 
 @dataclass(frozen=True)
@@ -174,12 +179,51 @@ def read_assist_ticket(platform_secret: bytes, ticket: Any) -> Optional[Dict[str
             "name": str(got.get("name") or "")}
 
 
+def _hosted_key(service_token: str) -> bytes:
+    # Its own key, made from the token the two services share: a ticket says nothing of the token, and is no token.
+    return hmac.new(service_token.encode("utf-8"), _HOSTED_AUDIENCE.encode(), hashlib.sha256).digest()
+
+
+def hosted_ticket(service_token: str, *, schedule_id: str, institute_id: str, user_id: str, name: str, role: str,
+                  ttl_seconds: int = HOSTED_TICKET_TTL_SECONDS) -> str:
+    """A ticket for one person in a meeting to be in the AI class of that
+    meeting. (In production the meeting's service makes them, in the same
+    form; this one is for tests and trials.)"""
+    now = int(time.time())
+    return jwt.encode({"aud": _HOSTED_AUDIENCE, "sub": user_id, "cls": schedule_id, "ins": institute_id, "role": role,
+                       "name": (name or "")[:120], "iat": now, "exp": now + int(ttl_seconds)},
+                      _hosted_key(service_token), algorithm="HS256")
+
+
+def read_hosted_ticket(service_tokens: Iterable[Optional[str]], ticket: Any) -> Optional[Dict[str, str]]:
+    """Who a meeting's ticket is for, which class, and whether they are its
+    staff; None when it is not a good one. `service_tokens`: every value
+    accepted now (more than one while the token is being changed)."""
+    if not isinstance(ticket, str) or not ticket or len(ticket) > 2000:
+        return None
+    for token in service_tokens:
+        if not token:
+            continue
+        try:
+            got = jwt.decode(ticket, _hosted_key(token), algorithms=["HS256"], audience=_HOSTED_AUDIENCE,
+                             # Two servers' clocks differ: one made "a second from now" is a good one.
+                             options={"require": ["exp", "sub", "aud"], "verify_iat": False})
+        except Exception:  # noqa: BLE001 - expired, changed, signed with another value, or not a ticket at all
+            continue
+        out = {"user_id": got.get("sub"), "schedule_id": got.get("cls"), "institute_id": got.get("ins"), "role": got.get("role")}
+        if not all(isinstance(v, str) and v for v in out.values()) or out["role"] not in HOSTED_ROLES:
+            return None
+        return {**out, "name": str(got.get("name") or "")}
+    return None
+
+
 def room_name(class_id: str) -> str:
     return f"cls_{class_id}"
 
 
 __all__: List[str] = [
     "ASSIST_TICKET_TTL_SECONDS", "AVATAR_IDENTITY", "CLASS_TOPIC", "LEARNER_PREFIX", "RoomServer",
-    "TEACHER_IDENTITY", "assist_ticket", "assistant_token", "available", "avatar_token", "read_assist_ticket", "is_learner_identity", "learner_token", "look_room", "look_token", "new_identity", "room_name", "room_server",
+    "TEACHER_IDENTITY", "assist_ticket", "assistant_token", "available", "avatar_token", "hosted_ticket", "read_assist_ticket",
+    "read_hosted_ticket", "is_learner_identity", "learner_token", "look_room", "look_token", "new_identity", "room_name", "room_server",
     "teacher_token",
 ]

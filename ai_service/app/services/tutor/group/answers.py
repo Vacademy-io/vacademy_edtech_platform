@@ -152,9 +152,11 @@ class ClassAnswers:
         facts = [f"Title of the class: {cfg.title or e.plan.slide_title}",
                  f"Teacher: {cfg.teacher_name}, an AI teacher (a computer program, not a person)"
                  + (". A person from the school leads this class and calls the AI teacher when needed" if e._led else ""),
-                 f"The lesson, step by step: {steps}",
-                 "The class is recorded. After it ends, it can be watched again from the same class page" if cfg.recorded
-                 else "The class is not recorded",
+                 "Nothing was prepared for this class: the person from the school teaches it live" if e.plan.total_concepts == 0
+                 else f"The lesson, step by step: {steps}",
+                 *([] if cfg.hosted else      # whether the meeting is recorded, and where that is found, is not known here
+                   ["The class is recorded. After it ends, it can be watched again from the same class page" if cfg.recorded
+                    else "The class is not recorded"]),
                  "Quick questions come up during the class. A right answer earns points, and a quicker one earns a little more. Each student "
                  f"sees their own points on their screen, and everyone sees the first names of the top {cfg.leaderboard_top}"]
         if cfg.camera != "off":

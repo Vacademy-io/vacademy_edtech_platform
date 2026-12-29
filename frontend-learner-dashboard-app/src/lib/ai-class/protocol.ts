@@ -1031,6 +1031,10 @@ export interface ClassStatus {
   show_names?: boolean | null;
   /** It is over, and its recording can be watched. */
   replay?: boolean;
+  /** Given inside a meeting of this kind; whether a person leads it; whether nothing was prepared for it. */
+  host?: "bbb" | null;
+  led?: boolean | null;
+  open?: boolean | null;
 }
 
 /** `POST /classes/{schedule_id}/join` */
@@ -1053,6 +1057,9 @@ export interface ClassJoin {
     recorded?: boolean;
     camera?: ClassCameraRule;
     show_names?: boolean;
+    host?: "bbb" | null;
+    led?: boolean;
+    open?: boolean;
   };
   /** null = this class has no animated face: show the teacher's picture and play her voice. */
   face: { provider: "spatius"; app_id: string; avatar_id: string } | null;

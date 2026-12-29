@@ -57,6 +57,40 @@ export interface AiClassPicks {
     locked?: boolean;
 }
 
+/** The AI teacher in a Vacademy Meet class: none, beside the teacher, or giving the class herself. */
+export const MEETING_AI = ['OFF', 'TEACHER', 'AI'] as const;
+export type MeetingAi = (typeof MEETING_AI)[number];
+
+/** As the class was saved; anything unknown means none. */
+export const meetingAiOf = (saved?: string | null): MeetingAi =>
+    MEETING_AI.find((choice) => choice === saved) ?? 'OFF';
+
+/** Who teaches in this class's meeting, when the AI teacher is in it at all. */
+export const meetingAiIn = (form: {
+    sessionPlatform?: string;
+    deliveryMode?: string;
+    bbbAiClass?: MeetingAi;
+}): 'TEACHER' | 'AI' | null =>
+    form.sessionPlatform === StreamingPlatform.BBB &&
+    form.deliveryMode !== 'IN_PERSON' &&
+    (form.bbbAiClass === 'TEACHER' || form.bbbAiClass === 'AI')
+        ? form.bbbAiClass
+        : null;
+
+/** What a new class starts from. */
+export const NOTHING_PICKED: AiClassPicks = {
+    packageSessionId: '',
+    lessons: [],
+    face: true,
+    assistants: [],
+    waitForAssistant: false,
+    record: true,
+    camera: 'on',
+    showNames: false,
+    answers: 'auto',
+    lead: 'ai',
+};
+
 export const isAiClassLinkType = (linkType?: string | null): boolean =>
     (linkType ?? '').trim().toLowerCase() === StreamingPlatform.AI_CLASS;
 
@@ -174,6 +208,14 @@ export const estimateLessons = (lessons: PickedLesson[], creditsPerMinute: numbe
 export const pickLanguage = (languages: string[], saved?: string | null): string | undefined =>
     saved && languages.includes(saved) ? saved : languages[0];
 
+/** In a Vacademy Meet class a person teaches: the AI teacher helps. */
+export const isBesideTeacher = (setup: AiClassSetup): boolean =>
+    setup.host === 'bbb' && setup.lead === 'person';
+
+/** The same, with nothing prepared for her: she takes questions and quizzes only. */
+export const isBareMeetingClass = (setup: AiClassSetup): boolean =>
+    isBesideTeacher(setup) && agendaFromSetup(setup).length === 0;
+
 const agendaFromSetup = (setup: AiClassSetup): PickedLesson[] => {
     if (setup.agenda) {
         return setup.agenda.map((entry) =>
@@ -234,6 +276,20 @@ export const setupRequest = (picks: AiClassPicks): AiClassSetupRequest => ({
     ...(picks.quizSeconds && Object.keys(picks.quizSeconds).length > 0
         ? { quiz_seconds: picks.quizSeconds }
         : {}),
+});
+
+/** The same for a class in a meeting: whoever hosts it runs it, and cameras and names are the meeting's. */
+export const meetingSetupRequest = (
+    picks: AiClassPicks,
+    meeting: 'TEACHER' | 'AI'
+): AiClassSetupRequest => ({
+    ...setupRequest(picks),
+    host: 'bbb',
+    lead: meeting === 'TEACHER' ? 'person' : 'ai',
+    assistants: [],
+    wait_for_assistant: false,
+    camera: 'off',
+    show_names: false,
 });
 
 export const httpStatus = (error: unknown): number | undefined =>

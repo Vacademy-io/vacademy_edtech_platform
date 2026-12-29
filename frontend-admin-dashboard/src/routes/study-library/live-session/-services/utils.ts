@@ -145,6 +145,7 @@ export interface Schedule {
         activeness_score?: boolean;
         hide_whiteboard_on_join?: boolean;
         camera_background?: boolean;
+        ai_class?: string | null;
         default_layout?: string;
         host_show_participant_list?: boolean | null;
         host_show_participant_count?: boolean | null;

@@ -378,6 +378,15 @@ An **on-device camera attention score** for BBB learners, computed in the browse
 - Plugin: `bigbluebutton-server/plugins-src/vacademy-camera-background`. It picks the image whenever the camera screen opens and hides the other choices. Kill switch: `bbb.plugins.camera-background.enabled=false`.
 - Applies to classes started after the image is saved. Not available on iPhone/Safari (BBB limitation). Install the plugin on every meeting server before an institute uploads an image.
 
+## 8e. The AI teacher inside Vacademy Meet (BBB)
+
+- Schedule screen, Vacademy Meet: **Who teaches** = no AI teacher / your teacher with her help / the AI teacher. Saved twice: `bbb_config.ai_class` (`OFF`, `TEACHER`, `AI`; missing = as it was) with the class, and what she teaches with ai_service (`PUT /tutor-class/v1/setup/{liveSessionId}` with `host: "bbb"`).
+- Offered only to institutes in both platform settings `tutor.class.institutes` and `tutor.class.meeting.institutes` (JSON lists; the second is empty by default).
+- At create, `BbbMeetingManager` adds the plugin `bigbluebutton-server/plugins-src/vacademy-ai-class` (see its README); with `AI` learners' microphones are locked and cameras go to the host only. At join, `BbbAiClassTokenService` puts a 12-hour pass for that one class in the link. Its holder is staff only when the server says so (`LiveSessionJoinAuthorizer.isHost`), never from the role in the request. Visitors get a learner's pass.
+- The class itself is the group AI class of ai_service (`services/tutor/group`), run "hosted": nobody's pass carries a microphone or camera, a class a person teaches begins in silence when they come, and only minutes in which she teaches are charged.
+- The panel is not in the meeting's recording. With `AI`, a member of staff has to open the meeting: a learner cannot start one.
+- Kill switch: `bbb.plugins.ai-class.enabled=false`.
+
 ## 9. Payments (paid public live classes)
 
 - Guest path: register + pay → `session_guest_registrations` gains `user_id`, `payment_status` (`NULL`/`PENDING`/`PAID`), `payment_amount`, `payment_currency`, `invoice_id`, `payment_log_id` (`V401`). Webhook confirmation resolves invoice → registration; join gating resolves `(session, user)`.

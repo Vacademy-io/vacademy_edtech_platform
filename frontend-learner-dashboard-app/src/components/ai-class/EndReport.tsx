@@ -205,8 +205,8 @@ function lastWasLost({ doubts: { outgoing }, report }: ClassState): boolean {
 }
 
 /** The class is over: the podium, then this learner's own report. The same page for someone who opens it later. */
-export const EndReport: React.FC<{ controller: AiClassController; onExit(): void; exitLabel?: string; onReplay?: () => void }> = ({
-  controller, onExit, exitLabel, onReplay,
+export const EndReport: React.FC<{ controller: AiClassController; onExit?(): void; exitLabel?: string; onReplay?: () => void; title?: string }> = ({
+  controller, onExit, exitLabel, onReplay, title: said,
 }) => {
   const { t } = useTranslation("aiClass");
   const page = useKeepPlace<HTMLElement>();
@@ -221,7 +221,7 @@ export const EndReport: React.FC<{ controller: AiClassController; onExit(): void
       <main ref={page} tabIndex={-1} className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-8 focus:outline-none sm:py-12">
         <header className="flex flex-col items-center gap-1 text-center">
           <h1 className="text-balance text-h2 text-foreground sm:text-h1">
-            {t(title)}
+            {said ?? t(title)}
           </h1>
           {details?.title && <p className="text-subtitle text-muted-foreground">{details.title}</p>}
           {early && <p className="text-body text-muted-foreground">{t("end.early")}</p>}
@@ -263,9 +263,11 @@ export const EndReport: React.FC<{ controller: AiClassController; onExit(): void
             {t("replay.open")}
           </MyButton>
         )}
-        <MyButton type="button" scale="large" onClick={onExit} className="h-12 w-full rounded-xl sm:mx-auto sm:w-auto sm:px-10">
-          {exitLabel ?? t("back")}
-        </MyButton>
+        {onExit && (
+          <MyButton type="button" scale="large" onClick={onExit} className="h-12 w-full rounded-xl sm:mx-auto sm:w-auto sm:px-10">
+            {exitLabel ?? t("back")}
+          </MyButton>
+        )}
       </main>
     </div>
   );

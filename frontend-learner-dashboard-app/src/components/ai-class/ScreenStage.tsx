@@ -16,6 +16,10 @@ export function screenShared(controller: Pick<AiClassController, "speakerView" |
   return controller.speakerView.screen ? "theirs" : null;
 }
 
+/** Others may be looking at this very screen: it is shared from here, or in the meeting the class is given in. */
+export const othersMaySee = (controller: Pick<AiClassController, "speakerView" | "assist" | "meeting">): boolean =>
+  screenShared(controller) === "mine" || controller.meeting?.sharing === true;
+
 interface ScreenStageProps {
   controller: Pick<AiClassController, "state" | "speakerView" | "assist" | "seen">;
   shared: "mine" | "theirs";

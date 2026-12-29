@@ -5,6 +5,7 @@ import {
     addParticipantsSchema,
 } from '../schedule/-schema/schema';
 import { AccessType, RecurringType } from '../-constants/enums';
+import { meetingAiIn } from '../-utils/ai-class';
 import type { RecordingAutoLinkConfig } from '../-services/content-link-service';
 
 /** Minutes between two start times offered for a weekly class. */
@@ -84,6 +85,8 @@ export interface BbbMeetingConfig {
     hide_whiteboard_on_join?: boolean;
     // false = this session's classes skip the institute's fixed camera background; missing = applied
     camera_background?: boolean;
+    // The AI teacher in the meeting: OFF | TEACHER (she helps) | AI (she teaches); missing = as it was
+    ai_class?: string;
     // Layout the meeting starts in; 'DEFAULT' follows the institute setting
     default_layout?: string;
     // Whether the host sees students' names / count; missing = the institute's Live Class setting
@@ -440,6 +443,7 @@ export function transformFormToDTOStep1(
         allowPause,
         showToLearners,
         tutorFeedbackEnabled,
+        deliveryMode,
         timeZone,
         learner_button_config,
         bbbRecord,
@@ -458,6 +462,7 @@ export function transformFormToDTOStep1(
         bbbHideWhiteboardOnJoin,
         bbbCameraBackground,
         bbbDefaultLayout,
+        bbbAiClass,
         bbbHostShowParticipantList,
         bbbHostShowParticipantCount,
         feedbackEnabled,
@@ -555,6 +560,7 @@ export function transformFormToDTOStep1(
             activeness_score: bbbActivenessScore ?? false,
             hide_whiteboard_on_join: bbbHideWhiteboardOnJoin ?? false,
             camera_background: bbbCameraBackground ?? true,
+            ai_class: meetingAiIn({ sessionPlatform, deliveryMode, bbbAiClass }) ?? 'OFF',
             default_layout: bbbDefaultLayout ?? 'DEFAULT',
             // undefined = not chosen for this class: the key is left out and the host
             // view follows the Live Class setting at join time.

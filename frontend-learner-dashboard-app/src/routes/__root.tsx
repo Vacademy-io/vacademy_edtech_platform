@@ -126,6 +126,7 @@ const PUBLIC_ROUTES = [
   "/leaderboard", // Public shareable course leaderboard
   "/site-assistant-embed", // Site Assistant iframe on institutes' own websites
   "/ai-class-assist", // Staff run an AI class here, let in by a ticket from the admin app (no learner sign-in)
+  "/ai-class-meet", // The AI teacher inside a Vacademy Meet meeting: a page in the meeting's window, let in by the meeting's ticket
   // Learner home builder preview. Renders only inside the admin's named
   // preview frame with a draft from an allowed admin origin; anywhere else it
   // redirects to /dashboard. It carries no data of its own.
@@ -958,14 +959,17 @@ const RootComponent = () => {
   const isSiteAssistantEmbed = pathname.startsWith("/site-assistant-embed");
   // The year story is a full-screen page in the institute's own look; its buttons sit where the bubble would.
   const isYearStory = pathname.startsWith("/year-review");
+  // The AI teacher inside a meeting is a page in the meeting's own window: nothing of the app's around it.
+  const isInMeeting = pathname.startsWith("/ai-class-meet");
   const suppressAppChrome =
-    (isLiveTestActive && hideLiveTestChrome) || isSiteAssistantEmbed || isYearStory;
+    (isLiveTestActive && hideLiveTestChrome) || isSiteAssistantEmbed || isYearStory || isInMeeting;
   // The in-app live class fills the screen; the bubble would sit on BBB's own buttons.
   // So does an AI class, whose own bar sits where the bubble would (and its development preview).
   const isInAppLiveClass =
     pathname.startsWith("/study-library/live-class/classroom") ||
     pathname.startsWith("/study-library/live-class/ai-class") ||
     pathname.startsWith("/ai-class-assist") ||
+    isInMeeting ||
     (import.meta.env.DEV && pathname.startsWith("/dev/ai-class"));
   const hideChatbot =
     pathname.startsWith("/admission") ||

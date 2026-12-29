@@ -10,6 +10,7 @@ import type { AiClassController, ClassAssist, ClassDoor, ClassFaceStatus, ClassO
 import { deviceChoice, onDeviceChoice } from "./devices";
 import { canListen, keepListening, Listener, listeningKept, type ListenerOptions, type ListenProblem } from "./listener";
 import { LookRoom, type LookEvents, type LookLine } from "./look";
+import type { MeetingLink } from "./meeting";
 import { openEye, type OwnEye } from "./photos";
 import {
   MAX_ANSWER_CHARS, MAX_DOUBT_CHARS, MAX_REPLY_CHARS, type AnswerMode, type ClassJoin, type ClassOutgoing, type ClassReaction,
@@ -42,6 +43,8 @@ export interface VisitOptions {
   /** Looks through the learner's own camera, and carries it live to an assistant (a test hands in its own). */
   openEye?(camera: MediaStream): OwnEye;
   makeLook?(events: LookEvents): LookLine;
+  /** The class is given inside this meeting: nothing is heard, shown or shared from here. */
+  meeting?: Pick<MeetingLink, "now" | "subscribe" | "openMic">;
   /** Called once per visit, when this person is let into the class: the moment to mark attendance. */
   onJoined?(join: ClassJoin): void;
 }
@@ -84,7 +87,7 @@ const toAsk = (sent: OutgoingDoubt | null): Ask[] => {
 type Shown = Omit<
   AiClassController,
   "face" | "serverNow" | "join" | "retry" | "answer" | "askDoubt" | "tryAgain" | "readAnswer" | "closeAnswer" | "openPrivate" | "keepPrivate" | "askAgain" | "upvote" | "setHand" | "sayOnFloor" | "tellCamera" | "react" | "transcribe"
-  | "unblockSound" | "leave" | "ownSound" | "speakerView" | "assist" | "ownTurn"
+  | "unblockSound" | "leave" | "ownSound" | "speakerView" | "assist" | "ownTurn" | "meeting"
 > & {
   faceStatus: ClassFaceStatus; speakerVideo: boolean; speakerScreen: boolean; floor: ClassAssist["floor"]; publishing: Publishing;
   comesBack: boolean; floorProblem: ClassAssist["problem"]; turn: ClassOwnTurn["status"]; turnProblem: boolean;
@@ -136,6 +139,10 @@ export class ClassVisit {
   /** Turns what this assistant says into text, while they are live and want suggestions. */
   private listener: Pick<Listener, "hear" | "close"> | null = null;
 
+  /** In a meeting: this person's own microphone, opened for the AI teacher to listen to and for nothing else. */
+  private ownMic: MediaStreamTrack | null = null;
+  private openingMic = false;
+
   /** What the class gave to draw the face with, kept for a light visit that becomes a full one. */
   private faceBoot: ClassJoin["face"] | null = null;
   private lines = { own: new LineWatch(), speaker: new LineWatch() };
@@ -186,6 +193,13 @@ export class ClassVisit {
     this.changed();
     this.startTicking();
     this.unfollow = [onDeviceChoice(this.devicesChanged)];
+    const { meeting } = this.options;
+    if (meeting) {
+      this.unfollow.push(meeting.subscribe(() => {
+        this.changed();
+        this.listen(); // muted in the meeting: she stops listening at once
+      }));
+    }
     if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
       window.addEventListener("online", this.backOnline);
       this.unfollow.push(() => window.removeEventListener("online", this.backOnline));
@@ -233,6 +247,7 @@ export class ClassVisit {
         language: status.language ?? null, minutes: status.minutes ?? null, startsAtMs: status.starts_at_ms,
         recorded: status.recorded === true, replay: status.replay === true,
         camera: status.camera ?? "off", showNames: status.show_names === true,
+        led: status.led === true, bare: status.open === true,
       },
     });
     switch (status.state) {
@@ -342,6 +357,7 @@ export class ClassVisit {
         language: pass.class.language, minutes: pass.class.minutes, startsAtMs: pass.class.starts_at_ms,
         recorded: pass.class.recorded === true, replay: false,
         camera: pass.class.camera ?? "off", showNames: pass.class.show_names === true,
+        led: pass.class.led === true, bare: pass.class.open === true,
       },
     });
   }
@@ -468,7 +484,7 @@ export class ClassVisit {
         this.room?.mountOwn?.(this.ownContainer);
         this.followSpeaker();
         this.followGuest();
-        if (this.shown.floor === "mine") {
+        if (this.shown.floor === "mine" && !this.options.meeting) {
           void this.room?.publish?.({ mic: true, camera: this.shown.state.speaker?.camera === true });
         }
         this.pump();
@@ -862,7 +878,8 @@ export class ClassVisit {
    */
   private comeBackLive(): void {
     const { state, floor, comesBack } = this.shown;
-    if (!comesBack || floor !== "none" || !state.led || state.speaker || state.call || state.oneMoment || state.ending) return;
+    // (In a meeting they are heard there all along.)
+    if (this.options.meeting || !comesBack || floor !== "none" || !state.led || state.speaker || state.call || state.oneMoment || state.ending) return;
     if (state.phase === "lobby" || this.isOver() || !this.room?.connected) return;
     void this.takeFloor(this.liveCamera);
   }
@@ -915,16 +932,18 @@ export class ClassVisit {
     this.cancel("floor");
     // Where the AI teacher leads, whoever hands back (or was away too long) stays off.
     this.show({ floor: "none", ...(this.shown.state.led ? {} : { comesBack: false }) });
-    void this.room?.publish?.({ mic: false, camera: false });
+    if (!this.options.meeting) void this.room?.publish?.({ mic: false, camera: false });
   }
 
   private takeFloor = async (camera: boolean): Promise<void> => {
     const { room } = this;
     if (!room?.publish || this.isOver() || !this.shown.state.assistant || this.shown.floor !== "none") return;
     if (this.shown.state.speaker && this.shown.state.speaker.identity !== this.myIdentity) return;
-    this.liveCamera = camera;
-    this.show({ floor: "asking", floorProblem: null, comesBack: true });
-    const sending = await room.publish({ mic: true, camera });
+    const { meeting } = this.options;
+    this.liveCamera = camera && !meeting;
+    this.show({ floor: "asking", floorProblem: null, comesBack: !meeting });
+    // In a meeting they speak there: here the AI teacher only stops for them.
+    const sending = meeting ? { mic: true, camera: false } : await room.publish({ mic: true, camera });
     if (this.room !== room || this.floorNow() !== "asking") return;
     if (!sending.mic) {
       // No microphone: nobody would hear them, so the AI teacher keeps the room. Why is kept apart from
@@ -943,7 +962,7 @@ export class ClassVisit {
 
   private setCamera = async (on: boolean): Promise<void> => {
     const { room } = this;
-    if (!room?.publish || this.shown.floor !== "mine") return;
+    if (!room?.publish || this.options.meeting || this.shown.floor !== "mine") return;
     const sending = await room.publish({ mic: true, camera: on });
     if (this.room === room && this.shown.floor === "mine") {
       this.liveCamera = sending.camera;
@@ -953,7 +972,7 @@ export class ClassVisit {
 
   private setScreen = async (on: boolean): Promise<void> => {
     // Only somebody who has the room shares a screen. What is really sent comes back through `onPublishing`.
-    if (this.shown.floor !== "mine") return;
+    if (this.shown.floor !== "mine" || this.options.meeting) return;
     await this.room?.shareScreen?.(on);
   };
 
@@ -987,11 +1006,15 @@ export class ClassVisit {
     const { suggesting, floor, state } = this.shown;
     const read = this.options.api.listen;
     if (!suggesting || !read || this.isOver()) {
+      this.letMicGo();
       this.listener?.close();
       this.listener = null;
       return;
     }
-    const sound = floor === "mine" && state.phase !== "lobby" && this.room?.connected ? (this.room.ownSound?.() ?? null) : null;
+    const taught = state.phase !== "lobby" && this.room?.connected === true;
+    const sound = this.options.meeting
+      ? this.meetingSound(taught && (state.led ? !state.call?.on : floor === "mine"))
+      : floor === "mine" && taught ? (this.room?.ownSound?.() ?? null) : null;
     if (!this.listener) {
       if (!sound) return;
       const make = this.options.makeListener ?? ((options: ListenerOptions) => new Listener(options));
@@ -1005,6 +1028,36 @@ export class ClassVisit {
       });
     }
     this.listener.hear(sound);
+  }
+
+  /** Their own microphone, while they teach in the meeting with it on. Off there = off here, and let go. */
+  private meetingSound(teaching: boolean): MediaStreamTrack | null {
+    const { meeting } = this.options;
+    if (!meeting || !teaching || !meeting.now().mic) {
+      this.letMicGo();
+      return null;
+    }
+    if (this.ownMic?.readyState === "live") return this.ownMic;
+    this.ownMic = null;
+    if (!this.openingMic) {
+      const { life } = this;
+      this.openingMic = true;
+      void meeting.openMic().then((track) => {
+        this.openingMic = false;
+        if (life !== this.life || !this.shown.suggesting || !meeting.now().mic) track?.stop();
+        else if (track) this.ownMic = track;
+        else {
+          keepListening(this.options.scheduleId, false);
+          this.show({ suggesting: false, suggestProblem: "unavailable" });
+        }
+      });
+    }
+    return null;
+  }
+
+  private letMicGo(): void {
+    this.ownMic?.stop();
+    this.ownMic = null;
   }
 
   private mountSpeaker = (container: HTMLElement | null): void => {
@@ -1206,6 +1259,7 @@ export class ClassVisit {
         wall: { available: rest.state.assistant && (rest.details?.camera ?? "off") !== "off", ...wall, ...this.wallActions },
         ...this.assistActions,
       },
+      meeting: this.options.meeting ? { ...this.options.meeting.now() } : null,
       ownTurn: { status: turn, problem: turnProblem, accept: this.acceptTurn, finish: this.finishTurn },
       serverNow: this.now,
       join: this.join,
@@ -1258,6 +1312,7 @@ export class ClassVisit {
     this.cancel("back");
     this.cancel("face");
     this.cancel("goodbye");
+    this.letMicGo();
     this.listener?.close();
     this.listener = null;
     this.own.close();

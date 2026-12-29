@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import type { AiClassApi } from "@/lib/ai-class/api";
 import type { AiClassController } from "@/lib/ai-class/controller";
 import { ClassFace } from "@/lib/ai-class/face";
+import type { MeetingLink } from "@/lib/ai-class/meeting";
 import type { ClassJoin } from "@/lib/ai-class/protocol";
 import { ClassRoom } from "@/lib/ai-class/room";
 import { ClassVisit } from "@/lib/ai-class/visit";
@@ -18,6 +19,8 @@ interface UseAiClassOptions {
    * a live class does; coming back after a lost line does not call it again.
    */
   onJoined?: (join: ClassJoin) => void;
+  /** The meeting the class is given in, if it is. Keep the same object between renders. */
+  meeting?: MeetingLink;
 }
 
 /**
@@ -25,18 +28,18 @@ interface UseAiClassOptions {
  * comes back. It starts by asking about the class, waits for `join()` (the
  * learner's tap), and releases everything when the screen goes away.
  */
-export function useAiClass({ scheduleId, api, onJoined }: UseAiClassOptions): AiClassController {
+export function useAiClass({ scheduleId, api, onJoined, meeting }: UseAiClassOptions): AiClassController {
   const onJoinedRef = useRef(onJoined);
   onJoinedRef.current = onJoined;
   const visit = useMemo(
     () =>
       new ClassVisit({
-        scheduleId, api,
+        scheduleId, api, meeting,
         makeRoom: (events) => new ClassRoom(events),
         makeFace: (boot, onStatus) => new ClassFace(boot, onStatus),
         onJoined: (join) => onJoinedRef.current?.(join),
       }),
-    [scheduleId, api],
+    [scheduleId, api, meeting],
   );
   useEffect(() => {
     // A one-to-one lesson on this page left the avatar SDK in its other mode:

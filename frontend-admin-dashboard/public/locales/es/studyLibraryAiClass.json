@@ -316,5 +316,28 @@
         "off": "Off",
         "offHint": "No written answers from the AI teacher. She answers the most wanted questions aloud; in a class an assistant leads, only when they call her for it.",
         "private": "If a message sounds like a learner needs help, the AI teacher never answers it and other learners never see it. The class’s assistants and the person who set up the class get an alert."
+    },
+    "meeting": {
+        "title": "Profesor de IA en esta clase",
+        "description": "El profesor de IA trabaja dentro de Vacademy Meet. Elige quién enseña.",
+        "who": "Quién enseña",
+        "OFF": "Sin profesor de IA",
+        "OFFHint": "Una clase normal de Vacademy Meet.",
+        "TEACHER": "Tu profesor enseña y el profesor de IA ayuda",
+        "TEACHERHint": "Los alumnos preguntan al profesor de IA en un panel junto a la clase y reciben respuestas escritas. Tu profesor ve las preguntas que no pudo responder, puede lanzar un cuestionario y puede pedirle que explique algo en voz alta.",
+        "AI": "El profesor de IA enseña",
+        "AIHint": "El profesor de IA da la clase en la pantalla principal, con voz, pizarra y cuestionarios. Un anfitrión debe abrir la clase primero: los alumnos no pueden entrar antes. Los micrófonos de los alumnos están apagados en la reunión; preguntan por escrito o con una grabación corta.",
+        "optional": "Puedes dejarlo vacío. El profesor de IA atiende entonces preguntas y cuestionarios, y tu profesor responde lo que no sepa.",
+        "repeats": "Esta clase se repite: el profesor de IA recibe el mismo plan en cada fecha.",
+        "charge": "Solo se cobran los minutos en que el profesor de IA enseña en voz alta, sea cual sea el número de alumnos.",
+        "bare": "No hay nada preparado para el profesor de IA. Atiende las preguntas de los alumnos y los cuestionarios de tu profesor.",
+        "featureOff": "El profesor de IA en Vacademy Meet está desactivado para esta institución. Esta clase sigue sin él hasta que se active de nuevo.",
+        "recordHint": "Lo que el profesor de IA muestra y dice se puede volver a ver después. Es independiente de la grabación de la reunión.",
+        "answers": {
+            "autoHint": "El profesor de IA responde por escrito con lo preparado aquí y con lo que dice tu profesor si le permite escuchar. Solo ve la respuesta el alumno que preguntó. Las demás preguntas van a tu profesor y a la lista de la clase.",
+            "draftHint": "El profesor de IA escribe un borrador. El alumno lo recibe solo cuando tu profesor lo envía.",
+            "offHint": "Sin respuestas escritas del profesor de IA. Las preguntas van a tu profesor.",
+            "private": "Si un mensaje parece indicar que un alumno necesita ayuda, el profesor de IA nunca lo responde y los demás alumnos nunca lo ven. Los anfitriones de la clase y quien la creó reciben un aviso."
+        }
     }
 }

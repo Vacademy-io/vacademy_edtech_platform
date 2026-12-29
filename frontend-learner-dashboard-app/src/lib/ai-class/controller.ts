@@ -64,6 +64,21 @@ export interface ClassDetails {
   camera: ClassCameraRule;
   /** Learners see the names of who is in the class. */
   showNames: boolean;
+  /** Set up to be led by a person (`state.led` says who leads it now). */
+  led?: boolean;
+  /** Nothing was prepared for it: a person teaches, and the AI teacher helps with questions. */
+  bare?: boolean;
+}
+
+/**
+ * The class is given inside a meeting (Vacademy Meet): people speak, show themselves and share their screens
+ * there, and this screen has none of that. As the meeting tells it, for this person.
+ */
+export interface ClassMeeting {
+  /** Their microphone is on in the meeting. */
+  mic: boolean;
+  /** They share their screen in the meeting: everyone may see what is on it. */
+  sharing: boolean;
 }
 
 export interface ClassDoor {
@@ -275,6 +290,8 @@ export interface AiClassController {
   role: ClassRole | null;
   /** This person's name as the class knows it. Known after joining. */
   myName: string | null;
+  /** Null or absent = the class has a screen of its own. */
+  meeting?: ClassMeeting | null;
   /** An assistant of the class sees this learner's camera live now. */
   seen: boolean;
   /** The class itself, see `class-state.ts`. */

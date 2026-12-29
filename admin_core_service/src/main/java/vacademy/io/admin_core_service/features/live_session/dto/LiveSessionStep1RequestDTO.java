@@ -136,6 +136,11 @@ public class LiveSessionStep1RequestDTO {
         // Missing = the institute's Live Class setting, else visible. Read at join time.
         private Boolean hostShowParticipantList;
         private Boolean hostShowParticipantCount;
+        // The AI teacher inside the meeting: "TEACHER" = a person teaches and she helps in
+        // a side panel, "AI" = she gives the class, "OFF" = no AI. Missing = as it was. What she teaches is
+        // saved with ai_service. Persisted as ai_class; read at create and join time
+        // (see BbbAiClassTokenService).
+        private String aiClass;
     }
 
     @Data

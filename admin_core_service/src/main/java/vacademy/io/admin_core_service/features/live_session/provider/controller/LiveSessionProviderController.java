@@ -72,6 +72,8 @@ public class LiveSessionProviderController {
     private final vacademy.io.admin_core_service.core.security.InstituteAccessValidator instituteAccessValidator;
     private final vacademy.io.admin_core_service.features.live_session.service.AttendanceCriteriaEvaluator attendanceCriteriaEvaluator;
     private final BbbActivenessTokenService activenessTokenService;
+    private final vacademy.io.admin_core_service.features.live_session.provider.service.BbbAiClassTokenService aiClassTokenService;
+    private final vacademy.io.admin_core_service.features.live_session.provider.security.LiveSessionJoinAuthorizer joinAuthorizer;
     private final vacademy.io.admin_core_service.features.live_class_feedback.service.LiveClassFeedbackService classFeedbackService;
     private final vacademy.io.admin_core_service.features.live_session.service.ClassCheckinService classCheckinService;
     private final vacademy.io.admin_core_service.features.class_start.service.ClassStartService classStartService;
@@ -636,13 +638,18 @@ public class LiveSessionProviderController {
         // A presenter of a class with tutor feedback on is asked for it when they leave (the exit URL names the class).
         String hostFeedbackScheduleId = "MODERATOR".equalsIgnoreCase(role) && hostFeedbackApplies(schedule, instituteId)
                 ? scheduleId : null;
+        Map<String, String> aiClass = aiClassParams(sessionBbbConfig, room, role, user, fullName);
         String joinUrl = bbbMeetingManager.buildJoinUrlForUser(
                 providerMeetingId, fullName, user.getUserId(), role, instituteId, room.getBbbServerId(),
-                Boolean.TRUE.equals(sessionBbbConfig.get("disable_mic")), activenessToken,
+                Boolean.TRUE.equals(sessionBbbConfig.get("disable_mic"))
+                        || (!aiClass.isEmpty() && vacademy.io.admin_core_service.features.live_session.provider.service
+                                .BbbAiClassTokenService.aiTeaches(sessionBbbConfig)),
+                activenessToken,
                 Boolean.TRUE.equals(sessionBbbConfig.get("hide_whiteboard_on_join")),
                 hostFeedbackScheduleId,
                 BbbMeetingManager.cameraBackgroundNotOptedOut(sessionBbbConfig),
-                hostViewConfig(role, sessionBbbConfig, schedule, roomScheduleId.equals(scheduleId)));
+                hostViewConfig(role, sessionBbbConfig, schedule, roomScheduleId.equals(scheduleId)),
+                aiClass);
 
         // Mark attendance with join timestamp.
         // Note: LIVE_SESSION_START is NOT emitted from here. It's dispatched
@@ -667,6 +674,32 @@ public class LiveSessionProviderController {
                 "meetingId", providerMeetingId,
                 "role", role,
                 "openMode", openMode));
+    }
+
+    /**
+     * What the join link carries for the AI teacher in this meeting (empty when it has none). Everyone in one
+     * BBB room is in one AI class: the room's own. The role in the request is what the browser asked for, so it
+     * is not enough to run the class: only staff of the institute (or whoever made the class) get that ticket.
+     */
+    private Map<String, String> aiClassParams(Map<String, Object> bbbConfig, SessionSchedule room, String role,
+            CustomUserDetails user, String fullName) {
+        if (vacademy.io.admin_core_service.features.live_session.provider.service.BbbAiClassTokenService
+                .modeOf(bbbConfig) == null) {
+            return Map.of();
+        }
+        try {
+            var session = liveSessionRepository.findById(room.getSessionId()).orElse(null);
+            if (session == null) {
+                return Map.of();
+            }
+            boolean staff = "MODERATOR".equalsIgnoreCase(role) && joinAuthorizer.isHost(user, session);
+            return aiClassTokenService.joinParams(bbbConfig, room.getId(), session.getInstituteId(),
+                    user.getUserId(), fullName, staff);
+        } catch (Exception e) {
+            // The class goes on without the AI rather than nobody getting in.
+            log.warn("[BBB] AI class link not made for scheduleId={}: {}", room.getId(), e.getMessage());
+            return Map.of();
+        }
     }
 
     /** Tutor feedback is on for the institute and for this class. Never throws: a doubt means no prompt. */

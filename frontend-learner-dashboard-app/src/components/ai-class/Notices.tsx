@@ -8,7 +8,7 @@ import { chooseDevices } from "@/lib/ai-class/devices";
 
 import { pauseWaits } from "./moment";
 import { AnswerStrip, STRIP_AFTER_MS } from "./OwnQuestions";
-import { screenShared } from "./ScreenStage";
+import { othersMaySee } from "./ScreenStage";
 import { SeenStrip, Strip } from "./Strip";
 import type { DeskWork } from "./use-desk-work";
 import { useDeviceChoice } from "./use-devices";
@@ -97,7 +97,7 @@ const LineStrip: React.FC<{ controller: AiClassController }> = ({ controller }) 
 const PrivateStrip: React.FC<{ controller: AiClassController; work: DeskWork; onLook(id: string): void }> = ({ controller, work, onLook }) => {
   const { t } = useTranslation("aiClass");
   const next = controller.state.desk?.doubts.find((d) => d.care && !work.opened.includes(d.id));
-  if (!next || screenShared(controller) === "mine") return null;
+  if (!next || othersMaySee(controller)) return null;
   return (
     <Strip
       icon={<Lock size={18} weight="fill" className="shrink-0 text-warning-600" />}
@@ -181,7 +181,7 @@ export const NoticeStrips: React.FC<NoticeStripsProps> = ({ controller, onLook =
             </MyButton>
           }
         >
-          {t(state.led ? "notice.floorMineLed" : "notice.floorMine")}
+          {t(controller.meeting ? "meet.waits" : state.led ? "notice.floorMineLed" : "notice.floorMine")}
         </Strip>
       )}
       {controller.seen && <SeenStrip />}

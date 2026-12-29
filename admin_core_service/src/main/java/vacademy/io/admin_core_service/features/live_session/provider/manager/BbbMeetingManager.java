@@ -17,6 +17,7 @@ import vacademy.io.admin_core_service.features.live_session.provider.entity.Live
 import vacademy.io.admin_core_service.features.live_session.provider.dto.ProviderConnectRequestDTO;
 import vacademy.io.admin_core_service.features.live_session.provider.repository.LiveSessionProviderConfigRepository;
 import vacademy.io.admin_core_service.features.live_session.provider.service.BbbActivenessTokenService;
+import vacademy.io.admin_core_service.features.live_session.provider.service.BbbAiClassTokenService;
 import vacademy.io.admin_core_service.features.live_session.provider.service.BbbCameraBackgroundService;
 import vacademy.io.admin_core_service.features.live_session.provider.service.BbbMediaUploadTokenService;
 import vacademy.io.admin_core_service.features.live_session.provider.service.BbbServerRouter;
@@ -128,6 +129,14 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
      */
     @Value("${bbb.inapp.clients:web}")
     private String inAppClients;
+
+    /**
+     * Kill-switch for the AI teacher inside a meeting (per-session setting bbb_config.ai_class; plugin at
+     * https://<host>/plugins/vacademy-ai-class/manifest.json). The same property stops the join tickets
+     * (see BbbAiClassTokenService).
+     */
+    @Value("${bbb.plugins.ai-class.enabled:true}")
+    private boolean aiClassPluginEnabled;
 
     boolean isInAppEnabled(String instituteId) {
         if (inAppInstituteIds == null || inAppInstituteIds.isBlank()) return false;
@@ -320,6 +329,13 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         boolean disableSharedNotes = boolOrDefault(bbbCfg, "disable_shared_notes", false);
         boolean hideUserList = boolOrDefault(bbbCfg, "hide_user_list", false);
         boolean endWhenNoModerator = boolOrDefault(bbbCfg, "end_when_no_moderator", false);
+        // The AI teacher in the meeting. When she gives the class, learners never see or hear each other:
+        // cameras go to the host only, and they listen (they speak to her in the class screen).
+        boolean aiClass = aiClassPluginEnabled && BbbAiClassTokenService.modeOf(bbbCfg) != null;
+        if (aiClass && BbbAiClassTokenService.aiTeaches(bbbCfg)) {
+            webcamsOnlyForMod = true;
+            disableMic = true;
+        }
         // Opt-in camera attention score. Only loaded when the platform kill-switch is
         // on and a token secret exists — without a secret no learner gets a token, so
         // the plugin would have nowhere to report.
@@ -456,7 +472,7 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         //
         // The activeness plugin (on-device camera attention score) is served from the
         // same /plugins/ tree and joins the same array when the session opted in.
-        if (pipPluginEnabled || activenessScore || mediaUpload || cameraBackground) {
+        if (pipPluginEnabled || activenessScore || mediaUpload || cameraBackground || aiClass) {
             // The participant's BROWSER fetches this manifest, so it has to be on the
             // host they are actually on. Built from apiUrl it would always be the
             // canonical domain, which still loads (plugin assets send CORS headers)
@@ -486,6 +502,9 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
             }
             if (cameraBackground) {
                 manifestUrls.add(bbbBaseUrl + "/plugins/vacademy-camera-background/manifest.json");
+            }
+            if (aiClass) {
+                manifestUrls.add(bbbBaseUrl + "/plugins/vacademy-ai-class/manifest.json");
             }
             StringJoiner manifests = new StringJoiner(",", "[", "]");
             for (String manifestUrl : manifestUrls) {
@@ -711,6 +730,20 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
             String userId, String role, String instituteId, String bbbServerId,
             Boolean viewerMicLocked, String activenessToken, boolean hideWhiteboardOnJoin,
             String hostFeedbackScheduleId, boolean cameraBackground, Map<String, Object> sessionBbbConfig) {
+        return buildJoinUrlForUser(meetingId, fullName, userId, role, instituteId, bbbServerId,
+                viewerMicLocked, activenessToken, hideWhiteboardOnJoin, hostFeedbackScheduleId,
+                cameraBackground, sessionBbbConfig, Map.of());
+    }
+
+    /**
+     * As above; {@code aiClassParams} is what the vacademy-ai-class plugin needs from the join link
+     * ({@link BbbAiClassTokenService#joinParams}); empty when the class has no AI in it.
+     */
+    public String buildJoinUrlForUser(String meetingId, String fullName,
+            String userId, String role, String instituteId, String bbbServerId,
+            Boolean viewerMicLocked, String activenessToken, boolean hideWhiteboardOnJoin,
+            String hostFeedbackScheduleId, boolean cameraBackground, Map<String, Object> sessionBbbConfig,
+            Map<String, String> aiClassParams) {
         String apiUrl;
         String secret;
         // Kept in scope so the custom-domain rewrite below can tell whether this
@@ -827,6 +860,10 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         if (activenessToken != null) {
             params.put("userdata-vacademy_activeness", activenessToken);
             params.put("userdata-vacademy_activeness_url", bbbCallbackBaseUrl + ACTIVENESS_REPORT_PATH);
+        }
+
+        if (aiClassParams != null) {
+            params.putAll(aiClassParams);
         }
 
         // Camera background plugin: tells the plugin to select and lock the institute's image.

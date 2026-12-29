@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useWatch, type UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -11,13 +11,18 @@ import {
     StreamingPlatform,
 } from '../../-constants/enums';
 import {
+    forgetAiClassSetup,
     hasAiClassSetup,
     rememberAiClassSetup,
+    removeAiClassSetup,
     saveAiClassSetup,
     useAiClassAvailability,
 } from '../../-services/ai-class';
 import {
     isAiClassLinkType,
+    meetingAiIn,
+    meetingAiOf,
+    meetingSetupRequest,
     refusalReason,
     refusalSentence,
     setupRequest,
@@ -53,7 +58,15 @@ export function useAiClassStep(form: UseFormReturn<FormValues>) {
     const { control, setValue, getValues } = form;
     const isAiClass = isAiClassLinkType(useWatch({ control, name: 'sessionPlatform' }));
     const isSaved = !!useWatch({ control, name: 'id' });
-    const enabled = useAiClassAvailability().data?.enabled;
+    const availability = useAiClassAvailability().data;
+    const enabled = availability?.enabled;
+    const meetingEnabled = availability && availability.meeting === true;
+    // The AI teacher was in this class's meeting when the form was opened, or was put there since.
+    const wasInMeeting = useRef(false);
+    const hadMeetingAi = () =>
+        wasInMeeting.current ||
+        meetingAiOf(form.formState.defaultValues?.bbbAiClass as string | undefined) !== 'OFF';
+    const meetingChoice = useWatch({ control, name: 'bbbAiClass' });
     const [saveError, setSaveError] = useState<string | null>(null);
 
     // An AI class is live, given once, online, and has neither a link nor a player.
@@ -88,14 +101,45 @@ export function useAiClassStep(form: UseFormReturn<FormValues>) {
     const save = useCallback(
         async (liveSessionId: string, data: FormValues): Promise<boolean> => {
             setSaveError(null);
-            if (!isAiClassLinkType(data.sessionPlatform) || !data.aiClass) return true;
+            const meeting = meetingAiIn(data);
+            if (!meeting && !isAiClassLinkType(data.sessionPlatform)) {
+                if (hadMeetingAi()) {
+                    // The class itself is saved without her, so nobody meets her there. What she
+                    // was to do is only tidied away: a failure costs nothing.
+                    await removeAiClassSetup(liveSessionId).then(
+                        () => {
+                            wasInMeeting.current = false;
+                            forgetAiClassSetup(queryClient, liveSessionId);
+                        },
+                        () => undefined
+                    );
+                }
+                return true;
+            }
+            if (meeting) {
+                wasInMeeting.current = true;
+                // Off for this institute: she stays as she was, and the block says so.
+                if (meetingEnabled === false) return true;
+                if (!data.aiClass) {
+                    // What she does could not be loaded: saving now would empty it.
+                    setSaveError(t('form.setupFailed'));
+                    return false;
+                }
+            }
+            if (!data.aiClass) return true;
             // Switched off since this class was set up: its lessons cannot be changed, and the
             // block says so. The rest of the edit is still worth saving.
-            if (enabled === false && hasAiClassSetup(queryClient, liveSessionId)) return true;
+            if (!meeting && enabled === false && hasAiClassSetup(queryClient, liveSessionId))
+                return true;
             // Being given: its lessons can no longer be changed, and the block says so.
             if (data.aiClass.locked) return true;
             try {
-                const setup = await saveAiClassSetup(liveSessionId, setupRequest(data.aiClass));
+                const setup = await saveAiClassSetup(
+                    liveSessionId,
+                    meeting
+                        ? meetingSetupRequest(data.aiClass, meeting)
+                        : setupRequest(data.aiClass)
+                );
                 rememberAiClassSetup(queryClient, setup);
                 return true;
             } catch (error) {
@@ -119,8 +163,22 @@ export function useAiClassStep(form: UseFormReturn<FormValues>) {
                 return false;
             }
         },
-        [enabled, queryClient, setValue, t]
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- hadMeetingAi reads the form as it is then
+        [enabled, meetingEnabled, queryClient, setValue, t]
     );
 
-    return { isAiClass, isSaved, offer, save, saveError };
+    /** Is there anything about the AI teacher to save (or tidy away) after the class itself? */
+    const hasMoreToSave = (data: FormValues): boolean =>
+        isAiClassLinkType(data.sessionPlatform) || meetingAiIn(data) !== null || hadMeetingAi();
+
+    return {
+        isAiClass,
+        isSaved,
+        offer,
+        save,
+        hasMoreToSave,
+        saveError,
+        /** Show the choice in a Vacademy Meet class: the institute has it, or this class does. */
+        offersMeeting: meetingEnabled === true || meetingAiOf(meetingChoice) !== 'OFF',
+    };
 }

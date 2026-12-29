@@ -68,6 +68,7 @@ NAMES_SHOWN = 300
 # Questions an assistant asks on the spot: this many may wait their turn, and
 # each is this long and has this many options at most.
 ASKED_NOW_MAX_WAITING = 3
+SILENT_REVEAL_SECONDS = 9.0
 ASKED_NOW_PROMPT_CHARS = 300
 ASKED_NOW_OPTION_CHARS = 120
 ASKED_NOW_OPTIONS = 6
@@ -157,7 +158,10 @@ class ClassConfig:
     led: bool = False
     # A class a person leads may run this long, whatever `max_minutes` says.
     led_max_minutes: int = 180
-    # ... and ends when nobody who runs it has been there for this long.
+    # The class is given inside a meeting (Vacademy Meet): people speak, show themselves and share their screens
+    # there. One a person leads there begins as soon as they are here, and is never given without them.
+    hosted: bool = False
+    # ... and ends when nobody who runs it has been there for this long. 0 = never.
     leader_gone_seconds: float = 600.0
     # Called after a silence, her face was just brought back: this long for
     # every screen to show it, before her first words.
@@ -354,7 +358,7 @@ class ClassEngine:
     def standing_still(self) -> bool:
         """Stopped because staff paused the class, or because an assistant is
         speaking to it: the AI teacher is teaching nobody until it goes on."""
-        return self._standing or self._held_for_speaker or (self._idling and not self._asking_now)
+        return self._standing or self._held_for_speaker or (self._idling and (not self._asking_now or self._silent))
 
     def move_bell(self, starts_at_ms: int) -> None:
         """The class was moved while people waited for it: the lobby now
@@ -941,7 +945,7 @@ class ClassEngine:
         concept's narration: its board elements appear at the sentence they
         are tied to (`index`). Any other line reveals nothing."""
         text_ = (text_ or "").replace(NAME_TOKEN, lines.say("everyone", self.lang)).strip()
-        if not text_ or self._stop:
+        if not text_ or self._stop or self._silent:
             return
         segments = tutor_segments(text_)
         prepare = getattr(self.room, "prepare", None)
@@ -1012,8 +1016,19 @@ class ClassEngine:
             return None
         concepts = self.plan.topics[ti].concepts
         if ci == 0 and data.get("step") is None:
-            return ti, 0
+            return (ti, 0) if any(not c.is_media_task for c in concepts) or not self._bare else None
         return (ti, ci) if 0 <= ci < len(concepts) and not concepts[ci].is_media_task else None
+
+    @property
+    def _silent(self) -> bool:
+        """In a meeting a person leads she says nothing at all unless she was
+        called: they are speaking there, and read their own questions out."""
+        return self.cfg.hosted and self._led and self._call is None
+
+    @property
+    def _bare(self) -> bool:
+        """Nothing was prepared for this class (a person teaches it in a meeting)."""
+        return self.plan.total_concepts == 0
 
     def _more_to_teach(self) -> bool:
         """There is a step left from where the lesson stands."""
@@ -1463,6 +1478,10 @@ class ClassEngine:
             result = rnd.result(people=self.people())
             self.round = None
             self._dirty = True
+            if graded and self._silent:
+                # Most questions of such a class are asked like this: they are the ones a result is out of.
+                self.questions += 1
+                self.marked += 1
             saving = asyncio.ensure_future(self._save_round(rnd, result, graded))
             self.last_reveal = {
                 "type": "quiz_reveal", "round_id": rnd.round_id, "kind": rnd.kind, "answered": result.answered,
@@ -1483,7 +1502,9 @@ class ClassEngine:
             else:
                 say = lines.say("answers_in", self.lang)
             await self._say(say)
-            await self.room.sleep(self.cfg.reveal_pause_seconds)
+            # With nothing said over it, the result stays up long enough to be read.
+            await self.room.sleep(max(self.cfg.reveal_pause_seconds, SILENT_REVEAL_SECONDS) if self._silent
+                                  else self.cfg.reveal_pause_seconds)
             await saving
         finally:
             self._asking_now = False
@@ -1685,7 +1706,7 @@ class ClassEngine:
             "questions_waiting": len(self._asked_now),
             "step": {"can_jump": self._in_step and self._jump is None},
             # The lesson, topic by topic: where it is, and where the assistant sent it next (if anywhere).
-            "outline": [{"title": (t.title or "")[:120]} for t in self.plan.topics[:DESK_TOPICS]],
+            "outline": [] if self._bare else [{"title": (t.title or "")[:120]} for t in self.plan.topics[:DESK_TOPICS]],
             "topic_index": self.topic_i,
             "going_to": self._goto[0] if self._goto is not None else None,
             # Exactly: [topic, step] of the step being given (or the last one that was), and of the one she was sent to.
@@ -1702,7 +1723,7 @@ class ClassEngine:
         `i` = the step's place in its topic (one that is never given in a
         room is left out). Sent apart from the desk, which changes all the time."""
         topics, left = [], OUTLINE_STEPS
-        for ti, topic in enumerate(self.plan.topics[:DESK_TOPICS]):
+        for ti, topic in enumerate([] if self._bare else self.plan.topics[:DESK_TOPICS]):
             steps = [{"i": ci, "title": (c.title or "")[:100], "quiz": bool(c.has_check), "done": (ti, ci) in self._covered}
                      for ci, c in enumerate(topic.concepts) if not c.is_media_task][:left]
             left -= len(steps)
@@ -1960,6 +1981,28 @@ class ClassEngine:
         give_up: Optional[int] = None
         while not self._stop:
             now, bell = self.room.now_ms(), bell_now()
+            if self.cfg.hosted and self._led:
+                # Their class has begun in the meeting: the AI teacher is there from when they are, in silence.
+                if any(m.present and m.assistant for m in self.members.values()):
+                    await self._look_first()
+                    if self._stop:
+                        continue
+                    if self._waiting:
+                        self._waiting = False
+                        await self._emit(self._control_event())
+                    return True
+                if not self._waiting:
+                    self._waiting = True
+                    await self._emit(self._control_event())
+                if self.audience() == 0:
+                    give_up = give_up if give_up is not None else now + int(self.cfg.wait_for_people_seconds * 1000)
+                    if now >= give_up:
+                        self._reason = "nobody_came"
+                        return False
+                else:
+                    give_up = None
+                await self.room.sleep(0.5)
+                continue
             if self._start_now and self.audience() > 0:
                 # An assistant started the class (a minute early, or after
                 # being waited for): one last look at the schedule, and it begins.
@@ -2861,7 +2904,8 @@ class ClassEngine:
         # Nobody to say goodbye to in an empty room. (A class that was ended,
         # by staff or because it was called off, says nothing either: `_say`
         # is silent once the class has been told to stop. Its screens say why.)
-        if self.audience() > 0:
+        # Nor in a meeting a person leads: the goodbye there is theirs.
+        if self.audience() > 0 and not (self.cfg.hosted and self._led):
             await self._say(self._closing_line())
         if not stored:
             await self._store_ending(summary, waits=SAVE_FINAL_RETRY_SECONDS)

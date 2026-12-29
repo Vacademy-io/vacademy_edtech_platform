@@ -135,6 +135,36 @@ export function createAssistApi(ticket: string, client: Pick<AxiosInstance, "pos
   };
 }
 
+/**
+ * The same calls from inside a meeting (Vacademy Meet), for everyone in it:
+ * the meeting gave each person a ticket for its class. What only staff may do
+ * goes by the assistant's calls, which take the ticket of a member of staff.
+ */
+export function createHostedApi(ticket: string, client: Pick<AxiosInstance, "post">): AiClassApi {
+  const ask = async <T>(call: string, body: object = { ticket }): Promise<T> => {
+    try {
+      return (await client.post<T>(`${AI_SERVICE_BASE_URL}/tutor-class/v1/hosted/${call}`, body)).data;
+    } catch (e: unknown) {
+      const response = (e as { response?: { status?: number; data?: unknown } } | null)?.response;
+      throw classErrorFrom(response?.status ?? null, response?.data);
+    }
+  };
+  const { listen, classSummary } = createAssistApi(ticket, client);
+  return {
+    status: () => ask<ClassStatus>("status"),
+    join: () => ask<ClassJoin>("join"),
+    speechToText: (_, recording) => {
+      const form = recordingForm(recording);
+      form.append("ticket", ticket);
+      return ask<ClassTranscript>("speech-to-text", form);
+    },
+    myReport: () => ask<MyClassReport>("my-report"),
+    replay: () => ask<ClassRecording>("replay"),
+    listen,
+    classSummary,
+  };
+}
+
 export function createAiClassApi(client: AxiosInstance = authenticatedAxiosInstance): AiClassApi {
   const url = (scheduleId: string, call: string) =>
     `${AI_SERVICE_BASE_URL}/tutor-class/v1/classes/${encodeURIComponent(scheduleId)}/${call}`;

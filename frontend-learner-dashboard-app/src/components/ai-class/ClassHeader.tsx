@@ -57,7 +57,7 @@ export const ClassHeader: React.FC<{ controller: AiClassController; cameraInUse?
             <span className="sr-only">{t("replay.notice")}</span>
           </span>
         )}
-        {!replay && <DeviceCheck controller={controller} cameraInUse={cameraInUse} compact />}
+        {!replay && !controller.meeting && <DeviceCheck controller={controller} cameraInUse={cameraInUse} compact />}
         {children}
       </div>
       <div

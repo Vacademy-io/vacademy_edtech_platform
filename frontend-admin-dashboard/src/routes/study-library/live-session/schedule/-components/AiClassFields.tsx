@@ -22,6 +22,7 @@ import {
     type AiClassLanguage,
 } from '../../-services/ai-class';
 import {
+    NOTHING_PICKED,
     agendaCount,
     courseLessonCount,
     estimateLessons,
@@ -46,18 +47,6 @@ import { SectionCard } from './SectionCard';
 
 type FormValues = z.infer<typeof sessionFormSchema>;
 
-const NOTHING_PICKED: AiClassPicks = {
-    packageSessionId: '',
-    lessons: [],
-    face: true,
-    assistants: [],
-    waitForAssistant: false,
-    record: true,
-    camera: 'on',
-    showNames: false,
-    answers: 'auto',
-    lead: 'ai',
-};
 const DEFAULT_MAX_AGENDA = 12;
 const DEFAULT_MAX_ASSISTANTS = 10;
 
@@ -76,15 +65,16 @@ function PreparingItem({
     return null;
 }
 
-/** Step 1, AI class only: what the AI teacher does, who runs it with them, and what it costs. */
-export function AiClassFields({
-    batches,
-    saveError,
-}: {
+interface AiClassEditorProps {
     batches: CalendarBatch[];
     /** Why the last save of these picks was refused. */
     saveError: string | null;
-}) {
+    /** In a Vacademy Meet class: who teaches there. Missing = a class on the AI class screen. */
+    meeting?: 'TEACHER' | 'AI';
+}
+
+/** What the AI teacher does, who runs it with them, and what it costs. */
+export function AiClassEditor({ batches, saveError, meeting }: AiClassEditorProps) {
     const { t, minutes, credits } = useAiClassText();
     const queryClient = useQueryClient();
     const {
@@ -103,14 +93,21 @@ export function AiClassFields({
     const setup = useAiClassSetup(saved ? undefined : liveSessionId);
     const savedSetup = setup.isFetching || setup.isError ? undefined : setup.data;
     useEffect(() => {
-        if (!saved && savedSetup) setValue('aiClass', picksFromSetup(savedSetup));
-    }, [saved, savedSetup, setValue]);
+        if (saved) return;
+        if (savedSetup) setValue('aiClass', picksFromSetup(savedSetup));
+        // Beside a teacher nothing has to be picked, so the empty list must be there to save.
+        else if (meeting && (!liveSessionId || savedSetup === null)) {
+            setValue('aiClass', NOTHING_PICKED);
+        }
+    }, [saved, savedSetup, setValue, meeting, liveSessionId]);
     const [showCourse, setShowCourse] = useState(false);
     const [editor, setEditor] = useState<ItemEditor | null>(null);
     const [retryingId, setRetryingId] = useState<string | null>(null);
 
     const availability = useAiClassAvailability();
-    const isOff = availability.data?.enabled === false;
+    const isOff = meeting
+        ? !!availability.data && !availability.data.meeting
+        : availability.data?.enabled === false;
     const lessons = useAiClassLessons(isOff ? undefined : picks.packageSessionId || undefined);
     const course = lessons.data;
     // The course's teacher once lessons are picked from one; else the institute's own.
@@ -257,30 +254,40 @@ export function AiClassFields({
                     onChange={update}
                 />
             ) : null}
-            <AiClassAssistants
-                assistants={picks.assistants}
-                waitForAssistant={picks.waitForAssistant}
-                lead={picks.lead}
-                max={availability.data?.max_assistants ?? DEFAULT_MAX_ASSISTANTS}
-                onChange={update}
-            />
-            <AiClassAnswerFields answers={picks.answers} onChange={update} />
-            <AiClassLearnerFields
-                camera={picks.camera}
-                showNames={picks.showNames}
-                onChange={update}
-            />
-            <div className="flex items-start gap-3 border-t border-neutral-100 pt-4">
-                <Switch
-                    id="ai-class-record"
-                    checked={picks.record}
-                    onCheckedChange={(record) => update({ record })}
+            {/* In a meeting, whoever hosts it runs the class, and cameras and names are the meeting's. */}
+            {meeting ? null : (
+                <AiClassAssistants
+                    assistants={picks.assistants}
+                    waitForAssistant={picks.waitForAssistant}
+                    lead={picks.lead}
+                    max={availability.data?.max_assistants ?? DEFAULT_MAX_ASSISTANTS}
+                    onChange={update}
                 />
-                <div>
-                    <Label htmlFor="ai-class-record">{t('form.record')}</Label>
-                    <p className="text-caption text-neutral-500">{t('form.recordHint')}</p>
+            )}
+            <AiClassAnswerFields answers={picks.answers} inMeeting={!!meeting} onChange={update} />
+            {meeting ? null : (
+                <AiClassLearnerFields
+                    camera={picks.camera}
+                    showNames={picks.showNames}
+                    onChange={update}
+                />
+            )}
+            {/* A class a person teaches in a meeting is recorded by the meeting. */}
+            {meeting === 'TEACHER' ? null : (
+                <div className="flex items-start gap-3 border-t border-neutral-100 pt-4">
+                    <Switch
+                        id="ai-class-record"
+                        checked={picks.record}
+                        onCheckedChange={(record) => update({ record })}
+                    />
+                    <div>
+                        <Label htmlFor="ai-class-record">{t('form.record')}</Label>
+                        <p className="text-caption text-neutral-500">
+                            {t(meeting ? 'meeting.recordHint' : 'form.recordHint')}
+                        </p>
+                    </div>
                 </div>
-            </div>
+            )}
             {estimate ? (
                 <div
                     aria-live="polite"
@@ -289,7 +296,7 @@ export function AiClassFields({
                     <p className="text-caption text-neutral-500">{t('estimate.title')}</p>
                     <p className="text-subtitle text-neutral-700">
                         {teachableLessons(picks.lessons).length === 0
-                            ? t('estimate.none')
+                            ? t(meeting === 'TEACHER' ? 'meeting.optional' : 'estimate.none')
                             : t('estimate.about', {
                                   minutes: minutes(estimate.minutes),
                                   credits: credits(estimate.credits),
@@ -301,7 +308,9 @@ export function AiClassFields({
                     {preparing.length > 0 ? (
                         <p className="text-caption text-neutral-500">{t('estimate.preparing')}</p>
                     ) : null}
-                    <p className="text-caption text-neutral-500">{t('estimate.charge')}</p>
+                    <p className="text-caption text-neutral-500">
+                        {t(meeting === 'TEACHER' ? 'meeting.charge' : 'estimate.charge')}
+                    </p>
                 </div>
             ) : null}
             {preparing.map((lesson) =>
@@ -343,7 +352,15 @@ export function AiClassFields({
         if (isOff || picks.locked) {
             return (
                 <>
-                    <WarningNote>{t(isOff ? 'form.featureOff' : 'form.locked')}</WarningNote>
+                    <WarningNote>
+                        {t(
+                            !isOff
+                                ? 'form.locked'
+                                : meeting
+                                  ? 'meeting.featureOff'
+                                  : 'form.featureOff'
+                        )}
+                    </WarningNote>
                     <PickedLessons lessons={picks.lessons} />
                 </>
             );
@@ -352,19 +369,27 @@ export function AiClassFields({
     };
 
     return (
+        <div className="flex flex-col gap-6">
+            {saveError ? (
+                <WarningNote>
+                    {t('saved.savedButNotLessons')} {saveError}
+                </WarningNote>
+            ) : null}
+            {renderBody()}
+        </div>
+    );
+}
+
+/** Step 1, AI class only. */
+export function AiClassFields({ batches, saveError }: Omit<AiClassEditorProps, 'meeting'>) {
+    const { t } = useAiClassText();
+    return (
         <SectionCard
             icon={<Robot size={18} />}
             title={t('form.title')}
             description={t('form.description')}
         >
-            <div className="flex flex-col gap-6">
-                {saveError ? (
-                    <WarningNote>
-                        {t('saved.savedButNotLessons')} {saveError}
-                    </WarningNote>
-                ) : null}
-                {renderBody()}
-            </div>
+            <AiClassEditor batches={batches} saveError={saveError} />
         </SectionCard>
     );
 }

@@ -43,7 +43,7 @@ const Thanks: React.FC = () => {
 };
 
 /** What sits over the board; nothing while the board itself has the stage. */
-const Act: React.FC<Pick<ClassStageProps, "controller" | "teacherName" | "camera" | "runCamera">> = ({ controller, teacherName, camera, runCamera }) => {
+export const StageAct: React.FC<Pick<ClassStageProps, "controller" | "teacherName" | "camera" | "runCamera">> = ({ controller, teacherName, camera, runCamera }) => {
   const { state } = controller;
   switch (stageMoment(state)) {
     case "settling":
@@ -101,7 +101,7 @@ export const ClassStage: React.FC<ClassStageProps> = ({ controller, teacherName,
   const onBoard = moment === "board" && !wall;
   // A shared screen takes the board's place, except while a question or a learner's turn needs every bit of the stage.
   const shared = moment === "question" || moment === "my_turn" || moment === "settling" ? null : screenShared(controller);
-  const act = <Act controller={controller} teacherName={teacherName} camera={camera} runCamera={runCamera} />;
+  const act = <StageAct controller={controller} teacherName={teacherName} camera={camera} runCamera={runCamera} />;
   const blank = state.board.ops.length === 0;
   return (
     <div className="relative min-h-0 flex-1">
