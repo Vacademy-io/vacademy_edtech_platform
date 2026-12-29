@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vacademy.io.admin_core_service.features.class_timetable.repository.ClassTimetableRepository;
 import vacademy.io.admin_core_service.features.class_timetable.repository.ClassTimetableRepository.ClassDate;
+import vacademy.io.admin_core_service.features.class_timetable.dto.ClassTimetableDtos.Clash;
 import vacademy.io.admin_core_service.features.class_timetable.service.ClassClashService;
 import vacademy.io.admin_core_service.features.live_session.dto.RescheduleClashPreviewDTO;
 import vacademy.io.admin_core_service.features.live_session.dto.RescheduleClassRequestDTO;
@@ -20,6 +21,7 @@ import vacademy.io.admin_core_service.features.live_session.repository.LiveSessi
 import vacademy.io.admin_core_service.features.live_session.repository.ScheduleNotificationRepository;
 import vacademy.io.admin_core_service.features.live_session.repository.SessionScheduleRepository;
 import vacademy.io.admin_core_service.features.live_session.scheduler.LiveSessionNotificationProcessor;
+import vacademy.io.admin_core_service.features.live_session.util.SharedClassRoom;
 import vacademy.io.admin_core_service.features.live_session.util.TimezoneNormalizer;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
@@ -32,6 +34,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Moves one date of a recurring class to another date or time without touching the rest of the
@@ -96,7 +99,8 @@ public class RescheduleClassService {
                 : currentLength(schedule);
         LocalTime oldEnd = oldStart.plusMinutes(currentLength(schedule));
         LocalTime newEnd = newStart.plusMinutes(minutes);
-        guardClashes(session, schedule, newDate, newStart, newEnd, null, request.getClashOverrideReason(), user);
+        String sharedWith = sharedRoomTarget(request, schedule, session, newDate, newStart, newEnd, user);
+        guardClashes(session, schedule, newDate, newStart, newEnd, sharedWith, request.getClashOverrideReason(), user);
 
         String oldDateText = oldDate.toString();
         String oldStartText = oldStart.toString();
@@ -105,6 +109,8 @@ public class RescheduleClassService {
         schedule.setLastEntryTime(Time.valueOf(newEnd));
         schedule.setRecurrenceKey(newDate.getDayOfWeek().name().toLowerCase());
         schedule.setRescheduledAt(new Date());
+        // Set on every move: a date moved without "use that class's room" gets a room of its own again.
+        schedule.setSharedRoomScheduleId(sharedWith);
         scheduleRepository.save(schedule);
 
         long startShift = Duration.between(LocalDateTime.of(oldDate, oldStart), LocalDateTime.of(newDate, newStart))
@@ -179,7 +185,8 @@ public class RescheduleClassService {
         LocalTime oldStart = schedule.getStartTime() != null ? schedule.getStartTime().toLocalTime() : newStart;
         LocalTime oldEnd = oldStart.plusMinutes(currentLength(schedule));
         LocalTime newEnd = newStart.plusMinutes(minutes);
-        guardClashes(session, schedule, newDate, newStart, newEnd, null, request.getClashOverrideReason(), user);
+        String sharedWith = sharedRoomTarget(request, schedule, session, newDate, newStart, newEnd, user);
+        guardClashes(session, schedule, newDate, newStart, newEnd, sharedWith, request.getClashOverrideReason(), user);
 
         String oldDateText = oldDate.toString();
         String oldStartText = oldStart.toString();
@@ -188,6 +195,8 @@ public class RescheduleClassService {
         schedule.setLastEntryTime(Time.valueOf(newEnd));
         schedule.setRecurrenceKey(newDate.getDayOfWeek().name().toLowerCase());
         schedule.setRescheduledAt(new Date());
+        // Set on every move: a date moved without "use that class's room" gets a room of its own again.
+        schedule.setSharedRoomScheduleId(sharedWith);
         schedule.setStatus(LiveSessionStatus.LIVE.name());
         scheduleRepository.save(schedule);
 
@@ -236,8 +245,52 @@ public class RescheduleClassService {
         LocalTime newEnd = newStart.plusMinutes(minutes);
         return timetableRepository.findScheduleForMove(schedule.getId())
                 .map(date -> clashService.checkMove(session.getInstituteId(), movedTo(date, newDate, newStart, newEnd)))
-                .map(result -> new RescheduleClashPreviewDTO(result.clashes(), result.blocked()))
-                .orElseGet(() -> new RescheduleClashPreviewDTO(List.of(), false));
+                .map(result -> new RescheduleClashPreviewDTO(result.clashes(), result.blocked(),
+                        result.clashes().stream().map(Clash::otherScheduleId).filter(Objects::nonNull).distinct()
+                                .filter(id -> scheduleRepository.findById(id)
+                                        .map(host -> shareProblem(schedule, session, host, newDate, newStart, newEnd) == null)
+                                        .orElse(false))
+                                .toList()))
+                .orElseGet(() -> new RescheduleClashPreviewDTO(List.of(), false, List.of()));
+    }
+
+    /**
+     * The date whose meeting room this one will use, when the admin chose "use that class's room" for a
+     * slot where another class already runs. Null when not asked. Refused when that date cannot take it in.
+     */
+    private String sharedRoomTarget(RescheduleClassRequestDTO request, SessionSchedule schedule, LiveSession session,
+                                    LocalDate newDate, LocalTime newStart, LocalTime newEnd, CustomUserDetails user) {
+        if (isBlank(request.getJoinScheduleId())) {
+            return null;
+        }
+        SessionSchedule host = scheduleRepository.findById(request.getJoinScheduleId().trim())
+                .orElseThrow(() -> new VacademyException(HttpStatus.BAD_REQUEST, "The other class was not found"));
+        String problem = shareProblem(schedule, session, host, newDate, newStart, newEnd);
+        if (problem != null) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST, problem);
+        }
+        visibilityService.assertCanAccessSession(host.getSessionId(), user);
+        return host.getId();
+    }
+
+    /** Why {@code host} cannot take in this date at the new slot; null when it can. */
+    private String shareProblem(SessionSchedule schedule, LiveSession session, SessionSchedule host,
+                                LocalDate newDate, LocalTime newStart, LocalTime newEnd) {
+        LiveSession hostSession = sessionRepository.findById(host.getSessionId()).orElse(null);
+        if (hostSession == null || !Objects.equals(hostSession.getInstituteId(), session.getInstituteId())) {
+            return "The other class was not found";
+        }
+        if (!SharedClassRoom.isBbb(schedule.getLinkType(), session.getLinkType())) {
+            return "Only Vacademy Meet classes can share a room";
+        }
+        if (scheduleRepository.existsBySharedRoomScheduleIdAndStatusNot(schedule.getId(),
+                LiveSessionStatus.DELETED.name())) {
+            return "Other class dates already use this class's room. Move them first.";
+        }
+        if (!SharedClassRoom.canHost(schedule.getId(), newDate, newStart, newEnd, host, sessionRepository)) {
+            return "That class cannot share its room at this time";
+        }
+        return null;
     }
 
     /**

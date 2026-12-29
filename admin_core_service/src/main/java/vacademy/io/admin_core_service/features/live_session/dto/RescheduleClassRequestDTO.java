@@ -26,4 +26,9 @@ public class RescheduleClassRequestDTO {
      * slot where its teacher or batch already has a class. Kept with the override, as on create and edit.
      */
     private String clashOverrideReason;
+    /**
+     * The date of another class already at the new time whose meeting room this date should use, so its
+     * learners join that class's room (the teacher runs one room). Null = a room of its own, as before.
+     */
+    private String joinScheduleId;
 }

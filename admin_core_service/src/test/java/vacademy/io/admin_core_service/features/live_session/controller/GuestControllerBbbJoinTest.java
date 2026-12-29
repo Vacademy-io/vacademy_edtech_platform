@@ -102,6 +102,30 @@ class GuestControllerBbbJoinTest {
     }
 
     @Test
+    @DisplayName("a date moved into another class's slot joins that class's room; attendance stays on its own date")
+    void movedDateUsesTheSharedRoom() {
+        java.sql.Date day = java.sql.Date.valueOf(java.time.LocalDate.of(2026, 12, 30));
+        when(scheduleRepository.findById(SCHEDULE)).thenReturn(Optional.of(SessionSchedule.builder().id(SCHEDULE)
+                .sessionId(SESSION).providerMeetingId(MEETING).bbbServerId(SERVER).status("LIVE").linkType("bbb")
+                .meetingDate(day).startTime(java.sql.Time.valueOf("20:30:00"))
+                .lastEntryTime(java.sql.Time.valueOf("21:30:00")).build()));
+        when(scheduleRepository.findById("moved-1")).thenReturn(Optional.of(SessionSchedule.builder().id("moved-1")
+                .sessionId("sess-2").status("LIVE").linkType("bbb").meetingDate(day)
+                .startTime(java.sql.Time.valueOf("20:30:00")).lastEntryTime(java.sql.Time.valueOf("21:30:00"))
+                .sharedRoomScheduleId(SCHEDULE).build()));
+        LiveSession hostClass = new LiveSession();
+        hostClass.setId(SESSION);
+        hostClass.setStatus("LIVE");
+        when(liveSessionRepository.findById(SESSION)).thenReturn(Optional.of(hostClass));
+
+        ResponseEntity<Map<String, String>> response = controller.guestBbbJoin("moved-1", "Walk-in", null);
+
+        assertEquals(MEETING, response.getBody().get("meetingId"));
+        verify(logsRepository).upsertBbbJoinAttendance(anyString(), eq("sess-2"), eq("moved-1"), eq("GUEST"),
+                anyString(), anyString(), anyString(), eq(MEETING));
+    }
+
+    @Test
     @DisplayName("registered guest joins under the registration form name, keyed by registration id")
     void registeredGuestJoinsWithRegisteredName() {
         registered(SESSION, "  Riya Jain ");
