@@ -86,7 +86,7 @@ class UserInstituteRoleRepositoryQueryTest {
     void everyQueryOfTheRepositoryReadsTheMappedEntities() {
         List<Method> methods = queryMethods();
         assertEquals(Set.of("findInstituteRolesByUserId", "findInstituteRolesByUserIds", "findRowsByIds", "findHeldRoles",
-                "findRoleRowTimesByUserIds"), methods.stream().map(Method::getName).collect(Collectors.toSet()));
+                "findRoleRowTimesByUserIds", "findInstituteRoleIdsByUserId"), methods.stream().map(Method::getName).collect(Collectors.toSet()));
         for (Method method : methods) {
             assertDoesNotThrow(() -> read(method.getAnnotation(Query.class).value()), method.getName());
         }

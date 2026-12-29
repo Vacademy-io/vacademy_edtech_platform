@@ -163,6 +163,35 @@ class LearnerLoginRightsTest {
     }
 
     @Test
+    void theEmailAndMobileNumberOfALearnerAreChangedWithTheRightToChangeTheLogin() {
+        UserAccountAccessGuard guard = guard("enforce");
+        role("colleague", A, "TEACHER");
+        for (String person : List.of("learner", "guardian")) {
+            assertDoesNotThrow(() -> details(guard, "admin", person, true));
+            assertDoesNotThrow(() -> guard.requireCanUpdateInvitation(caller("admin"), A, person, () -> true));
+            refused(() -> details(guard, "teacher", person, true));
+            refused(() -> guard.requireCanUpdateInvitation(caller("teacher"), A, person, () -> true));
+            // The rest of the profile stays open.
+            assertDoesNotThrow(() -> details(guard, "teacher", person, false));
+            assertDoesNotThrow(() -> guard.requireCanUpdateInvitation(caller("teacher"), A, person, () -> false));
+        }
+        assertDoesNotThrow(() -> details(guard, "learner", "learner", true));
+        assertDoesNotThrow(() -> details(guard("log"), "teacher", "learner", true));
+        assertDoesNotThrow(() -> details(guard("off"), "teacher", "learner", true));
+
+        allow(Set.of("view"), Map.of());
+        refused(() -> details(guard, "teacher", "learner", true));
+        allow(Set.of("edit"), Map.of());
+        assertDoesNotThrow(() -> details(guard, "teacher", "learner", true));
+        assertDoesNotThrow(() -> guard.requireCanUpdateInvitation(caller("teacher"), A, "learner", () -> true));
+        refused(() -> details(guard, "teacher", "colleague", true));
+    }
+
+    private static void details(UserAccountAccessGuard guard, String staff, String person, boolean changes) {
+        guard.requireCanUpdateDetails(caller(staff), A, person, () -> changes, List.of(), List.of());
+    }
+
+    @Test
     void aRoleWithACardOfItsOwnFollowsThatCardOnly() {
         UserAccountAccessGuard guard = guard("enforce");
         allow(Set.of("view"), Map.of("id of FRONT DESK", Set.of()));

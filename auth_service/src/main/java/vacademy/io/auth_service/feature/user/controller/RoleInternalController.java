@@ -65,9 +65,10 @@ public class RoleInternalController {
     @GetMapping("/memberships")
     public ResponseEntity<List<Map<String, String>>> memberships(@RequestParam String userId) {
         List<Map<String, String>> out = new ArrayList<>();
-        for (UserInstituteRoleRepository.InstituteRoleRow r : userInstituteRoleRepository.findInstituteRolesByUserId(userId)) {
+        for (UserInstituteRoleRepository.InstituteRoleIdRow r : userInstituteRoleRepository.findInstituteRoleIdsByUserId(userId)) {
             Map<String, String> m = new LinkedHashMap<>();
             m.put("institute_id", r.getInstituteId());
+            m.put("role_id", r.getRoleId());
             m.put("role_name", r.getRoleName());
             m.put("status", r.getStatus());
             out.add(m);

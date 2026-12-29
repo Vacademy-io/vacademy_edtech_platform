@@ -122,6 +122,8 @@ public class UserAccountAccessGuard {
     private static final String SEND_LOGINS = "sendPasswords";
     private static final String OTHER_ROUTE = "other";
     private static final String OPEN_PORTAL = "openPortal";
+    private static final String UPDATE_DETAILS = "updateDetails";
+    private static final String UPDATE_INVITATION = "updateInvitation";
 
     /** The status of an organization team until it is deleted. */
     private static final String TEAM_IN_USE = "ACTIVE";
@@ -671,8 +673,12 @@ public class UserAccountAccessGuard {
         if (target.commerce.contains(instituteId) && !callerRoles.isAdmin(instituteId)) {
             throw forbidden("Only an admin of this institute can update a commerce staff member's invitation");
         }
-        if (!mayChangeLoginIdentity(callerRoles, target, instituteId) && emailChanges.getAsBoolean()) {
-            throw forbidden("Only an admin of every institute this user belongs to can change their email");
+        if (!mayChangeLoginIdentity(callerRoles, target, instituteId)) {
+            if (emailChanges.getAsBoolean()) {
+                throw forbidden("Only an admin of every institute this user belongs to can change their email");
+            }
+        } else {
+            requireLoginIdentityRight(UPDATE_INVITATION, caller, callerRoles, targetUserId, target, emailChanges);
         }
         requireLiveRowIn(instituteId, caller, targetUserId, target, "Only staff of this institute can update an invitation");
     }
@@ -765,8 +771,12 @@ public class UserAccountAccessGuard {
                 case COMMERCE_TARGET -> throw forbidden("Only an admin of this institute can update a commerce staff member");
                 case ALLOWED -> { }
             }
-            if (!mayChangeLoginIdentity(callerRoles, target, instituteId) && loginIdentityChanges.getAsBoolean()) {
-                throw forbidden("Only an admin of every institute this user belongs to can change their email or mobile number");
+            if (!mayChangeLoginIdentity(callerRoles, target, instituteId)) {
+                if (loginIdentityChanges.getAsBoolean()) {
+                    throw forbidden("Only an admin of every institute this user belongs to can change their email or mobile number");
+                }
+            } else {
+                requireLoginIdentityRight(UPDATE_DETAILS, caller, callerRoles, targetUserId, target, loginIdentityChanges);
             }
         }
         if (deleteUserRoleIds != null && !deleteUserRoleIds.isEmpty()) {
@@ -1650,6 +1660,23 @@ public class UserAccountAccessGuard {
     private static boolean mayChangeLoginIdentity(Memberships callerRoles, Memberships target, String instituteId) {
         return target.belongs.stream().allMatch(i ->
                 (i.equals(instituteId) && !target.staff.contains(i)) || callerRoles.isAdmin(i));
+    }
+
+    /**
+     * The email and mobile number a learner signs in with count as their login: staff change them with
+     * the right to change learners' logins ({@link LearnerLoginRights}). Asked after
+     * {@link #mayChangeLoginIdentity}, which leaves only learners to anyone who is not an admin.
+     */
+    private void requireLoginIdentityRight(String route, CustomUserDetails caller, Memberships callerRoles,
+                                           String targetUserId, Memberships target, BooleanSupplier changes) {
+        if (loginRights == null || loginRights.mode() == Mode.OFF || caller.getUserId().equals(targetUserId)
+                || target.belongs.stream().anyMatch(callerRoles::isAdmin) || !changes.getAsBoolean()) {
+            return;
+        }
+        if (!withheldByLoginRights(Right.EDIT, route, caller.getUserId(), callerRoles, Map.of(targetUserId, target))
+                .isEmpty()) {
+            throw forbidden(Right.EDIT.refusal());
+        }
     }
 
     private static CustomUserDetails requireCaller(CustomUserDetails caller, String message) {
