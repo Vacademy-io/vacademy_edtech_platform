@@ -85,6 +85,12 @@ interface LeadFormProps {
   isPreviewMode?: boolean;
   /** Starts the form's first message box with this text (e.g. the plot asked about). */
   initialMessage?: string;
+  /**
+   * Pre-fills fields by their label as the campaign shows it, e.g.
+   * `{ "Which program?": "Law (CLAT / AILET)" }` for a page about one programme.
+   * Only fills an empty field, so anything the visitor already chose stays.
+   */
+  defaultValues?: Record<string, string>;
 }
 
 interface FormFieldDef {
@@ -113,6 +119,7 @@ export const LeadFormComponent: React.FC<LeadFormProps> = ({
   isPreviewMode = false,
   onSubmitted,
   initialMessage,
+  defaultValues,
 }) => {
   const { t } = useTranslation("coursePlayerB");
   // Field labels come live from the CRM campaign, so they are translated at
@@ -183,6 +190,24 @@ export const LeadFormComponent: React.FC<LeadFormProps> = ({
     const box = initialMessage && fields.find((f) => getFieldRenderType(f.key, f.type) === FieldRenderType.TEXTAREA);
     if (box) setValues((prev) => (prev[box.key] ? prev : { ...prev, [box.key]: initialMessage }));
   }, [fields, initialMessage]);
+
+  // Keyed on the JSON text: the prop is usually a fresh object on every render.
+  const defaultsKey = defaultValues ? JSON.stringify(defaultValues) : "";
+  useEffect(() => {
+    if (!defaultsKey) return;
+    const wanted = JSON.parse(defaultsKey) as Record<string, string>;
+    setValues((prev) => {
+      let next = prev;
+      for (const f of fields) {
+        const v = wanted[f.name];
+        if (v && !prev[f.key]) {
+          if (next === prev) next = { ...prev };
+          next[f.key] = v;
+        }
+      }
+      return next;
+    });
+  }, [fields, defaultsKey]);
 
   // The list's own OTP setting (setting_json.contactVerification) on its first
   // Email / Phone field. A field that already carries its own per-field
