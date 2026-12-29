@@ -16,11 +16,18 @@ vi.mock('sonner', () => ({ toast: { error: vi.fn(), info: vi.fn(), success: vi.f
 // The app's in-app class (VacademyMeet). False by default = web / builds without the plugin.
 const { openInAppMeeting } = vi.hoisted(() => ({ openInAppMeeting: vi.fn() }));
 vi.mock('@/native/vacademyMeet', () => ({ openInAppMeeting }));
+// Web by default; the in-app class screen only exists in the native app builds.
+const { isNativeMock } = vi.hoisted(() => ({ isNativeMock: vi.fn(() => false) }));
+vi.mock('@/native/platform', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@/native/platform')>()),
+    isNative: isNativeMock,
+}));
 
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { toast } from 'sonner';
 import { useHostJoin } from './useHostJoin';
 import { isHostWindowOpen, DEFAULT_HOST_LEAD_MINUTES } from '../-utils/live-sesstions';
+import { CLASS_POPUP_BLOCKED_EVENT } from '@/components/live-class-popup/class-popup-blocked';
 
 const get = authenticatedAxiosInstance.get as unknown as Mock;
 const post = authenticatedAxiosInstance.post as unknown as Mock;
@@ -42,10 +49,13 @@ beforeEach(() => {
     vi.clearAllMocks();
     vi.stubGlobal('open', openSpy);
     openInAppMeeting.mockResolvedValue(false);
+    isNativeMock.mockReturnValue(false);
 });
 
 describe('useHostJoin — provider routing', () => {
-    it('sends BBB to the moderator join endpoint', async () => {
+    it('sends BBB to the moderator join endpoint, in the tab opened on click', async () => {
+        const tab = fakeTab();
+        openSpy.mockReturnValueOnce(tab);
         get.mockResolvedValue({ data: { joinUrl: 'https://bbb.example.com/join?x=1' } });
         const action = resolver()({ ...base, linkType: 'bbb' });
 
@@ -56,14 +66,55 @@ describe('useHostJoin — provider routing', () => {
             expect.stringContaining('/provider/meeting/join'),
             { params: { scheduleId: 'sched-1', role: 'MODERATOR', recreate: false } }
         );
-        expect(openSpy).toHaveBeenCalledWith(
-            'https://bbb.example.com/join?x=1',
-            '_blank',
-            'noopener,noreferrer'
-        );
+        // The tab is opened inside the click, before the request, so the pop-up blocker allows it.
+        expect(openSpy).toHaveBeenCalledTimes(1);
+        expect(openSpy).toHaveBeenCalledWith('', '_blank');
+        expect(tab.opener).toBeNull();
+        expect(tab.location.href).toBe('https://bbb.example.com/join?x=1');
+    });
+
+    it('offers the BBB link from a fresh click when the browser blocks the tab', async () => {
+        get.mockResolvedValue({ data: { joinUrl: 'https://bbb.example.com/join?x=1' } });
+        const seen: string[] = [];
+        const onBlocked = (e: Event) => seen.push((e as CustomEvent<{ url: string }>).detail.url);
+        window.addEventListener(CLASS_POPUP_BLOCKED_EVENT, onBlocked);
+
+        await resolver()({ ...base, linkType: 'bbb' })?.run();
+        window.removeEventListener(CLASS_POPUP_BLOCKED_EVENT, onBlocked);
+
+        expect(openSpy).toHaveBeenNthCalledWith(1, '', '_blank');
+        expect(openSpy).toHaveBeenNthCalledWith(2, 'https://bbb.example.com/join?x=1', '_blank');
+        expect(seen).toEqual(['https://bbb.example.com/join?x=1']);
+        expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it('closes the BBB tab opened on click when the room has ended, then asks', async () => {
+        const tab = fakeTab();
+        openSpy.mockReturnValueOnce(tab);
+        const confirm = vi.fn(() => false);
+        vi.stubGlobal('confirm', confirm);
+        get.mockResolvedValue({ data: { status: 'MEETING_ENDED' } });
+
+        await resolver()({ ...base, linkType: 'bbb' })?.run();
+
+        expect(tab.close).toHaveBeenCalled();
+        expect(confirm).toHaveBeenCalledTimes(1);
+        expect(get).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes the BBB tab opened on click when the join call fails', async () => {
+        const tab = fakeTab();
+        openSpy.mockReturnValueOnce(tab);
+        get.mockRejectedValue(new Error('boom'));
+
+        await resolver()({ ...base, linkType: 'bbb' })?.run();
+
+        expect(tab.close).toHaveBeenCalled();
+        expect(toast.error).toHaveBeenCalled();
     });
 
     it('opens BBB in the app\'s own class screen when the app has one, not in the browser', async () => {
+        isNativeMock.mockReturnValue(true);
         get.mockResolvedValue({ data: { joinUrl: 'https://bbb.example.com/join?x=1' } });
         openInAppMeeting.mockResolvedValue(true);
 

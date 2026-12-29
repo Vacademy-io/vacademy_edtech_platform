@@ -53,15 +53,23 @@ export function shellCanHostLiveClass(): boolean {
   return false;
 }
 
-/** Native prep before mounting the frame. Never throws; reports whether the mic is usable. */
-export async function prepareNativeClass(): Promise<{ micOk: boolean }> {
+export interface NativeClassPrep {
+  /** False when there was nothing to ask (web, desktop) or the app did not answer in time. */
+  checked: boolean;
+  micOk: boolean;
+  camOk: boolean;
+}
+
+/** Native prep before mounting the frame. Never throws; reports whether the mic and camera are usable. */
+export async function prepareNativeClass(): Promise<NativeClassPrep> {
   const platform = Capacitor.getPlatform();
-  if (platform !== "android" && platform !== "ios") return { micOk: true };
+  if (platform !== "android" && platform !== "ios") return { checked: false, micOk: true, camOk: true };
   try {
     const r = await withTimeout(VacademyLiveClass.prepare({ camera: true }), 15_000);
-    return { micOk: r?.microphone === "granted" };
+    // Only a clear "denied" counts, so an app that answers differently still opens the class.
+    return { checked: true, micOk: r?.microphone !== "denied", camOk: r?.camera !== "denied" };
   } catch {
-    return { micOk: false };
+    return { checked: false, micOk: false, camOk: false };
   }
 }
 

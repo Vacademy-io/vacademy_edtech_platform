@@ -461,6 +461,79 @@
                 "auto": "The class opens by itself as soon as you allow them.",
                 "recheck": "I've allowed it",
                 "joinAnyway": "Join without camera and mic"
+            },
+            "device": {
+                "devices": {
+                    "camera": "camera",
+                    "microphone": "microphone",
+                    "both": "camera and microphone"
+                },
+                "browser": {
+                    "edge": "Edge",
+                    "chrome": "Chrome",
+                    "safari": "Safari",
+                    "firefox": "Firefox",
+                    "other": "your browser"
+                },
+                "title": {
+                    "osBlocked": "Your computer is blocking the {{devices}}",
+                    "inUse": "Your {{devices}} could not be started"
+                },
+                "body": {
+                    "osBlocked": "This website is allowed, but your computer's privacy settings stop {{browser}} from using the {{devices}}.",
+                    "inUse": "Usually another app is using it, or the computer's privacy settings block it."
+                },
+                "steps": {
+                    "osBlocked": {
+                        "mac": [
+                            "Open the Apple menu → System Settings → Privacy & Security.",
+                            "Open Camera and turn on {{browser}}. Do the same under Microphone.",
+                            "Quit {{browser}} completely (⌘Q), open it again and join the class."
+                        ],
+                        "windows": [
+                            "Open Start → Settings → Privacy & security → Camera.",
+                            "Turn on “Camera access” and “Let desktop apps access your camera”.",
+                            "Do the same under Microphone, then click Try again."
+                        ],
+                        "other": [
+                            "Open your device's privacy settings.",
+                            "Allow {{browser}} to use the camera and microphone.",
+                            "Come back and click Try again."
+                        ]
+                    },
+                    "inUse": {
+                        "windows": [
+                            "Close other apps that may be using it: Zoom, Microsoft Teams, Google Meet, WhatsApp, Skype or the Camera app.",
+                            "Close other browser tabs that have a class or a video call open.",
+                            "Check Start → Settings → Privacy & security → Camera and Microphone: access must be on, including “Let desktop apps access your camera”.",
+                            "Click Try again. If it still does not work, restart the computer."
+                        ],
+                        "other": [
+                            "Close other apps that may be using it: Zoom, Microsoft Teams, Google Meet, WhatsApp, Skype or the Camera app.",
+                            "Close other browser tabs that have a class or a video call open.",
+                            "Click Try again. If it still does not work, restart the computer."
+                        ]
+                    }
+                },
+                "retry": "Try again",
+                "joinAnyway": "Join anyway"
+            },
+            "app": {
+                "title": "{{app}} cannot use your {{devices}}",
+                "body": "Your phone's settings stop the class from using the {{devices}}. Turn it on once and every class after this works.",
+                "thisApp": "this app",
+                "steps": {
+                    "android": [
+                        "Open your phone's Settings → Apps → {{app}} → Permissions.",
+                        "Set Camera and Microphone to “Allow only while using the app”.",
+                        "Come back here and tap Try again."
+                    ],
+                    "ios": [
+                        "Open the Settings app → Apps → {{app}} (on older versions: Settings → {{app}}).",
+                        "Turn on Camera and Microphone.",
+                        "Come back here and tap Try again."
+                    ]
+                }
             }
         }
     },

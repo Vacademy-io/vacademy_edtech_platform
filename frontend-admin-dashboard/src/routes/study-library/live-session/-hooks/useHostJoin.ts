@@ -15,7 +15,7 @@
  *   anything else with a meeting URL → open that external link
  *   nothing                          → null, caller decides the fallback
  */
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -24,6 +24,7 @@ import { BASE_URL } from '@/constants/urls';
 import { isNative } from '@/native/platform';
 import { openInAppMeeting } from '@/native/vacademyMeet';
 import { watchHostedClassTab } from '@/components/live-class-feedback/hostedClassWatch';
+import { announceClassPopupBlocked } from '@/components/live-class-popup/class-popup-blocked';
 import { getLearnerPortalUrl } from '@/lib/learner-portal-url';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { StreamingPlatform } from '../-constants/enums';
@@ -123,6 +124,10 @@ const openPendingTab = (text = 'Opening Google Meet…'): Window | null => {
 export function useHostJoin() {
     const navigate = useNavigate();
     const { t } = useTranslation('studyLibraryAiClass');
+    // Only the blank tab's text uses it; read through a ref so startBbb keeps one identity, as before.
+    const { t: tPopup } = useTranslation('liveClassPopupBlocked');
+    const tPopupRef = useRef(tPopup);
+    tPopupRef.current = tPopup;
 
     /** An AI class is run from the learner portal, with a short-lived ticket for this person. */
     const runAiClass = useCallback(
@@ -151,43 +156,76 @@ export function useHostJoin() {
      * errors and must keep their behaviour — MEETING_ENDED offers a fresh room,
      * RECREATE_BLOCKED refuses to strand learners already sitting in the old one.
      */
-    const startBbb = useCallback(async (scheduleId: string, recreate = false): Promise<void> => {
-        try {
-            const response = await authenticatedAxiosInstance.get(
-                `${BASE_URL}/admin-core-service/live-sessions/provider/meeting/join`,
-                { params: { scheduleId, role: 'MODERATOR', recreate } }
+    const startBbb = useCallback(
+        async (scheduleId: string, recreate = false): Promise<void> => {
+            // Opened inside the click. A tab opened after the join request is stopped by pop-up
+            // blockers (Safari always, Chrome and Edge when the request is slow), and the teacher
+            // saw nothing happen. On the web a null tab here means the blocker is on.
+            const pendingTab = openPendingTab(
+                tPopupRef.current('opening', { defaultValue: 'Opening the class…' })
             );
-
-            if (response.data?.status === 'MEETING_ENDED') {
-                const confirmed = window.confirm(
-                    'This meeting has ended.\n\nDo you want to start a new meeting for this session?'
+            try {
+                const response = await authenticatedAxiosInstance.get(
+                    `${BASE_URL}/admin-core-service/live-sessions/provider/meeting/join`,
+                    { params: { scheduleId, role: 'MODERATOR', recreate } }
                 );
-                if (confirmed) await startBbb(scheduleId, true);
-                return;
-            }
 
-            if (response.data?.status === 'RECREATE_BLOCKED') {
-                toast.error(
-                    response.data?.message ||
-                        'This class is still active. Please join the existing class instead of starting a new one.'
-                );
-                return;
-            }
+                if (response.data?.status === 'MEETING_ENDED') {
+                    pendingTab?.close();
+                    const confirmed = window.confirm(
+                        'This meeting has ended.\n\nDo you want to start a new meeting for this session?'
+                    );
+                    if (confirmed) await startBbb(scheduleId, true);
+                    return;
+                }
 
-            const joinUrl = response.data?.joinUrl;
-            // Vacademy Admin app builds with the VacademyMeet plugin open the class in their own
-            // meeting screen, where a tablet can share its screen. Everywhere else (web, older
-            // app builds, other flavors) this is false and the class opens exactly as before.
-            if (await openInAppMeeting(joinUrl)) return;
+                if (response.data?.status === 'RECREATE_BLOCKED') {
+                    pendingTab?.close();
+                    toast.error(
+                        response.data?.message ||
+                            'This class is still active. Please join the existing class instead of starting a new one.'
+                    );
+                    return;
+                }
 
-            if (!openExternal(joinUrl)) {
-                toast.error('Failed to get host join URL');
+                const joinUrl = response.data?.joinUrl;
+                // Vacademy Admin app builds with the VacademyMeet plugin open the class in their own
+                // meeting screen, where a tablet can share its screen. Everywhere else (web, older
+                // app builds, other flavors) this is false and the class opens exactly as before.
+                if (await openInAppMeeting(joinUrl)) {
+                    pendingTab?.close();
+                    return;
+                }
+
+                if (!isHttpUrl(joinUrl)) {
+                    pendingTab?.close();
+                    toast.error('Failed to get host join URL');
+                    return;
+                }
+                const url = joinUrl.trim();
+                // The native app's WebView has no pop-up blocker and no blank tab.
+                if (isNative()) {
+                    openExternal(url);
+                    return;
+                }
+                if (pendingTab && !pendingTab.closed) {
+                    pendingTab.location.href = url;
+                    return;
+                }
+                // No blank tab: the blocker stopped it (or it was closed meanwhile). Try once more;
+                // if that is blocked too, the layout offers the link from a fresh click, with the
+                // steps to allow pop-ups for this site.
+                const tab = window.open(url, '_blank');
+                if (tab) tab.opener = null;
+                else announceClassPopupBlocked(url);
+            } catch (err) {
+                pendingTab?.close();
+                console.error('Failed to join as host:', err);
+                toast.error('Failed to start session. Please try again.');
             }
-        } catch (err) {
-            console.error('Failed to join as host:', err);
-            toast.error('Failed to start session. Please try again.');
-        }
-    }, []);
+        },
+        []
+    );
 
     /**
      * Zoom: go to the in-app host embed route, which mounts the Web Meeting SDK
