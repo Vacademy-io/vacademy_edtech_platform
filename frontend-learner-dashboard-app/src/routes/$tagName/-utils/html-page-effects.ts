@@ -90,6 +90,11 @@ const EFFECTS: Record<HtmlPageEffect, (ctx: Ctx) => void | Promise<void>> = {
     preloader(ctx) {
         const el = one(ctx, '.preloader');
         if (!el) return;
+        // The section host is its own containing block (see .catalogue-html-section),
+        // so a position:fixed curtain would stretch over the whole page and centre
+        // its logo far below the fold. Pin it to one screen height at the top.
+        el.style.bottom = 'auto';
+        el.style.height = '100vh';
         const lift = () => {
             if (ctx.host.classList.contains('pl-done')) return;
             ctx.flag('pl-done', true);
@@ -535,7 +540,10 @@ const EFFECTS: Record<HtmlPageEffect, (ctx: Ctx) => void | Promise<void>> = {
         const step = () => {
             cx += (x - cx) * 0.15;
             cy += (y - cy) * 0.15;
-            g.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
+            // The host is the containing block for fixed children, so the pointer
+            // (viewport coordinates) is converted to the host's own.
+            const o = ctx.host.getBoundingClientRect();
+            g.style.transform = `translate3d(${(cx - o.left).toFixed(1)}px, ${(cy - o.top).toFixed(1)}px, 0)`;
             frame = Math.abs(x - cx) + Math.abs(y - cy) > 0.5 ? requestAnimationFrame(step) : 0;
         };
         ctx.listen(
