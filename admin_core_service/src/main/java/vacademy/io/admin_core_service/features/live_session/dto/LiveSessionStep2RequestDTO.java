@@ -157,6 +157,12 @@ public class LiveSessionStep2RequestDTO {
     private String whatsappOtpTemplateName;
 
     /**
+     * The WhatsApp number (channel id) the phone OTP goes from. Null = don't touch
+     * (older clients); empty string clears back to the default number.
+     */
+    private String whatsappOtpSender;
+
+    /**
      * Optional "auto-add recordings to course" config. Omitting this field on
      * update leaves the stored config unchanged; sending {"enabled": false, ...}
      * disables auto-linking. See RecordingAutoLinkConfigDTO.

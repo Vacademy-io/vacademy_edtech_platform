@@ -244,7 +244,10 @@ const WhatsappBlock = ({
             </div>
             {value.enabled && (
                 <div className="ml-9 mt-3 space-y-3">
-                    <WhatsAppSenderLine />
+                    <WhatsAppSenderLine
+                        value={value.whatsapp_sender ?? ''}
+                        onChange={(sender) => onChange({ whatsapp_sender: sender })}
+                    />
                     <div>
                         <Label className="text-xs text-neutral-600">{t('whatsapp.approvedTemplateLabel')}</Label>
                         <TemplateSearchableSelect

@@ -129,6 +129,11 @@ public class UnifiedSendRequest {
         private String headerType; // image, video, document
         private String headerUrl;
         private Map<String, String> buttonUrlParams; // {"0": "https://..."}
+        /**
+         * Channel id of the WhatsApp number to send from (phone number id; the number for WATI),
+         * as the sender picker gives it. Blank or not the institute's: the active number.
+         */
+        private String whatsappSender;
 
         // Push notification options
         private String pushTitle;

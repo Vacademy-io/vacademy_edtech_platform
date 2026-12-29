@@ -119,6 +119,59 @@ public class ChannelMappingController {
         return ResponseEntity.ok(out);
     }
 
+    /**
+     * Every WhatsApp number the institute can send from, for the sender picker: each provider's
+     * first number and the ones added after it. Each has its channel id (what a send names as
+     * {@code options.whatsappSender}), provider, label, number and business name, and which one
+     * sends when none is chosen. Never returns credentials.
+     */
+    @GetMapping("/sender-accounts")
+    public ResponseEntity<List<Map<String, Object>>> senderAccounts(@RequestParam String instituteId,
+            @AuthenticationPrincipal CustomUserDetails user,
+            @RequestHeader(value = "clientId", required = false) String clientId) {
+        InstituteStaffAccess.requireStaff(user, clientId, instituteId);
+        List<Map<String, Object>> out = new java.util.ArrayList<>();
+        try {
+            InstituteInfoDTO institute = instituteInternalService.getInstituteByInstituteId(instituteId);
+            JsonNode utility = vacademy.io.notification_service.service.WhatsAppSenderAccounts
+                    .utilityNode(objectMapper.readTree(institute.getSetting()));
+            Map<String, String> savedNumbers = new java.util.HashMap<>();
+            for (ChannelToInstituteMapping m : mappingRepository.findAllByInstituteId(instituteId)) {
+                String shown = m.getDisplayChannelNumber();
+                if (shown != null && !shown.isBlank() && !shown.equals(m.getChannelId())) {
+                    savedNumbers.put(m.getChannelId(), shown.trim());
+                }
+            }
+            for (var account : vacademy.io.notification_service.service.WhatsAppSenderAccounts.all(utility)) {
+                if (account.channelId() == null) continue;
+                Map<String, Object> row = new java.util.LinkedHashMap<>();
+                row.put("channelId", account.channelId());
+                row.put("provider", account.provider());
+                if (account.label() != null) row.put("label", account.label());
+                row.put("isDefault", account.isDefault());
+                String number = null;
+                String businessName = null;
+                if ("WATI".equals(account.provider())) {
+                    number = account.channelId();
+                } else {
+                    CombotMessageProvider.SenderProfile profile =
+                            combotMessageProvider.senderProfile(instituteId, account.channelId());
+                    if (profile != null) {
+                        number = profile.number();
+                        businessName = profile.businessName();
+                    }
+                }
+                if (number == null) number = savedNumbers.get(account.channelId());
+                if (number != null) row.put("number", number);
+                if (businessName != null) row.put("businessName", businessName);
+                out.add(row);
+            }
+        } catch (Exception e) {
+            log.warn("Could not list the WhatsApp numbers of institute {}: {}", instituteId, e.getMessage());
+        }
+        return ResponseEntity.ok(out);
+    }
+
     @DeleteMapping("/{channelId}")
     public ResponseEntity<Void> deleteMapping(@PathVariable String channelId,
             @AuthenticationPrincipal CustomUserDetails user,

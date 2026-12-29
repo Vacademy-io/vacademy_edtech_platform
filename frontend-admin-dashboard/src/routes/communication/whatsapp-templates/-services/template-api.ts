@@ -39,6 +39,8 @@ export interface WhatsAppTemplateDTO {
     createdAt?: string;
     submittedAt?: string;
     approvedAt?: string;
+    /** Channel id of the WhatsApp number whose account holds it; empty = the default number. */
+    senderChannelId?: string | null;
 }
 
 export async function createTemplateDraft(dto: WhatsAppTemplateDTO): Promise<WhatsAppTemplateDTO> {
@@ -52,10 +54,16 @@ export async function createTemplateDraft(dto: WhatsAppTemplateDTO): Promise<Wha
  */
 export async function listTemplates(
     instituteId: string,
-    channelType?: 'WHATSAPP' | 'EMAIL' | 'SMS' | 'PUSH'
+    channelType?: 'WHATSAPP' | 'EMAIL' | 'SMS' | 'PUSH',
+    /**
+     * Which WhatsApp number's templates: the chosen number's channel id, `'all'` for every
+     * number. Omitted or empty: the default number's, as before numbers could be added.
+     */
+    sender?: string
 ): Promise<WhatsAppTemplateDTO[]> {
     const params: Record<string, string> = { instituteId };
     if (channelType) params.channelType = channelType;
+    if (sender) params.sender = sender;
     const { data } = await authenticatedAxiosInstance.get(`${WHATSAPP_TEMPLATE_BASE}/list`, {
         params,
     });

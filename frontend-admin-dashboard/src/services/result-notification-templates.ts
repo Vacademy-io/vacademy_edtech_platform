@@ -10,6 +10,8 @@ export interface ResultTemplateConfig {
     template_id?: string | null;
     template_name?: string | null;
     template_subject?: string | null;
+    /** WhatsApp: channel id of the number it goes from; empty = the default number. */
+    whatsapp_sender?: string | null;
 }
 
 /** The learner audience is the server default, so it is not sent. */
@@ -71,10 +73,17 @@ export interface ResultWhatsAppTemplate {
  */
 export const listResultWhatsAppTemplates = async (
     instituteId: string,
-    { textAllowed = false }: { textAllowed?: boolean } = {}
+    {
+        textAllowed = false,
+        sender,
+    }: {
+        textAllowed?: boolean;
+        /** A WhatsApp number's channel id: its templates. Empty = the default number. */
+        sender?: string;
+    } = {}
 ): Promise<ResultWhatsAppTemplate[]> => {
     const response = await authenticatedAxiosInstance.get(`${WHATSAPP_TEMPLATE_BASE}/list`, {
-        params: { instituteId },
+        params: sender ? { instituteId, sender } : { instituteId },
     });
     const rows: Array<
         Omit<ResultWhatsAppTemplate, 'headerType'> & { status?: string; headerType?: string }
@@ -102,13 +111,16 @@ export const setResultWhatsAppTemplate = async (
     templateName: string,
     language: string,
     assessmentId?: string,
-    audience: ResultAudience = 'LEARNER'
+    audience: ResultAudience = 'LEARNER',
+    /** Channel id of the WhatsApp number to send from; empty = the default number. */
+    whatsappSender?: string
 ) => {
     await authenticatedAxiosInstance.post(`${RESULT_NOTIFICATION_TEMPLATE}/whatsapp`, null, {
         params: {
             instituteId,
             templateName,
             language,
+            ...(whatsappSender ? { whatsappSender } : {}),
             ...(assessmentId ? { assessmentId } : {}),
             ...audienceParam(audience),
         },

@@ -237,7 +237,7 @@ public class ResultNotificationService {
         }
         if (recipients.isEmpty()) return 0;
         boolean ok = notificationService.sendWhatsAppTemplate(instituteId, (String) t.get("name"), language(t),
-                recipients, "document", SOURCE, assessmentId);
+                recipients, "document", SOURCE, assessmentId, sender(t));
         if (!ok) log.warn("[result-notify] WhatsApp batch for assessment {} was not accepted", assessmentId);
         return ok ? recipients.size() : 0;
     }
@@ -379,7 +379,7 @@ public class ResultNotificationService {
         }
         if (recipients.isEmpty()) return 0;
         boolean ok = notificationService.sendWhatsAppTemplate(instituteId, (String) t.get("name"), language(t),
-                recipients, document ? "document" : null, PARENT_SOURCE, assessmentId);
+                recipients, document ? "document" : null, PARENT_SOURCE, assessmentId, sender(t));
         if (!ok) log.warn("[result-notify] parent WhatsApp batch for assessment {} was not accepted", assessmentId);
         return ok ? recipients.size() : 0;
     }
@@ -464,6 +464,11 @@ public class ResultNotificationService {
             // fall through
         }
         return "";
+    }
+
+    /** The WhatsApp number the binding sends from (admin_core resolve), or null for the default number. */
+    private static String sender(Map<String, Object> t) {
+        return t != null && t.get("whatsapp_sender") instanceof String s && StringUtils.hasText(s) ? s.trim() : null;
     }
 
     private String language(Map<String, Object> t) {

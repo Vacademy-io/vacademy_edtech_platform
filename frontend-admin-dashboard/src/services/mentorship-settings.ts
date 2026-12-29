@@ -46,6 +46,8 @@ export interface MentorshipWhatsappTemplate {
     template_name: string;
     language_code: string;
     variable_mapping: Record<string, string>;
+    /** Channel id of the WhatsApp number it goes from; empty = the default number. */
+    whatsapp_sender?: string;
 }
 
 export interface MentorshipTriggerSettings {

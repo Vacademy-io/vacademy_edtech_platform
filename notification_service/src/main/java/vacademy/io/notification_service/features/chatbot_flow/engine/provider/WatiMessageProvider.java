@@ -13,6 +13,7 @@ import org.springframework.web.client.RestTemplate;
 import vacademy.io.notification_service.constants.NotificationConstants;
 import vacademy.io.notification_service.institute.InstituteInfoDTO;
 import vacademy.io.notification_service.institute.InstituteInternalService;
+import vacademy.io.notification_service.service.WhatsAppSenderAccounts;
 import vacademy.io.notification_service.util.LogMask;
 
 import java.net.URLEncoder;
@@ -48,7 +49,9 @@ public class WatiMessageProvider implements ChatbotMessageProvider {
     }
 
     public void evictConfig(String instituteId) {
-        configCache.remove(instituteId);
+        if (instituteId == null) return;
+        String numberPrefix = instituteId + "|";
+        configCache.keySet().removeIf(k -> k.equals(instituteId) || k.startsWith(numberPrefix));
         log.info("Evicted WATI config cache for institute {}", instituteId);
     }
 
@@ -60,7 +63,7 @@ public class WatiMessageProvider implements ChatbotMessageProvider {
     @Override
     public String sendTemplate(String phone, Map<String, Object> templatePayload,
                                String instituteId, String businessChannelId) {
-        WatiConfig config = resolveConfig(instituteId);
+        WatiConfig config = resolveConfig(instituteId, businessChannelId);
         if (config == null) throw new RuntimeException("WATI config not found for institute: " + instituteId);
 
         String templateName = (String) templatePayload.get("templateName");
@@ -131,7 +134,7 @@ public class WatiMessageProvider implements ChatbotMessageProvider {
     @Override
     public String sendInteractive(String phone, Map<String, Object> interactivePayload,
                                    String instituteId, String businessChannelId) {
-        WatiConfig config = resolveConfig(instituteId);
+        WatiConfig config = resolveConfig(instituteId, businessChannelId);
         if (config == null) throw new RuntimeException("WATI config not found for institute: " + instituteId);
 
         String formattedPhone = phone.replaceAll("[^0-9]", "");
@@ -234,7 +237,7 @@ public class WatiMessageProvider implements ChatbotMessageProvider {
 
     @Override
     public String sendText(String phone, String text, String instituteId, String businessChannelId) {
-        WatiConfig config = resolveConfig(instituteId);
+        WatiConfig config = resolveConfig(instituteId, businessChannelId);
         if (config == null) throw new RuntimeException("WATI config not found for institute: " + instituteId);
 
         String formattedPhone = phone.replaceAll("[^0-9]", "");
@@ -253,7 +256,7 @@ public class WatiMessageProvider implements ChatbotMessageProvider {
     @Override
     public String sendMedia(String phone, String mediaType, String mediaUrl, String caption,
                            String filename, String instituteId, String businessChannelId) {
-        WatiConfig config = resolveConfig(instituteId);
+        WatiConfig config = resolveConfig(instituteId, businessChannelId);
         if (config == null) throw new RuntimeException("WATI config not found for institute: " + instituteId);
 
         String formattedPhone = phone.replaceAll("[^0-9]", "");
@@ -439,6 +442,39 @@ public class WatiMessageProvider implements ChatbotMessageProvider {
             return null;
         }
         return new ProviderMediaCredentials(config.apiUrl, config.apiKey);
+    }
+
+    /**
+     * The WATI number with this channel id (its number) when the institute added it as a
+     * further number, else the first one. Inbox and chatbot replies pass the number the chat
+     * came in on, so they go out from it.
+     */
+    private WatiConfig resolveConfig(String instituteId, String channelId) {
+        if (channelId == null || channelId.isBlank()) {
+            return resolveConfig(instituteId);
+        }
+        String key = instituteId + "|" + channelId.trim();
+        CachedConfig cached = configCache.get(key);
+        if (cached != null && !cached.isExpired()) {
+            return cached.config() != null ? cached.config() : resolveConfig(instituteId);
+        }
+        WatiConfig config = null;
+        try {
+            InstituteInfoDTO institute = instituteInternalService.getInstituteByInstituteId(instituteId);
+            JsonNode utility = WhatsAppSenderAccounts.utilityNode(objectMapper.readTree(institute.getSetting()));
+            config = WhatsAppSenderAccounts.byChannelId(utility, channelId)
+                    .filter(a -> "WATI".equals(a.provider()) && !a.primary())
+                    .map(a -> new WatiConfig(
+                            a.node().path("apiUrl").asText(a.node().path("api_url").asText("https://live-server.wati.io")),
+                            a.node().path("apiKey").asText(a.node().path("api_key").asText("")),
+                            a.channelId()))
+                    .orElse(null);
+        } catch (Exception e) {
+            log.warn("Could not read WATI number {} of institute {}: {}", channelId, instituteId, e.getMessage());
+            return resolveConfig(instituteId);
+        }
+        configCache.put(key, new CachedConfig(config, System.currentTimeMillis()));
+        return config != null ? config : resolveConfig(instituteId);
     }
 
     private WatiConfig resolveConfig(String instituteId) {

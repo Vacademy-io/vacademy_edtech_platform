@@ -130,6 +130,8 @@ export function TriggerWorkflowDialog({
     // Who should receive the notification — defaults to the assigned counsellor.
     const [recipient, setRecipient] = useState<Recipient>('counselor');
     const [selectedTemplate, setSelectedTemplate] = useState('');
+    // The WhatsApp number the step sends from; '' = the default number.
+    const [waSender, setWaSender] = useState('');
     const [delivery, setDelivery] = useState(DEFAULT_EMAIL_DELIVERY);
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
@@ -146,6 +148,7 @@ export function TriggerWorkflowDialog({
             setChannel('EMAIL');
             setRecipient('counselor');
             setSelectedTemplate('');
+            setWaSender('');
             setDelivery(DEFAULT_EMAIL_DELIVERY);
             setName('');
             setDescription('');
@@ -155,8 +158,13 @@ export function TriggerWorkflowDialog({
 
     // Templates for the chosen channel (Email via admin-core, WhatsApp via notification-service).
     const { data: templates = [], isLoading: templatesLoading } = useQuery({
-        queryKey: ['trigger-workflow-templates', instituteId, channel],
-        queryFn: () => fetchTemplatesByType(instituteId, channel),
+        queryKey: ['trigger-workflow-templates', instituteId, channel, waSender],
+        queryFn: () =>
+            fetchTemplatesByType(
+                instituteId,
+                channel,
+                channel === 'WHATSAPP' ? waSender || undefined : undefined
+            ),
         staleTime: 5 * 60 * 1000,
         enabled: open && actionType === 'communication' && !!instituteId,
     });
@@ -297,6 +305,7 @@ export function TriggerWorkflowDialog({
                     node_type: 'SEND_WHATSAPP',
                     config: {
                         templateName: selectedTemplate,
+                        ...(waSender ? { whatsappSender: waSender } : {}),
                         languageCode: templates.find((tpl) => tpl.name === selectedTemplate)
                             ?.language,
                         on: onExpr,
@@ -555,7 +564,7 @@ export function TriggerWorkflowDialog({
                                     copies
                                 />
                             ) : (
-                                <WhatsAppSenderLine />
+                                <WhatsAppSenderLine value={waSender} onChange={setWaSender} />
                             )}
                         </>
                     )}

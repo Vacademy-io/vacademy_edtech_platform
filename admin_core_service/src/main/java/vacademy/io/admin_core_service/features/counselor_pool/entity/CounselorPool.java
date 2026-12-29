@@ -85,6 +85,10 @@ public class CounselorPool {
     @Column(name = "whatsapp_template_variables", columnDefinition = "TEXT")
     private String whatsappTemplateVariables;
 
+    /** Channel id of the WhatsApp number the alerts go from; null = the default number. */
+    @Column(name = "whatsapp_sender")
+    private String whatsappSender;
+
     @Column(name = "created_by")
     private String createdBy;
 

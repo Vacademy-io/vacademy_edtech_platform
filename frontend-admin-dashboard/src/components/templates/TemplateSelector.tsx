@@ -28,6 +28,9 @@ interface TemplateSelectorProps {
      * portalled nodes).
      */
     portal?: boolean;
+    /** WhatsApp: the chosen number's channel id ('' = the default). With onSenderChange it is a choice. */
+    senderValue?: string;
+    onSenderChange?: (channelId: string) => void;
 }
 
 export const TemplateSelector: React.FC<TemplateSelectorProps> = ({
@@ -41,6 +44,8 @@ export const TemplateSelector: React.FC<TemplateSelectorProps> = ({
     className = '',
     variant = 'dialog',
     portal = true,
+    senderValue,
+    onSenderChange,
 }) => {
     const [templates, setTemplates] = useState<MessageTemplate[]>([]);
     const [isLoading, setIsLoading] = useState(false);
@@ -161,7 +166,9 @@ export const TemplateSelector: React.FC<TemplateSelectorProps> = ({
         return (
             <div className={`space-y-2 ${className}`}>
                 <Label className="text-sm font-medium">{getTemplateTypeLabel()} Template</Label>
-                {templateType === 'WHATSAPP' && <WhatsAppSenderLine />}
+                {templateType === 'WHATSAPP' && (
+                    <WhatsAppSenderLine value={senderValue} onChange={onSenderChange} />
+                )}
 
                 <div className="flex items-center gap-2">
                     <TemplateSearchableSelect

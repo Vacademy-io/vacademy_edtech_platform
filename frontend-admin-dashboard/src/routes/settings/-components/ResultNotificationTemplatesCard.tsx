@@ -123,13 +123,19 @@ function ResultWhatsAppChannel({ audience = 'LEARNER' }: { audience?: ResultAudi
         staleTime: 60 * 1000,
     });
 
+    // The number the binding sends from ('' = the default); its templates are listed below.
+    const [sender, setSender] = useState('');
+    useEffect(() => {
+        setSender(config?.whatsapp_sender ?? '');
+    }, [config?.whatsapp_sender]);
+
     const {
         data: available = [],
         isLoading: listLoading,
         isError: listError,
     } = useQuery({
-        queryKey: ['result-notification-whatsapp-templates', instituteId, textAllowed],
-        queryFn: () => listResultWhatsAppTemplates(instituteId, { textAllowed }),
+        queryKey: ['result-notification-whatsapp-templates', instituteId, textAllowed, sender],
+        queryFn: () => listResultWhatsAppTemplates(instituteId, { textAllowed, sender: sender || undefined }),
         enabled: !!instituteId,
         staleTime: 5 * 60 * 1000,
     });
@@ -147,11 +153,11 @@ function ResultWhatsAppChannel({ audience = 'LEARNER' }: { audience?: ResultAudi
         : undefined;
 
     const { mutate: save, isPending } = useMutation({
-        mutationFn: (value: string) => {
+        mutationFn: ({ value, from }: { value: string; from: string }) => {
             if (value === 'none')
                 return clearResultTemplate(instituteId, 'WHATSAPP', undefined, audience);
             const [name = '', language = 'en'] = value.split('::');
-            return setResultWhatsAppTemplate(instituteId, name, language, undefined, audience);
+            return setResultWhatsAppTemplate(instituteId, name, language, undefined, audience, from);
         },
         onSuccess: () => {
             toast.success(t('toasts.updated', { label }));
@@ -172,14 +178,24 @@ function ResultWhatsAppChannel({ audience = 'LEARNER' }: { audience?: ResultAudi
         <div className="flex flex-col gap-2">
             <Label>{label}</Label>
             <p className="text-caption text-neutral-500">{t(`${keys}.description`)}</p>
-            <WhatsAppSenderLine />
+            <WhatsAppSenderLine
+                value={sender}
+                onChange={(next) => {
+                    setSender(next);
+                    // A bound template moves with the number; it must be approved on that number too.
+                    if (config?.template_name) {
+                        const language = current?.language ?? 'en';
+                        save({ value: `${config.template_name}::${language}`, from: next });
+                    }
+                }}
+            />
             {listError ? (
                 <p className="text-caption text-danger-600">{t('whatsapp.loadFailed')}</p>
             ) : (
                 <TemplateSearchableSelect
                     options={options}
                     value={current?.value ?? (config?.template_name ? undefined : 'none')}
-                    onChange={(value) => save(value)}
+                    onChange={(value) => save({ value, from: sender })}
                     loading={configLoading || listLoading}
                     disabled={isPending}
                     placeholder={config?.template_name ?? t(`${keys}.placeholder`)}

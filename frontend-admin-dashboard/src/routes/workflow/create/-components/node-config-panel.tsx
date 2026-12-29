@@ -235,7 +235,18 @@ export function NodeConfigPanel() {
     const { data: emailTemplatesUpper } = useQuery(getTemplatesByTypeQuery(instituteId, 'EMAIL'));
     const { data: emailTemplatesLower } = useQuery(getTemplatesByTypeQuery(instituteId, 'email'));
     const emailTemplates = [...(emailTemplatesUpper ?? []), ...(emailTemplatesLower ?? [])];
-    const { data: whatsappTemplatesUpper } = useQuery(getTemplatesByTypeQuery(instituteId, 'WHATSAPP'));
+    // The selected step's WhatsApp number: its templates are the ones offered. '' = the default number.
+    const selectedWaSender = (() => {
+        const cfg = (
+            nodes.find((n) => n.id === selectedNodeId)?.data as
+                | { config?: Record<string, unknown> }
+                | undefined
+        )?.config;
+        return typeof cfg?.whatsappSender === 'string' ? cfg.whatsappSender : '';
+    })();
+    const { data: whatsappTemplatesUpper } = useQuery(
+        getTemplatesByTypeQuery(instituteId, 'WHATSAPP', selectedWaSender || undefined)
+    );
     const { data: whatsappTemplatesLower } = useQuery(getTemplatesByTypeQuery(instituteId, 'whatsapp'));
     const whatsappTemplates = [...(whatsappTemplatesUpper ?? []), ...(whatsappTemplatesLower ?? [])];
     const { statuses: leadStatuses } = useLeadStatuses();
@@ -746,7 +757,15 @@ export function NodeConfigPanel() {
                             : whatsappTemplateParamSpec(selectedWhatsappTemplate);
                     return (
                     <>
-                        <WhatsAppSenderLine />
+                        <WhatsAppSenderLine
+                            value={selectedWaSender}
+                            onChange={(whatsappSender) => {
+                                const next: Record<string, unknown> = { ...data.config };
+                                if (whatsappSender) next.whatsappSender = whatsappSender;
+                                else delete next.whatsappSender;
+                                updateNodeConfig(selectedNode.id, next);
+                            }}
+                        />
                         <div>
                             <Label className="text-xs">{t('whatsapp.template')}</Label>
                             <TemplateSearchableSelect

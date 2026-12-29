@@ -40,4 +40,6 @@ public class AuthRequestDto {
     // falls back to English. A Meta template is registered per language, so a
     // template approved only in "en_US" must say so or the send is rejected.
     private String languageCode;
+    /** The institute's WhatsApp number to send a WhatsApp code from (its channel id); blank = the default. */
+    private String whatsappSender;
 }

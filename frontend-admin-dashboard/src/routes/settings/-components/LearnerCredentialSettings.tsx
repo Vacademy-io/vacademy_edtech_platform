@@ -62,10 +62,21 @@ function CredentialTemplateChannel({
             .catch(() => setSelectedTemplate(null));
     }, [config?.template_id]);
 
+    // WhatsApp: the number credentials go from ('' = the default), saved with the template.
+    const [sender, setSender] = useState('');
+    useEffect(() => {
+        setSender(config?.whatsapp_sender ?? '');
+    }, [config?.whatsapp_sender]);
+
     const { mutate: saveSelection } = useMutation({
-        mutationFn: (templateId: string | null) =>
+        mutationFn: ({ templateId, from }: { templateId: string | null; from?: string }) =>
             templateId
-                ? setCredentialTemplateConfig(instituteId, channel, templateId)
+                ? setCredentialTemplateConfig(
+                      instituteId,
+                      channel,
+                      templateId,
+                      channel === 'WHATSAPP' ? from : undefined
+                  )
                 : clearCredentialTemplateConfig(instituteId, channel),
         onSuccess: () => {
             toast.success(t('toasts.updated', { label }));
@@ -78,7 +89,13 @@ function CredentialTemplateChannel({
 
     const handleTemplateSelect = (template: MessageTemplate | null) => {
         setSelectedTemplate(template);
-        saveSelection(template?.id ?? null);
+        saveSelection({ templateId: template?.id ?? null, from: sender });
+    };
+
+    const handleSenderChange = (next: string) => {
+        setSender(next);
+        // A chosen template moves with the number.
+        if (selectedTemplate?.id) saveSelection({ templateId: selectedTemplate.id, from: next });
     };
 
     return (
@@ -92,6 +109,8 @@ function CredentialTemplateChannel({
                     templateType={channel}
                     selectedTemplate={selectedTemplate}
                     onTemplateSelect={handleTemplateSelect}
+                    senderValue={sender}
+                    onSenderChange={channel === 'WHATSAPP' ? handleSenderChange : undefined}
                     variant="dropdown"
                     placeholder={t('templateSelector.placeholder', {
                         channelNoun: t(

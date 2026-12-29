@@ -23,4 +23,7 @@ public class WhatsappRequest {
     Map<String, String> headerVideoParams;   // phone -> videoUrl
     Map<String, String> buttonUrlParams;     // phone -> buttonUrlParam
     Map<String, String> buttonIndexParams;   // phone -> buttonIndex (default "0")
+
+    // Channel id of the WhatsApp number to send from (sender picker); null = the default number.
+    String whatsappSender;
 }

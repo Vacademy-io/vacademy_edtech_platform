@@ -266,6 +266,9 @@ public class NotificationService {
         if (request.getHeaderType() != null) {
             optsBuilder.headerType(request.getHeaderType());
         }
+        if (request.getWhatsappSender() != null && !request.getWhatsappSender().isBlank()) {
+            optsBuilder.whatsappSender(request.getWhatsappSender().trim());
+        }
         if (origin != null) {
             optsBuilder.originType(origin.type()).originId(origin.id()).originName(origin.name());
         }

@@ -17,6 +17,8 @@ export interface SendAudienceMessageRequest {
     // header is IMAGE/VIDEO/DOCUMENT, else the entire blast is rejected.
     header_url?: string;
     header_type?: 'image' | 'video' | 'document';
+    /** Channel id of the WhatsApp number to send from; omitted = the default number. */
+    whatsapp_sender?: string;
     subject?: string;
     body?: string;
     email_type?: string;

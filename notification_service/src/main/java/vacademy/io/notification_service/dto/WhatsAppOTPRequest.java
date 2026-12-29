@@ -25,4 +25,6 @@ public class WhatsAppOTPRequest {
      * than one. Blank keeps the institute's active provider, as every existing caller does.
      */
     private String provider;
+    /** Channel id of the institute's WhatsApp number to send from; blank = the active one. */
+    private String senderChannelId;
 }

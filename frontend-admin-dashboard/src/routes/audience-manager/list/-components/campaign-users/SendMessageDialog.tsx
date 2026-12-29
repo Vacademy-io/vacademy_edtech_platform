@@ -305,6 +305,8 @@ export function SendMessageDialog({
 
     // Send state
     const [isSending, setIsSending] = useState(false);
+    // The WhatsApp number to send from; empty sends from the default.
+    const [waSender, setWaSender] = useState('');
     const [sendResult, setSendResult] = useState<SendAudienceMessageResponse | null>(null);
     // False when the email cost estimate says the institute cannot pay for this send.
     const [emailAllowed, setEmailAllowed] = useState(true);
@@ -391,7 +393,7 @@ export function SendMessageDialog({
         if (channel !== 'WHATSAPP') return;
         let cancelled = false;
         setLoadingTemplates(true);
-        listTemplates(instituteId)
+        listTemplates(instituteId, undefined, waSender || undefined)
             .then((data) => {
                 if (!cancelled) setTemplates(data);
             })
@@ -404,7 +406,7 @@ export function SendMessageDialog({
         return () => {
             cancelled = true;
         };
-    }, [channel, instituteId]);
+    }, [channel, instituteId, waSender]);
 
     // -----------------------------------------------------------------------
     // Fetch the institute's configured email senders when channel is EMAIL
@@ -632,6 +634,7 @@ export function SendMessageDialog({
 
             if (channel === 'WHATSAPP' && selectedTemplate) {
                 payload.template_name = selectedTemplate.name;
+                if (waSender) payload.whatsapp_sender = waSender;
                 payload.language_code = languageCode;
                 // Meta rejects every recipient of a media-header template that arrives
                 // without its header component, so always thread it through.
@@ -790,7 +793,7 @@ export function SendMessageDialog({
         if (channel === 'WHATSAPP') {
             return (
                 <div className="space-y-4">
-                    <WhatsAppSenderLine />
+                    <WhatsAppSenderLine value={waSender} onChange={setWaSender} />
                     <div className="space-y-2">
                         <Label>{t('whatsappStep.templateLabel')}</Label>
                         {loadingTemplates ? (

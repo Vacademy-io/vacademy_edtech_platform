@@ -52,6 +52,8 @@ public class UnifiedSendRequest {
         private String emailType;
         private String headerType; // image, video, document (WhatsApp templates)
         private String headerUrl;
+        /** Channel id of the WhatsApp number to send from; null = the default number. */
+        private String whatsappSender;
         private String pushTitle;
         private String pushBody;
         private Map<String, String> pushData;

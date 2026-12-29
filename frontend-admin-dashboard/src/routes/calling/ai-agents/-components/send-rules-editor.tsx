@@ -656,7 +656,14 @@ Namaste {{name}}, ...`}
                             </div>
                         </div>
 
-                        {isWhatsApp && <WhatsAppSenderLine />}
+                        {isWhatsApp && (
+                                <WhatsAppSenderLine
+                                    value={rule.whatsappSender || ''}
+                                    onChange={(sender) =>
+                                        update(i, { whatsappSender: sender || undefined })
+                                    }
+                                />
+                            )}
                         {isWhatsApp &&
                             rule.template &&
                             (() => {

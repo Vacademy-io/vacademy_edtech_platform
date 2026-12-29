@@ -92,6 +92,8 @@ export interface CustomFieldConfig {
         templateName?: string;
         /** Language that template is approved in. Blank means English. */
         languageCode?: string;
+        /** Channel id of the WhatsApp number the code goes from. Blank: the default number. */
+        whatsappSender?: string;
     };
 }
 
@@ -201,6 +203,7 @@ export const AddCustomFieldDialog = ({
     const [verifyEnabled, setVerifyEnabled] = useState(false);
     const [verifyTemplate, setVerifyTemplate] = useState('');
     const [verifyLanguage, setVerifyLanguage] = useState('');
+    const [verifySender, setVerifySender] = useState('');
     const [showAdvanced, setShowAdvanced] = useState(false);
     const [checkboxDefault, setCheckboxDefault] = useState(false);
     const [checkboxHeading, setCheckboxHeading] = useState('');
@@ -231,6 +234,7 @@ export const AddCustomFieldDialog = ({
         setVerifyEnabled(false);
         setVerifyTemplate('');
         setVerifyLanguage('');
+        setVerifySender('');
         setParentKey('');
     };
 
@@ -259,6 +263,7 @@ export const AddCustomFieldDialog = ({
         setVerifyEnabled(Boolean(config.verification?.required));
         setVerifyTemplate(config.verification?.templateName ?? '');
         setVerifyLanguage(config.verification?.languageCode ?? '');
+        setVerifySender(config.verification?.whatsappSender ?? '');
         setAllowedFileTypes(config.allowedFileTypes ?? []);
         setMaxSizeMB(config.maxSizeMB ?? 5);
         // Open the panel straight away when it holds values the admin came to change.
@@ -319,6 +324,7 @@ export const AddCustomFieldDialog = ({
                 channel: 'WHATSAPP',
                 ...(verifyTemplate.trim() ? { templateName: verifyTemplate.trim() } : {}),
                 ...(verifyLanguage.trim() ? { languageCode: verifyLanguage.trim() } : {}),
+            ...(verifySender ? { whatsappSender: verifySender } : {}),
             };
         } else {
             delete config.verification;
@@ -719,7 +725,7 @@ export const AddCustomFieldDialog = ({
 
                                 {verifyEnabled && (
                                     <>
-                                        <WhatsAppSenderLine />
+                                        <WhatsAppSenderLine value={verifySender} onChange={setVerifySender} />
                                         {/* The gate blocks submission, so a template that cannot
                                             send leaves a form nobody can complete. The resolver
                                             does NOT fall back to a platform default — it fails. */}

@@ -193,6 +193,8 @@ export interface LiveSessionStep2RequestDTO {
     require_phone_verification?: boolean;
     // WhatsApp template for the phone OTP; empty string clears (institute default).
     whatsapp_otp_template_name?: string;
+    // The WhatsApp number (channel id) the OTP goes from; empty string clears (default number).
+    whatsapp_otp_sender?: string;
 
     /**
      * "Auto-add recordings to course" config. Omitted entirely (not even
@@ -630,6 +632,7 @@ export function transformFormToDTOStep2(
         requirePhoneVerification,
         publishToCatalogue,
         whatsappOtpTemplateName,
+        whatsappOtpSender,
         recordingAutoLink,
         audiencePushEnabled,
         audiencePushAudienceIds,
@@ -772,6 +775,7 @@ export function transformFormToDTOStep2(
         whatsapp_otp_template_name: requirePhoneVerification
             ? (whatsappOtpTemplateName ?? '')
             : '',
+        whatsapp_otp_sender: requirePhoneVerification ? (whatsappOtpSender ?? '') : '',
         audience_push_config: {
             enabled: !!audiencePushEnabled,
             audience_ids: audiencePushEnabled ? (audiencePushAudienceIds ?? []) : [],

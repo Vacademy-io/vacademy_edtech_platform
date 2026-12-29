@@ -152,7 +152,8 @@ public class CommerceNotificationSettingsService {
                 .version(s.getVersion() == null ? 0 : s.getVersion())
                 .variables(variables(trigger))
                 .whatsapp(NotificationSettingsDtos.WhatsAppView.builder().templateName(templateName)
-                        .defaultTemplateName(trigger.templateName()).status(status).text(text).build())
+                        .defaultTemplateName(trigger.templateName()).sender(s.getWhatsappSender())
+                        .status(status).text(text).build())
                 .email(NotificationSettingsDtos.EmailView.builder().subject(subject).body(body)
                         .overridden(overridden).build())
                 .build();
@@ -252,6 +253,9 @@ public class CommerceNotificationSettingsService {
         if (body.has("whatsapp_template_name")) {
             after.setWhatsappTemplateName(templateName(instituteId, trigger, body.get("whatsapp_template_name")));
         }
+        if (body.has("whatsapp_sender")) {
+            after.setWhatsappSender(sender(body.get("whatsapp_sender")));
+        }
         if (body.has("email")) {
             applyEmail(trigger, body.get("email"), after);
         }
@@ -324,6 +328,21 @@ public class CommerceNotificationSettingsService {
             }
         }
         return name;
+    }
+
+    /** The WhatsApp number to send from (its channel id); null or blank goes back to the default number. */
+    private static String sender(JsonNode node) {
+        if (node == null || node.isNull()) {
+            return null;
+        }
+        if (!node.isTextual()) {
+            throw invalid("whatsapp_sender is text");
+        }
+        String value = node.asText().trim();
+        if (value.length() > 255) {
+            throw invalid("whatsapp_sender is at most 255 characters");
+        }
+        return value.isEmpty() ? null : value;
     }
 
     private void applyEmail(CommerceNotificationTrigger trigger, JsonNode email, CommerceNotificationSetting s) {
@@ -447,6 +466,9 @@ public class CommerceNotificationSettingsService {
         if (!Objects.equals(a.getWhatsappTemplateName(), b.getWhatsappTemplateName())) {
             out.add("whatsapp_template_name");
         }
+        if (!Objects.equals(a.getWhatsappSender(), b.getWhatsappSender())) {
+            out.add("whatsapp_sender");
+        }
         for (String locale : CommerceNotificationTexts.LOCALES) {
             if (!Objects.equals(a.subject(locale), b.subject(locale))) {
                 out.add("email." + locale + ".subject");
@@ -470,6 +492,7 @@ public class CommerceNotificationSettingsService {
         c.setEmailEnabled(on(s.getEmailEnabled()));
         c.setWhatsappEnabled(on(s.getWhatsappEnabled()));
         c.setWhatsappTemplateName(s.getWhatsappTemplateName());
+        c.setWhatsappSender(s.getWhatsappSender());
         c.setEmailSubjectHi(s.getEmailSubjectHi());
         c.setEmailBodyHi(s.getEmailBodyHi());
         c.setEmailSubjectEn(s.getEmailSubjectEn());
@@ -482,19 +505,21 @@ public class CommerceNotificationSettingsService {
 
     static final String UPSERT = "INSERT INTO commerce_notification_setting (institute_id, trigger_code, enabled, "
             + "email_enabled, whatsapp_enabled, whatsapp_template_name, email_subject_hi, email_body_hi, "
-            + "email_subject_en, email_body_en, version, updated_by, updated_at) "
-            + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, now()) "
+            + "email_subject_en, email_body_en, whatsapp_sender, version, updated_by, updated_at) "
+            + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, now()) "
             + "ON CONFLICT (institute_id, trigger_code) DO UPDATE SET enabled = EXCLUDED.enabled, "
             + "email_enabled = EXCLUDED.email_enabled, whatsapp_enabled = EXCLUDED.whatsapp_enabled, "
             + "whatsapp_template_name = EXCLUDED.whatsapp_template_name, "
             + "email_subject_hi = EXCLUDED.email_subject_hi, email_body_hi = EXCLUDED.email_body_hi, "
             + "email_subject_en = EXCLUDED.email_subject_en, email_body_en = EXCLUDED.email_body_en, "
+            + "whatsapp_sender = EXCLUDED.whatsapp_sender, "
             + "version = commerce_notification_setting.version + 1, updated_by = EXCLUDED.updated_by, "
             + "updated_at = now() WHERE commerce_notification_setting.version = ? RETURNING version";
 
     static final String UPDATE = "UPDATE commerce_notification_setting SET enabled = ?, email_enabled = ?, "
             + "whatsapp_enabled = ?, whatsapp_template_name = ?, email_subject_hi = ?, email_body_hi = ?, "
-            + "email_subject_en = ?, email_body_en = ?, version = version + 1, updated_by = ?, updated_at = now() "
+            + "email_subject_en = ?, email_body_en = ?, whatsapp_sender = ?, version = version + 1, updated_by = ?, "
+            + "updated_at = now() "
             + "WHERE institute_id = ? AND trigger_code = ? AND version = ? RETURNING version";
 
     /**
@@ -508,12 +533,13 @@ public class CommerceNotificationSettingsService {
         if (expected == 0) {
             rows = jdbc.queryForList(UPSERT, Integer.class, instituteId, trigger.name(), on(s.getEnabled()),
                     on(s.getEmailEnabled()), on(s.getWhatsappEnabled()), s.getWhatsappTemplateName(),
-                    s.getEmailSubjectHi(), s.getEmailBodyHi(), s.getEmailSubjectEn(), s.getEmailBodyEn(), userId,
-                    expected);
+                    s.getEmailSubjectHi(), s.getEmailBodyHi(), s.getEmailSubjectEn(), s.getEmailBodyEn(),
+                    s.getWhatsappSender(), userId, expected);
         } else {
             rows = jdbc.queryForList(UPDATE, Integer.class, on(s.getEnabled()), on(s.getEmailEnabled()),
                     on(s.getWhatsappEnabled()), s.getWhatsappTemplateName(), s.getEmailSubjectHi(),
-                    s.getEmailBodyHi(), s.getEmailSubjectEn(), s.getEmailBodyEn(), userId, instituteId,
+                    s.getEmailBodyHi(), s.getEmailSubjectEn(), s.getEmailBodyEn(), s.getWhatsappSender(), userId,
+                    instituteId,
                     trigger.name(), expected);
         }
         return rows == null || rows.isEmpty() ? null : rows.get(0);

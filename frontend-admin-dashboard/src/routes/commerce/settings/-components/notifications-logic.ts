@@ -104,6 +104,8 @@ export interface NotificationTrigger {
     whatsapp: {
         template_name: string | null;
         default_template_name: string | null;
+        /** Channel id of the WhatsApp number it goes from; null = the default number. */
+        sender?: string | null;
         status: LocaleText;
         text: LocaleText;
     };
@@ -128,6 +130,7 @@ export interface TriggerUpdate {
     whatsapp_enabled?: boolean;
     /** null = back to the default template. */
     whatsapp_template_name?: string | null;
+    whatsapp_sender?: string | null;
     email?: EmailPatch;
 }
 
@@ -144,6 +147,8 @@ export interface TriggerDraft {
     whatsapp_enabled: boolean;
     /** '' = the default template. */
     whatsapp_template_name: string;
+    /** '' = the default number. */
+    whatsapp_sender: string;
     subject: LocaleText;
     body: LocaleText;
     reset: Partial<Record<NotificationLocale, boolean>>;
@@ -159,6 +164,7 @@ export function draftOf(trigger: NotificationTrigger): TriggerDraft {
         email_enabled: trigger.email_enabled,
         whatsapp_enabled: trigger.whatsapp_enabled,
         whatsapp_template_name: custom,
+        whatsapp_sender: trigger.whatsapp.sender ?? '',
         subject: { ...trigger.email.subject },
         body: { ...trigger.email.body },
         reset: {},
@@ -174,6 +180,7 @@ export function triggerUpdateBody(original: NotificationTrigger, edited: Trigger
     if (edited.whatsapp_enabled !== read.whatsapp_enabled) out.whatsapp_enabled = edited.whatsapp_enabled;
     const template = edited.whatsapp_template_name.trim();
     if (template !== read.whatsapp_template_name) out.whatsapp_template_name = template || null;
+    if (edited.whatsapp_sender !== read.whatsapp_sender) out.whatsapp_sender = edited.whatsapp_sender || null;
     const email: EmailPatch = {};
     NOTIFICATION_LOCALES.forEach((lang) => {
         if (edited.reset[lang]) {

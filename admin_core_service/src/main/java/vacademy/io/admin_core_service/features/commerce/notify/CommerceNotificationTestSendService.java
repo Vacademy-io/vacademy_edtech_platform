@@ -303,7 +303,8 @@ public class CommerceNotificationTestSendService {
                 .recipients(List.of(UnifiedSendRequest.Recipient.builder().phone(contact.phone())
                         .userId(contact.userId()).variables(variables).build()))
                 .options(UnifiedSendRequest.SendOptions.builder().source(CommerceNotificationDispatcher.SOURCE)
-                        .sourceId(testSourceId()).originType("COMMERCE").originName(r.trigger().name()).build())
+                        .sourceId(testSourceId()).originType("COMMERCE").originName(r.trigger().name())
+                        .whatsappSender(setting == null ? null : setting.getWhatsappSender()).build())
                 .build();
         return call(WHATSAPP, request, masked);
     }

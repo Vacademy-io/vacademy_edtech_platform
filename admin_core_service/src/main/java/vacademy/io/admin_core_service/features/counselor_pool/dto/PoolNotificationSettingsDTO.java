@@ -32,4 +32,8 @@ public class PoolNotificationSettingsDTO {
     /** Template placeholder (e.g. "1" or "name") to a PoolMessageField key (e.g. "lead_name"). */
     @JsonProperty("whatsapp_template_variables")
     private Map<String, String> whatsappTemplateVariables;
+
+    /** Channel id of the WhatsApp number to send from; blank = the default number. */
+    @JsonProperty("whatsapp_sender")
+    private String whatsappSender;
 }

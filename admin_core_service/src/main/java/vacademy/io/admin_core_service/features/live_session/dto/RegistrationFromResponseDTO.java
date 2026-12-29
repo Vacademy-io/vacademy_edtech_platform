@@ -35,6 +35,8 @@ public class RegistrationFromResponseDTO {
     private Boolean requirePhoneVerification;
     // WhatsApp template for the phone OTP; null = institute default template.
     private String whatsappOtpTemplateName;
+    // The WhatsApp number (channel id) the phone OTP goes from; null = the default number.
+    private String whatsappOtpSender;
 
     // The institute's public page template (LIVE_SESSION_SETTING.publicPage); null = the fixed layout.
     private java.util.Map<String, Object> publicPage;

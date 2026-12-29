@@ -33,6 +33,8 @@ export interface SessionCustomFieldsResponse {
   requirePhoneVerification?: boolean | null;
   // WhatsApp template for the phone OTP; null = institute default template.
   whatsappOtpTemplateName?: string | null;
+  /** The institute's WhatsApp number the code goes from (channel id); null = the default. */
+  whatsappOtpSender?: string | null;
   // The institute's chosen page design (Live Session settings); absent = the standard page.
   publicPage?: PublicPageConfig | null;
 }

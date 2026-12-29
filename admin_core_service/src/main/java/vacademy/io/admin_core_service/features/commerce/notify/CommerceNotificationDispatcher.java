@@ -442,7 +442,8 @@ public class CommerceNotificationDispatcher {
                 .recipients(List.of(UnifiedSendRequest.Recipient.builder().phone(phone).userId(c.order().userId())
                         .variables(variables).build()))
                 .options(UnifiedSendRequest.SendOptions.builder().source(SOURCE).sourceId(d.id())
-                        .originType("COMMERCE").originName(c.trigger().name()).build())
+                        .originType("COMMERCE").originName(c.trigger().name())
+                        .whatsappSender(c.setting() == null ? null : c.setting().getWhatsappSender()).build())
                 .build();
         return call(d, request, hash, masked);
     }

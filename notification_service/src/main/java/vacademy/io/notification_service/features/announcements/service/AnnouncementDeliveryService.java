@@ -649,6 +649,10 @@ public class AnnouncementDeliveryService {
         // should join) instead of whichever invite the member enrolled through.
         boolean needsReferral = usesReferralTokens(dynamicValues);
         String referralInviteId = (String) whatsAppConfig.get("referral_enroll_invite_id");
+        // The WhatsApp number the creator picked (channel id); absent sends from the default number.
+        Object senderValue = whatsAppConfig.get("whatsapp_sender");
+        String whatsappSender = senderValue instanceof String senderText && !senderText.isBlank()
+                ? senderText.trim() : null;
 
         if (templateName == null) {
             log.error("WhatsApp medium for announcement {} has no template_name in its config ({}); "
@@ -760,6 +764,7 @@ public class AnnouncementDeliveryService {
                             .options(UnifiedSendRequest.SendOptions.builder()
                                     .headerType(headerType)
                                     .headerUrl(headerUrl)
+                                    .whatsappSender(whatsappSender)
                                     .source("announcement-service")
                                     .sourceId(announcement.getId())
                                     .build())

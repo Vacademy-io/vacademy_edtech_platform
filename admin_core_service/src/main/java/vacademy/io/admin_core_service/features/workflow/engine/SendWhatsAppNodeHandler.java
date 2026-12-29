@@ -217,6 +217,8 @@ public class SendWhatsAppNodeHandler implements NodeHandler {
             Map<String, Object> nodeLevelTemplateVars = null;
             String nodeLevelLanguageCode = null;
             String nodeLevelRecipientField = null; // which item field holds the phone (e.g. "parentMobile", "Phone Number")
+            // Channel id of the WhatsApp number the step sends from (sender picker); null = the default.
+            String nodeLevelWhatsappSender = null;
             // The builder stores the template's expected params here (e.g. {"1":"name"}). It is the
             // only description of the template's shape available when the institute's WhatsApp
             // template lives solely in notification_service's whatsapp_templates table.
@@ -256,6 +258,9 @@ public class SendWhatsAppNodeHandler implements NodeHandler {
                     long t = configRoot.get("throttleMs").asLong();
                     if (t >= 0) throttleMs = t;
                 }
+                if (configRoot.hasNonNull("whatsappSender") && !configRoot.get("whatsappSender").asText("").isBlank()) {
+                    nodeLevelWhatsappSender = configRoot.get("whatsappSender").asText().trim();
+                }
                 if (configRoot.has("chunkTimeoutMs") && configRoot.get("chunkTimeoutMs").canConvertToLong()) {
                     long t = configRoot.get("chunkTimeoutMs").asLong();
                     if (t > 0) chunkTimeoutMs = t;
@@ -263,6 +268,8 @@ public class SendWhatsAppNodeHandler implements NodeHandler {
             } catch (Exception e) {
                 log.warn("Failed to parse node-level WhatsApp template config", e);
             }
+
+            final String whatsappSender = nodeLevelWhatsappSender;
 
             // BACKWARD COMPATIBLE: Check both context keys for institute ID
             StepInstituteGuard.Step step = instituteGuard.step(NodeType.SEND_WHATSAPP);
@@ -647,6 +654,7 @@ public class SendWhatsAppNodeHandler implements NodeHandler {
                             newReq.setHeaderVideoParams(new HashMap<>()); // NEW: Initialize video params
                             newReq.setButtonUrlParams(new HashMap<>());   // NEW: Initialize button params
                             newReq.setButtonIndexParams(new HashMap<>()); // NEW: Initialize button index params
+                            newReq.setWhatsappSender(whatsappSender);
                             return newReq;
                         });
 
@@ -1216,6 +1224,7 @@ public class SendWhatsAppNodeHandler implements NodeHandler {
         chunk.setTemplateName(batch.getTemplateName());
         chunk.setLanguageCode(batch.getLanguageCode());
         chunk.setHeaderType(batch.getHeaderType());
+        chunk.setWhatsappSender(batch.getWhatsappSender());
         chunk.setUserDetails(new ArrayList<>(chunkUsers));
         Set<String> phones = new HashSet<>();
         for (Map<String, Map<String, String>> user : chunkUsers) {

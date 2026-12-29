@@ -101,6 +101,8 @@ export interface PoolNotificationSettings {
     whatsapp_template_language?: string | null;
     /** Template placeholder ("1", "name") to message field ("lead_name"). */
     whatsapp_template_variables?: Record<string, string> | null;
+    /** Channel id of the WhatsApp number alerts go from; empty = the default number. */
+    whatsapp_sender?: string | null;
 }
 
 export interface CounselorPoolDTO {

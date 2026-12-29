@@ -68,6 +68,7 @@ public class GetRegistrationDataService {
                                 first.getRequireEmailVerification(),
                                 first.getRequirePhoneVerification(),
                                 first.getWhatsappOtpTemplateName(),
+                                first.getWhatsappOtpSender(),
                                 publicPageOf(first.getInstituteId()));
 
                 // Paid session: surface the fee so the public form can show the price

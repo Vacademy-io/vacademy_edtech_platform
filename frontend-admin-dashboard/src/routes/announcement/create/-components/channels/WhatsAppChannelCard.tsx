@@ -176,7 +176,10 @@ export function WhatsAppChannelCard({
 
     return (
         <div className="space-y-4">
-            <WhatsAppSenderLine />
+            <WhatsAppSenderLine
+                value={config.whatsappSender ?? ''}
+                onChange={(whatsappSender) => onChange({ whatsappSender })}
+            />
             <div className="space-y-1">
                 <div className="flex flex-wrap items-end justify-between gap-2">
                     <Label className="text-caption font-semibold">{t('template.label')}</Label>

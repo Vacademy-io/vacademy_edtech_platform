@@ -36,6 +36,7 @@ import { getInstituteId } from '@/constants/helper';
 import { reportApiError } from '@/lib/report-api-error';
 import { listTemplates, deleteTemplate, submitToMeta, syncTemplates, WhatsAppTemplateDTO } from '../-services/template-api';
 import { getWhatsAppProviderStatus } from '@/services/whatsapp-provider-service';
+import { useWhatsAppSenderAccounts } from '@/hooks/use-message-senders';
 import { SettingsQuickAccessButton } from '@/components/settings/quick-access/SettingsQuickAccessButton';
 import { SettingsTabs } from '@/routes/settings/-constants/terms';
 import { TemplateBuilder } from './template-builder';
@@ -58,16 +59,22 @@ export function TemplateListPage() {
     // Language labels live with the builder's language picker.
     const { t: tBuilder } = useTranslation('communicationTemplateBuilder');
     const instituteId = getInstituteId() || '';
+    // Templates belong to one WhatsApp number's account: '' is the default number.
+    const [sender, setSender] = useState('');
+    const { data: senderAccounts = [] } = useWhatsAppSenderAccounts();
 
     // Meta/COMBOT can create templates via API; WATI must use WATI dashboard
-    const canCreateViaApi = activeProvider === 'META' || activeProvider === 'COMBOT' || activeProvider === '';
+    const shownProvider = sender
+        ? senderAccounts.find((a) => a.channelId === sender)?.provider ?? activeProvider
+        : activeProvider;
+    const canCreateViaApi = shownProvider === 'META' || shownProvider === 'COMBOT' || shownProvider === '';
 
     const [loadError, setLoadError] = useState<string | null>(null);
 
     const loadTemplates = async () => {
         setLoading(true);
         try {
-            const data = await listTemplates(instituteId);
+            const data = await listTemplates(instituteId, undefined, sender || undefined);
             setTemplates(data);
             setLoadError(null);
         } catch (err) {
@@ -84,6 +91,10 @@ export function TemplateListPage() {
 
     useEffect(() => {
         loadTemplates();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [sender]);
+
+    useEffect(() => {
         getWhatsAppProviderStatus()
             .then((status) => setActiveProvider(status.activeProvider || ''))
             .catch(() => {});
@@ -153,7 +164,13 @@ export function TemplateListPage() {
 
     // Show builder if creating or editing
     if (isCreating || editingTemplate) {
-        return <TemplateBuilder template={editingTemplate} onClose={handleBuilderClose} />;
+        return (
+            <TemplateBuilder
+                template={editingTemplate}
+                onClose={handleBuilderClose}
+                senderChannelId={sender}
+            />
+        );
     }
 
     const statusBadge = (status: string) => {
@@ -267,6 +284,21 @@ export function TemplateListPage() {
                     </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                    {senderAccounts.length > 1 && (
+                        <Select value={sender || '__default__'} onValueChange={(v) => setSender(v === '__default__' ? '' : v)}>
+                            <SelectTrigger className="h-9 w-56" aria-label="WhatsApp number">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {senderAccounts.map((a) => (
+                                    <SelectItem key={a.channelId} value={a.isDefault ? '__default__' : a.channelId}>
+                                        {[a.label, a.businessName, a.number].filter(Boolean).join(' · ') || a.channelId}
+                                        {a.isDefault ? ' (default)' : ''}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    )}
                     <SettingsQuickAccessButton
                         settingsKey={SettingsTabs.WhatsApp}
                         label={t('whatsappSettings')}

@@ -101,6 +101,8 @@ export interface WhatsAppConfig {
     referralInviteId: string;
     /** Keyed by the template's variable name. */
     variables: Record<string, WhatsAppVariableBinding>;
+    /** Channel id of the WhatsApp number it goes from; '' or absent = the default number. */
+    whatsappSender?: string;
 }
 
 export interface SectionDefinition {

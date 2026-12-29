@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable;
 import vacademy.io.admin_core_service.features.institute.dto.settings.SwitchWhatsAppProviderRequest;
+import vacademy.io.admin_core_service.features.institute.dto.settings.WhatsAppNumberRequest;
 import vacademy.io.admin_core_service.features.institute.dto.settings.WhatsAppProviderCredentialsRequest;
 import vacademy.io.admin_core_service.features.institute.dto.settings.WhatsAppProviderStatusResponse;
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingAccessGuard;
@@ -103,5 +104,74 @@ public class InstituteWhatsAppSettingController {
         log.info("Removing credentials for provider '{}' in instituteId: {}", providerName, instituteId);
         whatsappSettingService.removeCredentials(instituteId, providerName);
         return ResponseEntity.ok("Successfully removed WhatsApp Credentials");
+    }
+
+    // --- Further numbers of a provider, for the WhatsApp sender picker ---
+
+    /** Adds another number to a provider. Returns its id. */
+    @PostMapping("/numbers")
+    @Auditable(
+            entityType = "INSTITUTE_SETTING",
+            action = "CREATE",
+            entityIdExpr = "#instituteId",
+            descriptionExpr = "'added a ' + #request?.provider + ' WhatsApp number'",
+            captureBefore = "@whatsAppSettingService.getProviderStatus(#instituteId)")
+    public ResponseEntity<java.util.Map<String, String>> addNumber(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @RequestParam("instituteId") String instituteId,
+            @RequestBody WhatsAppNumberRequest request) {
+        instituteSettingAccessGuard.requireCanWrite(userDetails, instituteId, WHATSAPP_SETTING_KEY);
+        String id = whatsappSettingService.addNumber(instituteId, request);
+        return ResponseEntity.ok(java.util.Map.of("id", id));
+    }
+
+    @PutMapping("/numbers/{numberId}")
+    @Auditable(
+            entityType = "INSTITUTE_SETTING",
+            action = "UPDATE",
+            entityIdExpr = "#instituteId",
+            descriptionExpr = "'updated a WhatsApp number'",
+            captureBefore = "@whatsAppSettingService.getProviderStatus(#instituteId)")
+    public ResponseEntity<String> updateNumber(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @RequestParam("instituteId") String instituteId,
+            @PathVariable("numberId") String numberId,
+            @RequestBody WhatsAppNumberRequest request) {
+        instituteSettingAccessGuard.requireCanWrite(userDetails, instituteId, WHATSAPP_SETTING_KEY);
+        whatsappSettingService.updateNumber(instituteId, numberId, request);
+        return ResponseEntity.ok("Updated the WhatsApp number");
+    }
+
+    @DeleteMapping("/numbers/{numberId}")
+    @Auditable(
+            entityType = "INSTITUTE_SETTING",
+            action = "DELETE",
+            entityIdExpr = "#instituteId",
+            descriptionExpr = "'removed a WhatsApp number'",
+            captureBefore = "@whatsAppSettingService.getProviderStatus(#instituteId)")
+    public ResponseEntity<String> removeNumber(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @RequestParam("instituteId") String instituteId,
+            @PathVariable("numberId") String numberId) {
+        instituteSettingAccessGuard.requireCanWrite(userDetails, instituteId, WHATSAPP_SETTING_KEY);
+        whatsappSettingService.removeNumber(instituteId, numberId);
+        return ResponseEntity.ok("Removed the WhatsApp number");
+    }
+
+    /** Makes the number the one messages go from when a send names none. */
+    @PutMapping("/numbers/{numberId}/default")
+    @Auditable(
+            entityType = "INSTITUTE_SETTING",
+            action = "UPDATE",
+            entityIdExpr = "#instituteId",
+            descriptionExpr = "'made a WhatsApp number the default'",
+            captureBefore = "@whatsAppSettingService.getProviderStatus(#instituteId)")
+    public ResponseEntity<String> makeNumberDefault(
+            @RequestAttribute("user") CustomUserDetails userDetails,
+            @RequestParam("instituteId") String instituteId,
+            @PathVariable("numberId") String numberId) {
+        instituteSettingAccessGuard.requireCanWrite(userDetails, instituteId, WHATSAPP_SETTING_KEY);
+        whatsappSettingService.makeNumberDefault(instituteId, numberId);
+        return ResponseEntity.ok("The WhatsApp number is now the default");
     }
 }

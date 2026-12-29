@@ -213,6 +213,8 @@ export function ResendMessageDialog({
     const [mode, setMode] = useState<ResendMode>('SAME');
     const [isSending, setIsSending] = useState(false);
     const [emailDelivery, setEmailDelivery] = useState(DEFAULT_EMAIL_DELIVERY);
+    // The number the original went from, so the replay comes from the number the learner knows.
+    const [waSender, setWaSender] = useState(isWhatsApp ? item.senderInfo ?? '' : '');
 
     // The approved template, for the variable labels, the live preview, and the placeholders the
     // original send may have left out. Only WhatsApp has one; an email's body is stored already
@@ -220,9 +222,13 @@ export function ResendMessageDialog({
     // just shows the positional token as the field label.
     const sentLanguage = item.metadata?.languageCode as string | undefined;
     const { data: template } = useQuery({
-        queryKey: ['wa-template-for-resend', instituteId, item.templateName, sentLanguage],
+        queryKey: ['wa-template-for-resend', instituteId, item.templateName, sentLanguage, waSender],
         queryFn: async (): Promise<WhatsAppTemplateDTO | null> => {
-            const all = await listTemplates(instituteId, 'WHATSAPP');
+            // The chosen number's copy of the template, else the default number's.
+            const onNumber = waSender ? await listTemplates(instituteId, 'WHATSAPP', waSender) : [];
+            const all = onNumber.some((tpl) => tpl.name === item.templateName)
+                ? onNumber
+                : await listTemplates(instituteId, 'WHATSAPP');
             const versions = all.filter((tpl) => tpl.name === item.templateName);
             // The list keeps deleted templates; Meta no longer has those.
             const live = versions.filter((tpl) => tpl.status !== 'DELETED');
@@ -291,6 +297,7 @@ export function ResendMessageDialog({
                 ...(isWhatsApp
                     ? {
                           templateName: item.templateName!,
+                          ...(waSender ? { whatsappSender: waSender } : {}),
                           // The template's own language first: a send that failed because it
                           // asked for a language the template lacks must not be repeated as is.
                           languageCode: template?.language || sentLanguage || 'en',
@@ -383,7 +390,7 @@ export function ResendMessageDialog({
                     </div>
 
                     {isWhatsApp ? (
-                        <WhatsAppSenderLine />
+                        <WhatsAppSenderLine value={waSender} onChange={setWaSender} />
                     ) : (
                         <EmailDeliveryFields
                             value={emailDelivery}

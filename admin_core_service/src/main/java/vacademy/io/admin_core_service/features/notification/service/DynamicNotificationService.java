@@ -346,6 +346,10 @@ public class DynamicNotificationService {
                     // attributes so the template resolves placeholders whether
                     // WATI pulls them from customParams or contact attributes.
                     pushVariablesToWatiContactAttributes(instituteId, user, whatsappVariables);
+                    // The number the binding was set to send from; none = the default number.
+                    if (org.springframework.util.StringUtils.hasText(config.getWhatsappSender())) {
+                        optsBuilder.whatsappSender(config.getWhatsappSender().trim());
+                    }
                     break;
 
                 case EMAIL:

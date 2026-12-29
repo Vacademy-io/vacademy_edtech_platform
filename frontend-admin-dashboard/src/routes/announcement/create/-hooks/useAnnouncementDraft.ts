@@ -146,6 +146,7 @@ export function useAnnouncementDraft() {
         headerUrl: '',
         referralInviteId: '',
         variables: {},
+        whatsappSender: '',
     });
 
     const toggleMedium = useCallback((medium: MediumType) => {
@@ -458,7 +459,8 @@ export function useAnnouncementDraft() {
             waRequested.current = true;
             setWaTemplatesLoading(true);
             setWaTemplatesError(null);
-            listTemplates(instituteId)
+            // The chosen number's templates: each number's account has its own.
+            listTemplates(instituteId, undefined, whatsapp.whatsappSender || undefined)
                 .then((list) => setWaTemplates(Array.isArray(list) ? list : []))
                 .catch((err) => {
                     setWaTemplates([]);
@@ -466,8 +468,14 @@ export function useAnnouncementDraft() {
                 })
                 .finally(() => setWaTemplatesLoading(false));
         },
-        [instituteId, t]
+        [instituteId, t, whatsapp.whatsappSender]
     );
+
+    // A different number has different templates: reload once the list has been asked for.
+    useEffect(() => {
+        if (waRequested.current) loadWhatsAppTemplates(true);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [whatsapp.whatsappSender]);
 
     const syncWhatsAppTemplates = useCallback(async () => {
         if (!instituteId) return;

@@ -6,6 +6,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 // The "send from" line looks the account up; it is not what is checked here.
 vi.mock('@/hooks/use-message-senders', () => ({
     useWhatsAppAccount: () => ({ data: undefined, isLoading: false, isError: true }),
+    useWhatsAppSenderAccounts: () => ({ data: [], isLoading: false, isError: false }),
 }));
 
 vi.mock('react-i18next', async () => {

@@ -162,8 +162,15 @@ public class EngagementInternalClients {
      * underscore/6-hex from metaName); instituteId is a UUID; language is en|hi — none need encoding.
      */
     public JsonNode getWhatsAppTemplateByName(String instituteId, String name, String language) {
+        return getWhatsAppTemplateByName(instituteId, name, language, null);
+    }
+
+    /** As above, the copy on one WhatsApp number (its channel id); null = the default number. */
+    public JsonNode getWhatsAppTemplateByName(String instituteId, String name, String language, String sender) {
         String route = WA_TEMPLATES + "/by-name?instituteId=" + instituteId
-                + "&name=" + name + "&language=" + language;
+                + "&name=" + name + "&language=" + language
+                + (sender == null || sender.isBlank() ? ""
+                        : "&sender=" + java.net.URLEncoder.encode(sender.trim(), java.nio.charset.StandardCharsets.UTF_8));
         return exec(HttpMethod.GET.name(), route, null, "wa-template-by-name");
     }
 

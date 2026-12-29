@@ -37,6 +37,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 // The "send from" line is not what is checked here, and would call the server.
 vi.mock('@/hooks/use-message-senders', () => ({
     useWhatsAppAccount: () => ({ data: undefined, isLoading: false, isError: true }),
+    useWhatsAppSenderAccounts: () => ({ data: [], isLoading: false, isError: false }),
     useEmailSenders: () => ({ data: [], isLoading: false, isError: false }),
 }));
 

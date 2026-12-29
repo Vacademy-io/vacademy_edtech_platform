@@ -27,6 +27,7 @@ import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.util.*;
 import java.util.stream.Collectors;
+import vacademy.io.notification_service.service.WhatsAppSenderAccounts;
 
 @Service
 @Slf4j
@@ -55,8 +56,10 @@ public class WhatsAppTemplateManagerService {
         String language = dto.getLanguage() != null ? dto.getLanguage() : "en";
 
         // Check for duplicate
+        // A template lives on one number's account: the same name may exist on another number.
+        String senderChannelId = blankToNull(dto.getSenderChannelId());
         Optional<WhatsAppTemplate> existing = templateRepository
-                .findByInstituteIdAndNameAndLanguage(dto.getInstituteId(), name, language);
+                .findForSender(dto.getInstituteId(), name, language, senderChannelId);
         if (existing.isPresent() && !"DELETED".equals(existing.get().getStatus())) {
             throw WhatsAppTemplateException.conflict("TEMPLATE_NAME_EXISTS",
                     "A template named '" + name + "' already exists in " + language + " ("
@@ -81,6 +84,7 @@ public class WhatsAppTemplateManagerService {
                 .headerSampleValues(toJson(dto.getHeaderSampleValues()))
                 .createdViaVacademy(true)
                 .createdBy(dto.getCreatedBy())
+                .senderChannelId(senderChannelId)
                 .build();
 
         template = templateRepository.save(template);
@@ -107,19 +111,44 @@ public class WhatsAppTemplateManagerService {
      * name instead of re-creating it and hitting the (institute,name,language) uniqueness 409.
      */
     public WhatsAppTemplateDTO getByNameOrNull(String instituteId, String name, String language) {
+        return getByNameOrNull(instituteId, name, language, null);
+    }
+
+    /** As above, the copy on one WhatsApp number (its channel id); null = the default number. */
+    public WhatsAppTemplateDTO getByNameOrNull(String instituteId, String name, String language, String sender) {
         if (name == null) return null;
         String normalized = name.toLowerCase().replaceAll("[^a-z0-9_]", "_");
         String lang = language != null ? language : "en";
-        return templateRepository.findByInstituteIdAndNameAndLanguage(instituteId, normalized, lang)
+        return templateRepository.findForSender(instituteId, normalized, lang, blankToNull(sender))
                 .filter(t -> !"DELETED".equals(t.getStatus()))
                 .map(this::toDTO)
                 .orElse(null);
     }
 
+    /** The default number's templates, as before numbers could be added. */
     public List<WhatsAppTemplateDTO> getAll(String instituteId) {
-        return templateRepository.findByInstituteIdOrderByUpdatedAtDesc(instituteId)
-                .stream().map(this::toDTO).collect(Collectors.toList());
+        return getAll(instituteId, DEFAULT_SENDER);
     }
+
+    /**
+     * Templates of one number: {@code sender} is a further number's channel id, or
+     * {@link #DEFAULT_SENDER} for the default number. Null lists every number's templates.
+     */
+    public List<WhatsAppTemplateDTO> getAll(String instituteId, String sender) {
+        String wanted = blankToNull(sender);
+        return templateRepository.findByInstituteIdOrderByUpdatedAtDesc(instituteId)
+                .stream()
+                .filter(t -> wanted == null
+                        || (DEFAULT_SENDER.equalsIgnoreCase(wanted)
+                                ? t.getSenderChannelId() == null
+                                : wanted.equals(t.getSenderChannelId())))
+                .map(this::toDTO).collect(Collectors.toList());
+    }
+
+    /** Asks {@link #getAll(String, String)} for the default number's templates. */
+    public static final String DEFAULT_SENDER = "default";
+    /** What the list endpoint takes for every number's templates. */
+    public static final String ALL_SENDERS = "all";
 
     @Transactional
     public WhatsAppTemplateDTO update(String id, WhatsAppTemplateDTO dto) {
@@ -138,7 +167,8 @@ public class WhatsAppTemplateManagerService {
         String newName = validator.normalizeName(dto.getName());
         String newLanguage = dto.getLanguage() != null ? dto.getLanguage() : "en";
         String currentId = template.getId();
-        templateRepository.findByInstituteIdAndNameAndLanguage(template.getInstituteId(), newName, newLanguage)
+        templateRepository.findForSender(template.getInstituteId(), newName, newLanguage,
+                        template.getSenderChannelId())
                 .filter(other -> !other.getId().equals(currentId))
                 .filter(other -> !"DELETED".equals(other.getStatus()))
                 .ifPresent(other -> {
@@ -209,7 +239,7 @@ public class WhatsAppTemplateManagerService {
         validator.validateForSubmit(template);
 
         // Resolve Meta credentials
-        MetaCredentials creds = resolveMetaCredentials(template.getInstituteId());
+        MetaCredentials creds = resolveMetaCredentials(template.getInstituteId(), template.getSenderChannelId());
         if (creds == null) {
             throw WhatsAppTemplateException.notConfigured(
                     "WhatsApp is not connected for this institute, so the template cannot be submitted.",
@@ -311,10 +341,40 @@ public class WhatsAppTemplateManagerService {
         // Detect provider from institute settings
         String provider = detectProvider(instituteId);
 
-        return switch (provider) {
-            case "WATI" -> syncFromWati(instituteId);
-            default -> syncFromMetaDirect(instituteId);
+        int synced = switch (provider) {
+            case "WATI" -> syncFromWati(instituteId, null);
+            default -> syncFromMetaDirect(instituteId, null);
         };
+        return synced + syncOtherNumbers(instituteId);
+    }
+
+    /**
+     * Templates of every number other than the default: each number's account has its own.
+     * One number failing (an expired token) is logged and does not stop the others.
+     */
+    private int syncOtherNumbers(String instituteId) {
+        JsonNode utility = utilityWhatsapp(instituteId);
+        if (utility == null) return 0;
+        List<WhatsAppSenderAccounts.Account> accounts = WhatsAppSenderAccounts.all(utility);
+        String defaultChannel = accounts.stream().filter(WhatsAppSenderAccounts.Account::isDefault)
+                .map(WhatsAppSenderAccounts.Account::channelId).findFirst().orElse(null);
+        int synced = 0;
+        for (WhatsAppSenderAccounts.Account account : accounts) {
+            if (account.isDefault() || account.channelId() == null
+                    || account.channelId().equals(defaultChannel)) continue;
+            try {
+                if ("WATI".equals(account.provider())) {
+                    synced += syncFromWati(instituteId, account.channelId());
+                } else if ("META".equals(account.provider())
+                        && resolveMetaCredentials(instituteId, account.channelId()) != null) {
+                    synced += syncFromMetaDirect(instituteId, account.channelId());
+                }
+            } catch (Exception e) {
+                log.warn("Could not sync the templates of WhatsApp number {} of institute {}: {}",
+                        account.channelId(), instituteId, e.getMessage());
+            }
+        }
+        return synced;
     }
 
     /**
@@ -342,8 +402,8 @@ public class WhatsAppTemplateManagerService {
         }
     }
 
-    private int syncFromMetaDirect(String instituteId) {
-        MetaCredentials creds = resolveMetaCredentials(instituteId);
+    private int syncFromMetaDirect(String instituteId, String senderChannelId) {
+        MetaCredentials creds = resolveMetaCredentials(instituteId, senderChannelId);
         if (creds == null) {
             throw WhatsAppTemplateException.notConfigured(
                     "WhatsApp is not connected for this institute, so there is nothing to sync.",
@@ -392,7 +452,7 @@ public class WhatsAppTemplateManagerService {
             if (!data.isArray()) break;
 
             for (JsonNode tmpl : data) {
-                syncSingleMetaTemplate(instituteId, tmpl);
+                syncSingleMetaTemplate(instituteId, tmpl, senderChannelId);
                 synced++;
             }
 
@@ -404,7 +464,7 @@ public class WhatsAppTemplateManagerService {
         return synced;
     }
 
-    private void syncSingleMetaTemplate(String instituteId, JsonNode tmpl) {
+    private void syncSingleMetaTemplate(String instituteId, JsonNode tmpl, String senderChannelId) {
         String name = tmpl.path("name").asText();
         String language = tmpl.path("language").asText("en");
         String status = tmpl.path("status").asText("PENDING").toUpperCase();
@@ -449,7 +509,7 @@ public class WhatsAppTemplateManagerService {
 
                 // Upsert: find existing or create new
                 Optional<WhatsAppTemplate> existingOpt = templateRepository
-                        .findByInstituteIdAndNameAndLanguage(instituteId, name, language);
+                        .findForSender(instituteId, name, language, senderChannelId);
 
                 WhatsAppTemplate template;
                 if (existingOpt.isPresent()) {
@@ -482,6 +542,7 @@ public class WhatsAppTemplateManagerService {
                             .footerText(footerText)
                             .buttonsConfig(toJson(buttons))
                             .createdViaVacademy(false)
+                            .senderChannelId(senderChannelId)
                             .build();
                     if ("APPROVED".equals(status)) {
                         template.setApprovedAt(new Timestamp(System.currentTimeMillis()));
@@ -495,8 +556,8 @@ public class WhatsAppTemplateManagerService {
      * Sync templates from WATI API: GET /api/v1/getMessageTemplates
      * Upserts templates into the local DB the same way Meta sync does.
      */
-    private int syncFromWati(String instituteId) {
-        WatiCredentials watiCreds = resolveWatiCredentials(instituteId);
+    private int syncFromWati(String instituteId, String senderChannelId) {
+        WatiCredentials watiCreds = resolveWatiCredentials(instituteId, senderChannelId);
         if (watiCreds == null) {
             throw WhatsAppTemplateException.notConfigured(
                     "WATI is selected as this institute's WhatsApp provider but no WATI API key is configured.",
@@ -549,7 +610,7 @@ public class WhatsAppTemplateManagerService {
             if (!templateArray.isArray() || templateArray.isEmpty()) break;
 
             for (JsonNode tmpl : templateArray) {
-                syncSingleWatiTemplate(instituteId, tmpl);
+                syncSingleWatiTemplate(instituteId, tmpl, senderChannelId);
                 synced++;
             }
 
@@ -562,7 +623,7 @@ public class WhatsAppTemplateManagerService {
         return synced;
     }
 
-    private void syncSingleWatiTemplate(String instituteId, JsonNode tmpl) {
+    private void syncSingleWatiTemplate(String instituteId, JsonNode tmpl, String senderChannelId) {
         String name = tmpl.path("elementName").asText(tmpl.path("name").asText(""));
         String language = tmpl.path("languageCode").asText(tmpl.path("language").asText("en"));
         String status = tmpl.path("status").asText("APPROVED").toUpperCase();
@@ -612,7 +673,7 @@ public class WhatsAppTemplateManagerService {
 
                 // Upsert: find existing or create new
                 Optional<WhatsAppTemplate> existingOpt = templateRepository
-                        .findByInstituteIdAndNameAndLanguage(instituteId, name, language);
+                        .findForSender(instituteId, name, language, senderChannelId);
 
                 WhatsAppTemplate template;
                 if (existingOpt.isPresent()) {
@@ -642,6 +703,7 @@ public class WhatsAppTemplateManagerService {
                             .footerText(footerText)
                             .buttonsConfig(toJson(buttons))
                             .createdViaVacademy(false)
+                            .senderChannelId(senderChannelId)
                             .build();
                     if ("APPROVED".equals(status)) {
                         template.setApprovedAt(new Timestamp(System.currentTimeMillis()));
@@ -943,7 +1005,7 @@ public class WhatsAppTemplateManagerService {
     }
 
     private void deleteFromMeta(WhatsAppTemplate template) {
-        MetaCredentials creds = resolveMetaCredentials(template.getInstituteId());
+        MetaCredentials creds = resolveMetaCredentials(template.getInstituteId(), template.getSenderChannelId());
         if (creds == null) return;
 
         String url = "https://graph.facebook.com/v22.0/" + creds.wabaId
@@ -954,6 +1016,59 @@ public class WhatsAppTemplateManagerService {
 
         restTemplate.exchange(url, HttpMethod.DELETE, new HttpEntity<>(headers), String.class);
         log.info("Deleted template from Meta: name={}", template.getName());
+    }
+
+    /**
+     * Meta keys of a further number (its token, WABA id and app id), or the default number's
+     * for a null id. Null when that number is not a Meta number or lacks the token or WABA id.
+     */
+    private MetaCredentials resolveMetaCredentials(String instituteId, String senderChannelId) {
+        if (blankToNull(senderChannelId) == null) {
+            return resolveMetaCredentials(instituteId);
+        }
+        JsonNode utility = utilityWhatsapp(instituteId);
+        return WhatsAppSenderAccounts.byChannelId(utility, senderChannelId)
+                .filter(a -> "META".equals(a.provider()))
+                .map(a -> {
+                    JsonNode n = a.node();
+                    String token = n.path("access_token").asText(n.path("accessToken").asText(""));
+                    String waba = n.path("wabaId").asText(n.path("waba_id").asText(""));
+                    String appId = n.path("app_id").asText("");
+                    return token.isBlank() || waba.isBlank() ? null : new MetaCredentials(token, waba, appId);
+                })
+                .orElse(null);
+    }
+
+    private WatiCredentials resolveWatiCredentials(String instituteId, String senderChannelId) {
+        if (blankToNull(senderChannelId) == null) {
+            return resolveWatiCredentials(instituteId);
+        }
+        JsonNode utility = utilityWhatsapp(instituteId);
+        return WhatsAppSenderAccounts.byChannelId(utility, senderChannelId)
+                .filter(a -> "WATI".equals(a.provider()))
+                .map(a -> {
+                    JsonNode n = a.node();
+                    String apiKey = n.path("apiKey").asText(n.path("api_key").asText(""));
+                    String apiUrl = n.path("apiUrl").asText(n.path("api_url").asText("https://live-server.wati.io"));
+                    return apiKey.isBlank() ? null : new WatiCredentials(apiKey, apiUrl);
+                })
+                .orElse(null);
+    }
+
+    /** The institute's UTILITY_WHATSAPP node; null when its settings cannot be read. */
+    private JsonNode utilityWhatsapp(String instituteId) {
+        try {
+            InstituteInfoDTO institute = instituteInternalService.getInstituteByInstituteId(instituteId);
+            if (institute == null || institute.getSetting() == null) return null;
+            return WhatsAppSenderAccounts.utilityNode(objectMapper.readTree(institute.getSetting()));
+        } catch (Exception e) {
+            log.warn("Could not read the WhatsApp settings of institute {}: {}", instituteId, e.getMessage());
+            return null;
+        }
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
     }
 
     private MetaCredentials resolveMetaCredentials(String instituteId) {
@@ -1029,6 +1144,7 @@ public class WhatsAppTemplateManagerService {
                 .createdAt(t.getCreatedAt() != null ? t.getCreatedAt().toString() : null)
                 .submittedAt(t.getSubmittedAt() != null ? t.getSubmittedAt().toString() : null)
                 .approvedAt(t.getApprovedAt() != null ? t.getApprovedAt().toString() : null)
+                .senderChannelId(t.getSenderChannelId())
                 .build();
     }
 

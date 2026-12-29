@@ -40,6 +40,10 @@ public class CommerceNotificationSetting {
     @Column(name = "whatsapp_template_name", length = 100)
     private String whatsappTemplateName;
 
+    /** Channel id of the WhatsApp number the message goes from; null = the default number. */
+    @Column(name = "whatsapp_sender")
+    private String whatsappSender;
+
     @Column(name = "email_subject_hi", length = 200)
     private String emailSubjectHi;
 

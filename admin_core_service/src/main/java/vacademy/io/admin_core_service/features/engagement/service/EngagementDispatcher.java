@@ -59,6 +59,11 @@ public class EngagementDispatcher {
      * Always stripped before the variables go to Meta.
      */
     public static final String VAR_TO_PHONE = "_toPhone";
+    /**
+     * variables_json key AiCallActionService stamps with the channel id of the WhatsApp number the
+     * rule sends from. Trusted, like {@link #VAR_TO_PHONE}, only on source=AI_CALL rows. Always stripped.
+     */
+    public static final String VAR_WHATSAPP_SENDER = "_whatsappSender";
 
     /** variables_json key for an EMAIL action's subject line (the brain writes it). */
     public static final String VAR_SUBJECT = "_subject";
@@ -443,6 +448,9 @@ public class EngagementDispatcher {
     private void sendWhatsApp(EngagementAction action, Subject subject, String body) {
         Map<String, String> variables = new java.util.HashMap<>(parseVariables(action.getVariablesJson()));
         String calledNumber = variables.remove(VAR_TO_PHONE);
+        // Taken off the variables: it chooses the number, it is not a template value.
+        String whatsappSender = variables.remove(VAR_WHATSAPP_SENDER);
+        if (!EngagementAction.SOURCE_AI_CALL.equals(action.getSource())) whatsappSender = null;
         String phone = EngagementAction.SOURCE_AI_CALL.equals(action.getSource())
                 && calledNumber != null && !calledNumber.isBlank()
                 ? calledNumber : subject.getPhone();
@@ -504,6 +512,8 @@ public class EngagementDispatcher {
                         // Null for a text-header or headerless template, which is what
                         // UnifiedSendService expects when there is no media to attach.
                         .headerType(headerType != null && !headerType.isBlank() ? headerType : null)
+                        .whatsappSender(whatsappSender != null && !whatsappSender.isBlank()
+                                ? whatsappSender.trim() : null)
                         .build())
                 .build();
         requireAccepted(notificationService.sendUnified(req), "whatsapp");

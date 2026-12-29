@@ -30,6 +30,9 @@ public class SendAudienceMessageRequestDTO {
     // with the template is NOT attached automatically.
     private String headerUrl;
     private String headerType;        // image | video | document
+    // The WhatsApp number to send from: its channel id, as the sender picker gives it.
+    // Blank sends from the institute's default number.
+    private String whatsappSender;
 
     // Email/Push direct content
     private String subject;           // email subject or push title

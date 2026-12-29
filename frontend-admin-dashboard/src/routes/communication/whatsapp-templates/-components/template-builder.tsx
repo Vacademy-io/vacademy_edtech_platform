@@ -40,6 +40,8 @@ import {
 interface Props {
     template: WhatsAppTemplateDTO | null; // null = creating new
     onClose: () => void;
+    /** For a new template: the WhatsApp number whose account it is made on; empty = the default. */
+    senderChannelId?: string;
 }
 
 /** Meta's supported template languages. Built from `t` because the labels are user-visible. */
@@ -132,7 +134,7 @@ function isAllowedSampleFile(file: File, rule: (typeof SAMPLE_MEDIA_RULES)[strin
     return rule.extensions.some((ext) => name.endsWith(ext));
 }
 
-export function TemplateBuilder({ template, onClose }: Props) {
+export function TemplateBuilder({ template, onClose, senderChannelId }: Props) {
     const { t } = useTranslation('communicationTemplateBuilder');
     // The validators' messages live in their own catalog; handing them the builder's `t` renders
     // every problem as a raw key like `bodyRequired`.
@@ -254,6 +256,8 @@ export function TemplateBuilder({ template, onClose }: Props) {
 
     const buildDTO = (): WhatsAppTemplateDTO => ({
         instituteId,
+        // A template stays on the number it was made for.
+        senderChannelId: template ? template.senderChannelId ?? null : senderChannelId || null,
         name: normalizeTemplateName(name.trim()),
         language,
         category,

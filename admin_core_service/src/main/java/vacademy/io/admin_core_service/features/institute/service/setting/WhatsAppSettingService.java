@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vacademy.io.admin_core_service.features.institute.setting_history.InstituteSettingWriter;
+import vacademy.io.admin_core_service.features.institute.dto.settings.WhatsAppNumberRequest;
 import vacademy.io.admin_core_service.features.institute.dto.settings.WhatsAppProviderCredentialsRequest;
 import vacademy.io.admin_core_service.features.institute.dto.settings.SwitchWhatsAppProviderRequest;
 import vacademy.io.admin_core_service.features.institute.dto.settings.WhatsAppProviderStatusResponse;
@@ -89,7 +90,252 @@ public class WhatsAppSettingService {
                                 .credentials(extractCredentials(utilityWhatsapp, "meta", metaWithKeys))
                                 .savedKeys(savedKeys(utilityWhatsapp.path("meta")))
                                 .build()))
+                .numbers(readNumbers(utilityWhatsapp, withKeys))
                 .build();
+    }
+
+    // --- Further numbers of a provider (UTILITY_WHATSAPP.numbers) ---
+    // Each provider's first number stays in its own slot, which every reader of the settings
+    // knows. Messages go from a further number only when a send names it (notification
+    // service: WhatsAppSenderAccounts), or when it is made the default, which swaps it into
+    // the slot.
+
+    static final String NUMBERS = "numbers";
+    private static final List<String> NUMBER_PROVIDERS = List.of("META", "COMBOT", "WATI");
+    /** Fields of a number that are not its keys. */
+    private static final Set<String> NUMBER_OWN_FIELDS = Set.of("id", "provider", "label");
+
+    private List<WhatsAppProviderStatusResponse.NumberDetails> readNumbers(JsonNode utilityWhatsapp,
+            boolean withKeys) {
+        List<WhatsAppProviderStatusResponse.NumberDetails> out = new ArrayList<>();
+        JsonNode numbers = utilityWhatsapp.path(NUMBERS);
+        if (!numbers.isArray()) {
+            return out;
+        }
+        for (JsonNode number : numbers) {
+            String provider = number.path("provider").asText("").toUpperCase(Locale.ROOT);
+            JsonNode shown = withKeys ? number : PublicSettingRedactor.redactValue(number);
+            Map<String, String> creds = new LinkedHashMap<>();
+            shown.fields().forEachRemaining(entry -> {
+                if (!NUMBER_OWN_FIELDS.contains(entry.getKey())) {
+                    creds.put(entry.getKey(), entry.getValue().asText(""));
+                }
+            });
+            out.add(WhatsAppProviderStatusResponse.NumberDetails.builder()
+                    .id(number.path("id").asText(""))
+                    .provider(provider)
+                    .label(number.path("label").asText(""))
+                    .channelId(channelIdOf(provider, number))
+                    .credentials(creds)
+                    .savedKeys(savedKeys(number))
+                    .build());
+        }
+        return out;
+    }
+
+    /** Adds a further number to a provider; returns its id. */
+    @Transactional
+    @org.springframework.cache.annotation.CacheEvict(value = { "openInstituteDetails",
+            "openInstituteDetailsNonBatches" }, key = "#instituteId")
+    public String addNumber(String instituteId, WhatsAppNumberRequest request) {
+        String provider = numberProvider(request);
+        Institute institute = getInstituteLocked(instituteId);
+        ObjectNode root = getMutableSettingNode(institute.getSetting());
+        ObjectNode utilityWhatsapp = getOrCreateUtilityWhatsappNode(root);
+
+        ObjectNode number = objectMapper.createObjectNode();
+        String id = UUID.randomUUID().toString();
+        number.put("id", id);
+        number.put("provider", provider);
+        applyNumberFields(number, request);
+        requireNumberKeys(provider, number);
+        requireUnusedChannel(instituteId, utilityWhatsapp, channelIdOf(provider, number), null);
+
+        numbersArray(utilityWhatsapp).add(number);
+        saveSettings(institute, root);
+        log.info("Added a {} WhatsApp number to institute {}", provider, instituteId);
+        return id;
+    }
+
+    /** Changes a further number's label or keys; a key sent blank keeps the stored one. */
+    @Transactional
+    @org.springframework.cache.annotation.CacheEvict(value = { "openInstituteDetails",
+            "openInstituteDetailsNonBatches" }, key = "#instituteId")
+    public void updateNumber(String instituteId, String numberId, WhatsAppNumberRequest request) {
+        Institute institute = getInstituteLocked(instituteId);
+        ObjectNode root = getMutableSettingNode(institute.getSetting());
+        ObjectNode utilityWhatsapp = getOrCreateUtilityWhatsappNode(root);
+        ObjectNode number = findNumber(utilityWhatsapp, numberId);
+        String provider = number.path("provider").asText("").toUpperCase(Locale.ROOT);
+
+        Map<String, String> sent = request.getCredentials() == null ? Map.of() : request.getCredentials();
+        requireKeysForNewAddress(number, sent);
+        applyNumberFields(number, request);
+        requireNumberKeys(provider, number);
+        requireUnusedChannel(instituteId, utilityWhatsapp, channelIdOf(provider, number), numberId);
+
+        saveSettings(institute, root);
+        log.info("Updated WhatsApp number {} of institute {}", numberId, instituteId);
+    }
+
+    @Transactional
+    @org.springframework.cache.annotation.CacheEvict(value = { "openInstituteDetails",
+            "openInstituteDetailsNonBatches" }, key = "#instituteId")
+    public void removeNumber(String instituteId, String numberId) {
+        Institute institute = getInstituteLocked(instituteId);
+        ObjectNode root = getMutableSettingNode(institute.getSetting());
+        ObjectNode utilityWhatsapp = getOrCreateUtilityWhatsappNode(root);
+        com.fasterxml.jackson.databind.node.ArrayNode numbers = numbersArray(utilityWhatsapp);
+        for (int i = 0; i < numbers.size(); i++) {
+            if (numberId.equals(numbers.get(i).path("id").asText(""))) {
+                numbers.remove(i);
+                saveSettings(institute, root);
+                log.info("Removed WhatsApp number {} of institute {}", numberId, instituteId);
+                return;
+            }
+        }
+        throw new VacademyException(HttpStatus.NOT_FOUND, "WhatsApp number not found");
+    }
+
+    /**
+     * Makes a further number the one messages go from when none is chosen: it takes its
+     * provider's slot, the number that was there becomes a further number, and its provider
+     * becomes the active one. A number connected with Facebook keeps the Meta slot, which is
+     * where its connection is kept.
+     */
+    @Transactional
+    @org.springframework.cache.annotation.CacheEvict(value = { "openInstituteDetails",
+            "openInstituteDetailsNonBatches" }, key = "#instituteId")
+    public void makeNumberDefault(String instituteId, String numberId) {
+        Institute institute = getInstituteLocked(instituteId);
+        ObjectNode root = getMutableSettingNode(institute.getSetting());
+        ObjectNode utilityWhatsapp = getOrCreateUtilityWhatsappNode(root);
+        ObjectNode number = findNumber(utilityWhatsapp, numberId);
+        String provider = number.path("provider").asText("").toUpperCase(Locale.ROOT);
+        String slotName = provider.toLowerCase(Locale.ROOT);
+        if ("meta".equals(slotName) && isConnectedNumber(utilityWhatsapp)) {
+            throw new VacademyException(HttpStatus.CONFLICT,
+                    "The number connected with Facebook stays the first Meta number. Disconnect it first");
+        }
+
+        com.fasterxml.jackson.databind.node.ArrayNode numbers = numbersArray(utilityWhatsapp);
+        for (int i = 0; i < numbers.size(); i++) {
+            if (numberId.equals(numbers.get(i).path("id").asText(""))) {
+                numbers.remove(i);
+                break;
+            }
+        }
+        JsonNode previous = utilityWhatsapp.path(slotName);
+        if (previous.isObject() && holdsAnyKey(previous)) {
+            ObjectNode moved = ((ObjectNode) previous).deepCopy();
+            moved.put("id", UUID.randomUUID().toString());
+            moved.put("provider", provider);
+            numbers.add(moved);
+        }
+        ObjectNode slot = number.deepCopy();
+        slot.remove("id");
+        slot.remove("provider");
+        utilityWhatsapp.set(slotName, slot);
+        utilityWhatsapp.put("provider", provider);
+
+        saveSettings(institute, root);
+        log.info("WhatsApp number {} is now the default of institute {}", numberId, instituteId);
+    }
+
+    private static String numberProvider(WhatsAppNumberRequest request) {
+        String provider = request.getProvider() == null ? "" : request.getProvider().trim().toUpperCase(Locale.ROOT);
+        if (!NUMBER_PROVIDERS.contains(provider)) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST, "Choose Meta, Com.bot or WATI for the number");
+        }
+        return provider;
+    }
+
+    private static void applyNumberFields(ObjectNode number, WhatsAppNumberRequest request) {
+        if (request.getLabel() != null) {
+            number.put("label", request.getLabel().trim());
+        }
+        Map<String, String> sent = request.getCredentials() == null ? Map.of() : request.getCredentials();
+        for (Map.Entry<String, String> entry : sent.entrySet()) {
+            if (NUMBER_OWN_FIELDS.contains(entry.getKey())) {
+                continue;
+            }
+            if (isBlank(entry.getValue()) && holdsKey(number, entry.getKey())) {
+                continue;
+            }
+            number.put(entry.getKey(), entry.getValue() == null ? "" : entry.getValue().trim());
+        }
+    }
+
+    /** The key a number sends with, and the id it is known by. */
+    private static void requireNumberKeys(String provider, JsonNode number) {
+        boolean hasKey = "META".equals(provider)
+                ? !isBlank(number.path("access_token").asText(number.path("accessToken").asText("")))
+                : !isBlank(number.path("apiKey").asText(number.path("api_key").asText("")));
+        if (!hasKey) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST,
+                    "META".equals(provider) ? "Enter the access token" : "Enter the API key");
+        }
+        if (isBlank(channelIdOf(provider, number))) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST,
+                    "WATI".equals(provider) ? "Enter the WhatsApp number" : "Enter the phone number ID");
+        }
+    }
+
+    /** One number is set up once: in this institute, and in no other. */
+    private void requireUnusedChannel(String instituteId, JsonNode utilityWhatsapp, String channelId,
+            String exceptNumberId) {
+        for (String slot : List.of("meta", "combot", "wati")) {
+            if (channelId.equals(channelIdOf(slot.toUpperCase(Locale.ROOT), utilityWhatsapp.path(slot)))) {
+                throw new VacademyException(HttpStatus.CONFLICT, "This number is already set up here");
+            }
+        }
+        for (JsonNode other : utilityWhatsapp.path(NUMBERS)) {
+            String otherId = other.path("id").asText("");
+            String otherProvider = other.path("provider").asText("").toUpperCase(Locale.ROOT);
+            if (!otherId.equals(exceptNumberId) && channelId.equals(channelIdOf(otherProvider, other))) {
+                throw new VacademyException(HttpStatus.CONFLICT, "This number is already set up here");
+            }
+        }
+        if (isNumberInAnotherInstitute(instituteId, channelId)) {
+            throw new VacademyException(HttpStatus.CONFLICT, "This number is set up in another institute");
+        }
+    }
+
+    /** Same names as the notification service's WhatsAppSenderAccounts.channelIdOf. */
+    static String channelIdOf(String provider, JsonNode node) {
+        if (node == null || !node.isObject()) {
+            return null;
+        }
+        List<String> names = switch (provider) {
+            case "META" -> List.of("appId", "phoneNumberId", "phone_number_id");
+            case "COMBOT" -> List.of("phone_number_id", "phoneNumberId");
+            case "WATI" -> List.of("whatsappNumber", "whatsapp_number", "phone_number_id", "phoneNumberId");
+            default -> List.of();
+        };
+        for (String name : names) {
+            String value = node.path(name).asText("");
+            if (!value.isBlank()) {
+                return value.trim();
+            }
+        }
+        return null;
+    }
+
+    private com.fasterxml.jackson.databind.node.ArrayNode numbersArray(ObjectNode utilityWhatsapp) {
+        JsonNode existing = utilityWhatsapp.path(NUMBERS);
+        if (existing.isArray()) {
+            return (com.fasterxml.jackson.databind.node.ArrayNode) existing;
+        }
+        return utilityWhatsapp.putArray(NUMBERS);
+    }
+
+    private ObjectNode findNumber(JsonNode utilityWhatsapp, String numberId) {
+        for (JsonNode number : utilityWhatsapp.path(NUMBERS)) {
+            if (number.isObject() && numberId != null && numberId.equals(number.path("id").asText(""))) {
+                return (ObjectNode) number;
+            }
+        }
+        throw new VacademyException(HttpStatus.NOT_FOUND, "WhatsApp number not found");
     }
 
     /**

@@ -294,6 +294,7 @@ public class CounsellorAssignmentMessenger {
         request.setTemplateName(pool.getWhatsappTemplateName());
         request.setLanguageCode(blankToNull(pool.getWhatsappTemplateLanguage()));
         request.setUserDetails(List.of(Map.of(phone, values)));
+        request.setWhatsappSender(blankToNull(pool.getWhatsappSender()));
         notificationService.sendWhatsappViaUnified(request, pool.getInstituteId());
     }
 

@@ -344,14 +344,24 @@ public class UnifiedSendService implements SendChannelRouter {
 
         String requestedLanguage = request.getLanguageCode() != null && !request.getLanguageCode().isBlank()
                 ? request.getLanguageCode() : "en";
-        Optional<NotificationTemplate> storedTemplate = findWhatsAppTemplate(
-                request.getInstituteId(), request.getTemplateName(), requestedLanguage);
+        // The chosen number's own copy of the template, when it has one (its header and {{n}}
+        // count are what that account approved); else the default number's.
+        String chosenSender = request.getOptions() != null
+                ? blankToNull(request.getOptions().getWhatsappSender()) : null;
+        Optional<NotificationTemplate> storedTemplate = chosenSender != null
+                ? findWhatsAppTemplateOnNumber(request.getInstituteId(), request.getTemplateName(),
+                        requestedLanguage, chosenSender)
+                : Optional.empty();
+        if (storedTemplate.isEmpty()) {
+            storedTemplate = findWhatsAppTemplate(request.getInstituteId(), request.getTemplateName(),
+                    requestedLanguage);
+        }
         // Callers that only know the template's name ask for "en", and a resend repeats whatever
         // the first send asked for. Meta refuses a language the template does not have (#132001).
         String langCode = requestedLanguage;
         if (storedTemplate.isEmpty() || "DELETED".equals(storedTemplate.get().getStatus())) {
             Optional<NotificationTemplate> onlyVersion = findOnlyApprovedWhatsAppTemplate(
-                    request.getInstituteId(), request.getTemplateName());
+                    request.getInstituteId(), request.getTemplateName(), chosenSender);
             if (onlyVersion.isPresent()) {
                 storedTemplate = onlyVersion;
                 langCode = onlyVersion.get().getLanguage();
@@ -555,7 +565,8 @@ public class UnifiedSendService implements SendChannelRouter {
                     // announcement stats/timeline consumers key on the old source strings.
                     isEngagementEngineSend(request) ? request.getOptions().getSource() : null,
                     isEngagementEngineSend(request) ? request.getOptions().getSourceId() : null,
-                    declaredBodyParams);
+                    declaredBodyParams,
+                    request.getOptions() != null ? blankToNull(request.getOptions().getWhatsappSender()) : null);
 
             if (waResults != null) {
                 for (WhatsAppService.WhatsAppSendResult r : waResults) {
@@ -1261,17 +1272,33 @@ public class UnifiedSendService implements SendChannelRouter {
         }
     }
 
+    /** The copy of the template held by a further WhatsApp number. */
+    private Optional<NotificationTemplate> findWhatsAppTemplateOnNumber(
+            String instituteId, String templateName, String language, String senderChannelId) {
+        if (templateName == null || instituteId == null) return Optional.empty();
+        try {
+            return notificationTemplateRepository.findFirstByInstituteIdAndNameAndLanguageAndSenderChannelId(
+                    instituteId, templateName, language, senderChannelId);
+        } catch (Exception e) {
+            log.warn("Failed to load template {} of number {} for institute {}: {}",
+                    templateName, senderChannelId, instituteId, e.getMessage());
+            return Optional.empty();
+        }
+    }
+
     /**
      * The template's one approved version, whatever its language. Empty when there is none, or when
      * it is approved in several languages: which of them the person should get is not ours to guess.
      * Templates synced from WATI carry no language and are left out.
      */
     private Optional<NotificationTemplate> findOnlyApprovedWhatsAppTemplate(
-            String instituteId, String templateName) {
+            String instituteId, String templateName, String senderChannelId) {
         if (templateName == null || instituteId == null) return Optional.empty();
         try {
             List<NotificationTemplate> approved = notificationTemplateRepository
                     .findByInstituteIdAndName(instituteId, templateName).stream()
+                    // The chosen number's copies, or the default number's (no number).
+                    .filter(t -> java.util.Objects.equals(t.getSenderChannelId(), senderChannelId))
                     .filter(t -> "APPROVED".equals(t.getStatus()))
                     .filter(t -> !"EMAIL".equalsIgnoreCase(t.getChannelType()))
                     .filter(t -> t.getLanguage() != null && !t.getLanguage().isBlank())
