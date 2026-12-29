@@ -33,6 +33,7 @@ import {
     EyeSlash,
     BracketsCurly,
     LinkSimple,
+    ListChecks,
 } from '@phosphor-icons/react';
 import { useId, useMemo, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
@@ -44,6 +45,7 @@ import { GenericPropsEditor } from './GenericPropsEditor';
 import { VideoUploadField } from './VideoUploadField';
 import { DocumentUploadField } from './DocumentUploadField';
 import { ScormUploadField } from './ScormUploadField';
+import { ScormResponsesDialog } from './ScormResponsesDialog';
 import { VariantSwitcher } from './VariantSwitcher';
 import { RichTextField } from './RichTextField';
 import { StyleEditor } from './StyleEditor';
@@ -5035,6 +5037,7 @@ const DocumentViewerEditor = ({ component, pageId, updateComponent }: any) => {
 const ScormViewerEditor = ({ component, pageId, updateComponent }: any) => {
     const { t } = useTranslation('managePagesPropertyPanel');
     const { props } = component;
+    const [responsesOpen, setResponsesOpen] = useState(false);
     const updateProp = (key: string, value: any) =>
         updateComponent(pageId, component.id, { props: { ...props, [key]: value } });
     return (
@@ -5085,8 +5088,41 @@ const ScormViewerEditor = ({ component, pageId, updateComponent }: any) => {
                 <Label>{t('scormViewer.showFullScreen')}</Label>
                 <Switch checked={props.showFullScreen !== false} onCheckedChange={(c) => updateProp('showFullScreen', c)} />
             </div>
+            <div className="space-y-2 rounded-md border p-3">
+                <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor={`${component.id}-save-responses`}>
+                        {t('scormViewer.saveResponses')}
+                    </Label>
+                    <Switch
+                        id={`${component.id}-save-responses`}
+                        checked={props.saveResponses === true}
+                        onCheckedChange={(c) => updateProp('saveResponses', c)}
+                    />
+                </div>
+                <p className="text-xs text-gray-500">{t('scormViewer.saveResponsesHelp')}</p>
+                {props.launchUrl && (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="w-full"
+                        onClick={() => setResponsesOpen(true)}
+                    >
+                        <ListChecks className="me-1.5 size-4" aria-hidden="true" />
+                        {t('scormViewer.viewResponses')}
+                    </Button>
+                )}
+            </div>
             <ColorPickerField label={t('faq.backgroundColor')} value={props.backgroundColor || ''} onChange={(c) => updateProp('backgroundColor', c)} />
             <ColorPickerField label={t('header.textColor')} value={props.textColor || ''} onChange={(c) => updateProp('textColor', c)} />
+            {props.launchUrl && (
+                <ScormResponsesDialog
+                    open={responsesOpen}
+                    onOpenChange={setResponsesOpen}
+                    launchUrl={props.launchUrl}
+                    title={props.title || props.heading || ''}
+                />
+            )}
         </div>
     );
 };
