@@ -316,7 +316,9 @@ function getLearnerManagementOptions(
               ]),
         {
             key: 'allowEditCredentials',
-            label: t('learnerManagementOptions.allowEditCredentials'),
+            label: loginRightsEnforced
+                ? t('learnerManagementOptions.allowEditLogins')
+                : t('learnerManagementOptions.allowEditCredentials'),
             defaultValue: LEARNER_MANAGEMENT_DEFAULTS.allowEditCredentials ?? false,
         },
         {

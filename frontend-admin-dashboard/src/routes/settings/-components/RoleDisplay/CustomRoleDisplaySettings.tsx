@@ -314,7 +314,9 @@ const buildLearnerManagementOptions = (
           ]),
     {
         key: 'allowEditCredentials',
-        label: t('learnerManagement.allowEditCredentials'),
+        label: loginRightsEnforced
+            ? t('learnerManagement.allowEditLogins')
+            : t('learnerManagement.allowEditCredentials'),
         defaultValue: LEARNER_MANAGEMENT_DEFAULTS.allowEditCredentials ?? false,
     },
     {

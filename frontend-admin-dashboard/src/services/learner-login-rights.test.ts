@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { learnerLoginAccess, loginsWithheld } from './learner-login-rights';
+import { contactLocked, learnerLoginAccess, loginsWithheld } from './learner-login-rights';
 import type { LearnerManagementSettings } from '@/types/display-settings';
 
 const card = (over: Partial<LearnerManagementSettings> = {}): LearnerManagementSettings => ({
@@ -62,5 +62,15 @@ describe('loginsWithheld', () => {
         expect(loginsWithheld(rights(true))).toBe(false);
         expect(loginsWithheld(rights(false, false))).toBe(false);
         expect(loginsWithheld(undefined)).toBe(false);
+    });
+});
+
+describe('contactLocked', () => {
+    it('follows the right to change logins, and only where the server enforces it', () => {
+        const answer = { view: true, portal: true };
+        expect(contactLocked({ ...answer, enforced: true, edit: false })).toBe(true);
+        expect(contactLocked({ ...answer, enforced: true, edit: true })).toBe(false);
+        expect(contactLocked({ ...answer, enforced: false, edit: false })).toBe(false);
+        expect(contactLocked(undefined)).toBe(false);
     });
 });

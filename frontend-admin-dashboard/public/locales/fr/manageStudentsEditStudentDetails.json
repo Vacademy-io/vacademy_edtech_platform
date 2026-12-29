@@ -54,6 +54,7 @@
         "remove": "Supprimer"
     },
     "fields": {
+        "contactLocked": "Votre rôle ne permet pas de modifier l'e-mail ou le numéro de mobile. Un administrateur peut l'autoriser dans les paramètres d'affichage.",
         "fullName": {
             "label": "Nom complet",
             "placeholder": "ex. Himang Sharma"

@@ -158,6 +158,7 @@
         "allowPortalAccess": "Autoriser l'accès au portail de l'apprenant",
         "allowViewPassword": "Autoriser la consultation du mot de passe de l'apprenant",
         "allowEditCredentials": "Autoriser la modification du nom d'utilisateur et du mot de passe de l'apprenant",
+        "allowEditLogins": "Autoriser la modification du nom d'utilisateur, du mot de passe, de l'e-mail et du téléphone de l'apprenant",
         "openLearnerPortal": "Autoriser l'ouverture du portail de l'apprenant",
         "viewLearnerLogins": "Autoriser la consultation du nom d'utilisateur et du mot de passe de l'apprenant",
         "allowSendResetPasswordMail": "Autoriser l'envoi de l'e-mail de réinitialisation du mot de passe",

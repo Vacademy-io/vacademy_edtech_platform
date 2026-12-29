@@ -15,6 +15,7 @@ import { FileUploadComponent } from '@/components/design-system/file-upload';
 import { useFileUpload } from '@/hooks/use-file-upload';
 
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { contactLocked, useLearnerLoginRights } from '@/services/learner-login-rights';
 import { useEditStudentDetails } from '@/routes/manage-students/students-list/-services/editStudentDetails';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { useStudentSidebar } from '@/routes/manage-students/students-list/-context/selected-student-sidebar-context';
@@ -58,11 +59,18 @@ import { FirstLastNameInputs } from '@/components/common/name-split/FirstLastNam
 // (USER_IDENTIFIER = PHONE). Otherwise a learner without a number must still be
 // editable. The widget can hold a dial-code-only value ("+91"), so blankness is
 // judged by isBlankPhone, not by string length.
-const buildEditStudentDetailsFormSchema = (t: TFunction, phoneRequired = false) =>
+const buildEditStudentDetailsFormSchema = (
+    t: TFunction,
+    phoneRequired = false,
+    contactIsLocked = false
+) =>
     z.object({
         user_id: z.string().min(1, t('manageStudentsEditStudentDetails:validation.required')),
         username: z.string().optional(),
-        email: z.string().email(t('manageStudentsEditStudentDetails:validation.invalidEmail')),
+        // A locked email is sent back as it is stored, which may be blank.
+        email: contactIsLocked
+            ? z.string()
+            : z.string().email(t('manageStudentsEditStudentDetails:validation.invalidEmail')),
         full_name: z.string().min(1, t('manageStudentsEditStudentDetails:validation.required')),
         contact_number: phoneRequired
             ? z.string().refine((v) => !isBlankPhone(v), {
@@ -228,10 +236,11 @@ const controlTypeFor = (fieldType: string | undefined, value: string): string =>
 export const EditStudentDetails = () => {
     const { t } = useTranslation('manageStudentsEditStudentDetails');
     const { data: userIdentifier } = useUserIdentifierSetting();
-    const phoneRequired = userIdentifier === 'PHONE';
+    const contactIsLocked = contactLocked(useLearnerLoginRights().data);
+    const phoneRequired = userIdentifier === 'PHONE' && !contactIsLocked;
     const editStudentDetailsFormSchema = useMemo(
-        () => buildEditStudentDetailsFormSchema(t, phoneRequired),
-        [t, phoneRequired]
+        () => buildEditStudentDetailsFormSchema(t, phoneRequired, contactIsLocked),
+        [t, phoneRequired, contactIsLocked]
     );
     const { selectedStudent, setSelectedStudent } = useStudentSidebar();
     const { data: studentDetails } = useGetStudentDetails(selectedStudent?.user_id || '');
@@ -698,7 +707,8 @@ export const EditStudentDetails = () => {
                             inputType="text"
                             inputPlaceholder={t('fields.email.placeholder')}
                             className="w-full sm:w-full"
-                            required={true}
+                            required={!contactIsLocked}
+                            disabled={contactIsLocked}
                             label={t('fields.email.label')}
                             error={form.formState.errors.email?.message}
                         />
@@ -722,7 +732,13 @@ export const EditStudentDetails = () => {
                                 name="contact_number"
                                 control={form.control}
                                 required={phoneRequired}
+                                disabled={contactIsLocked}
                             />
+                            {contactIsLocked && (
+                                <p className="mt-1 text-caption text-neutral-500">
+                                    {t('fields.contactLocked')}
+                                </p>
+                            )}
                             {form.formState.errors.contact_number?.message && (
                                 <p className="mt-1 text-caption text-danger-600">
                                     {form.formState.errors.contact_number?.message}

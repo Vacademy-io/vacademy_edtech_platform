@@ -420,8 +420,11 @@ export const EditLeadDetails = ({ compact = false }: { compact?: boolean }) => {
                 });
             setOpenDialog(false);
         },
-        onError: () => {
-            toast.error(t('toast.updateError'));
+        onError: (error: unknown) => {
+            // A lead who is a learner too: only some roles may change their email and number.
+            const refusal = (error as { response?: { status?: number; data?: { ex?: string } } })
+                ?.response;
+            toast.error((refusal?.status === 403 && refusal.data?.ex) || t('toast.updateError'));
         },
     });
 

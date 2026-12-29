@@ -78,8 +78,10 @@ export const useEditStudentDetails = () => {
                 queryKey: ['GET_USER_CREDENTIALS', selectedStudent?.user_id || ''],
             });
         },
-        onError: () => {
-            toast.error(t('updateError'));
+        onError: (error: unknown) => {
+            const refusal = (error as { response?: { status?: number; data?: { ex?: string } } })
+                ?.response;
+            toast.error((refusal?.status === 403 && refusal.data?.ex) || t('updateError'));
         },
     });
 };

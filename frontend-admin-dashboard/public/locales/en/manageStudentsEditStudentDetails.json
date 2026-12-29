@@ -54,6 +54,7 @@
         "remove": "Remove"
     },
     "fields": {
+        "contactLocked": "Your role cannot change the email or mobile number. An admin can allow it in Settings, under Display Settings.",
         "fullName": {
             "label": "Full Name",
             "placeholder": "e.g. Himang Sharma"

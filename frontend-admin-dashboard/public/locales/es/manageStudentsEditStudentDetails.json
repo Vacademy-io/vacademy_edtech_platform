@@ -54,6 +54,7 @@
         "remove": "Quitar"
     },
     "fields": {
+        "contactLocked": "Su rol no puede cambiar el correo ni el número de móvil. Un administrador puede permitirlo en los ajustes de visualización.",
         "fullName": {
             "label": "Nombre completo",
             "placeholder": "p. ej. Himang Sharma"

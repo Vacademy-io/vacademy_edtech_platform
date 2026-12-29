@@ -79,6 +79,13 @@ export const useLearnerLoginRights = () => {
 export const loginsWithheld = (rights: LearnerLoginRights | null | undefined): boolean =>
     !!rights?.enforced && !rights.view;
 
+/**
+ * Whether the server keeps a learner's email and mobile number from being changed by the signed-in
+ * person: a learner signs in with them, so they go with the right to change the login.
+ */
+export const contactLocked = (rights: LearnerLoginRights | null | undefined): boolean =>
+    !!rights?.enforced && !rights.edit;
+
 /** {@link loginsWithheld} for the signed-in person; `true` until the server has answered. */
 export const useLoginsWithheld = (): boolean => {
     const rights = useLearnerLoginRights();

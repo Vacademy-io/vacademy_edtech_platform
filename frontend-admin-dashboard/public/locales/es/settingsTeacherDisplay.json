@@ -191,6 +191,7 @@
         "allowPortalAccess": "Permitir acceso al portal del estudiante",
         "allowViewPassword": "Permitir ver la contraseña del estudiante",
         "allowEditCredentials": "Permitir editar el nombre de usuario y la contraseña del estudiante",
+        "allowEditLogins": "Permitir editar el usuario, la contraseña, el correo y el teléfono del estudiante",
         "openLearnerPortal": "Permitir abrir el portal del estudiante",
         "viewLearnerLogins": "Permitir ver el usuario y la contraseña del estudiante",
         "allowSendResetPasswordMail": "Permitir enviar el correo de restablecimiento de contraseña",
