@@ -12,6 +12,7 @@ import vacademy.io.admin_core_service.features.engagement.entity.EngagementEngin
 import vacademy.io.admin_core_service.features.engagement.repository.EngagementEngineRepository;
 import vacademy.io.admin_core_service.features.engagement.repository.EngagementMemberRepository;
 import vacademy.io.admin_core_service.features.engagement.service.EngagementApprovalDigestDao;
+import vacademy.io.admin_core_service.features.engagement.service.EngagementAutomationSettings;
 import vacademy.io.admin_core_service.features.engagement.service.EngagementPointsOfContact;
 import vacademy.io.admin_core_service.features.institute.service.InstituteTimezoneService;
 
@@ -23,8 +24,8 @@ import java.util.Set;
 /**
  * Stage 7, plan H3 / M7: at 09:00 in each institute's time zone, its admins and the people chosen on
  * its engines get the Action Center of the last 24 hours by email (and on the bell). Nothing is sent
- * on a day with no activity and nothing waiting. OFF unless engagement.daily-email.enabled=true: who gets it
- * must become an engagement setting before it is switched on.
+ * on a day with no activity and nothing waiting. Per engine: only an engine that switched its daily email on
+ * (Automations section) sends one, at the hour it chose, to the people it chose.
  */
 @Service
 @Slf4j
@@ -39,14 +40,15 @@ public class EngagementDailyEmailJob {
     private final InstituteTimezoneService timezoneService;
     private final ObjectMapper objectMapper;
 
-    @Value("${engagement.daily-email.enabled:false}")
+    /** Master switch for the platform. Each engine still has to switch its own daily email on. */
+    @Value("${engagement.daily-email.enabled:true}")
     private boolean enabled;
-
-    @Value("${engagement.daily-email.hour:9}")
-    private int hour;
 
     @Value("${engagement.approval-digest.default-host:dash.vacademy.io}")
     private String defaultHost;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private EngagementAutomationSettings automationSettings;
 
     @Scheduled(cron = "${engagement.daily-email.cron:0 15 * * * *}")
     @SchedulerLock(name = "EngagementDailyEmail", lockAtMostFor = "PT40M", lockAtLeastFor = "PT20M")
@@ -56,35 +58,37 @@ public class EngagementDailyEmailJob {
         int sent = 0;
         for (String instituteId : memberRepository.institutesWithLiveEngines()) {
             try {
-                if (now.atZone(timezoneService.getZone(instituteId)).getHour() != hour) continue;
-                if (sendFor(instituteId, now)) sent++;
+                int hour = now.atZone(timezoneService.getZone(instituteId)).getHour();
+                for (EngagementEngine engine : EngagementAutomationSettings.withOn(
+                        engineRepository.findByInstituteIdOrderByCreatedAtDesc(instituteId),
+                        EngagementAutomationSettings.DAILY_EMAIL)) {
+                    int wanted = EngagementAutomationSettings.setting(engine, EngagementAutomationSettings.DAILY_EMAIL)
+                            .path("hour").asInt(9);
+                    if (hour != wanted) continue;
+                    if (sendFor(engine, now)) sent++;
+                }
             } catch (Exception e) {
                 log.warn("Daily engagement email failed for institute {}: {}", instituteId, e.getMessage());
             }
         }
-        if (sent > 0) log.info("Daily engagement email: sent for {} institute(s)", sent);
+        if (sent > 0) log.info("Daily engagement email: sent for {} engine(s)", sent);
     }
 
-    boolean sendFor(String instituteId, Instant now) {
-        EngagementActionCenter ac = actionCenter.build(instituteId, 1, true);
+    /** This engine's day, to the people it chose. Nothing when it chose nobody or nothing happened. */
+    boolean sendFor(EngagementEngine engine, Instant now) {
+        List<String> to = automationSettings.recipients(engine, EngagementAutomationSettings.DAILY_EMAIL);
+        if (to.isEmpty()) return false;
+        String instituteId = engine.getInstituteId();
+        EngagementActionCenter ac = actionCenter.buildForEngine(instituteId, engine.getId(), 1);
         String host = digestDao.adminPortalHost(instituteId);
         if (host == null || host.isBlank()) host = defaultHost;
         String url = (host.startsWith("http") ? host : "https://" + host).replaceAll("/+$", "")
                 + "/engagement-engines/dashboard";
-        EngagementDailyEmail.Mail mail = EngagementDailyEmail.build(null, ac, url);
+        EngagementDailyEmail.Mail mail = EngagementDailyEmail.build(engine.getName(), ac, url);
         if (mail == null) return false;
-        Set<String> contacts = new LinkedHashSet<>();
-        for (EngagementEngine e : engineRepository.findByInstituteIdOrderByCreatedAtDesc(instituteId)) {
-            if ("ARCHIVED".equals(e.getStatus()) || "DRAFT".equals(e.getStatus())) continue;
-            try {
-                contacts.addAll(objectMapper.readValue(e.getNotifyUserIds() == null ? "[]" : e.getNotifyUserIds(),
-                        new TypeReference<List<String>>() {}));
-            } catch (Exception ignored) {
-                // an engine with unreadable contacts adds nobody
-            }
-        }
-        pointsOfContact.alertTeam(instituteId, contacts, mail.title(), mail.html(), "ENGAGEMENT_DAILY_REPORT",
-                instituteId + ":" + now.atZone(timezoneService.getZone(instituteId)).toLocalDate());
+        pointsOfContact.alertUsers(instituteId, to, mail.title() + " (" + engine.getName() + ")", mail.html(),
+                "ENGAGEMENT_DAILY_REPORT",
+                engine.getId() + ":" + now.atZone(timezoneService.getZone(instituteId)).toLocalDate());
         return true;
     }
 }

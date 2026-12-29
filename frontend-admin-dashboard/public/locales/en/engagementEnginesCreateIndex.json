@@ -317,5 +317,51 @@
             "CAMPUS_VISIT": "Visit the campus"
         },
         "needInput": "Add the programmes, the fees or the last date first."
+    },
+    "automations": {
+        "title": "Automations",
+        "hint": "What this engine does on its own besides messaging leads. Each is off until you switch it on, and goes only to the people you tick.",
+        "lead": "Off by default. Turn on only what you want, and choose who receives it.",
+        "sendTo": "Send to",
+        "contacts": "This engine's team contacts (above)",
+        "admins": "All admins of the institute",
+        "nobody": "Nobody is ticked, so nothing will be sent.",
+        "dailyEmail": {
+            "title": "Daily report email",
+            "hint": "Every morning: what needs a person, the numbers, positive replies, demos, AI calls and what has stopped, for this engine.",
+            "at": "Send at"
+        },
+        "alerts": {
+            "title": "Live alerts",
+            "hint": "An email and bell when something stops, checked every 15 minutes. Each problem alerts once.",
+            "which": "Which alerts",
+            "kind": {
+                "DECIDING": "The engine has decided nothing for 6 hours while people are due",
+                "SENDING": "Automatic messages are 6 hours late",
+                "AI_CALLS": "AI calls have waited 2 hours to be dialled",
+                "WHATSAPP_FAILING": "More than a fifth of WhatsApp messages failed (once a day)",
+                "REPLY_WAITING": "An interested reply has waited 2 hours for an answer"
+            },
+            "counsellor": "The lead's counsellor (for a waiting reply)"
+        },
+        "demo": {
+            "title": "Demo result reminders",
+            "hint": "After a demo with this engine's lead, remind someone to record the result, and list missing results each morning.",
+            "remind": "Remind",
+            "host": "The person who held the meeting",
+            "counsellor": "The lead's counsellor (the host if none)",
+            "escalate": "If still no result after",
+            "never": "Never escalate",
+            "days_one": "{{count}} day, tell:",
+            "days_other": "{{count}} days, tell:"
+        },
+        "reassign": {
+            "title": "Give an unworked interested lead to another counsellor",
+            "hint": "When a lead this engine handed over is not contacted by the escalation time, the pool gives it to the next counsellor and tells both."
+        },
+        "sweep": {
+            "title": "Pick up leads with no counsellor",
+            "hint": "Every 15 minutes, leads in this engine's lists that the pool could not place when they arrived (nobody on shift) go to the next counsellor."
+        }
     }
 }

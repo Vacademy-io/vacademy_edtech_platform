@@ -129,6 +129,27 @@ public class EngagementPointsOfContact {
         return send(new ArrayList<>(byId.values()), instituteId, title, htmlBody, sourceKind, sourceId);
     }
 
+    /**
+     * Email and bell to exactly these people (an engine's chosen recipients), nobody else. Nothing is sent
+     * when the list is empty.
+     */
+    public int alertUsers(String instituteId, java.util.Collection<String> userIds, String title, String htmlBody,
+                          String sourceKind, String sourceId) {
+        List<String> ids = userIds == null ? List.of() : userIds.stream()
+                .filter(id -> id != null && !id.isBlank()).distinct().toList();
+        if (ids.isEmpty()) return 0;
+        List<UserDTO> people = new ArrayList<>();
+        try {
+            for (UserDTO u : authService.getUsersFromAuthServiceByUserIds(ids)) {
+                if (u != null && u.getId() != null) people.add(u);
+            }
+        } catch (Exception e) {
+            log.warn("Alert '{}': could not resolve the chosen people: {}", title, e.getMessage());
+            return 0;
+        }
+        return send(people, instituteId, title, htmlBody, sourceKind, sourceId);
+    }
+
     private int send(List<UserDTO> people, String instituteId, String title, String htmlBody,
                      String sourceKind, String sourceId) {
         if (people.isEmpty()) {
@@ -159,6 +180,11 @@ public class EngagementPointsOfContact {
             log.warn("Alert '{}': bell alert failed: {}", title, e.getMessage());
         }
         return emailed;
+    }
+
+    /** The lead's own counsellor, or null (never an admin in their place). */
+    public String counsellorOf(String instituteId, String leadUserId) {
+        return assignedCounsellor(instituteId, leadUserId);
     }
 
     private String assignedCounsellor(String instituteId, String leadUserId) {

@@ -74,6 +74,8 @@ export interface ChannelsExtras {
     interestedContactMinutes?: number;
     /** CRM actions the engine may propose: a type, or {type, auto} once set to run on its own. */
     actions?: CrmActionEntry[];
+    /** What the engine does on its own besides messaging leads; each off until switched on. */
+    automations?: import('../-components/AutomationsSettings').Automations;
 }
 
 export type CrmActionEntry = string | { type: string; auto?: boolean };
