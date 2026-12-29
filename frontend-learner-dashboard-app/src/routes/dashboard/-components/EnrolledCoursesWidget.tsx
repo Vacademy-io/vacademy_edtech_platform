@@ -18,6 +18,8 @@ import { usePlayTheme } from "@/hooks/use-play-theme";
 import { useCleanerPlayTheme } from "@/hooks/use-cleaner-play-theme";
 import { useCorporateTheme } from "@/hooks/use-corporate-theme";
 import { useDefaultTheme } from "@/hooks/use-default-theme";
+import { useCoachingTheme } from "@/hooks/use-coaching-theme";
+import { CoachingCourseRows, CoachingCoursesFrame } from "./coaching/CoachingCourseRows";
 import { getPublicUrlWithoutLogin } from "@/services/upload_file";
 import {
   fetchEnrolledCourses,
@@ -344,6 +346,8 @@ const ClassicEnrolledCoursesWidget: React.FC<{ className?: string; narrow?: bool
   // No skin picked: the courses are a grid of cover cards under one heading.
   // Vibrant shares the "default" tokens below but keeps the row layout.
   const isDefaultLook = useDefaultTheme();
+  // Coaching carries Corporate's class too, so it is asked for first below.
+  const isCoaching = useCoachingTheme();
   const skin: Skin = isPlay
     ? "play"
     : isCleanerPlay
@@ -742,6 +746,14 @@ const ClassicEnrolledCoursesWidget: React.FC<{ className?: string; narrow?: bool
   );
   const defaultGrid = skin === "default" && isDefaultLook;
 
+  const viewAllLabel = t("enrolledCourses.viewAll", { courses: coursesLabel.toLocaleLowerCase() });
+  // Coaching: a heading on the page, then outlined rows with room between them.
+  const coachingFrame = (rows: React.ReactNode) => (
+    <CoachingCoursesFrame title={coursesLabel} viewAllLabel={viewAllLabel}>
+      {rows}
+    </CoachingCoursesFrame>
+  );
+
   // Corporate: the courses are rows of one titled card, not a card each.
   const corporateFrame = (rows: React.ReactNode) => (
     <section
@@ -800,6 +812,15 @@ const ClassicEnrolledCoursesWidget: React.FC<{ className?: string; narrow?: bool
         ))}
       </>
     );
+    if (isCoaching)
+      return coachingFrame(
+        Array.from({ length: 3 }, (_, i) => (
+          <div key={i} className="flex min-h-16 items-center gap-3 rounded-xl border border-border p-3 sm:px-4">
+            <div className="size-12 shrink-0 animate-pulse rounded-lg bg-muted" />
+            <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
+          </div>
+        )),
+      );
     if (skin === "corporate") return corporateFrame(skeletonRows);
     if (defaultGrid)
       return defaultFrame(
@@ -854,6 +875,8 @@ const ClassicEnrolledCoursesWidget: React.FC<{ className?: string; narrow?: bool
       </div>
     );
 
+    if (isCoaching)
+      return coachingFrame(<div className="rounded-xl border border-border px-5 py-6">{empty}</div>);
     if (skin === "corporate") return corporateFrame(<div className="px-5 py-6">{empty}</div>);
     // Default look: the same heading as the loaded state, over one floating card.
     if (defaultGrid)
@@ -866,6 +889,18 @@ const ClassicEnrolledCoursesWidget: React.FC<{ className?: string; narrow?: bool
     return <section className={cn(s.shell, className)}>{empty}</section>;
   }
 
+  if (isCoaching)
+    return (
+      <CoachingCourseRows
+        title={coursesLabel}
+        courses={visible}
+        canResume={(course) => course.state !== "COMPLETED" && !!getResumeForCourse(resumeScope, course.id)}
+        onOpen={openCourseDetails}
+        onResume={openCourse}
+        onViewAll={viewAll}
+        viewAllLabel={viewAllLabel}
+      />
+    );
   if (skin === "corporate") return corporateFrame(visible.map(renderCourseWidget));
   if (defaultGrid) return defaultFrame(visible.map(renderDefaultCard));
 

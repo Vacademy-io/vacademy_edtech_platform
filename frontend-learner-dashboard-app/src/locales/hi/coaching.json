@@ -1,0 +1,44 @@
+{
+  "home": {
+    "yourCourse": "आपका {{course}}",
+    "chooseCourse": "{{course}}. अपने सभी {{courses}} देखें",
+    "allCourses": "सभी {{courses}}",
+    "openCourse": "{{course}} खोलें",
+    "percentDone": "{{percent}}% पूरा",
+    "quickLinks": "त्वरित लिंक",
+    "tileWithCount": "{{label}}, {{count}}",
+    "more": "और",
+    "viewSchedule": "शेड्यूल देखें"
+  },
+  "pages": {
+    "tests": "टेस्ट",
+    "reports": "रिपोर्ट",
+    "attendance": "उपस्थिति",
+    "chat": "संदेश",
+    "mentors": "मेंटर",
+    "dailyTasks": "रोज़ के काम",
+    "syllabus": "सिलेबस",
+    "fees": "फ़ीस",
+    "surveys": "सर्वे",
+    "referral": "रेफ़रल"
+  },
+  "course": {
+    "back": "वापस जाएँ",
+    "search": "{{slides}} खोजें",
+    "onlyUnfinished": "केवल अधूरे",
+    "studyMaterial": "अध्ययन सामग्री",
+    "materialCode": "SM",
+    "notes_one": "{{count}} नोट",
+    "notes_other": "{{count}} नोट्स",
+    "countOf": "{{count}} {{slides}}",
+    "done": "{{count}} पूरे",
+    "continue": "जारी रखें",
+    "finished": "पूरा हुआ",
+    "started": "शुरू किया",
+    "locked": "बंद",
+    "noSlides": "यहाँ अभी कोई {{slides}} नहीं है",
+    "noMatch": "कुछ नहीं मिला",
+    "loadFailed": "यह सूची लोड नहीं हो सकी।",
+    "retry": "फिर से कोशिश करें"
+  }
+}

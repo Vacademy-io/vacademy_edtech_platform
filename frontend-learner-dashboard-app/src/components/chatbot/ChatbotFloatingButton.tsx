@@ -15,7 +15,8 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { LauncherPeek } from "./LauncherPeek";
 import { useFunTheme } from "@/hooks/use-fun-theme";
 import { useStudentLayout } from "@/hooks/use-student-layout";
-import { funAddsBottomBar, funLessonOwnsFoot } from "@/components/common/layout-container/fun-bottom-bar";
+import { coachingAddsBottomBar, funAddsBottomBar, funLessonOwnsFoot } from "@/components/common/layout-container/fun-bottom-bar";
+import { useCoachingTheme } from "@/hooks/use-coaching-theme";
 
 // Fallbacks when the institute hasn't configured launcher_settings
 const DEFAULT_NUDGE_INTERVAL_S = 120; // reveal the pill once every 2 minutes
@@ -72,9 +73,11 @@ export const ChatbotFloatingButton = () => {
   // skins, Fun and its looks, or an institute's own layout), not over it.
   const layout = useStudentLayout();
   const isFunTheme = useFunTheme();
+  const isCoaching = useCoachingTheme();
   const hasBottomTabBar =
     layout.showBottomBar ||
-    (funAddsBottomBar(isFunTheme, layout) && !funLessonOwnsFoot(location.pathname));
+    ((funAddsBottomBar(isFunTheme, layout) || coachingAddsBottomBar(isCoaching, layout)) &&
+      !funLessonOwnsFoot(location.pathname));
   const bottomBarOnLargeScreens = hasBottomTabBar && layout.device !== "mobile";
 
   const [isHovered, setIsHovered] = useState(false);

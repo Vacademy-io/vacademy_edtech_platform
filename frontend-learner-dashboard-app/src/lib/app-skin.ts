@@ -1,6 +1,6 @@
 /**
- * The app skin class on <html> (Vibrant, Play, Cleaner Play, Corporate, Fun,
- * Neon City) and its suspension while an exam screen with its own look is open.
+ * The app skin class on <html> (Vibrant, Play, Cleaner Play, Corporate, Coaching,
+ * Fun, Neon City) and its suspension while an exam screen with its own look is open.
  *
  * Play and Cleaner Play are one family. Both carry ui-play: the shared screens,
  * the white cards, the institute's colour on the button. Play adds ui-play-vivid,
@@ -32,6 +32,7 @@ export const APP_SKIN_CLASSES = [
   "ui-calm",
   "ui-pulse",
   "ui-clinic",
+  "ui-coaching",
 ] as const;
 
 export type AppSkinClass = (typeof APP_SKIN_CLASSES)[number];
@@ -67,7 +68,9 @@ export const isAppSkinSuspended = (): boolean => suspendCount > 0;
  * The classes <html> carries for a skin value. Neon City, Stage, Calm and Pulse
  * are drawn on Fun's screens, so each carries ui-fun as well: every Fun rule and every useFunTheme()
  * reader applies, and the ui-neon-city sheet repaints them. Play carries ui-play
- * and ui-play-vivid; Cleaner Play carries ui-play only.
+ * and ui-play-vivid; Cleaner Play carries ui-play only. Coaching is drawn on
+ * Corporate's pages, so it carries ui-corporate as well: every `corp:` class
+ * applies, and the `coach:` classes and the ui-coaching sheet repaint them.
  */
 export function uiSkinClasses(skin: string | null | undefined): AppSkinClass[] {
   switch (skin) {
@@ -91,6 +94,8 @@ export function uiSkinClasses(skin: string | null | undefined): AppSkinClass[] {
       return ["ui-fun", "ui-pulse"];
     case "clinic":
       return ["ui-fun", "ui-clinic"];
+    case "coaching":
+      return ["ui-corporate", "ui-coaching"];
     default:
       return [];
   }

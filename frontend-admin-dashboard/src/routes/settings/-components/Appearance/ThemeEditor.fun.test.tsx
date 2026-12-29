@@ -127,6 +127,7 @@ describe('ThemeEditor and the Fun skin', () => {
             'calm',
             'pulse',
             'clinic',
+            'coaching',
         ]) {
             expect(radio(`learnerUi.skin.${skin}`)).toBeTruthy();
         }
@@ -269,5 +270,10 @@ describe('legacySkinFor', () => {
             expect(legacySkinFor(skin, null)).toBe('cleanerPlay');
             expect(legacySkinFor('default', skin)).toBe('default');
         }
+        // Coaching is built on Corporate, which every app knows.
+        expect(legacySkinFor('coaching', null)).toBe('corporate');
+        expect(legacySkinFor('coaching', 'fun')).toBe('corporate');
+        expect(legacySkinFor('fun', 'coaching')).toBe('cleanerPlay');
+        expect(legacySkinFor('default', 'coaching')).toBe('default');
     });
 });

@@ -80,7 +80,8 @@ export type StudentUiType =
     | 'stage'
     | 'calm'
     | 'pulse'
-    | 'clinic';
+    | 'clinic'
+    | 'coaching';
 
 /** What each axis falls back to when the institute has saved nothing. */
 export const UI_AXIS_DEFAULTS = {

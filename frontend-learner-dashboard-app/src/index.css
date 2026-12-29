@@ -10,6 +10,9 @@
 @import './styles/cleaner-play-theme.css';
 /* Corporate Theme - restrained, dense, structural skin */
 @import './styles/corporate-theme.css';
+/* Coaching - a coaching-class app drawn on Corporate's pages; rides on
+   ui-corporate, so it must come after it */
+@import './styles/coaching-theme.css';
 /* Default look (no skin picked) - every rule is keyed on the absence of a
    skin class, so it reaches no skinned page */
 @import './styles/default-theme.css';

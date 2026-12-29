@@ -11,6 +11,9 @@ export function funAddsBottomBar(
   return isFunTheme && !layout.showBottomBar && layout.placement === "auto" && layout.device === "mobile";
 }
 
+/** The Coaching skin adds the same phone tab bar on the same terms. */
+export const coachingAddsBottomBar = funAddsBottomBar;
+
 /**
  * The lesson viewer (the course "slides" route) draws its own Fun bar at the foot of
  * a phone screen, with Previous and Next, as on the boards. The bottom bar the Fun

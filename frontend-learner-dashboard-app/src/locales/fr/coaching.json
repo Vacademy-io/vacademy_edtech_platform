@@ -1,0 +1,45 @@
+{
+  "home": {
+    "yourCourse": "Votre {{course}}",
+    "chooseCourse": "{{course}}. Afficher tous vos {{courses}}",
+    "allCourses": "Tous les {{courses}}",
+    "openCourse": "Ouvrir {{course}}",
+    "percentDone": "{{percent}} % terminé",
+    "quickLinks": "Accès rapides",
+    "tileWithCount": "{{label}}, {{count}}",
+    "more": "Plus",
+    "viewSchedule": "Voir le planning"
+  },
+  "pages": {
+    "tests": "Tests",
+    "reports": "Rapports",
+    "attendance": "Présence",
+    "chat": "Messages",
+    "mentors": "Mentors",
+    "dailyTasks": "Tâches du jour",
+    "syllabus": "Programme",
+    "fees": "Frais",
+    "surveys": "Sondages",
+    "referral": "Parrainage"
+  },
+  "course": {
+    "back": "Retour",
+    "search": "Rechercher : {{slides}}",
+    "onlyUnfinished": "Non terminés uniquement",
+    "studyMaterial": "Supports de cours",
+    "materialCode": "SC",
+    "notes_one": "{{count}} support",
+    "notes_other": "{{count}} supports",
+    "notes_many": "{{count}} supports",
+    "countOf": "{{count}} {{slides}}",
+    "done": "{{count}} terminés",
+    "continue": "Continuer",
+    "finished": "Terminé",
+    "started": "Commencé",
+    "locked": "Verrouillé",
+    "noSlides": "Pas encore de {{slides}} ici",
+    "noMatch": "Aucun résultat",
+    "loadFailed": "Impossible de charger cette liste.",
+    "retry": "Réessayer"
+  }
+}

@@ -76,6 +76,7 @@ import { refreshThemeRoleSettings, resolveUiSkin } from "@/utils/institute-theme
 import { applyAppSkinClass, uiSkinClasses } from "@/lib/app-skin";
 import { useFunSkinRuntime } from "@/components/design-system/fun/use-fun-skin-runtime";
 import { usePlaySkinRuntime } from "@/components/design-system/play/use-play-skin-runtime";
+import { useCoachingSkinRuntime } from "@/components/design-system/coaching/use-coaching-skin-runtime";
 import { matchesCataloguePost } from "@/lib/catalogue-post-route";
 import { clearArrivalTokens, readArrivalTokens } from "@/lib/auth/arrival-tokens";
 import { isReaderBlockedPath } from "@/lib/reader-blocked-paths";
@@ -290,6 +291,8 @@ const RootComponent = () => {
   useFunSkinRuntime();
   // Play skin only: the institute's colour as Play's button, wash and ink shades.
   usePlaySkinRuntime();
+  // Coaching: its header, ink and washes, from the institute's live colour.
+  useCoachingSkinRuntime();
   const { setUpdateAvailable } = useUpdate();
   const { setOtaUpdate, setOtaDownloading, setOtaAutoUpdating } =
     useOtaUpdate();
@@ -477,7 +480,8 @@ const RootComponent = () => {
         override === "stage" ||
         override === "calm" ||
         override === "pulse" ||
-        override === "clinic"
+        override === "clinic" ||
+        override === "coaching"
       ) {
         applyUiType(override);
       } else {
@@ -573,7 +577,7 @@ const RootComponent = () => {
         /* ignore */
       }
       if (
-        !["vibrant", "default", "play", "cleanerPlay", "corporate", "fun", "neonCity", "stage", "calm", "pulse", "clinic"].includes(
+        !["vibrant", "default", "play", "cleanerPlay", "corporate", "fun", "neonCity", "stage", "calm", "pulse", "clinic", "coaching"].includes(
           override
         )
       ) {

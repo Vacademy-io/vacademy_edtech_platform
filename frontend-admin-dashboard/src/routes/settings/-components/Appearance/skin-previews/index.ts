@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import type { StudentUiType } from '@/types/theme-role-settings';
 import { CleanerPlayModel } from './CleanerPlayModel';
+import { CoachingModel } from './CoachingModel';
 import { CorporateModel } from './CorporateModel';
 import { DefaultModel } from './DefaultModel';
 import { FunModel } from './FunModel';
@@ -23,6 +24,7 @@ export const SKIN_MODELS: Record<StudentUiType, ComponentType<SkinModelProps>> =
     calm: CalmModel,
     pulse: PulseModel,
     clinic: ClinicModel,
+    coaching: CoachingModel,
 };
 
 /** The order the picker lists them in. */
@@ -32,6 +34,7 @@ export const SKIN_ORDER: ReadonlyArray<StudentUiType> = [
     'play',
     'cleanerPlay',
     'corporate',
+    'coaching',
     'fun',
     'neonCity',
     'stage',

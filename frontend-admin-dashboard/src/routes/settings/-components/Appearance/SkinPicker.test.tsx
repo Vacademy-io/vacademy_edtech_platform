@@ -21,6 +21,7 @@ const ALL_SKINS: StudentUiType[] = [
     'play',
     'cleanerPlay',
     'corporate',
+    'coaching',
     'fun',
     'neonCity',
     'stage',
@@ -154,6 +155,10 @@ describe('SkinPicker', () => {
         expect(screen.getByText('learnerUi.skin.blurb.fun')).toBeTruthy();
         // Fun says what older learner apps show instead.
         expect(screen.getByText('learnerUi.skin.funFallback')).toBeTruthy();
+        // Coaching stands on Corporate there, and says so.
+        fireEvent.click(radio('coaching'));
+        expect(screen.getByText('learnerUi.skin.corporateFallback')).toBeTruthy();
+        expect(screen.queryByText('learnerUi.skin.funFallback')).toBeNull();
     });
 
     it('switches the big preview between Home, Lesson and Quiz result', () => {

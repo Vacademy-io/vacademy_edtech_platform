@@ -80,7 +80,8 @@ export type StudentUiTypeMirror =
   | "stage"
   | "calm"
   | "pulse"
-  | "clinic";
+  | "clinic"
+  | "coaching";
 
 export type UiDensity = "compact" | "default" | "comfortable";
 export type UiCorners = "sharp" | "rounded" | "pill";

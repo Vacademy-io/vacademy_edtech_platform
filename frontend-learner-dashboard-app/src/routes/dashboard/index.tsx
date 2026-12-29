@@ -123,6 +123,9 @@ import { useCleanerPlayTheme } from "@/hooks/use-cleaner-play-theme";
 import { useFunTheme } from "@/hooks/use-fun-theme";
 import { useCorporateTheme } from "@/hooks/use-corporate-theme";
 import { useDefaultTheme } from "@/hooks/use-default-theme";
+import { useCoachingTheme } from "@/hooks/use-coaching-theme";
+import { CoachingHomeHeader } from "./-components/coaching/CoachingHomeHeader";
+import { CoachingQuickTiles, type QuickFigure } from "./-components/coaching/CoachingQuickTiles";
 import { FunHomeTop } from "./-components/fun/FunHomeTop";
 import { FunTodayCards, type FunTodayInput } from "./-components/fun/FunTodayCards";
 import { CustomWidgetCard } from "./-components/CustomWidgetCard";
@@ -415,6 +418,9 @@ function DashboardComponent() {
   // Corporate arranges the classic home as a work dashboard: the figures lead
   // the page, the hero opens the main column and points join the side column.
   const isCorporateTheme = useCorporateTheme();
+  // Coaching rides on Corporate (both are true): a dark header with the
+  // learner's course, their menu as a grid of icons, the next classes, courses.
+  const isCoaching = useCoachingTheme();
   const isDefaultLook = useDefaultTheme();
   const gamificationInRail = isCorporateTheme || isDefaultLook;
   // Where the Fun greeting row is drawn (full width above the columns).
@@ -1470,6 +1476,50 @@ function DashboardComponent() {
       }
     />
   );
+  // Coaching: the same three figures as the stat cards, with their switches,
+  // order, counts and pages.
+  const quickFigures: QuickFigure[] = statCards.flatMap(({ id }): QuickFigure[] => {
+    switch (id) {
+      case "coursesStat":
+        return [
+          {
+            id,
+            title: getTerminologyPlural(ContentTerms.Course, SystemTerms.Course),
+            route: "/study-library/courses",
+            count: data?.courses,
+            onOpen: () => {
+              track("Dashboard Card Clicked", { cardType: "Courses", count: data?.courses || 0 });
+              navigate({ to: "/study-library/courses" });
+            },
+          },
+        ];
+      case "liveClasses":
+        return [
+          {
+            id,
+            title: getTerminologyPlural(ContentTerms.LiveSession, SystemTerms.LiveSession),
+            route: "/study-library/live-class",
+            count: liveSessions?.live_sessions?.length,
+            onOpen: () => navigate({ to: "/study-library/live-class" }),
+          },
+        ];
+      case "evaluationStat":
+        return [
+          {
+            id,
+            title: t("dashboardPage.statCard.assessmentsTitle"),
+            route: "/assessment/examination",
+            count: testAssignedCount,
+            onOpen: () => {
+              track("Dashboard Card Clicked", { cardType: "Evaluations", count: testAssignedCount });
+              navigate({ to: "/assessment/examination" });
+            },
+          },
+        ];
+      default:
+        return [];
+    }
+  });
   const builtinFragments: Record<BuiltinWidget, ReactNode> = {
     // The Fun hero is drawn inside the main column; its greeting row is placed
     // full width through the header slot (see the layouts).
@@ -1524,7 +1574,10 @@ function DashboardComponent() {
       />
     ),
     ENROLLED_COURSES: enrolledCoursesNode(false),
-    STATS_ROW: (
+    // Coaching: the figures are tiles of its icon grid, each with its count.
+    STATS_ROW: isCoaching ? (
+      <CoachingQuickTiles figures={quickFigures} />
+    ) : (
       <div
         className={cn(
           "grid grid-cols-1 gap-3 sm:gap-4",
@@ -1626,6 +1679,13 @@ function DashboardComponent() {
   // insights, custom widget, commerce. Commerce is hidden for the play
   // (K-12) audience.
   const mainColumnWidgets = [
+    {
+      // Coaching: the next classes open the main column, not the side one.
+      id: "upcomingLiveClasses" as const,
+      order: Number.MIN_SAFE_INTEGER,
+      visible: isCoaching && isWidgetVisible("upcomingLiveClasses") && !classFirst,
+      render: builtinFragments.UPCOMING_LIVE_CLASSES,
+    },
     {
       // Below lg (or with no rail at all): right under the hero, collapsed.
       id: "todayTasks" as const,
@@ -1729,7 +1789,7 @@ function DashboardComponent() {
       id: "upcomingLiveClasses" as const,
       order: getWidgetOrder("upcomingLiveClasses"),
       // Class first: the hero above already shows the next class.
-      visible: isWidgetVisible("upcomingLiveClasses") && !classFirst,
+      visible: isWidgetVisible("upcomingLiveClasses") && !classFirst && !isCoaching,
       render: builtinFragments.UPCOMING_LIVE_CLASSES,
     },
     {
@@ -1872,7 +1932,15 @@ function DashboardComponent() {
   // cleaner-play and Fun heroes carry their own greeting.
   const showHeaderRow =
     !isPlayTheme && !isCleanerPlayTheme && !(isFunTheme && !showForInstitutes([HOLISTIC_INSTITUTE_ID]));
-  const headerRow = isDefaultLook ? (
+  const headerRow = isCoaching ? (
+    <CoachingHomeHeader
+      greeting={greetingText}
+      fact={showForInstitutes([HOLISTIC_INSTITUTE_ID]) ? t("dashboardPage.yogaGreeting") : headerFact}
+      dateText={formatDate(new Date(), { weekday: "long", month: "long", day: "numeric" })}
+      isLoading={isLoading}
+      showCourse={isWidgetVisible("enrolledCourses")}
+    />
+  ) : isDefaultLook ? (
     // Default look: the greeting is a hero band and the day's review rows sit
     // inside it. A builder home places those rows itself.
     <DashboardDefaultHero
@@ -2034,10 +2102,10 @@ function DashboardComponent() {
               </>
             ) : isCorporateTheme && !classFirstNode ? (
               // Corporate: the figures lead; the hero opens the main column below.
-              statCards.length > 0 && builtinFragments.STATS_ROW
+              (isCoaching || statCards.length > 0) && builtinFragments.STATS_ROW
             ) : (
               <>
-                {isCorporateTheme && statCards.length > 0 && builtinFragments.STATS_ROW}
+                {isCorporateTheme && (isCoaching || statCards.length > 0) && builtinFragments.STATS_ROW}
                 {classFirstNode ?? builtinFragments.HERO}
               </>
             )}

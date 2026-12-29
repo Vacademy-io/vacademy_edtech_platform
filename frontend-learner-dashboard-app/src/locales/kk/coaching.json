@@ -1,0 +1,44 @@
+{
+  "home": {
+    "yourCourse": "Сіздің {{course}}",
+    "chooseCourse": "{{course}}. Барлық {{courses}} көрсету",
+    "allCourses": "Барлық {{courses}}",
+    "openCourse": "{{course}} ашу",
+    "percentDone": "{{percent}}% аяқталды",
+    "quickLinks": "Жылдам сілтемелер",
+    "tileWithCount": "{{label}}, {{count}}",
+    "more": "Тағы",
+    "viewSchedule": "Кестені көру"
+  },
+  "pages": {
+    "tests": "Тесттер",
+    "reports": "Есептер",
+    "attendance": "Қатысу",
+    "chat": "Хабарламалар",
+    "mentors": "Тәлімгерлер",
+    "dailyTasks": "Күнделікті тапсырмалар",
+    "syllabus": "Оқу бағдарламасы",
+    "fees": "Төлемдер",
+    "surveys": "Сауалнамалар",
+    "referral": "Дос шақыру"
+  },
+  "course": {
+    "back": "Артқа",
+    "search": "{{slides}} іздеу",
+    "onlyUnfinished": "Тек аяқталмағандар",
+    "studyMaterial": "Оқу материалдары",
+    "materialCode": "ОМ",
+    "notes_one": "{{count}} конспект",
+    "notes_other": "{{count}} конспект",
+    "countOf": "{{count}} {{slides}}",
+    "done": "{{count}} аяқталды",
+    "continue": "Жалғастыру",
+    "finished": "Аяқталды",
+    "started": "Басталды",
+    "locked": "Құлыпталған",
+    "noSlides": "Мұнда әзірге {{slides}} жоқ",
+    "noMatch": "Ештеңе табылмады",
+    "loadFailed": "Тізімді жүктеу мүмкін болмады.",
+    "retry": "Қайталау"
+  }
+}

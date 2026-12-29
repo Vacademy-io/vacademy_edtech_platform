@@ -14,6 +14,10 @@ interface CourseSearchParams {
     packageSessionId?: string;
     selectedTab?: string;
     percentageCompleted?: number;
+    /** Coaching look: the subject or chapter the outline has open, by id. */
+    at?: string;
+    /** Coaching look: "material" while its Study material tab is open. */
+    view?: string;
 }
 
 export const Route = createFileRoute("/study-library/courses/course-details/")({
@@ -70,6 +74,8 @@ export const Route = createFileRoute("/study-library/courses/course-details/")({
             selectedTab: search.selectedTab as string,
             percentageCompleted:
                 typeof parsedPct === "number" && Number.isFinite(parsedPct) ? parsedPct : undefined,
+            ...(typeof s["at"] === "string" && s["at"] ? { at: s["at"] } : {}),
+            ...(s["view"] === "material" ? { view: "material" } : {}),
         };
     },
 });

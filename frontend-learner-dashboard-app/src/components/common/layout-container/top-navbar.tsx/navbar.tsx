@@ -23,6 +23,7 @@ import { AchievementsPill } from "@/routes/dashboard/-components/AchievementsPil
 import { TutorialsHelpButton } from "@/components/tutorials/TutorialsHelpButton";
 import { UserMenu } from "./UserMenu";
 import { useFunTheme } from "@/hooks/use-fun-theme";
+import { useCoachingTheme } from "@/hooks/use-coaching-theme";
 import { offerFunHeaderSlot, useFunHeaderSlotClaimed } from "@/hooks/use-fun-header-slot";
 import { funAddsBottomBar, funHidesAppBar } from "../fun-bottom-bar";
 import { useContentStore } from "@/stores/study-library/chapter-sidebar-store";
@@ -121,6 +122,8 @@ export function Navbar() {
   const funHome = isFunTheme && isDashboard;
   const funHeaderClaimed = useFunHeaderSlotClaimed();
   const funBar = funHome && funHeaderClaimed;
+  // Coaching home: on a phone or tablet this bar is the top of the page's dark band.
+  const coachBar = useCoachingTheme() && pathname.replace(/\/+$/, "") === "/dashboard";
   // The lesson viewer's feedback screen replaces the viewer and its bar.
   const feedbackOpen = useContentStore((state) => state.activeItem?.id === "feedback-slide");
 
@@ -466,7 +469,7 @@ export function Navbar() {
 
   return (
     <div
-      className={`navbar sticky ${isChildViewActive() ? "top-10" : "top-0"} z-50 border-b border-primary-200/40 dark:border-neutral-800 flex h-12 md:h-14 items-center justify-between bg-white/80 dark:bg-neutral-900/80 backdrop-blur-sm px-2 md:px-5 py-1.5 md:py-2 transition-all duration-300 w-full overflow-x-auto flex-nowrap [.ui-play_&]:border-b [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:backdrop-blur-none ${isIOS ? "mt-10" : ""}${funBar ? " fun-navbar" : ""}`}
+      className={`navbar sticky ${isChildViewActive() ? "top-10" : "top-0"} z-50 border-b border-primary-200/40 dark:border-neutral-800 flex h-12 md:h-14 items-center justify-between bg-white/80 dark:bg-neutral-900/80 backdrop-blur-sm px-2 md:px-5 py-1.5 md:py-2 transition-all duration-300 w-full overflow-x-auto flex-nowrap [.ui-play_&]:border-b [.ui-play_&]:border-play-line [.ui-play_&]:bg-white [.ui-play_&]:backdrop-blur-none ${isIOS ? "mt-10" : ""}${funBar ? " fun-navbar" : ""}${coachBar ? " coach-navbar" : ""}`}
     >
       {/* Left Section */}
       <div className="flex min-w-0 flex-1 items-center gap-2 md:gap-3">

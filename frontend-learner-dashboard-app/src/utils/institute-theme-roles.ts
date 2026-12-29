@@ -199,6 +199,7 @@ export function resolveUiSkin(
     "calm",
     "pulse",
     "clinic",
+    "coaching",
   ];
   const fromTheme = readThemeRoleSettings()?.roles?.skin;
   if (fromTheme && allowed.includes(fromTheme)) return fromTheme;

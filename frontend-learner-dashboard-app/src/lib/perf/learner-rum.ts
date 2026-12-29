@@ -121,6 +121,8 @@ export const skinClass = (classes: { contains(name: string): boolean }): string 
   if (classes.contains("ui-calm")) return "calm";
   if (classes.contains("ui-pulse")) return "pulse";
   if (classes.contains("ui-clinic")) return "clinic";
+  // Coaching carries ui-corporate too, so it is asked for first.
+  if (classes.contains("ui-coaching")) return "coaching";
   if (classes.contains("ui-corporate")) return "corporate";
   if (classes.contains("ui-fun")) return "fun";
   if (classes.contains("ui-cleaner-play")) return "cleanerPlay";

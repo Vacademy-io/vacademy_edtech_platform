@@ -172,7 +172,8 @@ export type StudentUiType =
     | 'stage'
     | 'calm'
     | 'pulse'
-    | 'clinic';
+    | 'clinic'
+    | 'coaching';
 export interface StudentUiSettings {
     type: StudentUiType;
 }

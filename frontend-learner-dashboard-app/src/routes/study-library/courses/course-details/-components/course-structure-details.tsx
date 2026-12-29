@@ -95,6 +95,8 @@ import { getFilePublicUrlQuery } from "@/services/file-url-cache";
 import { getLatestResume, getResumeForCourse, useResumeScope } from "@/services/resume-thread";
 import { useTranslation } from "react-i18next";
 import { useFunTheme } from "@/hooks/use-fun-theme";
+import { useCoachingTheme } from "@/hooks/use-coaching-theme";
+import { CoachingOutline } from "./coaching/CoachingOutline";
 import { courseColourClass } from "@/components/design-system/fun/course-palette";
 import {
   FunChapterHead,
@@ -309,7 +311,7 @@ export const CourseStructureDetails = ({
   /** Fun skin: told which slide the outline marks as current, so the laptop
    *  side card points at the same slide. Called with null when there is none. */
   onFunCurrentSlide?: (current: FunCurrentSlide | null) => void;
-  /** Fun skin: the institute hides progress, so the outline's heads print no
+  /** Fun and Coaching: the institute hides progress, so the outline's heads print no
    *  percent, "Done" or "X of Y done" (courseDetails.hideProgressCard). */
   funHideProgress?: boolean;
 }) => {
@@ -603,7 +605,13 @@ export const CourseStructureDetails = ({
         ? (defaultValue as string)
         : firstVisible;
 
-      setSelectedStructureTab(resolvedDefault);
+      // Coaching keeps the open subject or chapter in the address (`at`). It is
+      // the outline that shows it, whatever tab the course opens on otherwise.
+      const opensOutline =
+        new URLSearchParams(window.location.search).has("at") &&
+        ordered.some((t) => t.value === TabType.OUTLINE);
+
+      setSelectedStructureTab(opensOutline ? TabType.OUTLINE : resolvedDefault);
     });
   }, []);
 
@@ -1633,6 +1641,8 @@ export const CourseStructureDetails = ({
   // same state, evaluations and handlers. Its "current" row is this device's
   // resume point in the course, else the first unfinished slide that can open.
   const isFun = useFunTheme();
+  // Coaching draws the outline as lists that open one inside the other.
+  const isCoaching = useCoachingTheme();
   const funResumeSlideId = useMemo(
     () =>
       isFun && searchParams.courseId
@@ -2236,11 +2246,50 @@ export const CourseStructureDetails = ({
     </div>
   );
 
+  const renderCoachingOutline = () => (
+    <CoachingOutline
+      data={{
+        depth: courseStructure,
+        flat: chapterLevelIsPlaceholder,
+        subjects: (studyLibraryData ?? []) as SubjectType[],
+        modulesBySubject: subjectModulesMap,
+        subjectEvaluations,
+        moduleEvaluations,
+        chapterEvaluations,
+        slideEvaluations,
+      }}
+      isLoading={isModulesLoading}
+      slidesByChapter={slidesMap}
+      statusByChapter={slidesLoadingStatus}
+      loadSlides={getSlidesWithChapterId}
+      subjectPercent={calculateSubjectProgress}
+      modulePercent={calculateModuleProgress}
+      chapterPercent={calculateChapterProgress}
+      hideProgress={funHideProgress}
+      showCodes={showContentPrefixes}
+      search={searchQuery}
+      onSearch={setSearchQuery}
+      onlyUnfinished={onlyIncomplete}
+      onOnlyUnfinished={setOnlyIncomplete}
+      filterSlides={filterSlides}
+      threshold={getSlideCompletionThreshold()}
+      resumeSlideId={resumeEntry?.slideId ?? null}
+      canOpenSlides={isSlideClickable()}
+      onOpenSlide={(entry, slide) => {
+        void handleSlideNavigation(entry.subject.id, entry.mod.module.id, entry.chapter.id, slide.id);
+      }}
+      slideMeta={(slide) =>
+        getSlideMetaText(slide) || (hideSlideTypeLabels ? "" : getSlideTypeDisplay(slide)) || ""
+      }
+      packageSessionId={packageSessionId}
+    />
+  );
+
   const tabContent: Record<TabType, React.ReactNode> = {
     // All modes share ONE outline structure (owner decision 2026-06-11:
     // no mode-specific core views — play differs by color only). The
     // Duolingo path experiment lives unused in ./play/ChapterPathView.tsx.
-    [TabType.OUTLINE]: isFun ? renderFunOutline() : (
+    [TabType.OUTLINE]: isFun ? renderFunOutline() : isCoaching ? renderCoachingOutline() : (
       <div className="space-y-3">
         {/* Expand/Collapse Controls */}
         <div className="flex items-center justify-between border-b border-neutral-200 pb-2 gap-3 flex-wrap [.ui-play_&]:border-play-line [.ui-play_&]:pb-3">
@@ -4770,7 +4819,7 @@ export const CourseStructureDetails = ({
                 className={
                   isFun
                     ? "fun-tabs"
-                    : cn("h-auto border-b border-neutral-200/80 bg-transparent p-0 flex flex-row flex-wrap items-center justify-start gap-2 w-full", CORP_TABS_LIST, DFLT_TABS_LIST, "dflt:inline-flex dflt:w-fit dflt:flex-nowrap")
+                    : cn("h-auto border-b border-neutral-200/80 bg-transparent p-0 flex flex-row flex-wrap items-center justify-start gap-2 w-full", CORP_TABS_LIST, DFLT_TABS_LIST, "dflt:inline-flex dflt:w-fit dflt:flex-nowrap", isCoaching && "coach-course-tabs coach:flex-nowrap")
                 }
               >
                 {renderTabs.map((tab: { label: string; value: string }) => (
@@ -4791,6 +4840,7 @@ export const CourseStructureDetails = ({
                       VIVID_TAB,
                       CORP_TAB,
                       "corp:hover:bg-transparent corp:data-[state=active]:rounded-none corp:data-[state=inactive]:hover:rounded-none",
+                      "coach:text-body coach:data-[state=active]:border-coach-ink coach:data-[state=active]:font-semibold coach:data-[state=active]:text-coach-ink",
                       DFLT_TAB,
                       "dflt:hover:bg-transparent dflt:data-[state=inactive]:hover:rounded-lg",
                     )}
@@ -4809,7 +4859,7 @@ export const CourseStructureDetails = ({
                   ? "fun-tab-panel"
                   : `${
                       renderTabs.length > 1 ? "mt-3" : ""
-                    } rounded-lg bg-white border border-neutral-200/60 p-3 md:p-4 corp:rounded-xl corp:shadow-xs corp:md:p-5 dflt:md:p-5 [.ui-play_&]:rounded-play-card [.ui-play_&]:shadow-play-card`
+                    } rounded-lg bg-white border border-neutral-200/60 p-3 md:p-4 corp:rounded-xl corp:shadow-xs corp:md:p-5 ${isCoaching ? "corp:border-0 corp:rounded-none corp:p-0 corp:md:p-0" : ""} dflt:md:p-5 [.ui-play_&]:rounded-play-card [.ui-play_&]:shadow-play-card`
               }
             >
               {tabContent[activeStructureTab as TabType]}

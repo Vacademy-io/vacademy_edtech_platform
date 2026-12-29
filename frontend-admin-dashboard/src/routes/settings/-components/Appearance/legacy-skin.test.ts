@@ -186,6 +186,21 @@ describe('leaving Fun', () => {
         expect(post).not.toHaveBeenCalled();
     });
 
+    it('leaves Corporate behind for Coaching, and takes only that back', async () => {
+        serverBody = { data: { ui: { type: 'play' } } };
+        expect(await keepLegacySkinReadable('coaching', 'play')).toBe('corporate');
+        serverBody = { data: { ui: { type: 'corporate' }, a: 1 } };
+        expect(await keepLegacySkinReadable('vibrant', 'coaching')).toBe('vibrant');
+        expect(lastWritten()).toEqual({ ui: { type: 'vibrant' }, a: 1 });
+        // From Coaching to Fun: from one fallback to the other.
+        expect(await keepLegacySkinReadable('fun', 'coaching')).toBe('cleanerPlay');
+        // Someone else's value is not Coaching's to undo.
+        post.mockClear();
+        serverBody = { data: { ui: { type: 'cleanerPlay' } } };
+        expect(await keepLegacySkinReadable('vibrant', 'coaching')).toBeNull();
+        expect(post).not.toHaveBeenCalled();
+    });
+
     it('never reads or writes for a change between the existing skins', async () => {
         for (const skin of ['default', 'vibrant', 'play', 'cleanerPlay', 'corporate'] as const) {
             for (const before of [null, 'default', 'play', 'cleanerPlay', 'corporate'] as const) {
@@ -199,13 +214,13 @@ describe('leaving Fun', () => {
 
 describe('legacySkinPatch', () => {
     it('never fills in a default', () => {
-        expect(legacySkinPatch(null, 'play', false)).toEqual({ ui: { type: 'play' } });
-        expect(legacySkinPatch({ a: 1 }, 'play', false)).toEqual({
+        expect(legacySkinPatch(null, 'play', null)).toEqual({ ui: { type: 'play' } });
+        expect(legacySkinPatch({ a: 1 }, 'play', null)).toEqual({
             a: 1,
             ui: { type: 'play' },
         });
         // A ui that is not an object is replaced by one holding only the type.
-        expect(legacySkinPatch({ ui: 'x' }, 'play', false)).toEqual({ ui: { type: 'play' } });
+        expect(legacySkinPatch({ ui: 'x' }, 'play', null)).toEqual({ ui: { type: 'play' } });
     });
 });
 

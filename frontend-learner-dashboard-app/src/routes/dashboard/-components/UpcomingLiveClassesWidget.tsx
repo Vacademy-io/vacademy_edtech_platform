@@ -20,6 +20,8 @@ import iconLiveSessions from "@/assets/cleaner-play/icon-live-sessions.webp";
 import { getTerminologyPlural } from "@/components/common/layout-container/sidebar/utils";
 import { ContentTerms, SystemTerms } from "@/types/naming-settings";
 import { useFunTheme } from "@/hooks/use-fun-theme";
+import { useCoachingTheme } from "@/hooks/use-coaching-theme";
+import { CoachingUpcomingClasses } from "./coaching/CoachingUpcomingClasses";
 import { ClassIcon, ClassNow, ClassPlaceLine } from "@/components/common/live-class/ClassPlaceLine";
 import { isInPersonOnly } from "@/lib/live-class/class-place";
 
@@ -102,7 +104,24 @@ export function UpcomingLiveClassesWidget({
   // Fun: the next class is a Today card (and a live one sits above the hero), so
   // this list would only repeat it.
   const isFun = useFunTheme();
+  const isCoaching = useCoachingTheme();
   if (isFun) return null;
+
+  if (isCoaching) {
+    // The same classes as every other look, as rows on the page.
+    const next = getSessionsWithin24Hours(liveSessions || [], upcomingSessions || []);
+    return (
+      <CoachingUpcomingClasses
+        live={next.live}
+        upcoming={next.upcoming}
+        isLoading={isLoading}
+        onJoin={onJoinSession}
+        relativeTime={(session, tr) =>
+          formatRelativeTime(session.meeting_date, session.start_time, session.timezone, tr)
+        }
+      />
+    );
+  }
 
   if (isLoading) {
     return (

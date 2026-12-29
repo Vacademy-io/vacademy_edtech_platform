@@ -10,6 +10,7 @@ import type { SidebarItemsType } from "@/types/layout-container-types";
 import type { StudentSidebarTabConfig } from "@/types/student-display-settings";
 import { usePlayTheme } from "@/hooks/use-play-theme";
 import { useFunTheme } from "@/hooks/use-fun-theme";
+import { useCoachingTheme } from "@/hooks/use-coaching-theme";
 import { useSidebar } from "@/components/ui/sidebar";
 import { funBarLabel } from "./fun-bottom-bar";
 import { STUDENT_NAV_ICONS } from "@/constants/student-nav-icons";
@@ -273,7 +274,7 @@ interface PlayBottomNavProps {
   /** "floating": a rounded bar above the bottom edge. Default "classic". */
   barStyle?: StudentBottomBarStyle;
   /**
-   * Fun skin only: the app's sidebar can open from this bar (the route has no
+   * Fun and Coaching only: the app's sidebar can open from this bar (the route has no
    * sidebar of its own and the institute did not hide it). The bar then ends with
    * a More entry that reaches every sidebar page, since the Fun home's top bar
    * leaves out its sidebar button. Ignored by every other skin.
@@ -293,6 +294,10 @@ export const PlayBottomNav: React.FC<PlayBottomNavProps> = ({
   // Fun restyles the bar from its own stylesheet (styles/fun/home.css): these
   // classes are added only under that skin, so every other skin's bar is unchanged.
   const isFun = useFunTheme();
+  // Coaching takes two things from it: whole labels, and a More that opens the menu.
+  const isCoaching = useCoachingTheme();
+  const wholeLabels = isFun || isCoaching;
+  const hasMenuEntry = isFun || isCoaching;
   // The Fun catalog is read only under Fun; other skins ask for no extra catalog.
   const { t: tFun } = useTranslation(isFun ? "funHome" : "layoutCommonA");
   const sidebarItems = usePlayNavItems();
@@ -313,7 +318,7 @@ export const PlayBottomNav: React.FC<PlayBottomNavProps> = ({
   // Fun: whether the institute shows the sidebar at all (the top bar reads the same setting).
   const [sidebarShown, setSidebarShown] = useState(true);
   useEffect(() => {
-    if (!isFun || !opensAppMenu) return;
+    if (!hasMenuEntry || !opensAppMenu) return;
     let cancelled = false;
     getStudentDisplaySettings(false)
       .then((settings) => {
@@ -323,9 +328,9 @@ export const PlayBottomNav: React.FC<PlayBottomNavProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [isFun, opensAppMenu]);
+  }, [hasMenuEntry, opensAppMenu]);
   // Fun on a phone: the bar's More reaches the whole sidebar.
-  const menuEntry = isFun && opensAppMenu && isMobile && sidebarShown;
+  const menuEntry = hasMenuEntry && opensAppMenu && isMobile && sidebarShown;
   const [moreOpen, setMoreOpen] = useState(false);
   const openAppMenu = () => {
     setMoreOpen(false);
@@ -370,7 +375,7 @@ export const PlayBottomNav: React.FC<PlayBottomNavProps> = ({
           const Icon = item.icon;
           const shortLabel = item.fullLabel
             ? item.title
-            : isFun
+            : wholeLabels
               ? funBarLabel(item.title, funShortKey(item) ? t(funShortKey(item)!) : null)
               : shortLabelFor(item.title, t);
 
@@ -426,7 +431,7 @@ export const PlayBottomNav: React.FC<PlayBottomNavProps> = ({
                   "flex h-10 w-12 items-center justify-center rounded-xl transition-all duration-150",
                   isActive
                     ? primaryTone
-                      ? "bg-primary/10 text-primary"
+                      ? "bg-primary/10 text-primary coach:bg-transparent coach:text-coach-ink"
                       : cn("bg-play-brand-soft text-play-brand-ink group-active:translate-y-0.5", VIVID_NAV_TILE_ACTIVE)
                     : cn("text-muted-foreground", !primaryTone && VIVID_NAV_TILE_IDLE)
                 )}
@@ -441,10 +446,10 @@ export const PlayBottomNav: React.FC<PlayBottomNavProps> = ({
                 <span
                   className={cn(
                     "text-2xs font-bold leading-none",
-                    (item.fullLabel || isFun) && "max-w-full truncate px-0.5",
+                    (item.fullLabel || wholeLabels) && "max-w-full truncate px-0.5",
                     isActive
                       ? primaryTone
-                        ? "text-primary"
+                        ? "text-primary coach:text-coach-ink"
                         : "text-play-brand-ink"
                       : "text-muted-foreground"
                   )}

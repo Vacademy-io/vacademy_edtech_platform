@@ -666,7 +666,8 @@ export function applyUiSkinFromSettings(
         override === "stage" ||
         override === "calm" ||
         override === "pulse" ||
-        override === "clinic"
+        override === "clinic" ||
+        override === "coaching"
     ) {
       return; // QA override wins; __root's debug helpers manage it
     }

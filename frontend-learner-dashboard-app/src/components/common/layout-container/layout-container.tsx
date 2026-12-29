@@ -11,7 +11,8 @@ import { usePlayTheme } from "@/hooks/use-play-theme";
 import { PlayBottomNav, PlayNavRail } from "./PlayBottomNav";
 import { useCleanerPlayTheme } from "@/hooks/use-cleaner-play-theme";
 import { useFunTheme } from "@/hooks/use-fun-theme";
-import { funAddsBottomBar, funLessonOwnsFoot } from "./fun-bottom-bar";
+import { useCoachingTheme } from "@/hooks/use-coaching-theme";
+import { coachingAddsBottomBar, funAddsBottomBar, funLessonOwnsFoot } from "./fun-bottom-bar";
 import { getStudentDisplaySettings } from "@/services/student-display-settings";
 import { useStudentLayout } from "@/hooks/use-student-layout";
 import { useRouterState } from "@tanstack/react-router";
@@ -89,7 +90,11 @@ export const LayoutContainer = ({
     const isFunTheme = useFunTheme();
     const pathname = useRouterState({ select: (s) => s.location.pathname });
     const funBottomBar = funAddsBottomBar(isFunTheme, layout) && !funLessonOwnsFoot(pathname);
-    const showBottomBar = layout.showBottomBar || funBottomBar;
+    // Coaching adds the same bar on the same terms; the lesson viewer has a
+    // Next / Previous row at its foot, so the bar stays off it there too.
+    const isCoaching = useCoachingTheme();
+    const coachingBottomBar = coachingAddsBottomBar(isCoaching, layout) && !funLessonOwnsFoot(pathname);
+    const showBottomBar = layout.showBottomBar || funBottomBar || coachingBottomBar;
     // A route-owned sidebar (course slides) is content navigation, never hidden.
     const hideAppSidebar = layout.hideSidebar && !sidebarComponent;
     const wallpaper =
@@ -266,8 +271,8 @@ export const LayoutContainer = ({
                     items={layout.bottomBar.items}
                     maxVisible={layout.bottomBar.maxVisible}
                     showLabels={layout.bottomBar.showLabels}
-                    // Fun: the bar's More opens the app sidebar (none of the route's own).
-                    opensAppMenu={isFunTheme && !sidebarComponent && !hideAppSidebar}
+                    // Fun, Coaching: the bar's More opens the app sidebar (none of the route's own).
+                    opensAppMenu={(isFunTheme || isCoaching) && !sidebarComponent && !hideAppSidebar}
                     // Beside a sidebar (tablet / desktop "both") an edge-to-edge
                     // bar would cover the sidebar's footer; float it instead.
                     barStyle={

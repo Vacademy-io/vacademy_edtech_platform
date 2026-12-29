@@ -1,4 +1,4 @@
-import { useRouter } from "@tanstack/react-router";
+import { useRouter, useRouterState } from "@tanstack/react-router";
 import { shouldHidePaidPurchaseUI } from "@/utils/ios-iap-compliance";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -68,6 +68,7 @@ import { ChapterMasteryPanel } from "@/components/review-queue/ChapterMasteryPan
 import { CourseCompanions } from "@/routes/companion/-components/CourseCompanions";
 import { ClassBoardsEntryCard } from "@/components/class-board/class-boards-entry-card";
 import { useFunTheme } from "@/hooks/use-fun-theme";
+import { useCoachingTheme } from "@/hooks/use-coaching-theme";
 import { usePlayTheme } from "@/hooks/use-play-theme";
 import { usePlayContentBand } from "@/components/design-system/play/use-play-content-band";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -110,6 +111,11 @@ export const CourseDetailsPage = () => {
   const funWide = useMediaQuery("(min-width: 1024px)");
   // Fun: the slide the outline marks as current, for the laptop side card.
   const [funCurrentSlide, setFunCurrentSlide] = useState<FunCurrentSlide | null>(null);
+
+  // Coaching: with a subject or chapter open the outline is the page, and what
+  // surrounds it steps aside (data-coach-drill, styles/coaching-theme.css).
+  const isCoaching = useCoachingTheme();
+  const coachDrill = useRouterState({ select: (s) => !!(s.location.search as { at?: string }).at }) && isCoaching;
 
   const router = useRouter();
   const searchParams = router.state.location.search;
@@ -629,6 +635,7 @@ export const CourseDetailsPage = () => {
       />
 
       <div
+        data-coach-drill={coachDrill ? "" : undefined}
         className={
           isFun
             ? "min-h-screen bg-background relative w-full max-w-full fun-course-page"
@@ -675,7 +682,7 @@ export const CourseDetailsPage = () => {
               />
             )}
           </>
-        ) : (
+        ) : coachDrill ? null : (
           <CourseHeader
             courseData={form.getValues("courseData")}
             showConfetti={showConfetti}
@@ -697,7 +704,7 @@ export const CourseDetailsPage = () => {
           >
             {/* Left Column - Course Content (3/4) */}
             <div
-              className={`${hasRightSidebar ? "lg:col-span-2 pw-compact:col-span-1 pw-md-only:col-span-1 pw-lg:col-span-2" : ""} space-y-3`}
+              className={`${hasRightSidebar ? "lg:col-span-2 pw-compact:col-span-1 pw-md-only:col-span-1 pw-lg:col-span-2" : ""} space-y-3${isCoaching ? " coach-main" : ""}`}
             >
               {/* Certificate Completion Banner - Show above course structure if threshold is met */}
               <CertificateCompletionBanner
@@ -783,7 +790,7 @@ export const CourseDetailsPage = () => {
                 // Course Structure (always rendered; internal logic will adapt to enrollment/public)
                 const structureBlock = (
                   <div
-                    className="animate-fade-in-up"
+                    className={isCoaching ? "coach-structure" : "animate-fade-in-up"}
                     style={{ animationDelay: "0.2s" }}
                   >
                     {/* Live AI Tutor entry (renders nothing unless the course is prepared) */}
@@ -813,6 +820,7 @@ export const CourseDetailsPage = () => {
                         <p>{tLayout("contentAccess.notEnrolled.body", { course: courseTerm })}</p>
                       </div>
                     )}
+                    <div className="coach-outline-slot contents">
                     <CourseStructureDetails
                       selectedSession={selectedSession}
                       selectedLevel={selectedLevel}
@@ -834,7 +842,9 @@ export const CourseDetailsPage = () => {
                       courseInitSubjects={courseInitSubjectsFromCourseInit}
                       {...(paymentType && { paymentType })}
                       {...(isFun && { onFunCurrentSlide: setFunCurrentSlide, funHideProgress: hideProgressCard })}
+                      {...(isCoaching && { funHideProgress: hideProgressCard })}
                     />
+                    </div>
                   </div>
                 );
 
@@ -891,7 +901,7 @@ export const CourseDetailsPage = () => {
                 the content-only layout — that card is what "hide the author and
                 the right-side details" refers to. */}
             {hasRightSidebar && (
-              <div className="lg:col-span-1">
+              <div className={isCoaching ? "coach-aside lg:col-span-1" : "lg:col-span-1"}>
                 <div
                   className={
                     isFun

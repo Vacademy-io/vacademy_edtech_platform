@@ -32,6 +32,9 @@ const toHex = ([r, g, b]: Rgb) =>
 const WHITE: Rgb = [255, 255, 255];
 /** The deep ink the learner app mixes into a colour to make its "lip". */
 const DEEP_INK: Rgb = [17, 24, 39];
+/** What the learner app's Coaching skin mixes a brand toward for its dark band, and the band of a warm brand. */
+const COACH_NIGHT: Rgb = [11, 16, 32];
+const COACH_NAVY: Rgb = [24, 33, 63];
 
 const mix = (hex: string, toward: Rgb, amount: number) => {
     const from = toRgb(hex);
@@ -66,6 +69,31 @@ export interface BrandPalette {
     funSolid: string;
     funTint: string;
     funLip: string;
+    /** Coaching: the dark band over the home, brand-coloured text, and the wash behind it. */
+    coachHeader: string;
+    coachInk: string;
+    coachSoft: string;
+}
+
+/**
+ * Coaching's dark band, as components/design-system/coaching/brand-colours.ts
+ * works it out in the learner app: a deep ink of the brand, or navy for an
+ * orange or yellow brand (which would turn brown).
+ */
+function coachHeader(brandHex: string): string {
+    const [r, g, b] = toRgb(brandHex);
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const spread = max - min;
+    if (spread >= 0.12 * 255 && b === min) {
+        const hue = max === r ? (60 * (g - b)) / spread : 60 * (2 + (b - r) / spread);
+        if (hue >= 14 && hue <= 75) return toHex(COACH_NAVY);
+    }
+    for (let step = 0.74; step < 1; step += 0.02) {
+        const hex = mix(brandHex, COACH_NIGHT, step);
+        if (contrast(hex, toHex(WHITE)) >= 11) return hex;
+    }
+    return toHex(COACH_NIGHT);
 }
 
 export function brandPalette(brandHex: string): BrandPalette {
@@ -76,7 +104,15 @@ export function brandPalette(brandHex: string): BrandPalette {
     for (let step = 0.04; contrast(funSolid, funTint) < 4.5 && step <= 0.6; step += 0.04) {
         funSolid = mix(solid, DEEP_INK, step);
     }
+    const coachSoft = mix(solid, WHITE, 0.9);
+    let coachInk = solid;
+    for (let step = 0.04; contrast(coachInk, coachSoft) < 4.5 && step <= 0.8; step += 0.04) {
+        coachInk = mix(solid, DEEP_INK, step);
+    }
     return {
+        coachHeader: coachHeader(solid),
+        coachInk,
+        coachSoft,
         solid,
         tint50: ramp['50'],
         tint100: ramp['100'],
@@ -338,6 +374,14 @@ export const inkOnBrand = (hex: string) => {
     const lightness = Math.round((Math.max(r, g, b) + Math.min(r, g, b)) / 5.1);
     return lightness > 60 ? '#0F172A' : '#F8FAFC'; // design-lint-ignore: learner --primary-foreground, dark and light
 };
+
+/** styles/coaching-theme.css: the hues of the home's icon tiles. */
+export const COACH_TONES = [
+    { ink: '#2563c9', soft: '#e8f0fd' }, // design-lint-ignore: learner Coaching tone blue
+    { ink: '#c43f30', soft: '#fdecea' }, // design-lint-ignore: learner Coaching tone coral
+    { ink: '#6b46c9', soft: '#f0ebfc' }, // design-lint-ignore: learner Coaching tone violet
+    { ink: '#1a7d4b', soft: '#e6f5ed' }, // design-lint-ignore: learner Coaching tone green
+] as const;
 
 /** styles/corporate-theme.css */
 export const CORPORATE = {

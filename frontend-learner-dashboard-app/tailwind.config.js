@@ -398,6 +398,19 @@ module.exports = {
           gold: "hsl(var(--cp-gold))",
           "gold-tint": "hsl(var(--cp-gold-tint))",
         },
+        // Coaching skin only (ui-coaching): the institute's colour as that skin
+        // draws with it, worked out in components/design-system/coaching, and
+        // the hue of a home tile (data-coach-tone, styles/coaching-theme.css).
+        coach: {
+          header: "var(--coach-header)",
+          "header-raised": "var(--coach-header-raised)",
+          "header-accent": "var(--coach-header-accent)",
+          ink: "var(--coach-ink)",
+          soft: "var(--coach-soft)",
+          tint: "var(--coach-tint)",
+          tone: "var(--coach-tone)",
+          "tone-soft": "var(--coach-tone-soft)",
+        },
       },
       // Named layout dimensions that can't use the spacing scale (viewport math, fixed art heights).
       height: {
@@ -712,6 +725,12 @@ module.exports = {
     // utility and the older `[.ui-corporate_&]:` form wherever they land.
     plugin(({ addVariant }) => {
       addVariant("corp", "html.ui-corporate &");
+    }),
+    // Coaching rides on Corporate (both classes on <html>), so it starts from
+    // every `corp:` class. A `coach:` class repaints one: two classes in the
+    // selector, so it outranks `corp:` wherever they land.
+    plugin(({ addVariant }) => {
+      addVariant("coach", "html.ui-corporate.ui-coaching &");
     }),
     // Default: the look a learner gets when the institute has picked no skin
     // (no ui-* skin class on <html>). Every other skin is drawn over the same

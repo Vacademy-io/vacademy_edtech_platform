@@ -409,7 +409,9 @@ export type StudentUIType =
   /** Fun's screens for fitness and gyms, at night: ui-fun AND ui-pulse. */
   | "pulse"
   /** Fun's screens for medical courses, in the institute brand: ui-fun AND ui-clinic. */
-  | "clinic";
+  | "clinic"
+  /** A coaching-class app on Corporate's pages: ui-corporate AND ui-coaching. */
+  | "coaching";
 
 export interface StudentUISettings {
   type: StudentUIType;

@@ -24,6 +24,13 @@ describe("app skin suspension", () => {
     expect(root().className).toBe("light");
   });
 
+  it("Coaching stands on Corporate's class, and leaves nothing behind", () => {
+    for (const cls of uiSkinClasses("coaching")) root().classList.add(cls);
+    expect(root().className).toBe("light ui-corporate ui-coaching");
+    applyAppSkinClass("ui-play");
+    expect(root().className).toBe("light ui-play");
+  });
+
   it("takes the skin off and puts it back exactly", () => {
     applyAppSkinClass("ui-cleaner-play");
     const release = suspendAppSkin();

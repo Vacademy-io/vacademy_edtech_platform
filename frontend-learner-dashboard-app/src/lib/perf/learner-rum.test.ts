@@ -115,6 +115,8 @@ describe("allowlisted dimensions", () => {
     expect(skinClass(has("ui-corporate"))).toBe("corporate");
     expect(skinClass(has("ui-cleaner-play"))).toBe("cleanerPlay");
     expect(skinClass(has("ui-fun"))).toBe("fun");
+    // Coaching carries ui-corporate too; it is reported as itself.
+    expect(skinClass({ contains: (c: string) => c === "ui-corporate" || c === "ui-coaching" })).toBe("coaching");
     // Neon City carries ui-fun too; it is reported as itself.
     const neon = { contains: (c: string) => c === "ui-fun" || c === "ui-neon-city" };
     expect(skinClass(neon)).toBe("neonCity");

@@ -105,6 +105,7 @@
             "play": "Play",
             "cleanerPlay": "Cleaner Play",
             "corporate": "Corporate",
+            "coaching": "Coaching",
             "fun": "Fun",
             "model": {
                 "greeting": "Good morning",
@@ -127,6 +128,7 @@
                 "play": "Bold and game-like: a mascot on a banner in your brand colour, a big Continue button and cards in many colours. Great for young learners.",
                 "cleanerPlay": "Like Play, but calmer: the mascot, white cards and a Continue button in your brand colour. Suits school learners of any age.",
                 "corporate": "Calm and professional: white cards raised on a light grey page. Suits working adults and staff training.",
+                "coaching": "Made for coaching classes: a dark band with the learner's course, a grid of icons, and subjects and chapters as clear lists that open one inside the other. Uses your brand colour.",
                 "fun": "Bright and playful: every course gets its own colour, with big friendly buttons. Made for school learners.",
                 "neonCity": "Night-time and game-like: a sunset city on the home screen, slanted bold headings, neon pink buttons and stars on quiz results. Every course gets its own bright colour. Uses its own colours instead of your brand colour.",
                 "stage": "For dance and art academies: warm ivory with magenta and marigold, rangoli-dot art behind the greeting and elegant serif headings. Uses its own colours instead of your brand colour.",
@@ -140,6 +142,7 @@
                 "play": "Mascot, colourful cards",
                 "cleanerPlay": "Mascot, white cards",
                 "corporate": "Grey page, raised cards",
+                "coaching": "Dark header, icon grid, lists",
                 "fun": "A colour per course",
                 "neonCity": "Sunset city at night",
                 "stage": "Dance and art, warm ivory",
@@ -148,6 +151,7 @@
                 "clinic": "Medical, clinical, your brand"
             },
             "funFallback": "Older app versions show Cleaner Play until learners update.",
+            "corporateFallback": "Older app versions show Corporate until learners update.",
             "neonCity": "Neon City",
             "stage": "Stage",
             "calm": "Calm",
