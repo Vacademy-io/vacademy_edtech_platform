@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+    choiceUnits,
+    describeChoice,
     describeQuestions,
     draftError,
+    toGroups,
     paperTotals,
     sectionTotalWithChoices,
     toChoiceQuestions,
@@ -70,5 +73,50 @@ describe('attempt any N', () => {
         );
         expect(saved?.questionIds).toEqual(['b', 'c']);
         expect(describeQuestions(saved!.questionIds, paper)).toBe('Q2, Q3');
+    });
+
+    describe('with units (whole questions read as parts)', () => {
+        // Q1 compulsory 10; any ONE of Q2 (parts 2a 3 + 2b 3) and Q3 (parts 3a 4 + 3b 4).
+        const parts = toChoiceQuestions([{ id: 's', name: 'Paper' }], {
+            s: [
+                question('q1', 1, 10),
+                question('2a', 2, 3),
+                question('2b', 3, 3),
+                question('3a', 4, 4),
+                question('3b', 5, 4),
+            ],
+        });
+        const units = [
+            ['2a', '2b'],
+            ['3a', '3b'],
+        ];
+        const unitDraft = (attempt: string): ChoiceDraft => ({
+            ...draft(['2a', '2b', '3a', '3b'], attempt),
+            units,
+        });
+
+        it('counts whole questions, not parts', () => {
+            expect(paperTotals(parts, [unitDraft('1')])).toEqual({ all: 24, paper: 18 });
+            expect(draftError(unitDraft('1'))).toBeNull();
+            expect(draftError(unitDraft('2'))).toBe('attemptRange');
+            const groups = [
+                { question_ids: ['2a', '2b', '3a', '3b'], attempt: 1, policy: 'best' as const, units },
+            ];
+            expect(sectionTotalWithChoices(parts, groups)).toBe(18);
+        });
+
+        it('keeps units through a save, limited to the questions still picked', () => {
+            const [saved] = toDrafts(
+                [{ question_ids: ['2a', '2b', '3a', '3b'], attempt: 1, policy: 'best', units }],
+                parts
+            );
+            expect(toGroups([saved!])[0]?.units).toEqual(units);
+            expect(choiceUnits(['2a', '3a', '3b', 'q1'], units)).toEqual([['2a'], ['3a', '3b'], ['q1']]);
+        });
+
+        it('describes each whole question once', () => {
+            expect(describeChoice(['2a', '2b', '3a', '3b'], units, parts)).toBe('Q2–Q3, Q4–Q5');
+            expect(describeChoice(['2a', '2b'], undefined, parts)).toBe('Q2, Q3');
+        });
     });
 });

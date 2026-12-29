@@ -13,7 +13,7 @@ import {
 } from '@/services/assessment-choice-groups';
 import { getQuestionDataForSection } from '@/routes/assessment/create-assessment/$assessmentId/$examtype/-services/assessment-services';
 import { AttemptAnyNDialog } from './AttemptAnyNDialog';
-import { describeQuestions, toChoiceQuestions } from './choice-utils';
+import { describeChoice, toChoiceQuestions } from './choice-utils';
 
 interface Props {
     assessmentId: string;
@@ -98,7 +98,11 @@ export const AttemptAnyNCard = ({ assessmentId, sections }: Props) => {
                                 <span className="font-semibold">
                                     {t('summary', {
                                         attempt: group.attempt,
-                                        questions: describeQuestions(group.question_ids, questions),
+                                        questions: describeChoice(
+                                            group.question_ids,
+                                            group.units,
+                                            questions
+                                        ),
                                     })}
                                 </span>
                                 <span className="text-neutral-500">

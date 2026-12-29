@@ -20,12 +20,25 @@ import java.util.UUID;
 @Repository
 public class ChoiceGroupStore {
 
-    /** One stored group. */
+    /**
+     * One stored group. {@code units} (V86), when set, splits {@code questionIds} into whole
+     * questions whose parts were read as separate questions; {@code attempt} then counts
+     * units. Null = every question is a unit of its own.
+     */
     public record ChoiceGroupRow(String id, String label, List<String> questionIds, int attempt, String policy,
-            int displayOrder) {
+            int displayOrder, List<List<String>> units) {
+
+        /** A group of single questions (no units). */
+        public ChoiceGroupRow(String id, String label, List<String> questionIds, int attempt, String policy,
+                int displayOrder) {
+            this(id, label, questionIds, attempt, policy, displayOrder, null);
+        }
     }
 
     private static final TypeReference<List<String>> ID_LIST = new TypeReference<>() {
+    };
+
+    private static final TypeReference<List<List<String>>> UNIT_LIST = new TypeReference<>() {
     };
 
     private final NamedParameterJdbcTemplate jdbc;
@@ -43,11 +56,13 @@ public class ChoiceGroupStore {
 
     public List<ChoiceGroupRow> list(String assessmentId) {
         return jdbc.query("""
-                SELECT id, label, question_ids::text AS question_ids, attempt, policy, display_order
+                SELECT id, label, question_ids::text AS question_ids, attempt, policy, display_order,
+                       units::text AS units
                 FROM assessment_choice_group WHERE assessment_id = :id ORDER BY display_order, created_at, id
                 """, new MapSqlParameterSource().addValue("id", assessmentId), (rs, i) -> new ChoiceGroupRow(
                 rs.getString("id"), rs.getString("label"), parseIds(rs.getString("question_ids")),
-                rs.getInt("attempt"), rs.getString("policy"), rs.getInt("display_order")));
+                rs.getInt("attempt"), rs.getString("policy"), rs.getInt("display_order"),
+                parseUnits(rs.getString("units"))));
     }
 
     /** Replaces every group of the exam (PUT semantics). */
@@ -57,9 +72,9 @@ public class ChoiceGroupStore {
         for (ChoiceGroupRow g : groups) {
             jdbc.update("""
                     INSERT INTO assessment_choice_group (id, assessment_id, label, question_ids, attempt, policy,
-                                                         display_order, created_at, updated_at)
+                                                         display_order, units, created_at, updated_at)
                     VALUES (:id, :assessmentId, :label, CAST(:questionIds AS jsonb), :attempt, :policy, :displayOrder,
-                            now(), now())
+                            CAST(:units AS jsonb), now(), now())
                     """, new MapSqlParameterSource()
                     .addValue("id", g.id() == null ? UUID.randomUUID().toString() : g.id())
                     .addValue("assessmentId", assessmentId)
@@ -67,7 +82,9 @@ public class ChoiceGroupStore {
                     .addValue("questionIds", writeIds(g.questionIds()))
                     .addValue("attempt", g.attempt())
                     .addValue("policy", g.policy())
-                    .addValue("displayOrder", g.displayOrder()));
+                    .addValue("displayOrder", g.displayOrder())
+                    .addValue("units", g.units() == null || g.units().isEmpty() ? null : writeJson(g.units()),
+                            java.sql.Types.VARCHAR));
         }
     }
 
@@ -89,9 +106,23 @@ public class ChoiceGroupStore {
         }
     }
 
-    private String writeIds(List<String> ids) {
+    private List<List<String>> parseUnits(String json) {
+        if (json == null || json.isBlank()) return null;
         try {
-            return objectMapper.writeValueAsString(ids);
+            List<List<String>> units = objectMapper.readValue(json, UNIT_LIST);
+            return units == null || units.isEmpty() ? null : units;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private String writeIds(List<String> ids) {
+        return writeJson(ids);
+    }
+
+    private String writeJson(Object value) {
+        try {
+            return objectMapper.writeValueAsString(value);
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }

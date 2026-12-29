@@ -109,7 +109,8 @@ def apply_overrides(verdicts: list[dict[str, Any]], overrides: list[dict[str, An
                     evaluation_table: Optional[dict[str, Any]],
                     counted: Optional[dict[str, bool]] = None,
                     system_total: Optional[float] = None,
-                    api_copy: bool = False) -> tuple[float, float]:
+                    api_copy: bool = False,
+                    paper_max: Optional[float] = None) -> tuple[float, float]:
     """Apply the teacher's corrections in place. Returns (total awarded, total max).
 
     `counted` / `system_total`: what assessment_service stores after the
@@ -153,14 +154,18 @@ def apply_overrides(verdicts: list[dict[str, Any]], overrides: list[dict[str, An
     total = float(system_total) if system_total is not None else counted_awarded(verdicts)
     out_of = sum(float(v.get("max_marks") or 0) for v in verdicts if v.get("counted", True))
     # The circled total: enforcement wrote it against the PAPER's maximum
-    # ("27/40"), so keep that maximum and replace only the marks.
+    # ("27/40"), so keep that maximum and replace only the marks - unless the
+    # caller says what the paper is out of now (its "attempt any N" changed).
+    if paper_max is not None:
+        out_of = float(paper_max)
     for v in verdicts:
         for a in v.get("annotations") or []:
             if isinstance(a, dict) and a.get("style") == "total" and "/" in str(a.get("text") or ""):
-                try:
-                    out_of = float(str(a["text"]).split("/", 1)[1])
-                except ValueError:
-                    pass
+                if paper_max is None:
+                    try:
+                        out_of = float(str(a["text"]).split("/", 1)[1])
+                    except ValueError:
+                        pass
                 a["text"] = f"{_fmt(total)}/{_fmt(out_of)}"
 
     if evaluation_table and changed_marks:
@@ -189,7 +194,8 @@ async def re_render(db: Session, *, process_id: str, pdf_url: str, institute_id:
                     pen_style: Optional[dict[str, Any]] = None,
                     comment_placement: Optional[str] = None,
                     counted: Optional[dict[str, bool]] = None,
-                    total_marks_awarded: Optional[float] = None) -> dict[str, Any]:
+                    total_marks_awarded: Optional[float] = None,
+                    paper_max: Optional[float] = None) -> dict[str, Any]:
     snap = snapshots.get(db, process_id)
     if snap is None:
         raise SnapshotMissing(process_id)
@@ -205,7 +211,8 @@ async def re_render(db: Session, *, process_id: str, pdf_url: str, institute_id:
     table = options.get("evaluation_table") or None
     total, out_of = apply_overrides(verdicts, overrides, table, counted=counted,
                                     system_total=total_marks_awarded,
-                                    api_copy=bool(options.get("api_copy")))
+                                    api_copy=bool(options.get("api_copy")),
+                                    paper_max=paper_max)
 
     placement = comment_placement if comment_placement is not None else options.get("comment_placement")
     panel: dict[str, Any] = {}

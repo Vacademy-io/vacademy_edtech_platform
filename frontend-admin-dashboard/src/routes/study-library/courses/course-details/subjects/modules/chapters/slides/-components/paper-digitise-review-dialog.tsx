@@ -39,6 +39,8 @@ export interface ReviewedChoice {
     indexes: number[];
     attempt: number;
     policy: ChoicePolicy;
+    /** Whole questions read as parts: positions per question; `attempt` counts these. */
+    units?: number[][];
 }
 
 interface RowState {
@@ -55,22 +57,42 @@ interface ChoiceState {
     attempt: string;
     policy: ChoicePolicy;
     removed: boolean;
+    units?: number[][];
 }
 
 /**
+ * What a choice picks from: its whole questions (units), each question in no unit on its
+ * own; without units, each question alone. As the server reads them.
+ */
+const choiceUnits = (c: { indexes: number[]; units?: number[][] }): number[][] => {
+    if (!c.units || c.units.length === 0) return c.indexes.map((i) => [i]);
+    const inUnit = new Set(c.units.flat());
+    return [...c.units, ...c.indexes.filter((i) => !inUnit.has(i)).map((i) => [i])];
+};
+
+/**
  * The choices that still describe a real choice once rows are removed: at least two
- * questions left and fewer to answer than there are.
+ * questions (or whole questions) left and fewer to answer than there are.
  */
 const liveChoices = (choices: ChoiceState[], keptIndexes: Set<number>): ReviewedChoice[] =>
     choices
         .filter((c) => !c.removed)
-        .map((c) => ({
-            label: c.label,
-            indexes: c.indexes.filter((i) => keptIndexes.has(i)),
-            attempt: parseInt(c.attempt, 10),
-            policy: c.policy,
-        }))
-        .filter((c) => c.indexes.length >= 2 && c.attempt >= 1 && c.attempt < c.indexes.length);
+        .map((c) => {
+            const units = c.units
+                ?.map((u) => u.filter((i) => keptIndexes.has(i)))
+                .filter((u) => u.length > 0);
+            return {
+                label: c.label,
+                indexes: c.indexes.filter((i) => keptIndexes.has(i)),
+                attempt: parseInt(c.attempt, 10),
+                policy: c.policy,
+                ...(units && units.some((u) => u.length > 1) ? { units } : {}),
+            };
+        })
+        .filter((c) => {
+            const count = choiceUnits(c).length;
+            return count >= 2 && c.attempt >= 1 && c.attempt < count;
+        });
 
 const parseJson = (json: string | null | undefined): unknown => {
     if (!json) return null;
@@ -163,6 +185,7 @@ export const PaperDigitiseReviewDialog = ({
                 attempt: String(g.attempt),
                 policy: g.policy === 'first' ? 'first' : 'best',
                 removed: false,
+                ...(g.units && g.units.length > 0 ? { units: g.units } : {}),
             }))
         );
     }, [paper]);
@@ -187,8 +210,8 @@ export const PaperDigitiseReviewDialog = ({
         live.reduce(
             (sum, c) =>
                 sum +
-                c.indexes
-                    .map(marksOf)
+                choiceUnits(c)
+                    .map((unit) => unit.map(marksOf).reduce((x, y) => x + y, 0))
                     .sort((a, b) => b - a)
                     .slice(0, c.attempt)
                     .reduce((x, y) => x + y, 0),
@@ -354,9 +377,8 @@ export const PaperDigitiseReviewDialog = ({
                         </p>
                         <p className="text-caption text-neutral-600">{t('review.choice.hint')}</p>
                         {choices.map((c) => {
-                            const members = c.indexes.filter((i) =>
-                                kept.some((row) => row.index === i)
-                            );
+                            const isKept = (i: number) => kept.some((row) => row.index === i);
+                            const members = choiceUnits(c).filter((unit) => unit.some(isKept));
                             const attempt = parseInt(c.attempt, 10);
                             const valid = attempt >= 1 && attempt < members.length;
                             return (
@@ -504,7 +526,8 @@ export const PaperDigitiseReviewDialog = ({
                                             <span className="rounded-md bg-info-50 px-2 py-0.5 text-caption text-info-700">
                                                 {t('review.choice.chip', {
                                                     attempt: choiceOf.get(row.index)!.attempt,
-                                                    count: choiceOf.get(row.index)!.indexes.length,
+                                                    count: choiceUnits(choiceOf.get(row.index)!)
+                                                        .length,
                                                 })}
                                             </span>
                                         )}

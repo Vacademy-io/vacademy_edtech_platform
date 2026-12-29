@@ -284,13 +284,15 @@ export const EnableAiChecking = ({
 
             // "Answer any FOUR of these five", by the ids the questions were saved under.
             const idOf = new Map(accepted.map(({ index }, i) => [index, ids[i]!]));
+            const toIds = (indexes: number[]) =>
+                indexes.map((index) => idOf.get(index)).filter((id): id is string => !!id);
             const choiceGroups = (choices ?? []).map((c) => ({
                 label: c.label,
-                question_ids: c.indexes
-                    .map((index) => idOf.get(index))
-                    .filter((id): id is string => !!id),
+                question_ids: toIds(c.indexes),
                 attempt: c.attempt,
                 policy: c.policy,
+                // Whole questions read as parts: "attempt" counts these, not the parts.
+                ...(c.units ? { units: c.units.map(toIds).filter((u) => u.length > 0) } : {}),
             }));
             const result = await adoptDigitisedQuestions(
                 assessmentId,

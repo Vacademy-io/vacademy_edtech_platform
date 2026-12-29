@@ -44,6 +44,11 @@ public class AdoptQuestionsRequest {
                 private Integer attempt;
                 /** "best" (default) or "first". */
                 private String policy;
+                /**
+                 * Optional: the question ids split into whole questions whose parts were read
+                 * as separate questions; "attempt" then counts these. Absent = each question alone.
+                 */
+                private List<List<String>> units;
         }
 
         @Data

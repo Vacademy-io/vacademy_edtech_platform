@@ -108,10 +108,16 @@ class RateSnapshot(BaseModel):
 class ChoiceGroup(BaseModel):
     """Internal choice on the paper (spec 7.2): of `question_ids`, only
     `attempt` count toward the total. `first` = the first attempted in answer
-    order (CBSE Maths), `best` = the highest marks (CBSE Accountancy)."""
+    order (CBSE Maths), `best` = the highest marks (CBSE Accountancy).
+
+    `units`, when present, splits `question_ids` into whole questions whose
+    parts were read as separate questions ("Section B: attempt any FOUR of
+    Q3-Q8", each with parts (i)-(iii)): `attempt` then counts units, and a
+    unit counts or not with all its parts. Absent = every question is a unit."""
     question_ids: list[str] = Field(..., min_length=1)
     attempt: int = Field(..., ge=1)
     policy: Literal["first", "best"] = "first"
+    units: Optional[list[list[str]]] = None
 
 
 class CopyCheckGradeRequest(BaseModel):
@@ -426,6 +432,9 @@ class ReRenderRequest(BaseModel):
     # copy's own (no choice groups / an older caller).
     counted: Optional[dict[str, bool]] = None
     total_marks_awarded: Optional[float] = None
+    # What the paper is out of now ("attempt any N" set or changed after the check).
+    # Absent = the maximum the copy was first drawn with.
+    paper_max: Optional[float] = Field(None, gt=0)
 
 
 class ReRenderResponse(BaseModel):

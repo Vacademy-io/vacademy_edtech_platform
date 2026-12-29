@@ -10,6 +10,11 @@ vi.mock('react-i18next', () => ({
     }),
 }));
 
+// The per-page price comes from the server; no institute (or network) in a unit test.
+vi.mock('@/components/common/ai-credits/useToolCostPreview', () => ({
+    useToolCostPreview: () => ({ rate: null }),
+}));
+
 /** One 6-mark question plus "answer any TWO of these three" 3-mark questions: out of 12, not 15. */
 const paper = (over: Partial<DigitisedPaper> = {}): DigitisedPaper => ({
     title: 'Literature',
@@ -113,5 +118,55 @@ describe('PaperDigitiseReviewDialog — internal choice', () => {
         expect(screen.getByText(/review\.totalLine.*"count":3,"total":12/)).toBeInTheDocument();
         fireEvent.click(primary());
         expect(onConfirm.mock.calls[0]).toHaveLength(1);
+    });
+
+    it('a section choice over whole questions read as parts counts the questions', () => {
+        // "Answer any ONE of Q2 and Q3", each read as two 3-mark parts: out of 6 + 6, not 6 + 3.
+        const { onConfirm } = setup(
+            {
+                total_marks: 12,
+                questions: ['X', '2a', '2b', '3a', '3b'].map((n) => ({
+                    question_type: 'LONG_ANSWER',
+                    text: { type: 'HTML', content: `<p>Question ${n}</p>` },
+                })),
+                raw_questions: [
+                    { question_number: '1', marks: 6, marks_source: 'printed', section: 'A' },
+                    { question_number: '2(a)', marks: 3, marks_source: 'printed', section: 'B' },
+                    { question_number: '2(b)', marks: 3, marks_source: 'printed', section: 'B' },
+                    { question_number: '3(a)', marks: 3, marks_source: 'printed', section: 'B' },
+                    { question_number: '3(b)', marks: 3, marks_source: 'printed', section: 'B' },
+                ],
+                choice_groups: [
+                    {
+                        label: 'B',
+                        question_indexes: [1, 2, 3, 4],
+                        attempt: 1,
+                        policy: 'best',
+                        units: [
+                            [1, 2],
+                            [3, 4],
+                        ],
+                    },
+                ],
+                paper_total: 12,
+            },
+            12
+        );
+        expect(screen.getByText(/review\.totalLine.*"count":5,"total":12/)).toBeInTheDocument();
+        expect(screen.queryByText(/review\.youEntered/)).not.toBeInTheDocument();
+        expect(screen.getAllByText(/review\.choice\.chip.*"attempt":1,"count":2/)).toHaveLength(4);
+        fireEvent.click(primary());
+        expect(onConfirm.mock.calls[0]?.[1]).toEqual([
+            {
+                label: 'B',
+                indexes: [1, 2, 3, 4],
+                attempt: 1,
+                policy: 'best',
+                units: [
+                    [1, 2],
+                    [3, 4],
+                ],
+            },
+        ]);
     });
 });
