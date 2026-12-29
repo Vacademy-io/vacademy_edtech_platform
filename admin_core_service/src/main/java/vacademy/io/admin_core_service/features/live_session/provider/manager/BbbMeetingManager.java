@@ -702,9 +702,10 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
     }
 
     /**
-     * As above; {@code sessionBbbConfig} is the session's saved bbb_config (null = not known). For a
-     * MODERATOR it decides, with the institute's Live Class setting, what the host may see about the
-     * students (see {@link BbbHostView}).
+     * As above; {@code sessionBbbConfig} holds the class options for what the host may see about the
+     * students: the session's saved bbb_config, or for a date moved into another class's room the
+     * stricter of the two ({@link BbbHostView#stricterOf}); null = not known. For a MODERATOR it
+     * decides, with the institute's Live Class setting, what the host sees (see {@link BbbHostView}).
      */
     public String buildJoinUrlForUser(String meetingId, String fullName,
             String userId, String role, String instituteId, String bbbServerId,

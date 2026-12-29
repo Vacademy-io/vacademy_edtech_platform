@@ -256,4 +256,25 @@ class BbbHostViewTest {
         BbbHostView.keepStoredChoice(cfg, "{\"host_show_participant_list\":\"true\"}");
         assertEquals(null, cfg.getHostShowParticipantList());
     }
+
+    @Test
+    @DisplayName("shared room: hidden if either class hides, institute setting if either follows it, shown only if both show")
+    void stricterOfTwoClasses() {
+        Map<String, Object> hide = Map.of(BbbHostView.CLASS_LIST, false);
+        Map<String, Object> show = Map.of(BbbHostView.CLASS_LIST, true);
+        Map<String, Object> none = Map.of();
+        assertEquals(Boolean.FALSE, BbbHostView.stricterOf(hide, show).get(BbbHostView.CLASS_LIST));
+        assertEquals(Boolean.FALSE, BbbHostView.stricterOf(show, hide).get(BbbHostView.CLASS_LIST));
+        assertEquals(Boolean.FALSE, BbbHostView.stricterOf(none, hide).get(BbbHostView.CLASS_LIST));
+        assertEquals(Boolean.TRUE, BbbHostView.stricterOf(show, show).get(BbbHostView.CLASS_LIST));
+        assertEquals(null, BbbHostView.stricterOf(show, none).get(BbbHostView.CLASS_LIST));
+        assertEquals(null, BbbHostView.stricterOf(null, null).get(BbbHostView.CLASS_COUNT));
+
+        // "follow the setting" on one side: the institute's hide wins over the other class's show.
+        String instituteHides = settingJson("{\"defaultBbbHostShowParticipantList\":false}");
+        assertFalse(BbbHostView.resolve(BbbHostView.stricterOf(show, none), instituteHides, MAPPER)
+                .showParticipantList());
+        // Nothing set anywhere: everything visible, as before.
+        assertEquals(BbbHostView.ALL_VISIBLE, BbbHostView.resolve(BbbHostView.stricterOf(none, none), null, MAPPER));
+    }
 }

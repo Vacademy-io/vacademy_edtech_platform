@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import vacademy.io.admin_core_service.features.live_session.dto.LiveSessionStep1RequestDTO;
 
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -84,6 +85,27 @@ public record BbbHostView(boolean showParticipantList, boolean showParticipantCo
         Map<String, Object> stored = storedConfig(storedBbbConfigJson);
         incoming.setHostShowParticipantList(stored.get(CLASS_LIST) instanceof Boolean list ? list : null);
         incoming.setHostShowParticipantCount(stored.get(CLASS_COUNT) instanceof Boolean count ? count : null);
+    }
+
+    /**
+     * The class values for a host in a room shared by two classes (a date moved into another class's
+     * room): an item is hidden when either class hides it, follows the institute setting when either
+     * follows it, and is shown only when both classes show it. Only the host-view keys are returned.
+     */
+    public static Map<String, Object> stricterOf(Map<String, Object> roomConfig, Map<String, Object> ownConfig) {
+        Map<String, Object> merged = new HashMap<>();
+        merged.put(CLASS_LIST, stricterValue(roomConfig, ownConfig, CLASS_LIST));
+        merged.put(CLASS_COUNT, stricterValue(roomConfig, ownConfig, CLASS_COUNT));
+        return merged;
+    }
+
+    private static Boolean stricterValue(Map<String, Object> a, Map<String, Object> b, String key) {
+        Object x = a != null ? a.get(key) : null;
+        Object y = b != null ? b.get(key) : null;
+        if (Boolean.FALSE.equals(x) || Boolean.FALSE.equals(y)) {
+            return false;
+        }
+        return Boolean.TRUE.equals(x) && Boolean.TRUE.equals(y) ? true : null;
     }
 
     /** True when the host is kept from seeing the students' names or their count. */

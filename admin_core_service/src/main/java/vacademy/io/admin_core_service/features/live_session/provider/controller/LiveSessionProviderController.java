@@ -642,7 +642,7 @@ public class LiveSessionProviderController {
                 Boolean.TRUE.equals(sessionBbbConfig.get("hide_whiteboard_on_join")),
                 hostFeedbackScheduleId,
                 BbbMeetingManager.cameraBackgroundNotOptedOut(sessionBbbConfig),
-                sessionBbbConfig);
+                hostViewConfig(role, sessionBbbConfig, schedule, roomScheduleId.equals(scheduleId)));
 
         // Mark attendance with join timestamp.
         // Note: LIVE_SESSION_START is NOT emitted from here. It's dispatched
@@ -1622,6 +1622,21 @@ public class LiveSessionProviderController {
      * - hide_whiteboard_on_join: everyone starts with the whiteboard minimized.
      * - camera_background: false = this session's classes skip the institute's camera background.
      */
+    /**
+     * The class options that decide what a host sees about the students (see BbbHostView). For a
+     * date moved into another class's room both classes count, the stricter one winning, so neither
+     * admin's choice is undone by the move. Viewers get the room's options unchanged (unused for them),
+     * so a class start adds no lookup for learners.
+     */
+    private Map<String, Object> hostViewConfig(String role, Map<String, Object> roomConfig,
+            SessionSchedule joinedDate, boolean ownRoom) {
+        if (ownRoom || !"MODERATOR".equalsIgnoreCase(role)) {
+            return roomConfig;
+        }
+        return vacademy.io.admin_core_service.features.live_session.provider.manager.BbbHostView
+                .stricterOf(roomConfig, resolveSessionBbbConfig(joinedDate));
+    }
+
     private Map<String, Object> resolveSessionBbbConfig(SessionSchedule schedule) {
         if (schedule == null || schedule.getSessionId() == null) {
             return Map.of();
