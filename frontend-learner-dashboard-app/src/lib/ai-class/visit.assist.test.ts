@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import recording from "./__fixtures__/class-events.json";
 import type { AiClassApi } from "./api";
 import { chooseDevices } from "./devices";
-import type { ListenerOptions } from "./listener";
+import { listeningKept, type ListenerOptions } from "./listener";
 import type { LookEvents } from "./look";
 import type { ClassEvent, ClassJoin, ClassOutgoing, ClassStatus } from "./protocol";
 import type { ClassRoomEvents, Publishing } from "./room";
@@ -128,11 +128,41 @@ describe("a member of staff running the class", () => {
     assist.answerDoubt("d1");
     assist.removeDoubt("d2");
     assist.goTo(2);
-    await wait(8_000); // more than the room lets one device send at once: the last one waits its turn
+    assist.replyDoubt("d3", `  Yes, ${"very ".repeat(200)}`);
+    assist.replyDoubt("d3", "   "); // nothing written: nothing sent
+    assist.replyDoubt("d5", "For all of you.", "all");
+    assist.replyDoubt("d5", "For you alone.", "one");
+    assist.sendDrafts([]); // none on the screen: nothing sent
+    assist.sendDrafts(["d6", "d7"]);
+    assist.takeCare("d4");
+    assist.setAnswers("draft");
+    await wait(8_000); // more than the room lets one device send at once: the last ones wait their turn
     expect(controls()).toEqual([
       { action: "start" }, { action: "pause" }, { action: "resume" }, { action: "skip" }, { action: "repeat" },
       { action: "answer_doubt", doubt_id: "d1" }, { action: "remove_doubt", doubt_id: "d2" }, { action: "goto", topic: 2 },
+      { action: "reply_doubt", doubt_id: "d3", text: `Yes, ${"very ".repeat(200)}`.slice(0, 600) },
+      { action: "reply_doubt", doubt_id: "d5", text: "For all of you.", all: true }, { action: "reply_doubt", doubt_id: "d5", text: "For you alone.", one: true },
+      { action: "send_drafts", doubt_ids: ["d6", "d7"] },
+      { action: "care_doubt", doubt_id: "d4" }, { action: "answers", mode: "draft" },
     ]);
+  });
+
+  it("keeps a reply written while the class moves to another server, and sends it to the new one", async () => {
+    await comeIn();
+    line.onTeacherSeat(false);
+    await wait(2_000);
+    expect(now().state.oneMoment).toBe(true);
+    now().assist.replyDoubt("d1", "Because of gravity.");
+    now().assist.sendDrafts(["d2"]);
+    now().assist.skip();
+    await wait(3_000);
+    // Nobody hears this device now. A command that would come as a surprise later on is not kept.
+    expect(controls()).toEqual([{ action: "skip" }]);
+    line.onTeacherSeat(true);
+    snapshot({ seq: 100_001 });
+    await wait(3_000);
+    expect(now().state.oneMoment).toBe(false);
+    expect(controls().slice(1)).toEqual([{ action: "reply_doubt", doubt_id: "d1", text: "Because of gravity." }, { action: "send_drafts", doubt_ids: ["d2"] }]);
   });
 
   it("has the learners on the screen, and one of them live, only in a class that asks for cameras", async () => {
@@ -185,6 +215,10 @@ describe("a member of staff running the class", () => {
   it("listens only while they are live and want suggestions, and hands the words to the teacher", async () => {
     vi.stubGlobal("MediaRecorder", class {});
     vi.stubGlobal("MediaStream", class {});
+    const kept = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", {
+      getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k),
+    });
     await comeIn({ led: true });
     expect(now().assist.suggest).toEqual({ available: true, on: false, problem: null });
     await now().assist.takeFloor(false);
@@ -204,8 +238,11 @@ describe("a member of staff running the class", () => {
     now().assist.setComesBack(false);
     await wait(500);
     expect(heardOf.at(-1)).toBeNull(); // off the air: nothing is listened to
+    // The page opened again: this class is still listened to, another one is not.
+    expect([listeningKept("s1"), listeningKept("another-class")]).toEqual([true, false]);
     ears!.onProblem("unavailable");
     await wait(500);
+    expect(listeningKept("s1")).toBe(false);
     expect(now().assist.suggest).toMatchObject({ on: false, problem: "unavailable" });
     expect(earsClosed).toBe(1);
     vi.unstubAllGlobals();

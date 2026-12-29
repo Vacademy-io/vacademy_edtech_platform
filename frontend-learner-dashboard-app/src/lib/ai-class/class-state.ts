@@ -21,6 +21,7 @@ import type { BoardOp } from "@/components/tutor/boardRenderer";
 
 import {
   MAX_OPEN_DOUBTS_PER_LEARNER,
+  type AnswersEvent,
   type ClassEvent,
   type ClassCall,
   type ClassCallKind,
@@ -38,8 +39,11 @@ import {
   type DoubtAckEvent,
   type DoubtLook,
   type DoubtItem,
+  type DoubtRefusedEvent,
   type LeaderRow,
   type MyClassReport,
+  type MyDoubtEvent,
+  type MyQuestion,
   type QuizResultEvent,
   type QuizRevealBody,
   type QuizRound,
@@ -119,7 +123,25 @@ export interface DoubtAnswer {
   text: string;
 }
 
+/** One of this learner's questions, as the teacher spoke of it last. */
+export interface OwnQuestion extends MyQuestion {
+  /** Server time of that word: nothing older takes its place. */
+  at: number;
+  /** Something was written to this learner that they have not seen yet. */
+  unread: boolean;
+  /** They are done with it: not shown any more, unless something new is written. */
+  closed?: boolean;
+  /** Nothing was heard of it for long, and the teacher was asked how it stands. Once is enough. */
+  chased?: boolean;
+  /** This device's own name for it, when it was sent from here (see `MyDoubtEvent`). */
+  ref?: string;
+  /** Of a private message: device time somebody last had to do with it here. A while after that it folds. */
+  seenAt?: number;
+}
+
 export interface ClassDoubts {
+  /** This learner's questions, oldest first. Empty with an older server: then `outgoing` says where the last one stands. */
+  own: OwnQuestion[];
   /** The room's open doubts, most voted first (at most 8). */
   items: DoubtItem[];
   /** The one being answered aloud now, with its answer. */
@@ -134,21 +156,39 @@ export interface ClassDoubts {
   asked: Record<string, string>;
   /** The doubt this learner sent last. */
   outgoing: OutgoingDoubt | null;
+  /** What they sent last under a private message of theirs: how it stands is said there, and nowhere else. */
+  aside: OutgoingDoubt | null;
+  /** What is typed under a private message goes to the same people. (An older server knows of none: it would put it on the class's list.) */
+  privately: boolean;
+  /** Until this device time what is private does not fold under their hands: they are writing there. */
+  keptUntil: number | null;
 }
 
 export interface OutgoingDoubt {
   text: string;
   spoken: boolean;
-  sentAt: number;
+  /** Device time it left this device; null while it has not, or when somebody else gives the class since: then it goes (again) by itself. */
+  leftAt: number | null;
   /** Known once the teacher has it. */
   id: string | null;
+  /** This device's own name for it, which the teacher says back (see `MyDoubtEvent`). The same each time it is sent. */
+  ref?: string;
+  /** Only of `ClassDoubts.aside`: the private message it was typed under. */
+  about?: string;
   /**
    * waiting = the teacher has it, and the room sees it once it has been looked at;
    * sent = it is on the room's list; held = it is kept for the human teacher and
    * not taken in the class; not_taken = no answer from the teacher (three are open
-   * already, or it is not a question): offer to try again.
+   * already, or it is not a question): offer to try again; refused = she said why.
+   * Once the teacher speaks of it as one of `ClassDoubts.own`, it is only there. (One written under a
+   * private message is "sent" then, until the next one.)
    */
-  status: "sending" | "waiting" | "sent" | "held" | "not_taken";
+  status: "sending" | "waiting" | "sent" | "held" | "not_taken" | "refused";
+  why?: DoubtRefusedEvent["reason"];
+  /** That it did not arrive has been on their screen. */
+  seen?: boolean;
+  /** Of `aside`: they put their private messages away since. That it arrives does not bring them back. */
+  closed?: boolean;
 }
 
 export interface MyTurn {
@@ -244,12 +284,16 @@ export interface ClassState {
   outline: OutlineEvent | null;
   /** Assistants only: what is suggested to them now. */
   suggestions: Suggestion[];
+  /** Assistants only: questions dealt with in writing. Null until it arrives (or for good, from an older server). */
+  answers: AnswersEvent | null;
+  /** The AI teacher answers learners in writing, when it was taught. */
+  written: boolean;
   /** A person leads the class: the AI teacher is quiet until she is called. */
   led: boolean;
   /** What she was called for; null when she is not. */
   call: ClassCall | null;
   /** Assistants only: the last thing the teacher said about what they asked for. Goes away by itself. */
-  controlNote: { action: string; reason: string | null; at: number } | null;
+  controlNote: { action: string; reason: string | null; doubtId?: string; to?: number; at: number } | null;
   /** The class is moving to another server: "one moment", never "paused". */
   oneMoment: boolean;
   /** Device time "one moment" began. */
@@ -272,7 +316,21 @@ export type ClassAction =
   | { type: "event"; event: ClassEvent; at: number }
   /** This learner answered the open question (a choice, or a text). */
   | { type: "answer"; roundId: string; choice?: number; text?: string; spoken?: boolean; at: number }
-  | { type: "doubt"; text: string; spoken?: boolean; at: number }
+  | { type: "doubt"; text: string; spoken?: boolean; ref?: string; about?: string; at: number }
+  /** It left this device. */
+  | { type: "doubt_left"; ref: string; at: number }
+  /** It did not arrive, and they want it to go once more: as it is, and under the same name. */
+  | { type: "doubt_retry"; ref: string; at: number }
+  /** What was written to this learner has been on their screen. (`id` = the `ref` of one that did not arrive: that they were told so.) */
+  | { type: "answer_read"; id: string; at: number }
+  /** They are done with it: off their screen. */
+  | { type: "answer_closed"; id: string; at: number }
+  /** They want to read what was told them in private a while ago. */
+  | { type: "private_opened"; at: number }
+  /** They are writing under it: it does not fold under their hands. `empty` = what they wrote is all gone again. */
+  | { type: "private_kept"; empty: boolean; at: number }
+  /** They said that it is still not clear. */
+  | { type: "doubt_again"; id: string; at: number }
   | { type: "upvote"; doubtId: string; at: number }
   | { type: "hand"; up: boolean; at: number }
   /** This learner said their question on the floor. */
@@ -291,15 +349,29 @@ export type ClassAction =
   /** The report as fetched over HTTP. */
   | { type: "report"; report: MyClassReport; at: number }
   /** Time passing; about four times a second is plenty. */
-  | { type: "tick"; at: number };
+  /** `away` = the line is down: what is waited for is not late. */
+  | { type: "tick"; at: number; away?: boolean };
 
 /** Elements tied to no sentence appear this far apart, as in the one-to-one lesson. */
 export const WRITE_EVERY_MS = 900;
 const REACTION_MS = 4000;
 const CONTROL_NOTE_MS = 6000;
 const VOIDED_MS = 6000;
-/** No word from the teacher about a doubt after this long: it was not taken. */
+/** No word from the teacher about a doubt this long after it left: it was not taken. */
 const DOUBT_WAIT_MS = 6000;
+/**
+ * What is private folds this long after they last had to do with it: somebody else may be looking by then. Later
+ * where a person wrote back, or where they are writing. (In a snapshot the teacher has folded it after the same time.)
+ */
+const PRIVATE_OPEN_MS = 60_000;
+const PRIVATE_LONGER_MS = 600_000;
+/** That they are writing is noted this often. */
+const TYPED_EVERY_MS = 5_000;
+/** One the teacher is still to look at after this long: she is asked how it stands (her word may have been lost). */
+const CHASE_AFTER_MS = 20_000;
+/** A snapshot holds this many of a learner's questions, and of their private messages: with fewer in it, it holds them all. */
+const SNAPSHOT_QUESTIONS = 20;
+const SNAPSHOT_PRIVATE = 10;
 /** A turn to speak whose end was missed is over this long after its time. */
 const TURN_GRACE_MS = 4000;
 const CLOCK_SAMPLES = 20;
@@ -330,7 +402,9 @@ export function initialClassState(): ClassState {
     voided: null,
     you: null,
     leaderboard: { top: [], onShow: false },
-    doubts: { items: [], answering: null, answered: [], mine: [], voted: [], asked: {}, outgoing: null },
+    doubts: {
+      own: [], items: [], answering: null, answered: [], mine: [], voted: [], asked: {}, outgoing: null, aside: null, privately: false, keptUntil: null,
+    },
     floor: NO_FLOOR,
     hand: HAND_DOWN,
     people: 0,
@@ -347,6 +421,8 @@ export function initialClassState(): ClassState {
     roster: null,
     outline: null,
     suggestions: [],
+    answers: null,
+    written: false,
     led: false,
     call: null,
     controlNote: null,
@@ -399,9 +475,13 @@ export function canAnswer(state: ClassState, deviceNow: number): boolean {
 }
 
 /** How many more doubts this learner can have open (as far as this device knows). */
-export function doubtsLeft(state: Pick<ClassState, "doubts">): number {
-  const answered = new Set(state.doubts.answered.map((d) => d.id));
-  return Math.max(0, MAX_OPEN_DOUBTS_PER_LEARNER - state.doubts.mine.filter((id) => !answered.has(id)).length);
+export function doubtsLeft({ doubts, written }: Pick<ClassState, "doubts" | "written">): number {
+  if (written) return MAX_OPEN_DOUBTS_PER_LEARNER; // she takes each as it comes
+  const answered = new Set(doubts.answered.map((d) => d.id));
+  const open = doubts.own.length
+    ? doubts.own.filter((q) => q.mine && (q.state === "waiting" || q.state === "shown"))
+    : doubts.mine.filter((id) => !answered.has(id));
+  return Math.max(0, MAX_OPEN_DOUBTS_PER_LEARNER - open.length);
 }
 
 // ── board ───────────────────────────────────────────────────────────────────
@@ -500,6 +580,7 @@ function fromSnapshot(state: ClassState, snap: SnapshotEvent, at: number): Class
   const stale = state.lastSeq !== null && snap.seq < state.lastSeq;
   if (stale && state.snapshotSeen) return state.snapshotNeeded ? state : { ...state, snapshotNeeded: true };
   const doubtsOn = snap.phase === "doubts" && !snap.handover;
+  const doubts = doubtsFromSnapshot(state.doubts, snap, doubtsOn, !state.snapshotSeen, at);
   return {
     ...state,
     snapshotSeen: true,
@@ -516,7 +597,7 @@ function fromSnapshot(state: ClassState, snap: SnapshotEvent, at: number): Class
     reveal: revealFromSnapshot(state, snap),
     you: snap.you,
     leaderboard: { top: snap.leaderboard, onShow: state.leaderboard.onShow && snap.phase === state.phase && !over },
-    doubts: doubtsFromSnapshot(state.doubts, snap, doubtsOn, at),
+    doubts: over ? doubtsOver(doubts, state.phase) : doubts,
     // The snapshot does not say who has the floor: a turn goes on until its time is over.
     floor: doubtsOn ? state.floor : NO_FLOOR,
     hand: snap.hand
@@ -532,6 +613,7 @@ function fromSnapshot(state: ClassState, snap: SnapshotEvent, at: number): Class
     speaker: over ? null : sameSpeaker(state.speaker, readSpeaker(snap.speaker)),
     guest: over ? null : sameGuest(state.guest, readGuest(snap.guest)),
     led: snap.led === true,
+    written: snap.written === true && !over,
     call: over ? null : sameCall(state.call, readCall(snap.call)),
     oneMoment: snap.handover === true && !over,
     oneMomentSince: snap.handover === true && !over ? (state.oneMomentSince ?? at) : null,
@@ -542,12 +624,115 @@ function fromSnapshot(state: ClassState, snap: SnapshotEvent, at: number): Class
 const lookStatus = (look: DoubtLook | undefined): OutgoingDoubt["status"] =>
   look === "waiting" ? "waiting" : look === "held" ? "held" : "sent";
 
+/** In the order they were asked: the teacher numbers them. */
+const inOrder = (questions: OwnQuestion[]): OwnQuestion[] =>
+  [...questions].sort((a, b) => (Number(a.id.slice(1)) || 0) - (Number(b.id.slice(1)) || 0));
+
+/** The teacher is still to look at it. */
+const unlooked = (q: MyQuestion): boolean => q.state === "reading" || q.state === "waiting";
+
+/** What was written to this learner about it: by the AI teacher, by staff, or what a private message is told. */
+const saidToThem = (q: MyQuestion): string => (q.state === "care" || q.by === "ai" || q.by === "staff" ? (q.answer ?? q.say ?? "") : "");
+
+/** A question as the teacher speaks of it now, after what was known of it. */
+function ownQuestion(now: MyQuestion, before: OwnQuestion | undefined, t: number, ref = before?.ref): OwnQuestion {
+  const { id, text, state, answer, by, name, part, corrected, mine, more, say } = now;
+  const said = saidToThem(now);
+  const news = said !== "" && (!before || said !== saidToThem(before));
+  // Open here, it folds by itself: the teacher cannot know when it was looked for.
+  const folded = before && !news ? before.folded === true : now.folded === true;
+  return {
+    id, text, state, answer, by, name, part, corrected, mine, more, say, folded, ref, seenAt: before?.seenAt,
+    // Of an old private message only what a person wrote back is news.
+    at: t, unread: said !== "" && (news || before?.unread === true) && !(folded && by !== "staff"),
+    closed: !news && before?.closed === true, chased: unlooked(now) && before?.chased === true,
+  };
+}
+
+const called = (sent: OutgoingDoubt | null, refs: string[]): boolean => sent?.ref !== undefined && refs.includes(sent.ref);
+
+/** The teacher has the ones that this device calls `refs`. */
+const tookDoubts = ({ outgoing, aside }: ClassDoubts, refs: string[]): Pick<ClassDoubts, "outgoing" | "aside"> => ({
+  outgoing: called(outgoing, refs) ? null : outgoing,
+  aside: aside && called(aside, refs) ? { ...aside, text: "", status: "sent" } : aside,
+});
+
+/**
+ * What they wrote under a private message has arrived, and no more than that: it stands where they wrote it, or
+ * nowhere when they have put that away.
+ */
+const receipt = (q: OwnQuestion, aside: OutgoingDoubt | null, at: number): OwnQuestion =>
+  q.state !== "care" || q.answer ? q : { ...q, unread: false, seenAt: at, closed: aside?.closed === true };
+
+/**
+ * Whoever hears this device from here on may not have had what was sent last (another server gives the class,
+ * or the line was away): it goes once more. Under the same name: should they have it, it stays one.
+ */
+function sentAnew(state: ClassState): ClassState {
+  const { outgoing, aside, privately } = state.doubts;
+  const anew = (sent: OutgoingDoubt | null) =>
+    sent?.ref !== undefined && (sent.status === "not_taken" || (sent.status === "sending" && sent.leftAt !== null))
+      ? { ...sent, status: "sending" as const, leftAt: null, seen: false }
+      : sent;
+  const next = { outgoing: anew(outgoing), aside: privately ? anew(aside) : aside };
+  return next.outgoing === outgoing && next.aside === aside ? state : { ...state, doubts: { ...state.doubts, ...next } };
+}
+
+/** The ids that are this learner's own, or that they voted for by asking the same. */
+const mineOf = (own: OwnQuestion[], voted: string[]): string[] => own.filter((q) => q.mine && !voted.includes(q.id)).map((q) => q.id);
+
+/**
+ * This learner's questions as a snapshot has them. One it does not know is no longer theirs: it stood on the
+ * list under another number, or was put away on another screen, or was lost with a server that broke down; then
+ * it is asked again. (Unless this device heard of it since, or there were too many for the snapshot.)
+ */
+function ownFromSnapshot(
+  mine: ClassDoubts, theirs: MyQuestion[], snap: SnapshotEvent, first: boolean, at: number,
+): Pick<ClassDoubts, "own" | "mine" | "outgoing" | "aside"> {
+  const known = new Map(mine.own.map((q) => [q.id, q]));
+  const listed = new Set(theirs.map((q) => q.id));
+  const unknown = mine.own.filter((q) => !listed.has(q.id));
+  const ordinary = theirs.filter((q) => q.state !== "care");
+  const full = { care: theirs.length - ordinary.length >= SNAPSHOT_PRIVATE, other: ordinary.length >= SNAPSHOT_QUESTIONS };
+  const kept = unknown.filter((q) => q.at > snap.t || full[q.state === "care" ? "care" : "other"]);
+  const last = ordinary.at(-1)?.id;
+  // What arrived she names. (Where she names nothing at all, it is known by its words.)
+  const { got = [] } = snap;
+  const took = tookDoubts(mine, got);
+  const arrived = mine.aside?.status !== "sent" && took.aside?.status === "sent";
+  const own = inOrder([...kept, ...theirs.map((q) => {
+    const before = known.get(q.id);
+    if (before && before.at > snap.t) return before;
+    const now = ownQuestion(q, before, snap.t);
+    if (arrived && !before) return receipt(now, took.aside, at);
+    // Someone who has just come in (again) has read most of it: at most the newest is news to them. (What is
+    // said to them in private counts until they put it away: a person may have written while they were gone.)
+    return first && now.unread && q.state !== "care" && q.id !== last ? { ...now, unread: false } : now;
+  })]);
+  const there = ({ ref, text }: { ref?: string; text: string }) =>
+    (ref !== undefined && got.includes(ref)) || ((ref === undefined || !snap.got) && own.some((q) => sameWords(q.text, text)));
+  const lost = unknown.filter((q) => !kept.includes(q) && q.mine !== false && !DONE.has(q.state) && !there(q)).at(-1);
+  let { outgoing } = took;
+  // One with a number is from an older server, which had it: from here on the question itself says how it stands.
+  if (outgoing && (outgoing.id !== null || there(outgoing))) outgoing = null;
+  if (!outgoing && lost) outgoing = { text: lost.text, spoken: false, leftAt: null, id: null, ref: lost.ref ?? `again-${lost.id}`, status: "sending" };
+  return { own, mine: mineOf(own, mine.voted), outgoing, aside: took.aside };
+}
+
+/** Nothing is lost with one of these when a server knows it no more. */
+const DONE: ReadonlySet<string> = new Set(["chat", "answered", "care"]);
+
 /**
  * The room's list, and this learner's own open doubts as the teacher holds them. What this learner voted
  * for or typed only this device knows; which doubts are its own it learns again here after a reload.
  */
-function doubtsFromSnapshot(mine: ClassDoubts, snap: SnapshotEvent, doubtsOn: boolean, at: number): ClassDoubts {
-  const base = { ...mine, items: snap.doubts, answering: doubtsOn ? mine.answering : null };
+function doubtsFromSnapshot(mine: ClassDoubts, snap: SnapshotEvent, doubtsOn: boolean, first: boolean, at: number): ClassDoubts {
+  const privately = Array.isArray(snap.my_questions);
+  // Without a box to write in privately, what is private folds as when it is only read.
+  const base = { ...mine, items: snap.doubts, answering: doubtsOn ? mine.answering : null, privately, keptUntil: privately ? mine.keptUntil : null };
+  if (Array.isArray(snap.my_questions)) return { ...base, ...ownFromSnapshot(mine, snap.my_questions, snap, first, at) };
+  // It must not go to whoever would show it to the class.
+  if (mine.aside?.status === "sending") base.aside = { ...mine.aside, status: "not_taken" };
   // Absent in a recording made before the teacher sent it: then what this device knows stands.
   const own = (snap as Partial<SnapshotEvent>).my_doubts;
   if (!own) return base;
@@ -561,7 +746,7 @@ function doubtsFromSnapshot(mine: ClassDoubts, snap: SnapshotEvent, doubtsOn: bo
   } else {
     // A device that has just come in again: say where the newest one stands.
     const last = own.at(-1);
-    if (last) outgoing = { text: last.text, spoken: false, sentAt: at, id: last.id, status: lookStatus(last.state) };
+    if (last) outgoing = { text: last.text, spoken: false, leftAt: at, id: last.id, status: lookStatus(last.state) };
   }
   // One answered or taken off while this device was away is no longer one of the learner's open doubts.
   // The one just sent stays whatever this snapshot says: it may have been made before the doubt arrived.
@@ -617,9 +802,10 @@ function revealFromSnapshot(state: ClassState, snap: SnapshotEvent): ClassReveal
 
 /**
  * What is still taken once the class is over: the ending itself (it follows the last `phase`), this learner's
- * report, and the teacher's goodbye, which she says after the ending.
+ * report, the teacher's goodbye, which she says after the ending, and what became of a question: what a learner
+ * in trouble is told must reach them, however late they wrote.
  */
-const AFTER_THE_END: ReadonlySet<string> = new Set(["ended", "report", "say"]);
+const AFTER_THE_END: ReadonlySet<string> = new Set(["ended", "report", "say", "my_doubt"]);
 
 function applyEvent(state: ClassState, event: ClassEvent, at: number): ClassState {
   // After the end nothing un-ends the class on this device: a class given again later is a new visit.
@@ -659,7 +845,10 @@ function applyOne(state: ClassState, event: Exclude<ClassEvent, SnapshotEvent>, 
         board: settle(state.board),
         question: quizzing ? state.question : null,
         floor: doubts ? state.floor : NO_FLOOR,
-        doubts: doubts || !state.doubts.answering ? state.doubts : { ...state.doubts, answering: null },
+        doubts:
+          event.phase === "ended" ? doubtsOver(state.doubts, state.phase)
+          : doubts || !state.doubts.answering ? state.doubts
+          : { ...state.doubts, answering: null },
       };
     }
     case "progress":
@@ -752,6 +941,14 @@ function applyOne(state: ClassState, event: Exclude<ClassEvent, SnapshotEvent>, 
     }
     case "doubt_ack":
       return applyDoubtAck(state, event);
+    case "my_doubt":
+      return applyMyDoubt(state, event, at);
+    case "doubt_refused": {
+      const { outgoing, aside } = state.doubts;
+      const refused = (sent: OutgoingDoubt | null) =>
+        sent && event.ref !== undefined && event.ref === sent.ref ? { ...sent, status: "refused" as const, why: event.reason } : sent;
+      return { ...state, doubts: { ...state.doubts, outgoing: refused(outgoing), aside: refused(aside) } };
+    }
     case "floor": {
       if (event.state === "done") return { ...state, floor: NO_FLOOR };
       const { up, position } = state.hand;
@@ -792,8 +989,10 @@ function applyOne(state: ClassState, event: Exclude<ClassEvent, SnapshotEvent>, 
       return state.assistant ? { ...state, outline: event } : state;
     case "suggestions":
       return state.assistant ? { ...state, suggestions: readSuggestions(event.items) } : state;
+    case "answers":
+      return state.assistant ? { ...state, answers: event } : state;
     case "control_refused":
-      return { ...state, controlNote: { action: event.action, reason: event.reason, at } };
+      return { ...state, controlNote: { action: event.action, reason: event.reason, doubtId: event.doubt_id, to: event.to, at } };
     case "control_done":
       return { ...state, controlNote: { action: event.action, reason: null, at } };
     case "control": {
@@ -806,6 +1005,7 @@ function applyOne(state: ClassState, event: Exclude<ClassEvent, SnapshotEvent>, 
         speaker: event.ending ? null : sameSpeaker(state.speaker, readSpeaker(event.speaker)),
         guest: event.ending ? null : sameGuest(state.guest, readGuest(event.guest)),
         led: event.led === true,
+        written: event.written === true,
         call: event.ending ? null : sameCall(state.call, readCall(event.call)),
         oneMoment,
         oneMomentSince: oneMoment ? (state.oneMomentSince ?? at) : null,
@@ -851,7 +1051,9 @@ function applyAck(
   return { ...state, question: { ...q, answer } };
 }
 
-const sameWords = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
+/** A text as the class keeps it: single spaces, and no sign that nobody can see (but the two joiners of Indian scripts and emoji). */
+export const tidied = (text: string): string => text.replace(/[^\P{C}\t\n\r\u200c\u200d]/gu, "").replace(/\s+/g, " ").trim();
+export const sameWords = (a: string, b: string): boolean => tidied(a).toLowerCase() === tidied(b).toLowerCase();
 
 /**
  * The teacher has a doubt, or has looked at it: the same message comes twice
@@ -881,6 +1083,36 @@ function applyDoubtAck(state: ClassState, { id, ...more }: DoubtAckEvent): Class
   };
 }
 
+/** One of this learner's questions, as it stands now: asked a moment ago, answered, or told of anew. */
+function applyMyDoubt(state: ClassState, now: MyDoubtEvent, at: number): ClassState {
+  const { t, ref, was } = now;
+  const d = state.doubts;
+  const before = d.own.find((q) => q.id === now.id);
+  if (before && before.at > t) return state;
+  let question = ownQuestion(now, before, t, ref ?? before?.ref ?? d.own.find((q) => q.id === was)?.ref);
+  if (ref !== undefined && ref === d.aside?.ref) question = receipt(question, d.aside, at);
+  if (state.phase === "ended") question = folded(question);
+  const own = inOrder([...d.own.filter((q) => q.id !== now.id && q.id !== was), question]);
+  // The same words as a doubt already on the list: it counted as a vote for that one.
+  const joined = now.mine === true && !d.mine.includes(now.id) && !d.voted.includes(now.id) && d.items.some((i) => i.id === now.id);
+  const voted = joined ? [...d.voted, now.id] : d.voted;
+  return { ...state, doubts: { ...d, ...tookDoubts(d, ref === undefined ? [] : [ref]), own, voted, mine: mineOf(own, voted) } };
+}
+
+const folded = (q: OwnQuestion): OwnQuestion => (q.state === "care" && !q.folded ? { ...q, folded: true } : q);
+/** One that has not left this device when the class is over will not arrive any more. */
+const tooLate = (sent: OutgoingDoubt | null): OutgoingDoubt | null =>
+  sent?.status === "sending" && sent.leftAt === null ? { ...sent, status: "not_taken" } : sent;
+
+/**
+ * What becomes of the questions when the class is over. What is private is folded: the last page may be looked at
+ * together. Only once, however often that is said (`before` = the phase until now): what they open there stays open.
+ */
+const doubtsOver = (d: ClassDoubts, before: ClassPhase): ClassDoubts =>
+  before === "ended"
+    ? d
+    : { ...d, answering: null, own: d.own.map(folded), outgoing: tooLate(d.outgoing), aside: tooLate(d.aside), keptUntil: null };
+
 /** The class is over: nothing is open any more. The board and the scores stay. */
 function over(state: ClassState): ClassState {
   return {
@@ -891,9 +1123,10 @@ function over(state: ClassState): ClassState {
     voided: null,
     floor: NO_FLOOR,
     hand: HAND_DOWN,
-    doubts: { ...state.doubts, answering: null },
+    doubts: doubtsOver(state.doubts, state.phase),
     paused: false,
     waiting: false,
+    written: false,
     speaker: null,
     guest: null,
     watched: null,
@@ -943,7 +1176,7 @@ const sameCall = (before: ClassCall | null, now: ClassCall | null): ClassCall | 
 
 // ── time passing ────────────────────────────────────────────────────────────
 
-function applyTick(state: ClassState, at: number): ClassState {
+function applyTick(state: ClassState, at: number, away: boolean): ClassState {
   let next = state;
   const b = state.board;
   if (b.nextAt !== null && at >= b.nextAt && b.pending.length) {
@@ -962,9 +1195,22 @@ function applyTick(state: ClassState, at: number): ClassState {
   }
   if (state.voided && at - state.voided.at > VOIDED_MS) next = { ...next, voided: null };
   if (state.controlNote && at - state.controlNote.at > CONTROL_NOTE_MS) next = { ...next, controlNote: null };
-  const out = state.doubts.outgoing;
-  if (out?.status === "sending" && at - out.sentAt > DOUBT_WAIT_MS) {
-    next = { ...next, doubts: { ...next.doubts, outgoing: { ...out, status: "not_taken" } } };
+  for (const which of ["outgoing", "aside"] as const) {
+    const out = state.doubts[which];
+    if (out?.status === "sending" && out.leftAt !== null && at - out.leftAt > DOUBT_WAIT_MS && !away && !state.oneMoment) {
+      next = { ...next, doubts: { ...next.doubts, [which]: { ...out, status: "not_taken" } } };
+    }
+  }
+  const writing = at <= (state.doubts.keptUntil ?? 0);
+  const old = (q: OwnQuestion) =>
+    !writing && q.state === "care" && !q.folded && !q.unread && at - (q.seenAt ?? at) > (q.by === "staff" ? PRIVATE_LONGER_MS : PRIVATE_OPEN_MS);
+  if (state.doubts.own.some(old)) next = { ...next, doubts: { ...next.doubts, own: next.doubts.own.map((q) => (old(q) ? folded(q) : q)) } };
+  const late = (q: OwnQuestion) => unlooked(q) && !q.chased && serverNow(state, at) - q.at > CHASE_AFTER_MS;
+  if (state.doubts.own.some(late)) {
+    next = {
+      ...next, snapshotNeeded: true,
+      doubts: { ...next.doubts, own: next.doubts.own.map((q) => (late(q) ? { ...q, chased: true } : q)) },
+    };
   }
   const turn = state.floor.mine;
   if (turn && serverNow(state, at) > turn.endsAtMs + TURN_GRACE_MS) next = { ...next, floor: NO_FLOOR };
@@ -973,10 +1219,26 @@ function applyTick(state: ClassState, at: number): ClassState {
 
 // ── the reducer ─────────────────────────────────────────────────────────────
 
+/** Change this learner's own questions: all of them, or one. */
+function withOwn(state: ClassState, id: string | null, change: (q: OwnQuestion) => OwnQuestion): ClassState {
+  const { own } = state.doubts;
+  const next = own.map((q) => (id === null || q.id === id ? change(q) : q));
+  return next.every((q, i) => q === own[i]) ? state : { ...state, doubts: { ...state.doubts, own: next } };
+}
+
+/** Change what this device calls `ref`, of the messages sent last. */
+function withSent(state: ClassState, ref: string, change: (sent: OutgoingDoubt) => OutgoingDoubt): ClassState {
+  const { outgoing, aside } = state.doubts;
+  const next = { outgoing: outgoing?.ref === ref ? change(outgoing) : outgoing, aside: aside?.ref === ref ? change(aside) : aside };
+  return next.outgoing === outgoing && next.aside === aside ? state : { ...state, doubts: { ...state.doubts, ...next } };
+}
+
 export function classReducer(state: ClassState, action: ClassAction): ClassState {
   switch (action.type) {
-    case "event":
-      return applyEvent(state, action.event, action.at);
+    case "event": {
+      const next = applyEvent(state, action.event, action.at);
+      return state.oneMoment && !next.oneMoment && next.phase !== "ended" ? sentAnew(next) : next;
+    }
     case "answer": {
       const q = state.question;
       if (!q || q.round.round_id !== action.roundId || !canAnswer(state, action.at)) return state;
@@ -986,14 +1248,39 @@ export function classReducer(state: ClassState, action: ClassAction): ClassState
       };
       return { ...state, question: { ...q, answer } };
     }
-    case "doubt":
-      return {
-        ...state,
-        doubts: {
-          ...state.doubts,
-          outgoing: { text: action.text, spoken: action.spoken === true, sentAt: action.at, id: null, status: "sending" },
-        },
-      };
+    case "doubt": {
+      const { text, ref, about } = action;
+      const sent: OutgoingDoubt = { text, spoken: action.spoken === true, leftAt: null, id: null, ref, about, status: "sending" };
+      if (about === undefined) return { ...state, doubts: { ...state.doubts, outgoing: sent } };
+      const own = state.doubts.own.map((q) => (q.state === "care" && !q.folded ? { ...q, seenAt: action.at } : q));
+      return { ...state, doubts: { ...state.doubts, own, aside: sent, keptUntil: null } };
+    }
+    case "doubt_left":
+      return withSent(state, action.ref, (sent) => (sent.status === "sending" && sent.leftAt === null ? { ...sent, leftAt: action.at } : sent));
+    case "doubt_retry":
+      return withSent(state, action.ref, (sent) => (sent.status === "not_taken" ? { ...sent, status: "sending", leftAt: null, seen: false } : sent));
+    case "answer_read":
+      return withSent(
+        withOwn(state, action.id, (q) => (q.unread ? { ...q, unread: false, seenAt: action.at } : q)),
+        action.id, (sent) => (sent.seen ? sent : { ...sent, seen: true }),
+      );
+    case "answer_closed": {
+      const next = withOwn(state, action.id, (q) => (q.closed ? q : { ...q, closed: true, unread: false }));
+      const { aside } = next.doubts;
+      // What they wrote there and did not arrive goes with it. One on its way still goes, and is heard of only if it does not arrive.
+      const going = aside?.status === "sending" ? { ...aside, closed: true } : null;
+      return { ...next, doubts: { ...next.doubts, aside: going, keptUntil: null } };
+    }
+    case "private_opened":
+      return withOwn(state, null, (q) => (q.folded ? { ...q, folded: false, seenAt: action.at } : q));
+    case "private_kept": {
+      // Where nothing they wrote could go under with it, it is open for as long as when they only read it.
+      const keptUntil = action.at + (action.empty ? PRIVATE_OPEN_MS : PRIVATE_LONGER_MS);
+      const noted = Math.abs(keptUntil - (state.doubts.keptUntil ?? 0)) < TYPED_EVERY_MS;
+      return noted ? state : { ...state, doubts: { ...state.doubts, keptUntil } };
+    }
+    case "doubt_again":
+      return withOwn(state, action.id, (q) => (q.more ? { ...q, more: false } : q));
     case "upvote": {
       const d = state.doubts;
       if (d.voted.includes(action.doubtId) || d.mine.includes(action.doubtId)) return state;
@@ -1007,10 +1294,9 @@ export function classReducer(state: ClassState, action: ClassAction): ClassState
       return state.floor.mine ? { ...state, floor: { ...state.floor, mine: { ...state.floor.mine, said: true } } } : state;
     case "connected":
     case "teacher_joined":
+      if (state.phase === "ended") return state;
       // The numbers may start anywhere from here (another server; a class opened anew counts from 1 again).
-      return state.phase === "ended" || (state.snapshotNeeded && state.lastSeq === null)
-        ? state
-        : { ...state, snapshotNeeded: true, lastSeq: null };
+      return sentAnew(state.snapshotNeeded && state.lastSeq === null ? state : { ...state, snapshotNeeded: true, lastSeq: null });
     case "teacher_left":
       return state.phase === "ended" || state.oneMoment
         ? state
@@ -1033,10 +1319,10 @@ export function classReducer(state: ClassState, action: ClassAction): ClassState
           reason: report.end_reason ?? state.ended?.reason ?? null,
           given: report.given ?? state.ended?.given ?? null,
         },
-        report: report.result ?? state.report,
+        report: report.result ? { ...report.result, asked: report.asked ?? state.report?.asked } : state.report,
       };
     }
     case "tick":
-      return applyTick(state, action.at);
+      return applyTick(state, action.at, action.away === true);
   }
 }

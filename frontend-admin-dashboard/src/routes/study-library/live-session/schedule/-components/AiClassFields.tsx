@@ -37,6 +37,7 @@ import {
 import type { sessionFormSchema } from '../-schema/schema';
 import { PickedLessons } from './AiClassAgenda';
 import { AiClassAssistants } from './AiClassAssistants';
+import { AiClassAnswerFields } from './AiClassAnswerFields';
 import { AiClassCoursePicker } from './AiClassCoursePicker';
 import { AiClassItemDialog, type ItemEditor } from './AiClassItemDialog';
 import { AiClassLearnerFields } from './AiClassLearnerFields';
@@ -54,6 +55,7 @@ const NOTHING_PICKED: AiClassPicks = {
     record: true,
     camera: 'on',
     showNames: false,
+    answers: 'auto',
     lead: 'ai',
 };
 const DEFAULT_MAX_AGENDA = 12;
@@ -262,6 +264,7 @@ export function AiClassFields({
                 max={availability.data?.max_assistants ?? DEFAULT_MAX_ASSISTANTS}
                 onChange={update}
             />
+            <AiClassAnswerFields answers={picks.answers} onChange={update} />
             <AiClassLearnerFields
                 camera={picks.camera}
                 showNames={picks.showNames}

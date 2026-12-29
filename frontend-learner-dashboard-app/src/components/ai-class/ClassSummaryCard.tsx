@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { ArrowsClockwise, Check, ChatCircleDots, Copy, ListNumbers, Question, UsersThree } from "@phosphor-icons/react";
+import { useRef, useState } from "react";
+import { ArrowsClockwise, Check, ChatCircleDots, ChatCircleText, Copy, ListNumbers, Lock, Question, UsersThree } from "@phosphor-icons/react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
@@ -11,6 +11,7 @@ import type { ClassReport, ClassSummary } from "@/lib/ai-class/protocol";
 import { cn } from "@/lib/utils";
 
 import { wholeMinutes } from "./format";
+import { AnswerText } from "./OwnQuestions";
 import { summaryView, type SummaryView } from "./summary";
 import { useNumbers } from "./use-numbers";
 
@@ -38,9 +39,10 @@ const factsOf = ({ t, number, time }: Say, view: SummaryView): { label: string; 
   { label: t("summary.length"), value: time(view.lengthMs) },
   ...(view.liveMs ? [{ label: t("summary.live"), value: time(view.liveMs) }] : []),
   ...(view.right === null ? [] : [{ label: t("summary.right"), value: t("summary.percent", { percent: number(view.right) }) }]),
+  ...(view.written.length > 0 ? [{ label: t("summary.written"), value: number(view.written.length) }] : []),
 ];
 
-/** The same summary as plain text, to paste into a message or a note. */
+/** The same summary as plain text, to paste into a message or a note. What was kept from the class is not in it. */
 function asText(say: Say, title: string, view: SummaryView): string {
   const { t } = say;
   const part = (heading: string, lines: string[]) => (lines.length > 0 ? ["", heading, ...lines.map((line) => `- ${line}`)] : []);
@@ -86,17 +88,85 @@ const CopyButton: React.FC<{ text(): string }> = ({ text }) => {
   );
 };
 
-const Ready: React.FC<{ summary: ClassSummary; classTitle: string }> = ({ summary, classTitle }) => {
+/** One message: how it stands, and the words once asked for. This page may be on a projector, or the learner's friends near it. */
+const PrivateMessage: React.FC<{ message: NonNullable<SummaryView["private"]["items"]>[number] }> = ({ message }) => {
+  const { t } = useTranslation("aiClass");
+  const [read, setRead] = useState(false);
+  const card = useRef<HTMLLIElement>(null);
+  const { answer, care_by, open } = message;
+  const answeredBy = message.answer_name || t("speaker.fallbackName");
+  return (
+    <li
+      ref={card}
+      tabIndex={-1}
+      className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+    >
+      <p className="text-body font-semibold text-foreground">
+        {open ? t("summary.private.open") : answer ? t("summary.private.replied", { name: answeredBy }) : t("summary.private.care", { name: care_by })}
+      </p>
+      <div aria-live="polite">
+        {read && (
+          <div className="flex flex-col gap-1">
+            <p className="break-words text-body text-foreground">{message.text}</p>
+            <p className="text-caption text-muted-foreground">{t("summary.private.by", { name: message.by_name })}</p>
+            {answer && <p className="break-words text-body text-foreground">{t("summary.private.answer", { name: answeredBy, text: answer })}</p>}
+          </div>
+        )}
+      </div>
+      {!read && (
+        <MyButton
+          type="button" buttonType="secondary"
+          onClick={() => {
+            setRead(true);
+            card.current?.focus(); // the button they pressed goes
+          }}
+          className="min-h-11 min-w-24 self-start"
+        >
+          {t("notice.read")}
+        </MyButton>
+      )}
+    </li>
+  );
+};
+
+/** What came from learners who may need help: first of all, and only for those who may read it. */
+const PrivateMessages: React.FC<{ messages: SummaryView["private"] }> = ({ messages }) => {
+  const { t } = useTranslation("aiClass");
+  const { number } = useNumbers();
+  const { n, items } = messages;
+  if (n === 0) return null;
+  return (
+    <section className="flex flex-col gap-3 rounded-xl border border-warning-200 bg-warning-50 p-4">
+      <h3 className="flex items-center gap-2 text-subtitle font-semibold text-foreground">
+        <Lock size={18} weight="fill" className="shrink-0 text-warning-600" aria-hidden="true" />
+        {t("summary.private.title", { count: n, n: number(n) })}
+      </h3>
+      {items === null ? (
+        <p className="text-body text-foreground">{t("summary.private.hidden")}</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {items.map((message) => (
+            <PrivateMessage key={message.id} message={message} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+};
+
+const Ready: React.FC<{ summary: ClassSummary; classTitle: string; teacherName: string }> = ({ summary, classTitle, teacherName }) => {
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
   const view = summaryView(summary);
   const say: Say = { t, number, time: (ms) => t("end.minutes", { count: wholeMinutes(ms) }) };
+  const toAnswer = [...view.open.map((doubt) => ({ doubt, kept: false })), ...view.kept.map((doubt) => ({ doubt, kept: true }))];
   return (
     <section className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-h3 font-semibold text-foreground">{t("summary.title")}</h2>
         <CopyButton text={() => asText(say, classTitle || t("summary.title"), view)} />
       </header>
+      <PrivateMessages messages={view.private} />
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {factsOf(say, view).map(({ label, value }) => (
           <div key={label} className="flex flex-col gap-1 rounded-xl bg-muted p-4">
@@ -108,21 +178,48 @@ const Ready: React.FC<{ summary: ClassSummary; classTitle: string }> = ({ summar
 
       {view.asked > 0 && (
         <Part icon={<ChatCircleDots size={18} aria-hidden="true" />} title={t("summary.open")}>
-          {view.open.length === 0 ? (
+          {toAnswer.length === 0 ? (
             <p className="text-body text-muted-foreground">{t("summary.openNone")}</p>
           ) : (
             <ul className="flex flex-col gap-2">
-              {view.open.map((doubt) => (
-                <li key={doubt.id} className="rounded-xl border border-border p-3">
+              {toAnswer.map(({ doubt, kept }) => (
+                <li key={doubt.id} className="flex flex-col gap-1 rounded-xl border border-border p-3">
                   <p className="break-words text-body text-foreground">{doubt.text}</p>
                   <p className="text-caption text-muted-foreground">
                     {t("summary.asked", { name: doubt.by_name })}
                     {doubt.votes > 0 && ` · ${t("summary.votes", { count: doubt.votes, votes: number(doubt.votes) })}`}
+                    {kept && !doubt.again && ` · ${t("summary.kept")}`}
                   </p>
+                  {!!doubt.again && (
+                    <p className="break-words text-caption text-foreground">{t("summary.stillNotClear", { answer: doubt.answer ?? "" })}</p>
+                  )}
                 </li>
               ))}
             </ul>
           )}
+        </Part>
+      )}
+
+      {view.written.length > 0 && (
+        <Part icon={<ChatCircleText size={18} aria-hidden="true" />} title={t("summary.writtenTitle")}>
+          <ul
+            // Focusable, so the list can be scrolled from the keyboard.
+            tabIndex={0}
+            aria-label={t("summary.writtenTitle")}
+            className="flex max-h-96 flex-col gap-3 overflow-y-auto rounded-xl border border-border p-3"
+          >
+            {view.written.map((doubt) => (
+              <li key={doubt.id} className="flex flex-col gap-1">
+                <p className="break-words text-body font-semibold text-foreground">{doubt.text}</p>
+                <p className="text-caption text-muted-foreground">{t("summary.asked", { name: doubt.by_name })}</p>
+                <AnswerText
+                  said={{ answer: doubt.answer, by: doubt.answer_by || null, name: doubt.answer_name, corrected: doubt.corrected }}
+                  teacherName={teacherName}
+                  toStaff
+                />
+              </li>
+            ))}
+          </ul>
         </Part>
       )}
 
@@ -188,7 +285,9 @@ const Ready: React.FC<{ summary: ClassSummary; classTitle: string }> = ({ summar
 export const ClassSummaryCard: React.FC<{ controller: AiClassController }> = ({ controller }) => {
   const { t } = useTranslation("aiClass");
   const { summary, summaryStatus, details, retry } = controller;
-  if (summaryStatus === "ready" && summary) return <Ready summary={summary} classTitle={details?.title ?? ""} />;
+  if (summaryStatus === "ready" && summary) {
+    return <Ready summary={summary} classTitle={details?.title ?? ""} teacherName={details?.teacherName ?? t("assist.lead.title")} />;
+  }
   if (summaryStatus === "error") {
     return <ErrorState title={t("summary.error")} onRetry={retry} className="rounded-2xl border border-border bg-card p-6" />;
   }

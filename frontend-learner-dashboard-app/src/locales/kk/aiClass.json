@@ -20,7 +20,7 @@
         "expect": {
             "watch": "Listen and watch the board",
             "answer": "Answer quick questions for points",
-            "ask": "Ask the teacher anything, any time",
+            "ask": "Ask about the lesson at any time",
             "private": "Classmates never see you, and hear you only if you choose to speak",
             "names": "Classmates see your name, never your video"
         },
@@ -177,7 +177,44 @@
         "votes_other": "{{count}} votes",
         "answering": "{{name}} is answering",
         "stageTitle": "Question time",
-        "stageBody": "{{name}} takes the questions with the most votes first."
+        "stageBody": "{{name}} takes the questions with the most votes first.",
+        "written": "{{name}} answers here if it was taught in class, and the class does not see it. Other questions go on the class list with your first name.",
+        "emptyWritten": "Ask the first one.",
+        "refused": {
+            "short": "Please write your question in a few words.",
+            "held": "Kept for your teacher. Your classmates cannot see it.",
+            "full": "No more questions can be taken in this class."
+        },
+        "own": {
+            "title": "Your questions",
+            "all": "Show all ({{n}})",
+            "reading": "{{name}} is reading your question.",
+            "later": "{{name}} reads it when the class question is over.",
+            "readingAgain": "{{name}} is explaining it once more.",
+            "shown": "Waiting for {{name}}, who takes the ones with the most votes after each topic.",
+            "shownLed": "Waiting for your teacher, who sees it too.",
+            "held": "Kept for your teacher. Your classmates cannot see it.",
+            "chat": "{{name}} has read it.",
+            "aloud": "Answered in class",
+            "byAi": "{{name}}, AI teacher",
+            "byStaff": "{{name}}, your teacher",
+            "corrected": "Corrected by {{name}}, your teacher",
+            "first": "The first answer",
+            "from": "From: {{part}}",
+            "again": "Still not clear"
+        },
+        "private": {
+            "title": "Only on your screen",
+            "writeBack": "Write more to the people who run this class",
+            "placeholder": "Write more if you want to",
+            "send": "Send",
+            "sending": "Sending",
+            "sent": "Sent.",
+            "notTaken": "Your last message did not arrive.",
+            "refused": "That was not sent. You have written many messages, and the people who run this class can read them.",
+            "earlier": "Show earlier replies",
+            "close": "Close"
+        }
     },
     "hand": {
         "raise": "Raise hand",
@@ -246,7 +283,16 @@
         "notNow": "Not now",
         "weakSpeaker": "Your teacher's internet is weak right now. Yours is fine.",
         "weakLive": "Your internet is weak. Learners may lose some of your words.",
-        "weakLiveCamera": "Your internet is weak. Turn your camera off so that your voice stays clear."
+        "weakLiveCamera": "Your internet is weak. Turn your camera off so that your voice stays clear.",
+        "answerMine": "{{name}} answered your question.",
+        "answerVoted": "{{name}} answered a question you voted for.",
+        "answerPrivate": "You have a private reply.",
+        "notePrivate": "There is something for you to read.",
+        "private": "A learner sent a private message.",
+        "read": "Read",
+        "notSent": "Something you wrote did not arrive.",
+        "replyBack": "One of your replies may not have been sent.",
+        "show": "Show"
     },
     "announce": {
         "question": "Question: {{prompt}} You have {{count}} seconds.",
@@ -333,8 +379,39 @@
             "waiting": "Being checked before the class sees it",
             "held": "Kept back for you. The AI teacher will not answer it.",
             "answered": "Answered",
-            "markAnswered": "Answered",
-            "remove": "Remove"
+            "markAnswered": "Answered aloud",
+            "remove": "Remove",
+            "settled": "Nothing is waiting for you.",
+            "listed": "On the class list",
+            "reply": "Reply",
+            "replyTo": "Write to {{name}}",
+            "placeholder": "Write your answer",
+            "send_one": "Send to {{count}} learner",
+            "send_other": "Send to {{count}} learners",
+            "sendName": "Send to {{name}}",
+            "others_one": "Also send it to the {{count}} other who asked",
+            "others_other": "Also send it to the {{count}} others who asked",
+            "sending": "Sending",
+            "unsure": "This may not have been sent. Check it, then send it again.",
+            "more": "More learners have asked this by now. All of them will get what you write.",
+            "cancel": "Cancel",
+            "edit": "Edit",
+            "draft": "Written by the AI teacher. Not sent yet.",
+            "sendAll": "Send these {{n}} drafts",
+            "again": "Still not clear to them. They were told:",
+            "gone": "This was dealt with while you were writing.",
+            "further": "This question is no longer in this list. You can still send your answer.",
+            "written": "Answered in writing ({{n}})",
+            "newest": "These are the newest {{n}}.",
+            "sentTo_one": "Sent to {{count}} learner",
+            "sentTo_other": "Sent to {{count}} learners",
+            "waits": "Goes out when the class question is over.",
+            "correct": "Correct it",
+            "change": "Change it",
+            "chat": "Short messages ({{n}})",
+            "chatHint": "Greetings and thanks. They need no answer.",
+            "byStaff": "{{name}} answered",
+            "corrected": "Corrected by {{name}}"
         },
         "hands": {
             "title": "Raised hands",
@@ -365,7 +442,10 @@
             "not_led": "Choose to lead the class first. Then you can call the AI teacher.",
             "busy": "The AI teacher is still busy with the last thing. Stop her first.",
             "no_questions": "There are no questions from learners right now.",
-            "nothing_left": "Nothing is left in the lesson. Pick a step to go through it again."
+            "nothing_left": "Nothing is left in the lesson. Pick a step to go through it again.",
+            "no_text": "Write the answer first.",
+            "no_reply": "This question can no longer be answered in writing.",
+            "more": "More learners have asked this by now. Check your words, then send them again."
         },
         "link": {
             "title": "This link does not open a class",
@@ -451,8 +531,8 @@
         },
         "suggest": {
             "title": "Suggestions for you",
-            "switch": "Suggest things while I teach",
-            "hint": "While you are live, your words are turned into text to suggest quick questions and explanations. Learners' voices are not used, and we do not keep the recording.",
+            "switch": "Let the AI teacher listen while I teach",
+            "hint": "While you are live, your words are turned into text. She uses them to suggest quick questions and explanations to you, and to answer learners' questions in writing. Learners' voices are not used, and we do not keep the recording.",
             "listening": "Listening to you. Suggestions appear here after a minute or so. Only you see them.",
             "waiting": "Suggestions start when you are live.",
             "quiz": "Quick question",
@@ -465,6 +545,29 @@
             "failing": "We cannot make suggestions right now. We keep trying.",
             "unavailable": "Suggestions are not available on this device or for this class.",
             "board": "On the board"
+        },
+        "private": {
+            "title": "A private message from a learner",
+            "by": "{{name}} wrote this",
+            "left": "{{name}} is not in the class now.",
+            "leftReply": "They see your reply only if they come back before the class ends. Please reach them another way too.",
+            "hint": "Other learners cannot see it, and the AI teacher does not answer it.",
+            "noReply": "Their app cannot show a written reply. Please speak to them yourself.",
+            "sharing": "Stop sharing your screen to read it.",
+            "take": "I am taking care of this",
+            "taken": "{{name}} is taking care of it.",
+            "takenTitle": "Private messages taken care of ({{n}})"
+        },
+        "answers": {
+            "title": "Written answers by the AI teacher",
+            "off": "Off",
+            "draft": "AI drafts",
+            "auto": "Automatic",
+            "offHint": "She writes no answers. Questions go on the class list and wait here for you.",
+            "draftHint": "She writes a draft if it was taught in this class. The learner gets it when you send it.",
+            "autoHint": "She answers if it was taught in this class. Only the learner who asked sees the answer. All other questions wait here for you.",
+            "unheard": "The AI teacher cannot hear the person who is teaching. She answers only from the lesson.",
+            "listen": "Let her listen"
         }
     },
     "end": {
@@ -493,7 +596,11 @@
         "weak": "Go over these again",
         "weakNone": "Nothing to go over again. You had every topic.",
         "loading": "Getting your report ready",
-        "error": "We could not get your report. It is saved, please try again."
+        "error": "We could not get your report. It is saved, please try again.",
+        "asked": "What you asked",
+        "askedOpen": "Not answered in class. It is kept for your teacher.",
+        "askedAgain": "Still not clear. It is kept for your teacher.",
+        "notSent": "Something you wrote did not arrive before the class ended. If it is important, tell someone you trust."
     },
     "screen": {
         "label": "Screen shared by {{name}}",
@@ -548,7 +655,21 @@
         "copy": "Copy summary",
         "copied": "Copied",
         "copyFailed": "This browser did not allow copying.",
-        "more": "The full report stays on this class's page in your admin screen."
+        "more": "The full report stays on this class's page in your admin screen.",
+        "kept": "Not shown to the class",
+        "stillNotClear": "Still not clear after this answer: {{answer}}",
+        "written": "Questions answered in writing",
+        "writtenTitle": "Answered in writing",
+        "private": {
+            "title_one": "A private message from a learner",
+            "title_other": "{{n}} private messages from learners",
+            "hidden": "The people who run this class and your admins can read it.",
+            "by": "{{name}} wrote this",
+            "answer": "{{name}} replied: {{text}}",
+            "care": "{{name}} is taking care of it.",
+            "replied": "{{name}} replied.",
+            "open": "Nobody has dealt with this yet."
+        }
     },
     "devices": {
         "open": "Check sound and camera",

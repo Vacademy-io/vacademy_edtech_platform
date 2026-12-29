@@ -18,7 +18,7 @@ const FOR_EVERYONE: Record<ClassBroadcastEvent["type"], true> = {
 const FOR_ME: Record<ClassPrivateEvent["type"], true> = {
   snapshot: true, quiz_ack: true, quiz_result: true, doubt_ack: true, hand: true, floor_yours: true, report: true,
   desk: true, roster: true, outline: true, suggestions: true, control_refused: true, control_done: true, camera_ok: true,
-  look: true, looking: true,
+  look: true, looking: true, my_doubt: true, doubt_refused: true, answers: true,
 };
 const knows = (table: object, key: string) => Object.prototype.hasOwnProperty.call(table, key);
 
@@ -60,12 +60,20 @@ const MOST = 12;
 const MOST_ORDINARY = 8;
 const MOST_REACTIONS = 5;
 
+/** A question the teacher has not confirmed goes again after this long. */
+const ASK_RESEND_MS = 2_500;
+
 type Answer = Extract<ClassOutgoing, { type: "answer" }>;
+export type Ask = Extract<ClassOutgoing, { type: "doubt" }>;
+/** Said once. (An answer, a question and `hello` go until the teacher has them.) */
+export type Once = Exclude<ClassOutgoing, { type: "answer" | "doubt" | "hello" }>;
 
 /**
  * Everything this device wants to say, under one send budget. `due(now)` gives
  * the messages to send now; call it often (and right after adding something).
  * - an answer goes at once and again every 1.2 s until `setAnswer(null)`;
+ * - a question goes at once and again every 2.5 s for as long as `setAsks` names it: under
+ *   the same `ref`, by which the teacher knows that it is the same one;
  * - `hello` goes at most once a second while `wantHello` is on;
  * - the rest waits for room, in order; a reaction with no room is dropped.
  */
@@ -74,6 +82,7 @@ export class Outbox {
   private sentAt: number[] = [];
   private helloAt = -Infinity;
   private answer: { message: Answer; at: number } | null = null;
+  private asks: { message: Ask; at: number }[] = [];
   private queue: ClassOutgoing[] = [];
   private reactions: ClassOutgoing[] = [];
 
@@ -83,13 +92,18 @@ export class Outbox {
     else if (this.answer?.message !== message) this.answer = { message, at: -Infinity };
   }
 
-  add(message: Exclude<ClassOutgoing, { type: "answer" | "hello" }>): void {
+  /** The questions the teacher has not confirmed: all of them, each time. */
+  setAsks(messages: Ask[]): void {
+    this.asks = messages.map((message) => this.asks.find((ask) => ask.message.ref === message.ref) ?? { message, at: -Infinity });
+  }
+
+  add(message: Once): void {
     (message.type === "reaction" ? this.reactions : this.queue).push(message);
   }
 
-  /** A message could not be sent: it goes first when there is a connection again. */
+  /** A message could not be sent: it goes first when there is a connection again. (Not one that goes again anyway, or a reaction.) */
   giveBack(message: ClassOutgoing): void {
-    if (message.type !== "answer" && message.type !== "hello" && message.type !== "reaction") this.queue.unshift(message);
+    if (message.type !== "answer" && message.type !== "doubt" && message.type !== "hello" && message.type !== "reaction") this.queue.unshift(message);
   }
 
   /** A new connection: whatever was said on the old one may not have arrived. */
@@ -109,6 +123,7 @@ export class Outbox {
     };
     if (this.answer && now - this.answer.at >= ANSWER_RESEND_MS && take(this.answer.message, MOST)) this.answer.at = now;
     if (this.wantHello && now - this.helloAt >= HELLO_EVERY_MS && take({ type: "hello" }, MOST)) this.helloAt = now;
+    for (const ask of this.asks) if (now - ask.at >= ASK_RESEND_MS && take(ask.message, MOST_ORDINARY)) ask.at = now;
     while (this.queue.length && take(this.queue[0] as ClassOutgoing, MOST_ORDINARY)) this.queue.shift();
     for (const reaction of this.reactions) take(reaction, MOST_REACTIONS);
     this.reactions = [];
@@ -118,6 +133,7 @@ export class Outbox {
   clear(): void {
     this.wantHello = false;
     this.answer = null;
+    this.asks = [];
     this.queue = [];
     this.reactions = [];
   }

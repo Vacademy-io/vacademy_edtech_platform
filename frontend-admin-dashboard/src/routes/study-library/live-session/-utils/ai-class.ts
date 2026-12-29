@@ -1,5 +1,6 @@
 import type {
     AiClassAgendaEntry,
+    AiClassAnswers,
     AiClassCamera,
     AiClassChapter,
     AiClassDoubt,
@@ -47,6 +48,7 @@ export interface AiClassPicks {
     record: boolean;
     camera: AiClassCamera;
     showNames: boolean;
+    answers: AiClassAnswers;
     /** Who leads the class. A person can only when there are assistants. */
     lead: 'ai' | 'person';
     /** Not editable here; carried so that saving again does not lose it. */
@@ -206,6 +208,7 @@ export const picksFromSetup = (setup: AiClassSetup): AiClassPicks => ({
     // A class saved before there was a choice keeps what it had.
     camera: setup.camera ?? 'off',
     showNames: setup.show_names === true,
+    answers: setup.answers ?? 'off',
     lead: setup.lead === 'person' ? 'person' : 'ai',
     quizSeconds: setup.quiz_seconds,
     ...(setup.locked ? { locked: true } : {}),
@@ -223,6 +226,7 @@ export const setupRequest = (picks: AiClassPicks): AiClassSetupRequest => ({
     record: picks.record,
     camera: picks.camera,
     show_names: picks.showNames,
+    answers: picks.answers,
     lead: picks.assistants.length > 0 ? picks.lead : 'ai',
     ...(picks.packageSessionId ? { package_session_id: picks.packageSessionId } : {}),
     language: picks.language,
@@ -312,8 +316,12 @@ export const tallyRound = (round: AiClassRound): RoundTally => {
     };
 };
 
-/** Held back by the check before the class could see it: shown to staff, not as a question to answer. */
-export const heldBack = (doubt: AiClassDoubt): boolean => !!doubt.held && !doubt.answered;
+/**
+ * Held back by the check before the class could see it: shown to staff, not as a question to answer.
+ * (Not one whose answer in writing was still not clear: that is between the learner and a person.)
+ */
+export const heldBack = (doubt: AiClassDoubt): boolean =>
+    !!doubt.held && !doubt.answered && !doubt.again;
 
 /** A doubt a human teacher should follow up. One nobody could check in time is among them. */
 export const needsAnswer = (doubt: AiClassDoubt): boolean =>

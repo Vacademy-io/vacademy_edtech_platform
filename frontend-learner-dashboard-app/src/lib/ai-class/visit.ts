@@ -5,20 +5,20 @@
  * the face are handed in, so all of this is tested without either.
  */
 import { ClassRefusedError, type AiClassApi } from "./api";
-import { classReducer, initialClassState, msUntil, serverNow, type ClassAction, type ClassState } from "./class-state";
+import { classReducer, initialClassState, msUntil, serverNow, type ClassAction, type ClassState, type OutgoingDoubt } from "./class-state";
 import type { AiClassController, ClassAssist, ClassDoor, ClassFaceStatus, ClassOwnTurn, ReportStatus } from "./controller";
 import { deviceChoice, onDeviceChoice } from "./devices";
-import { canListen, Listener, type ListenerOptions, type ListenProblem } from "./listener";
+import { canListen, keepListening, Listener, listeningKept, type ListenerOptions, type ListenProblem } from "./listener";
 import { LookRoom, type LookEvents, type LookLine } from "./look";
 import { openEye, type OwnEye } from "./photos";
 import {
-  MAX_ANSWER_CHARS, MAX_DOUBT_CHARS, type ClassJoin, type ClassOutgoing, type ClassReaction, type ClassStatus,
-  type ClassCallKind, type QuestionNow,
+  MAX_ANSWER_CHARS, MAX_DOUBT_CHARS, MAX_REPLY_CHARS, type AnswerMode, type ClassJoin, type ClassOutgoing, type ClassReaction,
+  type ClassStatus, type ClassCallKind, type MyQuestion, type QuestionNow,
 } from "./protocol";
 import type { ClassRoom, ClassRoomEvents, Publishing, RoomFacePlayer, RoomPass } from "./room";
 import { OwnSight, WALL_SHUT, WallSight, type SightLink, type WallShown } from "./sight";
 import { LineWatch } from "./signal";
-import { Outbox } from "./wire";
+import { Outbox, type Ask, type Once } from "./wire";
 
 export type VisitRoom = Pick<
   ClassRoom, "prepare" | "connect" | "setPlayer" | "send" | "unblockSound" | "leave" | "connected"
@@ -75,9 +75,15 @@ const NOT_PUBLISHING: Publishing = { mic: false, camera: false, screen: false, p
 const saidNo = (e: unknown): e is ClassRefusedError => e instanceof ClassRefusedError && (e.detail.reason as string) !== "busy";
 
 type AnswerMessage = Extract<ClassOutgoing, { type: "answer" }>;
+/** What a learner sent and the teacher has not confirmed, as it goes to her: under the same name each time. */
+const toAsk = (sent: OutgoingDoubt | null): Ask[] => {
+  if (sent?.status !== "sending" || sent.ref === undefined) return [];
+  const { text, spoken, ref, about } = sent;
+  return [{ type: "doubt", text, ...(spoken ? { spoken } : {}), reply: true, ref, ...(about ? { about } : {}) }];
+};
 type Shown = Omit<
   AiClassController,
-  "face" | "serverNow" | "join" | "retry" | "answer" | "askDoubt" | "upvote" | "setHand" | "sayOnFloor" | "tellCamera" | "react" | "transcribe"
+  "face" | "serverNow" | "join" | "retry" | "answer" | "askDoubt" | "tryAgain" | "readAnswer" | "closeAnswer" | "openPrivate" | "keepPrivate" | "askAgain" | "upvote" | "setHand" | "sayOnFloor" | "tellCamera" | "react" | "transcribe"
   | "unblockSound" | "leave" | "ownSound" | "speakerView" | "assist" | "ownTurn"
 > & {
   faceStatus: ClassFaceStatus; speakerVideo: boolean; speakerScreen: boolean; floor: ClassAssist["floor"]; publishing: Publishing;
@@ -87,7 +93,7 @@ type Shown = Omit<
 
 const NOTHING_YET = (): Shown => ({
   stage: "loading", connection: "idle", problem: null, refusal: null, door: null, details: null, role: null, myName: null,
-  state: initialClassState(), reportStatus: "none", summary: null, summaryStatus: "none", soundBlocked: false, signal: "good", voiceLeft: true, teacherSpeaking: false,
+  state: initialClassState(), reportStatus: "none", summary: null, summaryStatus: "none", soundBlocked: false, signal: "good", heard: false, voiceLeft: true, teacherSpeaking: false,
   faceStatus: "none", speakerVideo: false, speakerScreen: false, floor: "none", publishing: NOT_PUBLISHING, comesBack: false, floorProblem: null,
   turn: "none", turnProblem: false, suggesting: false, suggestProblem: null, seen: false, wall: WALL_SHUT,
 });
@@ -97,6 +103,8 @@ export class ClassVisit {
   private controller: AiClassController;
   private listeners = new Set<() => void>();
   private outbox = new Outbox();
+  /** Said while the class moves to another server, when nobody hears: what must not be lost waits here for the new one. */
+  private waiting: Once[] = [];
   private answerMessage: AnswerMessage | null = null;
 
   private room: VisitRoom | null = null;
@@ -117,6 +125,8 @@ export class ClassVisit {
   private connectedAt: number | null = null;
   private momentAskedAt = 0;
   private reactedAt = 0;
+  /** Questions asked from this screen: each gets a name of its own. */
+  private asked = 0;
   /** This device's seat in the room: its own voice is never played back to it. */
   private myIdentity: string | null = null;
   /** The way to the room server, as the class gave it with the last pass. */
@@ -172,7 +182,7 @@ export class ClassVisit {
     this.running = true;
     this.joinedOnce = false;
     this.life += 1;
-    this.shown = NOTHING_YET();
+    this.shown = { ...NOTHING_YET(), suggesting: listeningKept(this.options.scheduleId) };
     this.changed();
     this.startTicking();
     this.unfollow = [onDeviceChoice(this.devicesChanged)];
@@ -276,8 +286,9 @@ export class ClassVisit {
       };
       this.show({ stage: "waiting", door, connection: "idle" });
       this.askWhenOpen(door.opensAtMs);
-    } else if (e.isOver && detail.reason !== "cancelled") {
-      this.toOver(null);
+    } else if (e.isOver && (detail.reason !== "cancelled" || this.shown.stage === "in")) {
+      // (Also called off while their line was down: whoever was in the class sees what became of what they wrote.)
+      this.toOver(detail.reason === "cancelled" ? "cancelled" : null, this.shown.state.phase !== "lobby" || null);
     } else {
       this.letGo();
       this.show({ stage: "refused", refusal: detail, connection: "idle", problem: null });
@@ -438,7 +449,8 @@ export class ClassVisit {
           this.sayCamera();
           this.own.sayAgain();
           this.followSight();
-        }
+          this.sayClosed(event.my_questions ?? []);
+        } else if (event.type === "my_doubt") this.sayClosed([event]);
       },
       onPhoto: (from, jpeg) => {
         if (live() && this.learner(from)) this.wall.onPhoto(from, jpeg);
@@ -678,17 +690,59 @@ export class ClassVisit {
     this.pump();
   };
 
-  private askDoubt = (said: string, spoken = false): void => {
+  private askDoubt = (said: string, spoken = false, about?: string): void => {
     const text = said.trim().slice(0, MAX_DOUBT_CHARS);
     if (!text || this.isOver()) return;
-    this.dispatch({ type: "doubt", text, spoken, at: Date.now() });
-    this.outbox.add({ type: "doubt", text, ...(spoken ? { spoken: true } : {}) });
+    this.dispatch({ type: "doubt", text, spoken, ref: `${Date.now()}-${(this.asked += 1)}`, about, at: Date.now() });
+    this.pump();
+  };
+
+  private tryAgain = (ref: string): void => {
+    if (!this.isOver() && this.dispatch({ type: "doubt_retry", ref, at: Date.now() })) this.pump();
+  };
+
+  /** For what must not be lost: while the class moves to another server it waits for that one. */
+  private sayWhenHeard(message: Once): void {
+    if (this.isOver()) return;
+    if (this.shown.state.oneMoment) this.waiting.push(message);
+    else {
+      this.outbox.add(message);
+      this.pump();
+    }
+  }
+
+  private readAnswer = (id: string): void => void this.dispatch({ type: "answer_read", id, at: Date.now() });
+
+  private closeAnswer = (id: string): void => {
+    const question = this.shown.state.doubts.own.find((q) => q.id === id);
+    this.dispatch({ type: "answer_closed", id, at: Date.now() });
+    if (question) this.sayClosed([question]);
+  };
+
+  /**
+   * Private messages the teacher speaks of. One that was put away here is on every screen of theirs that comes
+   * in anew until she knows (she may not have heard it the first time).
+   */
+  private sayClosed(told: Pick<MyQuestion, "id">[]): void {
+    for (const { id } of told) {
+      const question = this.shown.state.doubts.own.find((q) => q.id === id);
+      if (question?.closed && question.state === "care") this.sayWhenHeard({ type: "doubt_close", doubt_id: id, answered: question.by === "staff" });
+    }
+  }
+
+  private openPrivate = (): void => void this.dispatch({ type: "private_opened", at: Date.now() });
+
+  private keepPrivate = (empty: boolean): void => void this.dispatch({ type: "private_kept", empty, at: Date.now() });
+
+  private askAgain = (id: string): void => {
+    if (this.isOver() || !this.dispatch({ type: "doubt_again", id, at: Date.now() })) return;
+    this.outbox.add({ type: "doubt_again", doubt_id: id });
     this.pump();
   };
 
   private upvote = (doubtId: string): void => {
     if (this.isOver() || !this.dispatch({ type: "upvote", doubtId, at: Date.now() })) return;
-    this.outbox.add({ type: "upvote", doubt_id: doubtId });
+    this.outbox.add({ type: "upvote", doubt_id: doubtId, reply: true });
     this.pump();
   };
 
@@ -704,7 +758,7 @@ export class ClassVisit {
     const turn = this.shown.state.floor.mine;
     if (!text || !turn || turn.said) return;
     this.dispatch({ type: "floor_said", at: Date.now() });
-    this.outbox.add({ type: "floor_say", text });
+    this.outbox.add({ type: "floor_say", text, reply: true });
     this.pump();
   };
 
@@ -923,11 +977,12 @@ export class ClassVisit {
 
   private setSuggest = (on: boolean): void => {
     if (on === this.shown.suggesting) return;
+    keepListening(this.options.scheduleId, on);
     this.show({ suggesting: on, suggestProblem: null });
     this.listen();
   };
 
-  /** Listen exactly while this person is live, on this device, and wants suggestions. */
+  /** Listen exactly while this person is live, on this device, and lets the AI teacher listen. */
   private listen(): void {
     const { suggesting, floor, state } = this.shown;
     const read = this.options.api.listen;
@@ -943,7 +998,10 @@ export class ClassVisit {
       this.listener = make({
         read,
         onWords: (text) => this.control({ type: "control", action: "heard", text }),
-        onProblem: (problem) => this.show({ suggestProblem: problem, ...(problem === "unavailable" ? { suggesting: false } : {}) }),
+        onProblem: (problem) => {
+          if (problem === "unavailable") keepListening(this.options.scheduleId, false);
+          this.show({ suggestProblem: problem, ...(problem === "unavailable" ? { suggesting: false } : {}) });
+        },
       });
     }
     this.listener.hear(sound);
@@ -999,6 +1057,16 @@ export class ClassVisit {
     },
     answerDoubt: (doubtId: string) => this.control({ type: "control", action: "answer_doubt", doubt_id: doubtId }),
     removeDoubt: (doubtId: string) => this.control({ type: "control", action: "remove_doubt", doubt_id: doubtId }),
+    replyDoubt: (doubtId: string, said: string, whom?: "all" | "one") => {
+      const text = said.trim().slice(0, MAX_REPLY_CHARS);
+      if (!text || !this.shown.state.assistant) return;
+      this.sayWhenHeard({ type: "control", action: "reply_doubt", doubt_id: doubtId, text, ...(whom === "all" ? { all: true } : whom === "one" ? { one: true } : {}) });
+    },
+    sendDrafts: (doubtIds: string[]) => {
+      if (doubtIds.length > 0 && this.shown.state.assistant) this.sayWhenHeard({ type: "control", action: "send_drafts", doubt_ids: doubtIds });
+    },
+    takeCare: (doubtId: string) => this.control({ type: "control", action: "care_doubt", doubt_id: doubtId }),
+    setAnswers: (mode: AnswerMode) => this.control({ type: "control", action: "answers", mode }),
     setSuggest: this.setSuggest,
     pickSuggestion: (id: string) => this.control({ type: "control", action: "suggestion", id }),
     dropSuggestion: (id: string) => this.control({ type: "control", action: "drop_suggestion", id }),
@@ -1023,14 +1091,17 @@ export class ClassVisit {
 
   private tick(): void {
     const now = Date.now();
-    this.dispatch({ type: "tick", at: now });
+    this.dispatch({ type: "tick", at: now, away: this.shown.stage === "in" && !this.room?.connected });
     this.followSight();
     this.pump();
     this.bringLateFace(now);
     this.listen();
     const theirs = this.lines.speaker.look(now);
-    this.show({ signal: this.lines.own.look(now) ? "weak" : theirs ? "speaker" : "good" });
     const { state, stage } = this.shown;
+    this.show({
+      signal: this.lines.own.look(now) ? "weak" : theirs ? "speaker" : "good",
+      heard: stage === "in" && this.room?.connected === true && !state.oneMoment,
+    });
     // Away since: she left, or she never answered (this device came in while nobody was giving the class).
     const awaySince = state.oneMomentSince ?? (state.snapshotSeen ? null : this.connectedAt);
     if (stage === "in" && awaySince !== null && now - awaySince > MOMENT_LONG_MS && now - this.momentAskedAt >= MOMENT_ASK_MS) {
@@ -1065,10 +1136,15 @@ export class ClassVisit {
       && serverNow(state, now) < q.round.closes_at_ms + ANSWER_GRACE_MS;
     if (!answering) this.answerMessage = null;
     this.outbox.setAnswer(this.answerMessage);
+    // Once the class has said how it stands: what it has does not go again, and what is private goes only to a server that keeps it so.
+    const { outgoing, aside, privately } = state.doubts;
+    this.outbox.setAsks(state.oneMoment || state.snapshotNeeded ? [] : [...toAsk(outgoing), ...(privately ? toAsk(aside) : [])]);
     this.outbox.wantHello = state.phase !== "ended" && (state.snapshotNeeded || !state.snapshotSeen);
     for (const message of this.outbox.due(now)) {
       void room.send(message).then((sent) => {
-        if (!sent && this.room === room) this.outbox.giveBack(message);
+        if (this.room !== room) return;
+        if (!sent) this.outbox.giveBack(message);
+        else if (message.type === "doubt" && message.ref !== undefined) this.dispatch({ type: "doubt_left", ref: message.ref, at: Date.now() });
       });
     }
   }
@@ -1095,6 +1171,7 @@ export class ClassVisit {
     this.show({ state: next });
     if (next.speaker !== before.speaker || next.controlNote !== before.controlNote) this.followSpeaker();
     if (next.guest !== before.guest) this.followGuest();
+    if (before.oneMoment && !next.oneMoment) this.waiting.splice(0).forEach((message) => this.outbox.add(message));
     this.comeBackLive();
     return true;
   }
@@ -1135,6 +1212,12 @@ export class ClassVisit {
       retry: this.retry,
       answer: this.answer,
       askDoubt: this.askDoubt,
+      tryAgain: this.tryAgain,
+      readAnswer: this.readAnswer,
+      closeAnswer: this.closeAnswer,
+      openPrivate: this.openPrivate,
+      keepPrivate: this.keepPrivate,
+      askAgain: this.askAgain,
       upvote: this.upvote,
       setHand: this.setHand,
       sayOnFloor: this.sayOnFloor,
@@ -1180,6 +1263,7 @@ export class ClassVisit {
     this.own.close();
     this.wall.close();
     this.outbox.clear();
+    this.waiting = [];
     this.answerMessage = null;
     this.connectedAt = null;
     this.lostSince = null;

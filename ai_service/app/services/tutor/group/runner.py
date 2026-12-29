@@ -22,6 +22,10 @@ The schedule is looked at again while a class waits and while it is given:
 one that was called off ends, one that was moved rings on its new bell, and
 one whose lesson was changed before it began is given the new lesson.
 
+When a learner's message says they may be in trouble, the people who run the
+class are told by the platform's own alert (`_alert_staff`), whether or not
+they are in the class: that a message is there, never whose or what it says.
+
 Nothing here runs unless the class room server and the bridge environment
 are configured (`server_ready`), and an institute is listed in the platform
 setting `tutor.class.institutes`.
@@ -42,7 +46,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from sqlalchemy.orm import Session
 
 from ....db import db_session
-from ... import spatius_service
+from ... import spatius_service, staff_notify
 from ...course_knowledge.flags import ALL_INSTITUTES, parse_allowlist
 from ...platform_settings_service import get_platform_setting
 from .. import class_items
@@ -51,6 +55,7 @@ from ..runtime import session_service as svc
 from ..runtime import state as sm
 from ..runtime.settings import resolve_settings
 from . import billing, bridge_proc, lessons, recording, room_admin, rounds, store, tokens
+from .answers import MODES as ANSWER_CHOICES
 from .brain import ClassBrain
 from .engine import ENDED as PHASE_ENDED
 from .engine import ClassConfig, ClassEngine
@@ -99,6 +104,8 @@ PASS_MAX_SECONDS = tokens.LEARNER_TTL_SECONDS
 # This long after a class is over its room is shut: whoever is still
 # connected has had the goodbye and their result, and is put out.
 ROOM_CLOSE_AFTER_SECONDS = 90.0
+# Telling staff that a learner may need help: tried this long after one another until it goes through.
+ALERT_WAIT_SECONDS = (0.0, 5.0, 30.0, 120.0)
 
 
 # The clock and the wait the heartbeat and the meter run on (tests run them fast).
@@ -240,6 +247,14 @@ def shows_names(setup: Dict[str, Any]) -> bool:
     return options.get("show_names") is True
 
 
+def answers_of(setup: Dict[str, Any]) -> str:
+    """Whether the AI teacher answers learners' questions in writing (see
+    `answers.py`). A class set up before there was a choice stays as it was:
+    off."""
+    options = setup.get("options") if isinstance(setup.get("options"), dict) else {}
+    return options.get("answers") if options.get("answers") in ANSWER_CHOICES else "off"
+
+
 def plan_class(db: Session, *, institute_id: str, live_session_id: str, setup: Dict[str, Any]) -> Dict[str, Any]:
     """Everything decided about a class before it is given: the lesson
     versions, the teacher (name, voice, face), the language and how long it
@@ -289,7 +304,7 @@ def plan_class(db: Session, *, institute_id: str, live_session_id: str, setup: D
         "led": led_by_person(setup),
         # Kept to be watched again. Everyone who comes in is told, so it is settled with the class.
         "record": records(setup),
-        "camera": camera_of(setup), "show_names": shows_names(setup),
+        "camera": camera_of(setup), "show_names": shows_names(setup), "answers": answers_of(setup),
         # A class that overruns badly (a pause nobody ended) stops by itself.
         "max_minutes": MAX_CLASS_MINUTES if led_by_person(setup) else min(MAX_CLASS_MINUTES, max(minutes * 2 + 20, 45)),
     }
@@ -386,6 +401,7 @@ def class_config(row: Dict[str, Any]) -> ClassConfig:
         start_wait_seconds=ASSISTANT_WAIT_SECONDS
         if (c.get("wait_for_assistant") or c.get("led")) and c.get("assistants") else 0.0,
         camera=c.get("camera") if c.get("camera") in CAMERA_CHOICES else "off", show_names=c.get("show_names") is True,
+        answers=c.get("answers") if c.get("answers") in ANSWER_CHOICES else "off", recorded=recording.wanted(c),
         led=bool(c.get("led") and c.get("assistants")), led_max_minutes=MAX_CLASS_MINUTES,
         max_minutes=int(cap) if isinstance(cap, (int, float)) and not isinstance(cap, bool) and cap > 0 else MAX_CLASS_MINUTES,
         starts_at_ms=ms(row["starts_at"]))
@@ -702,7 +718,7 @@ class ClassRun:
             server = tokens.room_server()
             if lesson is None or server is None:
                 logger.error("class %s: %s; closing it", cid, "its lesson is gone" if lesson is None else "no room server")
-                await asyncio.to_thread(store.end_unstartable, cid, me, "no_lesson" if lesson is None else "room_down")
+                await _close(cid, "no_lesson" if lesson is None else "room_down")
                 outcome = "gone"
                 return
             cfg, c = class_config(row), row["config"]
@@ -715,6 +731,7 @@ class ClassRun:
                                teacher_name=cfg.teacher_name)
             engine = ClassEngine(lesson, cfg, room, brain=brain, store=store.ClassStore(me), resume=row["checkpoint"])
             engine.before_teaching = self._before_teaching
+            engine.on_care = lambda: _alert_staff_soon(row)
             room.attach(engine)
             self.engine, self.room = engine, room
             if recording.wanted(c):
@@ -740,7 +757,7 @@ class ClassRun:
                                  "; closing it without its summary" if engine.carried_ending else "")
                     if engine.carried_ending:
                         # Two servers in a row could not store it: close the class, so it is not picked up for ever.
-                        await asyncio.to_thread(store.end_unstartable, cid, me, str(result.get("reason") or "error"))
+                        await _close(cid, str(result.get("reason") or "error"))
                 logger.info("class %s: over (%s, %s minute(s) charged, voice %s)", cid, result.get("reason"),
                             self.minutes, voice.stats)
         except asyncio.CancelledError:
@@ -770,7 +787,7 @@ class ClassRun:
                 tries = _note_failure(cid)
                 if tries >= MAX_FAILURES:
                     logger.error("class %s: failed %s times; closing it", cid, tries)
-                    await asyncio.to_thread(store.end_unstartable, cid, POD_ID, "error")
+                    await _close(cid, "error")
                 else:
                     await asyncio.to_thread(store.release, cid, POD_ID, self.taught)
             else:
@@ -808,6 +825,7 @@ class ClassRun:
 
 _runs: Dict[str, ClassRun] = {}
 _room_shutters: set = set()                        # rooms of classes just over, waiting to be shut
+_alerts: set = set()                               # staff being told that a learner may need help
 _starting: set = set()
 _failures: Dict[str, Tuple[int, float]] = {}       # class id -> (tries, not before)
 _sweeper: Optional["asyncio.Future"] = None
@@ -822,6 +840,55 @@ def _note_failure(class_id: str) -> int:
 
 def running() -> List[str]:
     return list(_runs)
+
+
+async def _alert_staff(row: Dict[str, Any]) -> bool:
+    """A learner's message in this class may need a person at once: tell its
+    assistants and whoever set it up. Neither the learner's name nor a word
+    of theirs is in it: it goes to phones and shows on locked screens.
+    Returns whether they were told."""
+    cid, title = row["id"], " ".join((row["title"] or "").split())[:120]
+    named = f' "{title}"' if title else ""
+
+    def people() -> List[str]:
+        with db_session() as db:
+            setup = store.get_setup(db, row["live_session_id"]) or {}
+        return list(dict.fromkeys(u for u in [*assistants_of({"options": row["config"]}), setup.get("created_by_user_id")] if u))
+    for wait in ALERT_WAIT_SECONDS:
+        try:
+            if wait:
+                await _nap(wait)
+            if await staff_notify.system_alert(
+                    row["institute_id"], await asyncio.to_thread(people), "A learner may need help",
+                    f"A learner in the class{named} wrote something that may need a person at once. "
+                    "Open the class or its report to read it. If you do not see it there, reload the page or update the app.",
+                    source="LIVE_CLASS", source_id=cid, must_arrive=True,
+                    data={"liveSessionId": row["live_session_id"] or "", "scheduleId": row["schedule_id"] or ""}):
+                return True
+        except Exception:  # noqa: BLE001
+            logger.warning("class %s: telling staff that a learner may need help failed", cid, exc_info=True)
+    logger.error("class %s: staff could not be told that a learner may need help", cid)
+    return False
+
+
+def _alert_staff_soon(row: Dict[str, Any]) -> "asyncio.Future":
+    task = asyncio.ensure_future(_alert_staff(row))
+    _alerts.add(task)
+    task.add_done_callback(_alerts.discard)
+    return task
+
+
+async def _close(class_id: str, reason: str) -> None:
+    """Close a class that cannot be given, or not to its end. What a learner
+    in trouble wrote in it is in its report, and staff who were not told of
+    it yet are told now: nobody else will do it."""
+    await asyncio.to_thread(store.end_unstartable, class_id, POD_ID, reason)
+    try:
+        row = await asyncio.to_thread(store.load_class, class_id)
+        if row is not None and row["status"] == store.ENDED and any(not d.get("alerted_ms") for d in store.private_messages(row)):
+            _alert_staff_soon(row)
+    except Exception:  # noqa: BLE001
+        logger.warning("class %s: its private messages could not be looked at", class_id, exc_info=True)
 
 
 async def _shut_room(class_id: str, room_name: str) -> None:
@@ -944,11 +1011,13 @@ async def shutdown() -> None:
     if runs:
         logger.info("group classes: handing over %s class(es)", len(runs))
         await asyncio.gather(*(r.hand_over() for r in runs), return_exceptions=True)
+    if _alerts:
+        await asyncio.wait(set(_alerts), timeout=5.0)
 
 
 __all__ = [
-    "ASSISTANT_WAIT_SECONDS", "CannotGive", "ClassRun", "MAX_AGENDA", "MAX_ASSISTANTS", "POD_ID", "SETTING_INSTITUTES",
-    "agenda_of", "agenda_slide_ids", "assistants_of", "class_config", "class_for_entry",
+    "ANSWER_CHOICES", "ASSISTANT_WAIT_SECONDS", "CannotGive", "ClassRun", "MAX_AGENDA", "MAX_ASSISTANTS", "POD_ID", "SETTING_INSTITUTES",
+    "agenda_of", "agenda_slide_ids", "answers_of", "assistants_of", "class_config", "class_for_entry",
     "clean_quiz_seconds", "db_now", "doors", "enabled_for", "ensure_running", "face_config", "led_by_person", "max_classes", "ms",
     "pass_seconds", "plan_class", "records", "running", "server_ready", "settle_owed", "shutdown", "start",
 ]

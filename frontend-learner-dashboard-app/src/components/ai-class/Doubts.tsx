@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ArrowFatUp, ChatCircleDots, Microphone, PaperPlaneRight, SpeakerHigh } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
@@ -8,19 +9,46 @@ import { canSpeak, type AiClassController } from "@/lib/ai-class/controller";
 import { MAX_DOUBT_CHARS, type DoubtItem } from "@/lib/ai-class/protocol";
 import { cn } from "@/lib/utils";
 
-import { SpeakButton, SpeechProblem } from "./SpeakButton";
 import { waitingDoubts } from "./moment";
+import { OwnQuestions, PrivateReplies, SHOW_LEFT_FROM, useSeen, type Follow, type LookAt, type PrivateDraft } from "./OwnQuestions";
+import { SpeakButton, SpeechProblem } from "./SpeakButton";
 import { NO_DRAFT, type DoubtDraft } from "./use-doubt-draft";
+import { useKeepPlace } from "./use-keep-place";
 import { useNumbers } from "./use-numbers";
 import { useSpokenText } from "./use-spoken-text";
 
-const SHOW_LEFT_FROM = 60;
+/** The question they sent did not arrive. */
+const NotTaken: React.FC<{ controller: AiClassController; onAsk(): void }> = ({ controller, onAsk }) => {
+  const { t } = useTranslation("aiClass");
+  const { outgoing } = controller.state.doubts;
+  const ref = outgoing?.ref ?? "";
+  const line = useSeen<HTMLDivElement>(outgoing?.seen !== true, () => controller.readAnswer(ref));
+  return (
+    <div ref={line} role="alert" className="flex flex-wrap items-center gap-x-2 text-body text-foreground">
+      {t("doubts.notTaken")}
+      <MyButton
+        type="button"
+        buttonType="text"
+        className="min-h-11 min-w-0 px-1"
+        onClick={() => {
+          onAsk();
+          controller.tryAgain(ref);
+        }}
+      >
+        {t("retry")}
+      </MyButton>
+    </div>
+  );
+};
 
 const Composer: React.FC<{
   controller: AiClassController;
+  teacherName: string;
   draft: DoubtDraft;
   setDraft: React.Dispatch<React.SetStateAction<DoubtDraft>>;
-}> = ({ controller, draft, setDraft }) => {
+  /** A question goes to the teacher. */
+  onAsk(): void;
+}> = ({ controller, teacherName, draft, setDraft, onAsk }) => {
   const { t } = useTranslation("aiClass");
   const { outgoing } = controller.state.doubts;
   const speech = useSpokenText({
@@ -34,6 +62,7 @@ const Composer: React.FC<{
 
   const send = () => {
     if (!draft.text.trim() || outgoing?.status === "sending") return;
+    onAsk();
     controller.askDoubt(draft.text, draft.spoken);
     setDraft(NO_DRAFT);
   };
@@ -71,22 +100,11 @@ const Composer: React.FC<{
       </div>
       {outgoing && !draft.text && outgoing.status !== "not_taken" && (
         <p role="status" className="text-caption text-muted-foreground">
-          {t(`doubts.${outgoing.status}`)}
+          {outgoing.status === "refused" ? t(`doubts.refused.${outgoing.why ?? "full"}`) : t(`doubts.${outgoing.status}`)}
         </p>
       )}
-      {outgoing?.status === "not_taken" && !draft.text && (
-        <div role="alert" className="flex flex-wrap items-center gap-x-2 text-body text-foreground">
-          {t("doubts.notTaken")}
-          <MyButton
-            type="button"
-            buttonType="text"
-            className="min-h-11 min-w-0 px-1"
-            onClick={() => controller.askDoubt(outgoing.text, outgoing.spoken)}
-          >
-            {t("retry")}
-          </MyButton>
-        </div>
-      )}
+      {outgoing?.status === "not_taken" && !draft.text && <NotTaken controller={controller} onAsk={onAsk} />}
+      {controller.state.written && <p className="text-caption text-muted-foreground">{t("doubts.written", { name: teacherName })}</p>}
     </form>
   );
 };
@@ -153,25 +171,42 @@ interface DoubtsPanelProps {
   teacherName: string;
   draft: DoubtDraft;
   setDraft: React.Dispatch<React.SetStateAction<DoubtDraft>>;
+  /** What they write under a private message. Held here when nobody holds it above. */
+  write?: PrivateDraft;
+  /** One of this learner's questions to bring into view. */
+  look?: LookAt | null;
 }
 
-/** "Ask the teacher": write or say a doubt, see the room's, vote for the ones you share. */
-export const DoubtsPanel: React.FC<DoubtsPanelProps> = ({ controller, teacherName, draft, setDraft }) => {
+/** "Ask the teacher": write or say a doubt, see what became of yours, see the room's, vote for the ones you share. */
+export const DoubtsPanel: React.FC<DoubtsPanelProps> = ({ controller, teacherName, draft, setDraft, write, look = null }) => {
   const { t } = useTranslation("aiClass");
+  const [text, setText] = useState("");
+  const writing = write ?? { text, setText };
+  const place = useKeepPlace<HTMLDivElement>();
   const { doubts, staff } = controller.state;
-  const { answering } = doubts;
+  const { answering, own } = doubts;
+  // The questions there were when they last asked from here: the one that comes after them is the one just sent.
+  const [known, setKnown] = useState<string[] | null>(null);
+  const sent = known ? own.filter((q) => q.mine !== false && !known.includes(q.id)).at(-1)?.id : undefined;
+  const follow: Follow = { id: sent ?? null, still: draft.text !== "" || writing.text !== "" };
   const waiting = waitingDoubts(doubts);
-  const answered = doubts.answered.filter((d) => d.id !== answering?.id).reverse();
-  const nothing = !answering && waiting.length === 0 && answered.length === 0;
+  // Their own stand above, with the same answer.
+  const answered = doubts.answered.filter((d) => d.id !== answering?.id && !own.some((q) => q.id === d.id)).reverse();
+  const nothing = !answering && waiting.length === 0 && answered.length === 0 && own.length === 0;
   return (
-    <div className="flex flex-col gap-4">
-      {!staff && <Composer controller={controller} draft={draft} setDraft={setDraft} />}
+    <div ref={place} tabIndex={-1} className="flex flex-col gap-4 focus:outline-none">
+      {!staff && (
+        <Composer controller={controller} teacherName={teacherName} draft={draft} setDraft={setDraft} onAsk={() => setKnown(own.map((q) => q.id))} />
+      )}
+      <PrivateReplies controller={controller} look={look} follow={follow} write={writing} />
+      <OwnQuestions controller={controller} teacherName={teacherName} look={look} follow={follow} />
       {nothing && (
         <div className="flex items-center gap-3 px-1 py-2">
           <ChatCircleDots size={28} weight="duotone" className="shrink-0 text-muted-foreground" />
           <div>
             <p className="text-body font-semibold text-foreground">{t("doubts.empty")}</p>
-            <p className="text-caption text-muted-foreground">{t("doubts.emptyBody")}</p>
+            {/* Where she answers in writing, not every question is one to vote for. */}
+            <p className="text-caption text-muted-foreground">{t(controller.state.written ? "doubts.emptyWritten" : "doubts.emptyBody")}</p>
           </div>
         </div>
       )}

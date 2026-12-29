@@ -171,6 +171,115 @@ describe('AiClassReportView', () => {
         expect(within(doubts[1]!).queryByText('Needs your answer')).toBeNull();
     });
 
+    it('says what was answered in writing, by whom, and what was still not clear', () => {
+        const first = ended.doubts[0]!;
+        show({
+            ...ended,
+            chat: 2,
+            doubts: [
+                {
+                    ...first,
+                    id: 'a',
+                    text: 'What is a force?',
+                    votes: 4,
+                    answered: true,
+                    answer: 'A push or a pull.',
+                    answer_by: 'ai',
+                },
+                {
+                    ...first,
+                    id: 'b',
+                    text: 'Is weight a force?',
+                    votes: 3,
+                    answered: true,
+                    answer: 'Yes: the pull of the earth.',
+                    answer_by: 'staff',
+                    answer_name: 'Asha Rao',
+                    corrected: true,
+                },
+                {
+                    ...first,
+                    id: 'c',
+                    text: 'Why do things fall?',
+                    votes: 0,
+                    answered: false,
+                    held: true,
+                    again: 2,
+                    answer: 'Gravity pulls them.',
+                    answer_by: 'ai',
+                },
+            ],
+        });
+        const [unclear, byAi, byStaff] = screen
+            .getAllByRole('listitem')
+            .filter((item) => (item.textContent ?? '').includes('Asked by'));
+        // Held back from the class, but it needs a person: not among what the check kept away.
+        expect(within(unclear!).getByText('Needs your answer')).toBeTruthy();
+        expect(unclear!.textContent).toContain('Gravity pulls them.');
+        expect(within(unclear!).getByText(english.report.stillNotClear)).toBeTruthy();
+        expect(within(byAi!).getByText('Answered in writing')).toBeTruthy();
+        expect(within(byAi!).getByText('The AI teacher answered')).toBeTruthy();
+        expect(byAi!.textContent).not.toContain(english.report.stillNotClear);
+        expect(within(byStaff!).getByText('Corrected by Asha Rao')).toBeTruthy();
+        expect(text()).toContain('2 short messages (greetings and thanks) needed no answer.');
+        expect(text()).not.toMatch(/report\.\w|\{\{/);
+    });
+
+    it('puts a private message before everything else, in words only for those who may read it', () => {
+        const message = {
+            id: 'p1',
+            text: 'I am scared to go home',
+            by_name: 'Amit',
+            answer: null,
+            answer_name: null,
+            care_by: null,
+        };
+        const { unmount } = show({
+            ...ended,
+            private: {
+                n: 2,
+                items: [message, { ...message, id: 'p2', care_by: 'Asha Rao' }],
+            },
+        });
+        const words = text();
+        expect(words.indexOf('2 private messages from learners')).toBeGreaterThanOrEqual(0);
+        expect(words.indexOf('I am scared to go home')).toBeLessThan(words.indexOf('Podium'));
+        const [open, seenTo] = screen
+            .getAllByRole('listitem')
+            .filter((item) => (item.textContent ?? '').includes('I am scared'));
+        expect(within(open!).getByText(english.report.private.open)).toBeTruthy();
+        expect(within(seenTo!).getByText('Asha Rao is taking care of it.')).toBeTruthy();
+        unmount();
+
+        show({ ...ended, private: { n: 1, items: null } });
+        expect(text()).toContain('A private message from a learner');
+        expect(text()).toContain(english.report.private.hidden);
+    });
+
+    it('shows a private message while the class is still open or running', () => {
+        const open = samples.report_staff_while_open.body as unknown as AiClassGivenReport;
+        const message = {
+            id: 'p1',
+            text: 'I am scared to go home',
+            by_name: 'Amit',
+            answer: 'I am with you.',
+            answer_name: 'Asha Rao',
+            care_by: 'Asha Rao',
+        };
+        for (const state of ['open', 'live'] as const) {
+            const { unmount } = show({
+                ...open,
+                state,
+                started_at_ms: state === 'live' ? 1_000_000 : null,
+                private: { n: 1, items: [message] },
+            });
+            expect(text()).toContain('I am scared to go home');
+            expect(text()).toContain('Asha Rao replied: I am with you.');
+            expect(text()).not.toContain(english.report.private.open);
+            unmount();
+        }
+    });
+
     it('says in words how a class was called off, moved, or could not be paid for', () => {
         for (const reason of ['cancelled', 'rescheduled', 'credits'] as const) {
             const { unmount } = show({ ...ended, completed: false, end_reason: reason });

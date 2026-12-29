@@ -296,6 +296,7 @@ describe('scheduling a new AI class', () => {
             record: true,
             camera: 'on',
             show_names: false,
+            answers: 'auto',
             lead: 'ai',
             language: 'en',
             face: true,
@@ -373,8 +374,11 @@ describe('scheduling a new AI class', () => {
             record: true,
             camera: 'on',
             showNames: false,
+            answers: 'auto',
             lead: 'ai',
         });
+        fireEvent.click(screen.getByRole('radio', { name: english.answers.draft }));
+        expect(form.getValues('aiClass')).toMatchObject({ answers: 'draft' });
         // Whoever schedules it reads what the assistant then sees of the learners.
         expect(text()).toContain(english.learners.camera.seen);
         fireEvent.click(screen.getByRole('radio', { name: english.learners.camera.off }));

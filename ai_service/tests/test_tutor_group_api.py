@@ -19,6 +19,7 @@ from app.db import db_dependency
 from app.routers import tutor_class as api
 from app.services import speech_to_text as stt
 from app.services.tutor.group import billing, runner, store, tokens
+from app.services.tutor.group.doubts import DoubtBoard
 from app.services.tutor.runtime.settings import TutorSettings
 from tutor_group_pg_helpers import (BATCH, INSTITUTE, OTHER_INSTITUTE, make_lesson, make_session, new_id, scope,
                                     scratch_database)
@@ -691,7 +692,142 @@ def test_the_camera_and_names_settings_are_kept_and_told_at_the_door_and_inside(
     assert (r.json()["camera"], r.json()["show_names"]) == ("required", True)
     assert world.client.put(url, json={"slide_ids": slides, "camera": "always"}).status_code == 422
     world.client.put(url, json={"slide_ids": slides, "camera": "required", "show_names": True})
+    # An admin app that does not know them (a page opened before they came) changes something else: they stay.
+    r = world.client.put(url, json={"slide_ids": slides, "face": False})
+    assert (r.json()["camera"], r.json()["show_names"]) == ("required", True)
+    assert world.client.put(url, json={"slide_ids": slides, "show_names": False}).json()["show_names"] is False
+    world.client.put(url, json={"slide_ids": slides, "camera": "required", "show_names": True})
     door = world.as_learner("amit").get(f"/tutor-class/v1/classes/{ss}/status").json()
     assert (door["camera"], door["show_names"]) == ("required", True)
     inside = world.client.post(f"/tutor-class/v1/classes/{ss}/join").json()["class"]
     assert (inside["camera"], inside["show_names"]) == ("required", True)
+
+
+# ── questions answered in writing ────────────────────────────────────────────
+
+def test_written_answers_are_off_unless_staff_choose_them_and_go_with_the_class(world):
+    ls, ss, slides = scheduled(world)
+    url = f"/tutor-class/v1/setup/{ls}"
+    assert world.as_staff().get(url).json()["answers"] == "off"            # set up before there was a choice
+    for mode in ("auto", "draft", "off"):
+        r = world.client.put(url, json={"slide_ids": slides, "answers": mode})
+        assert r.status_code == 200 and r.json()["answers"] == mode == world.client.get(url).json()["answers"], r.text
+    assert world.client.put(url, json={"slide_ids": slides, "answers": "always"}).status_code == 422
+    assert world.client.put(url, json={"slide_ids": slides}).json()["answers"] == "off"
+    world.client.put(url, json={"slide_ids": slides, "answers": "auto"})
+    assert world.client.put(url, json={"slide_ids": slides}).json()["answers"] == "auto"     # an older admin app leaves it as it was
+    world.as_learner("amit").post(f"/tutor-class/v1/classes/{ss}/join")
+    with world.scratch() as db:
+        row = store.class_by_schedule(db, ss)
+    assert row["config"]["answers"] == "auto" and runner.class_config(row).answers == "auto"
+    assert runner.class_config(row).recorded is True                       # she may say that it is
+    assert runner.class_config({**row, "config": {**row["config"], "answers": "always", "record": False}}).answers == "off"
+
+
+def test_the_report_after_a_class_keeps_a_private_message_with_those_who_run_it(world):
+    ls, ss, _ = scheduled(world)
+    amit, bela = (world.as_learner(u).post(f"/tutor-class/v1/classes/{ss}/join").json()["identity"] for u in ("amit", "bela"))
+    with world.scratch() as db:
+        cid = store.class_by_schedule(db, ss)["id"]
+    assert store.claim(cid, "pod-a", 45)
+    store.save_checkpoint(cid, "pod-a", {"v": 1, "started_ms": int(time.time() * 1000)})
+    url = f"/tutor-class/v1/classes/{ss}"
+    assert world.as_learner("amit").get(f"{url}/my-report").json()["asked"] == []      # still on: nothing is kept yet
+
+    row = lambda i, text_, by, name, **more: {"id": i, "text": text_, "by": by, "by_name": name, "votes": 0, "answered": False, "same": [], **more}
+    store.save_final(cid, "pod-a", {"reason": "completed", "learners": [
+        {"identity": i, "name": n, "points": 0, "rank": 1, "of": 2} for i, n in ((amit, "Amit"), (bela, "Bela"))], "doubts": [
+        row("d1", "what is a force", amit, "Amit", answered=True, answer="A push or a pull.", answer_by="ai", part="Push and pull"),
+        row("d2", "why do things fall", bela, "Bela", same=[amit]),
+        row("d3", "my uncle hits me", amit, "Amit", full_name="Amit Shah", care=True, held=True, care_by="Asha"),
+        row("d4", "good morning", bela, "Bela", chat=True, held=True)]})
+    mine = world.client.get(f"{url}/my-report").json()["asked"]
+    # What is said of a question never says that somebody else asked it, and a private message is not in the list.
+    assert mine == [
+        {"text": "what is a force", "answered": True, "answer": "A push or a pull.", "by": "ai", "name": None, "part": "Push and pull"},
+        {"text": "why do things fall", "answered": False, "answer": None, "by": None, "name": None, "part": None}]
+    assert [a["text"] for a in world.as_learner("bela").get(f"{url}/my-report").json()["asked"]] == ["why do things fall"]
+
+    def report(**who):
+        got = world.as_staff(**who).get(f"{url}/report").json()
+        assert [d["id"] for d in got["doubts"]] == ["d1", "d2"] and got["chat"] == 1
+        assert amit not in json.dumps(got) and bela not in json.dumps(got) and "same" not in got["doubts"][1]
+        return got["private"]
+    kept = {"n": 1, "items": [{"id": "d3", "text": "my uncle hits me", "by_name": "Amit Shah", "answer": None, "answer_name": None, "care_by": "Asha"}]}
+    assert report() == kept                                                 # teacher-1 set this class up
+    other = report(user="teacher-9")
+    assert other == {"n": 1, "items": None}                                 # another teacher: that there is one, not what it says
+    assert "uncle" not in world.client.get(f"{url}/report").text
+    world.caller = api.Caller(INSTITUTE, "boss", ["ADMIN"], "The Head")
+    assert world.client.get(f"{url}/report").json()["private"] == kept
+    world.caller = api.Caller(INSTITUTE, "someone", ["ACCOUNTANT"], "The Accountant")       # a role of the institute's own
+    assert world.client.get(f"{url}/report").json()["private"]["items"] is None
+    # Who was there to run the class reads it: on the dashboard, and from the class screen with their ticket.
+    with world.scratch() as db:
+        store.seat_for(db, class_id=cid, user_id="teacher-9", name="Ravi", staff=True, assistant=True)
+        db.commit()
+    assert report(user="teacher-9") == kept
+    ticket = world.client.post(f"{url}/assist-ticket").json()["ticket"]
+    assert world.client.post("/tutor-class/v1/assist/report", json={"ticket": ticket}).json()["private"] == kept
+
+
+@pytest.mark.parametrize("begun", [True, False])
+def test_a_private_message_is_in_the_report_while_the_class_is_still_on(world, begun):
+    """Whoever set the class up is told of it, and is turned away at the door when others are its assistants."""
+    ls, ss, slides = scheduled(world)
+    world.as_staff().put(f"/tutor-class/v1/setup/{ls}", json={"slide_ids": slides, "assistants": ["teacher-7"], "answers": "auto"})
+    amit = world.as_learner("amit").post(f"/tutor-class/v1/classes/{ss}/join").json()["identity"]
+    with world.scratch() as db:
+        cid = store.class_by_schedule(db, ss)["id"]
+    url = f"/tutor-class/v1/classes/{ss}"
+    r = world.as_staff().post(f"{url}/assist-ticket")
+    assert r.status_code == 403 and reason(r) == "not_assigned"
+    assert world.client.get(f"{url}/report").json()["private"] == {"n": 0, "items": None}      # nothing saved yet
+
+    board = DoubtBoard()
+    board.add(amit, "Amit", "what is a force", now_ms=1000)
+    board.add(amit, "Amit", "my uncle hits me", now_ms=2000).care = True
+    assert store.claim(cid, "pod-a", 45)
+    store.save_checkpoint(cid, "pod-a", {"v": 1, "started_ms": int(time.time() * 1000) if begun else None, "doubts": board.dump()})
+    got = world.client.get(f"{url}/report").json()
+    assert got["state"] == ("live" if begun else "open")
+    assert got["private"] == {"n": 1, "items": [
+        {"id": "d2", "text": "my uncle hits me", "by_name": "Amit", "answer": None, "answer_name": None, "care_by": None}]}
+    assert (got["doubts"], got["chat"]) == ([], 0) and amit not in json.dumps(got)      # the others: when it is over
+    assert world.as_learner("amit").get(f"{url}/my-report").json()["asked"] == []
+    assert world.as_staff(user="teacher-9").get(f"{url}/report").json()["private"] == {"n": 1, "items": None}
+    store.end_unstartable(cid, "pod-a", "error")                      # closed, and nobody could write its ending
+    after = world.as_staff().get(f"{url}/report").json()
+    assert after["private"] == got["private"]
+    # The other questions are there now as well, for staff and for whoever asked them; none of what is kept for the class itself.
+    assert [(d["text"], d["waiting"]) for d in after["doubts"]] == [("what is a force", True)] and amit not in json.dumps(after)
+    assert not {"by", "same", "others", "reply", "alerted_ms"} & set(after["doubts"][0])
+    mine = world.as_learner("amit").get(f"{url}/my-report").json()["asked"]
+    assert mine == [{"text": "what is a force", "answered": False, "answer": None, "by": None, "name": None, "part": None}]
+
+
+def test_an_assistant_assigned_to_a_class_may_read_its_private_messages(world):
+    ls, ss, slides = scheduled(world)
+    world.as_staff().put(f"/tutor-class/v1/setup/{ls}", json={"slide_ids": slides, "assistants": ["teacher-7"]})
+    amit = world.as_learner("amit").post(f"/tutor-class/v1/classes/{ss}/join").json()["identity"]
+    with world.scratch() as db:
+        cid = store.class_by_schedule(db, ss)["id"]
+    assert store.claim(cid, "pod-a", 45)
+    store.save_final(cid, "pod-a", {"reason": "completed", "learners": [], "doubts": [
+        {"id": "d1", "text": "help me", "by": amit, "by_name": "Amit", "care": True}]})
+    url = f"/tutor-class/v1/classes/{ss}/report"
+    assert world.as_staff(user="teacher-7").get(url).json()["private"]["items"][0]["text"] == "help me"
+    # Someone who only looked in is staff like any other.
+    with world.scratch() as db:
+        store.seat_for(db, class_id=cid, user_id="teacher-8", name="Ravi", staff=True, assistant=False)
+        db.commit()
+    assert world.as_staff(user="teacher-8").get(url).json()["private"] == {"n": 1, "items": None}
+    # A class from before private messages were kept apart has none.
+    _, before, _ = scheduled(world)
+    world.as_learner("amit").post(f"/tutor-class/v1/classes/{before}/join")
+    with world.scratch() as db:
+        old = store.class_by_schedule(db, before)["id"]
+    assert store.claim(old, "pod-a", 45)
+    store.save_final(old, "pod-a", {"reason": "completed", "learners": [], "doubts": [{"id": "d1", "text": "Why?", "by": "x", "by_name": "B"}]})
+    got = world.as_staff(user="teacher-8").get(f"/tutor-class/v1/classes/{before}/report").json()
+    assert got["private"] == {"n": 0, "items": None} and got["chat"] == 0 and got["doubts"] == [{"id": "d1", "text": "Why?", "by_name": "B"}]

@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 from dataclasses import dataclass
 from datetime import date, datetime, time as dtime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
@@ -28,6 +29,7 @@ from sqlalchemy.orm import Session
 
 from ....db import db_session
 from . import tokens
+from .doubts import DoubtBoard
 
 logger = logging.getLogger(__name__)
 
@@ -37,8 +39,13 @@ WAITING, LIVE, ENDED = "WAITING", "LIVE", "ENDED"
 _UTC_NOW = "(now() AT TIME ZONE 'utc')"
 
 
+# What Postgres does not take in JSON: a NUL (as `json` writes it; not a backslash somebody typed before "u0000"), and
+# half of an emoji. One device that sends such a sign must not stop the whole class from being saved.
+_UNSTORABLE = re.compile(r"(?<!\\)((?:\\\\)*)\\u0000|[\ud800-\udfff]")
+
+
 def _j(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+    return _UNSTORABLE.sub(lambda m: m.group(1) or "", json.dumps(value, ensure_ascii=False, separators=(",", ":")))
 
 
 # ── the scheduled class, as the live-class tables describe it ────────────────
@@ -145,7 +152,8 @@ def person_name(db: Session, user_id: str) -> str:
 
 def get_setup(db: Session, live_session_id: str) -> Optional[Dict[str, Any]]:
     row = db.execute(text("""
-        SELECT live_session_id, institute_id, slide_ids_json, package_session_id, language, options_json, updated_at
+        SELECT live_session_id, institute_id, slide_ids_json, package_session_id, language, options_json, updated_at,
+               created_by_user_id
         FROM tutor_class_setup WHERE live_session_id = :id
     """), {"id": live_session_id}).first()
     if row is None:
@@ -153,7 +161,9 @@ def get_setup(db: Session, live_session_id: str) -> Optional[Dict[str, Any]]:
     return {"live_session_id": row[0], "institute_id": row[1], "slide_ids": list(row[2] or []),
             "package_session_id": row[3], "language": row[4], "options": dict(row[5] or {}),
             # when it was last saved: a class made from it remembers this, to notice a later change
-            "updated_at": row[6].isoformat() if row[6] is not None else None}
+            "updated_at": row[6].isoformat() if row[6] is not None else None,
+            # who first said what the class teaches
+            "created_by_user_id": row[7]}
 
 
 def save_setup(db: Session, *, live_session_id: str, institute_id: str, slide_ids: List[str],
@@ -248,16 +258,21 @@ def reopen_unattended(db: Session, class_id: str, *, language: str, plan_ids: Li
     """A class that closed without ever beginning (nobody was there, the
     room could not be reached, it was moved), asked for again while it may be
     given: start it afresh, on the bell the schedule has now. A class that
-    began is never given twice."""
+    began is never given twice. What a learner in trouble wrote while they
+    waited goes with it: whoever was told of it must still find it, and they
+    can still be written to."""
+    before = class_by_id(db, class_id)
+    private = private_messages(before) if before is not None else []
+    kept = {"v": 1, "doubts": {"items": [{**d, "checked": False} for d in private]}} if private else None
     row = db.execute(text(f"""
-        UPDATE tutor_class SET status = '{WAITING}', checkpoint_json = NULL, summary_json = NULL, ended_at = NULL,
+        UPDATE tutor_class SET status = '{WAITING}', checkpoint_json = CAST(:kept AS jsonb), summary_json = NULL, ended_at = NULL,
                end_reason = NULL, claimed_by = NULL, heartbeat_at = NULL, language = :lang,
                plan_ids_json = CAST(:plans AS jsonb), config_json = CAST(:cfg AS jsonb),
                starts_at = COALESCE(CAST(:starts AS timestamp), starts_at), updated_at = {_UTC_NOW}
         WHERE id = :c AND status = '{ENDED}' AND started_at IS NULL AND end_reason = ANY(:why)
         RETURNING id
     """), {"c": class_id, "lang": language, "plans": _j(plan_ids), "cfg": _j(config), "why": list(REOPENABLE),
-           "starts": starts_at}).first()
+           "starts": starts_at, "kept": _j(kept) if kept is not None else None}).first()
     return row is not None
 
 
@@ -560,12 +575,30 @@ class ClassStore:
 
 # ── reports ──────────────────────────────────────────────────────────────────
 
+def questions(row: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """What learners asked in a class (`DoubtBoard.kept`): out of its summary,
+    or, for one that is still on or was closed without its ending, out of its
+    last save."""
+    if isinstance(row["summary"], dict):
+        kept = row["summary"].get("doubts")
+        return [d for d in kept if isinstance(d, dict)] if isinstance(kept, list) else []
+    board = DoubtBoard.restore(row["checkpoint"].get("doubts") if isinstance(row["checkpoint"], dict) else None)
+    if row["status"] == ENDED:
+        board.close()
+    return board.kept()
+
+
+def private_messages(row: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """What learners in trouble wrote in a class."""
+    return [d for d in questions(row) if d.get("care")]
+
+
 def my_result(db: Session, class_id: str, user_id: str) -> Optional[Dict[str, Any]]:
-    row = db.execute(text("SELECT result_json, name FROM tutor_class_member WHERE class_id = :c AND user_id = :u"),
+    row = db.execute(text("SELECT result_json, name, identity FROM tutor_class_member WHERE class_id = :c AND user_id = :u"),
                      {"c": class_id, "u": user_id}).first()
     if row is None:
         return None
-    return {"name": row[1] or "", "result": row[0]}
+    return {"name": row[1] or "", "result": row[0], "identity": row[2]}
 
 
 def staff_report(db: Session, class_id: str) -> Dict[str, Any]:
@@ -597,7 +630,7 @@ __all__ = [
     "class_by_schedule", "create_class", "end_unstartable", "finish_recording", "get_setup", "has_timeline", "heartbeat", "is_member",
     "learner_may_attend", "live_session_institute", "load_class", "may_reopen", "my_result", "owed", "person_name",
     "recordings", "save_recording", "save_timeline", "timeline",
-    "release", "reopen_unattended", "replan_waiting", "save_checkpoint", "save_final", "save_round", "save_setup",
+    "private_messages", "questions", "release", "reopen_unattended", "replan_waiting", "save_checkpoint", "save_final", "save_round", "save_setup",
     "schedule_facts", "seat_for", "seat_of", "session_batches", "set_minutes", "set_starts_at", "staff_report",
     "unowned", "watch",
 ]

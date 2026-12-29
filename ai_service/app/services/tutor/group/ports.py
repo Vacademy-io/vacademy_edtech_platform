@@ -93,11 +93,12 @@ class BrainPort(Protocol):
         sure. An identity missing from `scores` could not be marked."""
 
     async def check_texts(self, *, texts: List[str], kind: str, lesson_title: str,
-                          lang: str) -> Optional[List[bool]]:
+                          lang: str) -> Optional[List[Any]]:
         """May each text be put in front of the whole class? One True or
         False per text, in order; None when no verdict could be had (the
         engine then shows and says nothing). kind "question": what learners
-        typed as doubts. kind "answer": what the teacher is about to say.
+        typed as doubts; "care" stands for one that may come from a learner
+        in trouble. kind "answer": what the teacher is about to say.
         Optional: without it no doubt is shown or answered."""
 
     async def answer_doubts(self, *, doubts: List[str], lesson_title: str, topic_title: str, notes: str,
@@ -114,6 +115,22 @@ class BrainPort(Protocol):
         it has just said: a quick question, a short explanation, or one of
         the prepared `steps`. Shown to them only; they choose. Optional:
         without it nothing is suggested."""
+
+    # These two are asked for one learner's question at a time (see `answers.py`). Optional: without them the AI
+    # teacher answers nothing in writing.
+
+    async def answer_covered(self, *, question: str, before: Optional[Tuple[str, str]], again: bool, notes: Dict[str, Any],
+                             lang: str) -> Optional[Dict[str, Any]]:
+        """What to do with one question: {"do": "answer", "text", "part": a
+        part's number or None} when what was taught (`notes`) settles it;
+        {"do": "teacher"} for one a person or the whole class should take;
+        "chat" for one that asks for nothing; "care" for a learner who may be
+        in trouble. `before` = this learner's last question and its answer;
+        `again` = that answer was not clear. None when nobody could look."""
+
+    async def check_written(self, *, question: str, before: Optional[Tuple[str, str]], answer: str,
+                            notes: Dict[str, Any]) -> Optional[bool]:
+        """May that answer be sent? Only on True; None when nobody could look."""
 
 
 class StorePort(Protocol):

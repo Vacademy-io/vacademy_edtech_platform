@@ -14,12 +14,13 @@
 import type { ClassWall } from "./controller";
 import type { LookEvents, LookLine } from "./look";
 import { PhotoStore, type OwnEye } from "./photos";
-import type { ClassOutgoing, ClassWatched, LookEvent, LookingEvent } from "./protocol";
+import type { ClassWatched, LookEvent, LookingEvent } from "./protocol";
 import type { RoomPass } from "./room";
+import type { Once } from "./wire";
 
 /** What both sides need from the visit. */
 export interface SightLink {
-  say(message: Exclude<ClassOutgoing, { type: "answer" | "hello" }>): void;
+  say(message: Once): void;
   sendPhoto(to: string[], jpeg: Uint8Array<ArrayBuffer>): void;
   /** The way to the room server: a pass of its own comes with each look. */
   server(): Omit<RoomPass, "token"> | null;

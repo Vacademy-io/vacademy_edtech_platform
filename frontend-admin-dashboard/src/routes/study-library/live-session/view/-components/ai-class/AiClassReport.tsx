@@ -8,6 +8,7 @@ import {
     useAiClassReport,
     type AiClassDoubt,
     type AiClassGivenReport,
+    type AiClassPrivateMessage,
     type AiClassReport as Report,
 } from '../../../-services/ai-class';
 import {
@@ -102,41 +103,48 @@ export function AiClassReportView({
     }
     if (report.state === 'open') {
         return (
-            <StatusLines title={t('report.open')}>
-                {t('report.waiting', { count: report.learners.length })}
-            </StatusLines>
+            <div className="flex flex-col gap-6">
+                <PrivateMessages messages={report.private} />
+                <StatusLines title={t('report.open')}>
+                    {t('report.waiting', { count: report.learners.length })}
+                </StatusLines>
+            </div>
         );
     }
     if (report.state === 'live') {
         const soFar = report.started_at_ms === null ? 0 : wholeMinutes(now - report.started_at_ms);
         return (
-            <div className="flex flex-col gap-2">
-                <StatusChip
-                    text={t('report.live')}
-                    textSize="text-caption"
-                    status="SUCCESS"
-                    showIcon={false}
-                />
-                <p className="text-body text-neutral-700">
-                    {t('report.liveSoFar', { minutes: duration(soFar) })}
-                </p>
-                {report.progress?.topic_title ? (
-                    <p className="text-body text-neutral-600">
-                        {t('report.liveTopic', { topic: report.progress.topic_title })}
+            <div className="flex flex-col gap-6">
+                <PrivateMessages messages={report.private} />
+                <div className="flex flex-col gap-2">
+                    <StatusChip
+                        text={t('report.live')}
+                        textSize="text-caption"
+                        status="SUCCESS"
+                        showIcon={false}
+                    />
+                    <p className="text-body text-neutral-700">
+                        {t('report.liveSoFar', { minutes: duration(soFar) })}
                     </p>
-                ) : null}
+                    {report.progress?.topic_title ? (
+                        <p className="text-body text-neutral-600">
+                            {t('report.liveTopic', { topic: report.progress.topic_title })}
+                        </p>
+                    ) : null}
+                </div>
             </div>
         );
     }
     return (
         <div className="flex flex-col gap-6">
+            <PrivateMessages messages={report.private} />
             <Summary report={report} classTime={classTime} creditsPerMinute={creditsPerMinute} />
             <Podium podium={report.podium} />
             <AiClassQuestions rounds={report.rounds} />
             <Block title={t('report.learners')}>
                 <AiClassLearnersTable learners={report.learners} />
             </Block>
-            <Doubts doubts={report.doubts} />
+            <Doubts doubts={report.doubts} chat={report.chat ?? 0} />
         </div>
     );
 }
@@ -252,18 +260,94 @@ function Podium({ podium }: { podium: AiClassGivenReport['podium'] }) {
     );
 }
 
-/** Where a doubt stands: to be answered by staff, answered in class, or held back by the check. */
+/**
+ * From learners who may need help: before anything else, also while the class is still running, and
+ * in words only for those who may read them.
+ */
+function PrivateMessages({ messages }: { messages: AiClassGivenReport['private'] }) {
+    const { t } = useAiClassText();
+    if (!messages || messages.n === 0) return null;
+    return (
+        <section className="flex min-w-0 flex-col gap-3 rounded-md border border-warning-200 bg-warning-50 p-4">
+            <h4 className="text-body font-semibold text-neutral-700">
+                {t('report.private.title', { count: messages.n })}
+            </h4>
+            {messages.items === null ? (
+                <p className="text-body text-neutral-600">{t('report.private.hidden')}</p>
+            ) : (
+                <ul className="flex flex-col gap-3">
+                    {messages.items.map((message) => (
+                        <PrivateMessage key={message.id} message={message} />
+                    ))}
+                </ul>
+            )}
+        </section>
+    );
+}
+
+function PrivateMessage({ message }: { message: AiClassPrivateMessage }) {
+    const { t } = useAiClassText();
+    const { answer, answer_name: replied, care_by: careBy } = message;
+    const seenTo = answer
+        ? t('report.private.answer', { name: replied || t('report.staff'), text: answer })
+        : careBy
+          ? t('report.private.care', { name: careBy })
+          : null;
+    return (
+        <li className="flex flex-col gap-1 rounded-md border border-neutral-200 bg-white p-3">
+            <p className="break-words text-body text-neutral-700">{message.text}</p>
+            <p className="text-caption text-neutral-500">
+                {t('report.askedBy', { name: message.by_name })}
+            </p>
+            {seenTo ? (
+                <p className="break-words text-body text-neutral-700">{seenTo}</p>
+            ) : (
+                <p className="text-body font-semibold text-neutral-700">
+                    {t('report.private.open')}
+                </p>
+            )}
+        </li>
+    );
+}
+
+/** Where a doubt stands: to be answered by staff, answered (aloud or in writing), or held back by the check. */
 function DoubtChip({ doubt }: { doubt: AiClassDoubt }) {
     const { t } = useAiClassText();
+    const inWriting = doubt.answer_by === 'ai' || doubt.answer_by === 'staff';
     const [text, status] = heldBack(doubt)
         ? ([t('report.heldBack'), 'INFO'] as const)
         : needsAnswer(doubt)
           ? ([t('report.needsAnswer'), 'WARNING'] as const)
-          : ([t('report.answeredInClass'), 'SUCCESS'] as const);
+          : ([
+                t(inWriting ? 'report.answeredInWriting' : 'report.answeredInClass'),
+                'SUCCESS',
+            ] as const);
     return <StatusChip text={text} textSize="text-caption" status={status} showIcon={false} />;
 }
 
-function Doubts({ doubts }: { doubts: AiClassDoubt[] }) {
+/** What was answered, and by whom; for one that was still not clear, that too. */
+function DoubtAnswer({ doubt }: { doubt: AiClassDoubt }) {
+    const { t } = useAiClassText();
+    if (!doubt.answer) return null;
+    const name = doubt.answer_name || t('report.staff');
+    const who =
+        doubt.answer_by === 'staff'
+            ? t(doubt.corrected ? 'report.correctedBy' : 'report.answeredBy', { name })
+            : t('report.answeredByAi');
+    return (
+        <div className="mt-2 rounded-md bg-neutral-50 p-2">
+            <p className="text-caption font-semibold text-neutral-600">{who}</p>
+            <p className="break-words text-body text-neutral-700">{doubt.answer}</p>
+            {needsAnswer(doubt) ? (
+                <p className="text-caption font-semibold text-neutral-700">
+                    {t('report.stillNotClear')}
+                </p>
+            ) : null}
+        </div>
+    );
+}
+
+function Doubts({ doubts, chat }: { doubts: AiClassDoubt[]; chat: number }) {
     const { t } = useAiClassText();
     const listed = sortDoubts(doubts);
     return (
@@ -296,6 +380,7 @@ function Doubts({ doubts }: { doubts: AiClassDoubt[] }) {
                                         <span>{t('report.notChecked')}</span>
                                     ) : null}
                                 </p>
+                                <DoubtAnswer doubt={doubt} />
                             </div>
                             <div className="shrink-0">
                                 <DoubtChip doubt={doubt} />
@@ -304,6 +389,9 @@ function Doubts({ doubts }: { doubts: AiClassDoubt[] }) {
                     ))}
                 </ul>
             )}
+            {chat > 0 ? (
+                <p className="text-caption text-neutral-500">{t('report.chat', { count: chat })}</p>
+            ) : null}
         </Block>
     );
 }

@@ -178,7 +178,23 @@
         "votes_one": "{{count}} vote",
         "votes_other": "{{count}} votes",
         "attendedCount_one": "{{count}} learner",
-        "attendedCount_other": "{{count}} learners"
+        "attendedCount_other": "{{count}} learners",
+        "private": {
+            "title_one": "A private message from a learner",
+            "title_other": "{{count}} private messages from learners",
+            "hidden": "The people who run this class and your admins can read it.",
+            "answer": "{{name}} replied: {{text}}",
+            "care": "{{name}} is taking care of it.",
+            "open": "Nobody has dealt with this yet."
+        },
+        "staff": "Staff",
+        "answeredInWriting": "Answered in writing",
+        "answeredByAi": "The AI teacher answered",
+        "answeredBy": "{{name}} answered",
+        "correctedBy": "Corrected by {{name}}",
+        "stillNotClear": "The learner said this was still not clear.",
+        "chat_one": "{{count}} short message (a greeting or thanks) needed no answer.",
+        "chat_other": "{{count}} short messages (greetings and thanks) needed no answer."
     },
     "topic": {
         "addTitle": "Teach a topic",
@@ -290,5 +306,15 @@
         "action": "Run this class",
         "failed": "The class could not be opened. Please try again.",
         "opening": "Opening the class…"
+    },
+    "answers": {
+        "title": "Written answers to learners’ questions",
+        "auto": "Automatic",
+        "autoHint": "The AI teacher answers in writing if it was taught in this class. Only the learner who asked sees the answer. All other questions go to the assistant and on the class’s list.",
+        "draft": "AI drafts",
+        "draftHint": "The AI teacher writes a draft. The learner gets it only when an assistant sends it. If no assistant is in the class, learners get no written answers.",
+        "off": "Off",
+        "offHint": "No written answers from the AI teacher. She answers the most wanted questions aloud; in a class an assistant leads, only when they call her for it.",
+        "private": "If a message sounds like a learner needs help, the AI teacher never answers it and other learners never see it. The class’s assistants and the person who set up the class get an alert."
     }
 }

@@ -1,4 +1,4 @@
-import type { ClassSummary } from "@/lib/ai-class/protocol";
+import type { ClassPrivateMessage, ClassSummary, ClassSummaryDoubt } from "@/lib/ai-class/protocol";
 
 import { percentOf } from "./format";
 
@@ -13,8 +13,14 @@ export interface SummaryView {
   right: number | null;
   /** Questions learners asked (without those staff took off the list). */
   asked: number;
-  /** ... and the ones still to be answered by a person, most wanted first. */
-  open: NonNullable<ClassSummary["doubts"]>;
+  /** ... the ones still to be answered by a person, most wanted first ... */
+  open: ClassSummaryDoubt[];
+  /** ... and of those the ones the class never saw: kept back from it, or an answer in writing that was still not clear. */
+  kept: ClassSummaryDoubt[];
+  /** Dealt with in writing, by the AI teacher or by staff. */
+  written: ClassSummaryDoubt[];
+  /** Learners' private messages. `items`: null for somebody who may not read them. `open` = nobody has seen to it. */
+  private: { n: number; items: (ClassPrivateMessage & { open: boolean })[] | null };
   topics: NonNullable<ClassSummary["topics"]>;
   /** Where the class stopped, for a class whose topics were not kept one by one. */
   stoppedAt: { topic: number; count: number; title: string } | null;
@@ -33,6 +39,7 @@ export function summaryView(summary: ClassSummary): SummaryView {
   });
   const answered = rounds.reduce((n, r) => n + r.answered, 0);
   const doubts = (summary.doubts ?? []).filter((d) => !d.removed);
+  const waiting = doubts.filter((d) => !d.answered).sort((a, b) => b.votes - a.votes);
   const { progress } = summary;
   return {
     came: learners.length,
@@ -41,8 +48,13 @@ export function summaryView(summary: ClassSummary): SummaryView {
     liveMs: summary.live_ms ?? null,
     right: answered > 0 ? percentOf(rounds.reduce((n, r) => n + r.correct, 0), answered) : null,
     asked: doubts.length,
-    // One the check held back is not for the class; the full report has it.
-    open: doubts.filter((d) => !d.answered && !d.held).sort((a, b) => b.votes - a.votes),
+    open: waiting.filter((d) => !d.held && !d.again),
+    kept: waiting.filter((d) => d.held || d.again),
+    written: doubts.filter((d) => d.answered && d.answer && (d.answer_by === "ai" || d.answer_by === "staff")),
+    private: {
+      n: summary.private?.n ?? 0,
+      items: summary.private?.items?.map((m) => ({ ...m, open: !m.answer && !m.care_by })) ?? null,
+    },
     topics: summary.topics ?? [],
     stoppedAt: !summary.topics && progress && progress.topic_count > 0
       ? { topic: Math.min(progress.topic_index + 1, progress.topic_count), count: progress.topic_count, title: progress.topic_title }

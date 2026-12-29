@@ -14,6 +14,7 @@ scratch database is created and dropped):
     python -m pytest tests/test_tutor_group_store.py -q
 """
 import asyncio
+import json
 import math
 import threading
 import time
@@ -25,6 +26,7 @@ from sqlalchemy import text
 
 from app.services.tutor.group import billing, lessons, runner, store, tokens
 from app.services.tutor.group import engine as engine_mod
+from app.services.tutor.group.doubts import DoubtBoard
 from app.services.tutor.runtime.settings import TutorSettings
 from tutor_group_pg_helpers import (BATCH, INSTITUTE, OTHER_INSTITUTE, make_lesson, make_session, new_id,
                                     scope, scratch_database, v866_sql)
@@ -176,7 +178,7 @@ def test_what_a_class_teaches_is_saved_once_per_live_session_and_stays_with_its_
     first = store.get_setup(db, ls)
     saved_at = first.pop("updated_at")
     assert first == {"live_session_id": ls, "institute_id": INSTITUTE, "slide_ids": ["s1", "s2"],
-                     "package_session_id": "ps", "language": "hi", "options": {"face": False}}
+                     "package_session_id": "ps", "language": "hi", "options": {"face": False}, "created_by_user_id": "staff-1"}
     assert isinstance(saved_at, str) and saved_at.startswith("20")
     # saved again with nothing changed is not a change (a class waiting on this lesson is left alone) ...
     store.save_setup(db, live_session_id=ls, institute_id=INSTITUTE, slide_ids=["s1", "s2"], package_session_id="ps",
@@ -191,7 +193,7 @@ def test_what_a_class_teaches_is_saved_once_per_live_session_and_stays_with_its_
     db.commit()
     got = store.get_setup(db, ls)
     assert (got["slide_ids"], got["institute_id"], got["language"], got["options"]) == (["s3"], INSTITUTE, None, {})
-    assert got["updated_at"] > saved_at
+    assert got["updated_at"] > saved_at and got["created_by_user_id"] == "staff-1"       # who set it up first
     assert db.execute(text("SELECT count(*) FROM tutor_class_setup WHERE live_session_id = :l"), {"l": ls}).scalar() == 1
 
 
@@ -321,8 +323,9 @@ def test_only_the_server_that_has_the_class_can_save_it(db):
     assert (got["status"], got["end_reason"], got["claimed_by"], got["checkpoint"]) == (store.ENDED, "completed", None, None)
     assert got["ended_at"] is not None and "learners" not in got["summary"] and got["summary"]["questions"] == 1
     mine = store.my_result(db, cid, "amit")
-    assert mine == {"name": "Amit", "result": {"points": 900, "rank": 1, "of": 1, "correct": 1, "answered": 1}}
-    assert store.my_result(db, cid, "t1") == {"name": "Teacher", "result": None} and store.my_result(db, cid, "x") is None
+    assert mine == {"name": "Amit", "identity": seat, "result": {"points": 900, "rank": 1, "of": 1, "correct": 1, "answered": 1}}
+    theirs = store.my_result(db, cid, "t1")
+    assert (theirs["name"], theirs["result"]) == ("Teacher", None) and store.my_result(db, cid, "x") is None
     store.save_checkpoint(cid, "pod-a", {"v": 1, "started_ms": began})   # nothing is saved after the end
     assert fresh(db, cid)["checkpoint"] is None
 
@@ -366,6 +369,36 @@ def test_a_class_that_never_began_can_be_given_again_one_that_began_or_was_ended
     got = fresh(db, row3["id"])
     assert (got["status"], got["end_reason"], got["claimed_by"]) == (store.ENDED, "room_down", None) and store.may_reopen(got)
     assert runner.class_for_entry(db, facts3)["status"] == store.WAITING
+
+
+@pytest.mark.parametrize("ending", ["with its summary", "without one"])
+def test_what_a_learner_in_trouble_wrote_stays_when_a_class_that_never_began_is_given_again(db, ending):
+    for why in store.REOPENABLE:
+        row, facts = make_class(db)
+        cid = row["id"]
+        board = DoubtBoard()
+        board.add("s1", "Amit", "is there homework", now_ms=1)
+        d = board.add("s1", "Amit Shah", "my uncle hits me", now_ms=2, reply=True)
+        board.private(d, now_ms=3)
+        d.alerted_ms = 4
+        assert store.claim(cid, "pod-a", 45)
+        store.save_checkpoint(cid, "pod-a", {"v": 1, "started_ms": None, "doubts": board.dump()})
+        if ending == "without one":
+            store.end_unstartable(cid, "pod-a", why)
+        else:
+            store.save_final(cid, "pod-a", {"reason": why, "learners": [], "doubts": board.kept()})
+        assert [m["text"] for m in store.private_messages(fresh(db, cid))] == ["my uncle hits me"], why
+        again = runner.class_for_entry(db, facts)
+        db.commit()
+        assert again["id"] == cid and again["status"] == store.WAITING
+        kept = store.private_messages(fresh(db, cid))
+        assert [(m["text"], m["by_name"], m["alerted_ms"]) for m in kept] == [("my uncle hits me", "Amit Shah", 4)], why
+        # The class that begins anew has it, for its assistants, and starts from the beginning.
+        board = DoubtBoard.restore(fresh(db, cid)["checkpoint"]["doubts"])
+        # They can still be written to, and nobody is told of it a second time.
+        assert [(x.text, x.state, x.open, x.alerted_ms, x.reply, x.done_ms) for x in board.all()] == [("my uncle hits me", "care", True, 4, True, 3)]
+        assert board.waiting() == [] and board.unsettled() == []       # and it is not looked at a second time
+        assert fresh(db, cid)["checkpoint"].get("started_ms") is None and fresh(db, cid)["started_at"] is None
 
 
 # ── the doors, and what a class is made with ─────────────────────────────────
@@ -589,6 +622,7 @@ def given(monkeypatch):
     runner._failures.clear()
     runner._starting.clear()
     runner._room_shutters.clear()
+    runner._alerts.clear()
     yield SimpleNamespace(charged=charged, refuse=refuse, calls=calls, rooms=StandInRoom.made, shut=shut)
     assert not runner._starting
 
@@ -1611,6 +1645,133 @@ async def test_only_a_class_that_ended_on_this_server_has_its_room_shut(db, give
     await runner.shutdown()
     await asyncio.sleep(0.01)
     assert task.cancelled() and given.shut == []
+
+
+def test_no_sign_a_device_may_send_can_stop_a_class_from_being_saved(db):
+    """Postgres takes neither a NUL nor half of an emoji in JSON."""
+    row, _ = make_class(db)
+    cid = row["id"]
+    assert store.claim(cid, runner.POD_ID, 45)
+    odd = ["a\x00b", "\\\x00", "\\u0000", "\x00\x00", "half \ud83d", "\ude00", "whole \U0001f600", "c:\\temp\\u0000"]
+    store.save_checkpoint(cid, runner.POD_ID, {"v": 1, "started_ms": int(time.time() * 1000), "odd": odd, "by": {"k\x00": 1}})
+    got = fresh(db, cid)
+    assert got["status"] == store.LIVE
+    assert (got["checkpoint"]["odd"], got["checkpoint"]["by"]) == (
+        ["ab", "\\", "\\u0000", "", "half ", "", "whole \U0001f600", "c:\\temp\\u0000"], {"k": 1})
+
+
+# ── a learner who may be in trouble ──────────────────────────────────────────
+
+def _alerts(monkeypatch, answers):
+    """The platform's alert to staff, stood in for: what each try was given, and whether it went through."""
+    sent = []
+
+    async def system_alert(institute_id, user_ids, title, body, **kw):
+        sent.append({"institute": institute_id, "to": list(user_ids), "title": title, "body": body, **kw})
+        got = answers.pop(0) if answers else True
+        if isinstance(got, Exception):
+            raise got
+        return got
+    monkeypatch.setattr(runner.staff_notify, "system_alert", system_alert)
+    return sent
+
+
+@pytest.mark.asyncio
+async def test_staff_are_told_of_a_learner_who_may_need_help_wherever_they_are(db, given, monkeypatch):
+    """From the learner's message to the alert, through the real engine: with no model to ask, words like these are
+    for a person."""
+    sent = _alerts(monkeypatch, [False, RuntimeError("down"), True])
+    row, _ = make_class(db, slides=[make_lesson(db, topics=1, concepts=2, say_chars=280)[0]])
+    cid = row["id"]
+    config = {**row["config"], "assistants": ["asha", "ravi"], "answers": "auto"}
+    db.execute(text("UPDATE tutor_class SET title = 'Forces', config_json = CAST(:c AS jsonb) WHERE id = :i"),
+               {"c": json.dumps(config), "i": cid})
+    amit = seat(db, cid, "amit", "Amit Shah")
+    try:
+        assert await runner.ensure_running(cid)
+        room = await until(lambda: given.rooms and given.rooms[0].opened and given.rooms[0], what="the room")
+        assert room.engine.cfg.answers == "auto" and room.engine.cfg.recorded is (row["config"].get("record") is True)
+        await room.come_in(amit)
+        await room.engine.on_message(amit, {"type": "doubt", "text": "my father hits me every day", "reply": True})
+        await until(lambda: len(sent) == 3 and not runner._alerts, what="the alert")
+        await until(lambda: store.private_messages(fresh(db, cid)), what="the message in the class's report")
+        assert fresh(db, cid)["status"] != store.ENDED
+        await room.engine.on_message(amit, {"type": "doubt", "text": "i want to die", "reply": True})      # one alert for each learner
+        await until(lambda: cid not in runner.running(), timeout=40, what="the class to end")
+    finally:
+        await settle()
+    assert len(sent) == 3 and sent[0] == sent[1] == sent[2]                    # tried again until it went through
+    told = sent[0]
+    setup = store.get_setup(db, row["live_session_id"])
+    assert told["to"] == ["asha", "ravi", setup["created_by_user_id"]] and told["institute"] == INSTITUTE
+    assert told["title"] == "A learner may need help" and 'the class "Forces"' in told["body"]
+    assert "Open the class or its report to read it. If you do not see it there, reload the page or update the app." in told["body"]
+    # Not who it is, and not a word of what they wrote: this shows on locked phones.
+    assert "amit" not in repr(told).lower() and "father" not in repr(told) and amit not in repr(told)
+    assert (told["source"], told["source_id"], told["data"]) == (
+        "LIVE_CLASS", cid, {"liveSessionId": row["live_session_id"], "scheduleId": row["schedule_id"]})
+    assert told["must_arrive"] is True                                          # also where the school lets no admin send alerts
+    kept = fresh(db, cid)["summary"]["doubts"]
+    assert [(d["care"], d["held"], d["answered"], d["alerted_ms"] > 0) for d in kept] == [(True, True, False, True)] * 2
+
+
+@pytest.mark.parametrize("words, alerted_ms, told", [("my father hits me every day", 0, 1), ("my father hits me every day", 7, 0),
+                                                     ("what is a force", 0, 0)])
+@pytest.mark.parametrize("looked", [True, False])
+@pytest.mark.asyncio
+async def test_a_class_that_closes_without_its_ending_still_tells_staff_of_a_learner_in_trouble(db, given, monkeypatch, words, alerted_ms, told, looked):
+    """Its lesson is gone, or no server could give it: nobody else would tell them."""
+    sent = _alerts(monkeypatch, [])
+    row, _ = make_class(db)
+    cid, board = row["id"], DoubtBoard()
+    amit = seat(db, cid, "amit", "Amit Shah")
+    d = board.add(amit, "Amit", words, now_ms=1, reply=True)
+    if looked and d.worry:                                            # else the server went away before anybody could look at it
+        board.private(d, now_ms=2)
+    d.alerted_ms = alerted_ms
+    assert store.claim(cid, runner.POD_ID, 45)
+    store.save_checkpoint(cid, runner.POD_ID, {"v": 1, "started_ms": None, "doubts": board.dump()})
+    await runner._close(cid, "no_lesson")
+    await until(lambda: not runner._alerts, what="the alert")
+    got = fresh(db, cid)
+    assert (got["status"], got["end_reason"], got["summary"]) == (store.ENDED, "no_lesson", None)
+    # (One that nobody had looked at and that was told of cannot be: it is told of again rather than not at all.)
+    assert len(sent) == (told if looked or not d.worry or not alerted_ms else 0)
+    assert [m["text"] for m in store.private_messages(got)] == ([words] if d.worry else [])
+    assert [(q["text"], q["waiting"]) for q in store.questions(got)] == [(words, not d.worry)]
+    # Closed already, by another server: that one has seen to it.
+    await runner._close(cid, "error")
+    assert fresh(db, cid)["end_reason"] == "no_lesson"
+
+
+@pytest.mark.asyncio
+async def test_a_class_whose_lesson_is_gone_is_closed_that_way(db, given, monkeypatch):
+    sent = _alerts(monkeypatch, [])
+    row, _ = make_class(db)
+    cid, board = row["id"], DoubtBoard()
+    board.add("s1", "Amit", "my father hits me", now_ms=1)
+    assert store.claim(cid, "pod-gone", 45)
+    store.save_checkpoint(cid, "pod-gone", {"v": 1, "started_ms": None, "doubts": board.dump()})
+    store.release(cid, "pod-gone")
+    monkeypatch.setattr(runner, "_load_lesson", lambda row: None)
+    try:
+        assert await runner.ensure_running(cid)
+        await until(lambda: fresh(db, cid)["status"] == store.ENDED and sent, what="the class to be closed, and the alert")
+    finally:
+        await settle()
+    assert len(sent) == 1 and fresh(db, cid)["end_reason"] == "no_lesson"
+
+
+@pytest.mark.asyncio
+async def test_an_alert_that_never_goes_through_is_given_up_and_one_under_way_is_waited_for(db, given, monkeypatch, caplog):
+    sent = _alerts(monkeypatch, [False] * 4)
+    row, _ = make_class(db)
+    assert await runner._alert_staff(row) is False             # whoever asked for it knows, and asks again later
+    assert len(sent) == len(runner.ALERT_WAIT_SECONDS) == 4 and "could not be told" in caplog.text
+    # The server stops while one is on its way: it is let through.
+    telling = runner._alert_staff_soon(row)
+    await runner.shutdown()
+    assert len(sent) == 5 and not runner._alerts and telling.result() is True
 
 
 def test_a_pass_to_the_room_lasts_until_the_class_must_be_over_and_a_little_more():

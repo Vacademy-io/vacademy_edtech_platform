@@ -74,11 +74,20 @@ def test_without_a_hook_nothing_changes(monkeypatch):
 # ---- the bell ----------------------------------------------------------------
 
 class _Resp:
-    def __init__(self, code): self.status_code, self.text = code, ""
+    def __init__(self, code, body=None): self.status_code, self.text, self.body = code, "", body
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise RuntimeError(self.status_code)
+
+    def json(self):
+        return self.body
 
 
 class _Client:
     sent: list = []
+    asked: list = []
+    settings: object = None
 
     def __init__(self, *a, **k): pass
     async def __aenter__(self): return self
@@ -87,10 +96,16 @@ class _Client:
         _Client.sent.append((url, json, headers))
         return _Resp(200)
 
+    async def get(self, url, **kw):
+        _Client.asked.append(url)
+        if isinstance(_Client.settings, Exception):
+            raise _Client.settings
+        return _Client.settings if isinstance(_Client.settings, _Resp) else _Resp(200, {"instituteId": "inst", "settings": _Client.settings})
+
 
 @pytest.fixture
 def bell(monkeypatch):
-    _Client.sent = []
+    _Client.sent, _Client.asked, _Client.settings = [], [], None
     monkeypatch.setattr(staff_notify.httpx, "AsyncClient", _Client)
 
     async def headers(extra=None):
@@ -122,6 +137,35 @@ def test_system_alert_matches_the_java_payload_and_dedupes_users(bell):
     assert payload["options"]["pushTitle"] == "Read"
     assert payload["options"]["sourceId"] == "task-9"
     assert payload["options"]["pushData"] == {"assessmentId": "a1"}
+
+
+ALERTS_ON, ALERTS_OFF = {"systemAlerts": {"admins_can_send": True}}, {"systemAlerts": {"admins_can_send": False}}
+
+
+@pytest.mark.parametrize("settings, role, logged", [
+    (ALERTS_ON, "ADMIN", ""),
+    ({**ALERTS_ON, "general": {"announcement_approval_required": True}}, "ADMIN", ""),         # as an admin's it needs no approval
+    ({**ALERTS_OFF, "general": {"announcement_approval_required": False}}, None, ""),          # an admin's would be refused without a word
+    ({"systemAlerts": None, "general": None}, None, ""),
+    ({**ALERTS_OFF, "general": {"announcement_approval_required": True}}, None, "waits for an admin's approval"),
+    (_Resp(503), "ADMIN", "could not be read"),
+    (RuntimeError("down"), "ADMIN", "could not be read"),
+    (_Resp(200, ["?"]), "ADMIN", "could not be read"),
+])
+def test_an_alert_that_must_arrive_does_so_where_no_admin_may_send_one(bell, caplog, settings, role, logged):
+    bell.settings = settings
+    assert asyncio.run(staff_notify.system_alert("in/st", ["u1"], "t", "b", must_arrive=True)) is True
+    [asked] = bell.asked
+    assert asked.endswith("/notification-service/v1/institute-settings/institute/in%2Fst")
+    [announcement] = bell.sent[0][1]
+    assert announcement["createdByRole"] == role and announcement["createdBy"] == "system" and len(bell.sent) == 2
+    assert (logged in caplog.text) if logged else not caplog.records
+
+
+def test_any_other_alert_goes_by_what_the_school_has_set(bell):
+    bell.settings = ALERTS_OFF
+    assert asyncio.run(staff_notify.system_alert("inst", ["u1"], "t", "b")) is True
+    assert bell.asked == [] and bell.sent[0][1][0]["createdByRole"] == "ADMIN"
 
 
 def test_system_alert_with_nobody_to_tell_sends_nothing(bell):

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CaretDown, ChatCircleDots, Faders, Ranking, SignOut } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
@@ -19,12 +19,15 @@ import { stageMoment, waitingDoubts } from "./moment";
 import { NamesHere } from "./NamesHere";
 import { NoticeStrips } from "./Notices";
 import { OwnCameraThumb, OwnCameraTile } from "./OwnCameraTile";
+import { lostUnseen, type LookAt } from "./OwnQuestions";
 import { ReactionButtons } from "./Reactions";
 import { Scores } from "./Scores";
 import { screenShared } from "./ScreenStage";
 import { speakerSeen, SpeakerTile, TeacherSpot, useSpeakerName } from "./SpeakerTile";
 import { SpeakingBars } from "./TeacherTile";
+import { useDeskWork } from "./use-desk-work";
 import { useDoubtDraft } from "./use-doubt-draft";
+import { useKeepPlace } from "./use-keep-place";
 import { useNumbers } from "./use-numbers";
 import type { OwnCamera } from "./use-own-camera";
 import { useScreenAwake } from "./use-screen-awake";
@@ -86,7 +89,11 @@ export const LiveClass: React.FC<{ controller: AiClassController; camera: OwnCam
   const { number } = useNumbers();
   const wide = useMediaQuery("(min-width: 1024px)");
   const [draft, setDraft] = useDoubtDraft();
+  const [privateText, setPrivateText] = useState("");
   const [sheet, setSheet] = useState<SheetTab | null>(null);
+  const [look, setLook] = useState<LookAt | null>(null);
+  const work = useDeskWork(controller);
+  const place = useKeepPlace<HTMLDivElement>();
   useScreenAwake(true);
 
   const { state, details } = controller;
@@ -118,7 +125,34 @@ export const LiveClass: React.FC<{ controller: AiClassController; camera: OwnCam
     if (wall) setSheet(null);
   }, [wall]);
 
-  const doubts = <DoubtsPanel controller={controller} teacherName={teacherName} draft={draft} setDraft={setDraft} />;
+  // To the answer, or whatever else, that the line above the class speaks of.
+  const { openPrivate } = controller;
+  const { own } = state.doubts;
+  const lookAt = useCallback(
+    (id: string) => {
+      if (own.some((q) => q.id === id && q.state === "care" && q.unread)) openPrivate(); // it may have folded since
+      const next: LookAt = { id, used: () => setLook((now) => (now === next ? null : now)) };
+      setLook(next);
+      if (!wide) setSheet(runs ? "run" : "ask");
+    },
+    [runs, openPrivate, own, wide],
+  );
+  const closeSheet = () => {
+    setSheet(null);
+    setLook(null); // opened by hand next time, it begins at the top
+  };
+
+  const doubts = (
+    <DoubtsPanel
+      controller={controller} teacherName={teacherName} draft={draft} setDraft={setDraft}
+      write={{ text: privateText, setText: setPrivateText }} look={look}
+    />
+  );
+  const strips = (
+    <div ref={place} tabIndex={-1} className="shrink-0 focus:outline-none">
+      <NoticeStrips controller={controller} onLook={lookAt} work={work} />
+    </div>
+  );
   const scores = <Scores state={state} myName={controller.myName} />;
 
   if (wide) {
@@ -130,7 +164,7 @@ export const LiveClass: React.FC<{ controller: AiClassController; camera: OwnCam
             {t("leave.action")}
           </MyButton>
         </ClassHeader>
-        <NoticeStrips controller={controller} />
+        {strips}
         <div className="flex min-h-0 flex-1 gap-5 p-5">
           <main className="flex min-w-0 flex-1 flex-col gap-4">
             <ClassStage controller={controller} teacherName={teacherName} camera={null} runCamera={runs ? camera : null} />
@@ -148,7 +182,11 @@ export const LiveClass: React.FC<{ controller: AiClassController; camera: OwnCam
           </main>
           <aside className="flex w-80 shrink-0 flex-col gap-4 overflow-y-auto xl:w-96">
             <TeacherSpot controller={controller} teacherName={teacherName} size="wide" />
-            {runs ? <AssistantPanel controller={controller} camera={camera} /> : <OwnCameraTile camera={camera} seen={controller.seen} quiet={taught} />}
+            {runs ? (
+              <AssistantPanel controller={controller} camera={camera} work={work} look={look} />
+            ) : (
+              <OwnCameraTile camera={camera} seen={controller.seen} quiet={taught} />
+            )}
             {taught && (
               <section className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3 shadow-sm">
                 <h2 className="px-2 text-subtitle font-semibold text-foreground">{t("scores.title")}</h2>
@@ -168,7 +206,17 @@ export const LiveClass: React.FC<{ controller: AiClassController; camera: OwnCam
     );
   }
 
-  const waiting = runs ? (state.desk?.doubts_open ?? 0) + (state.roster?.people.filter((p) => p.asks_in).length ?? 0) : waitingDoubts(state.doubts).length;
+  // What waits: for whoever runs the class what learners want of them; for a learner answers to read and what did not
+  // arrive, and where nothing is answered in writing the questions there are to vote for.
+  // All that is private is one card, and counts as one.
+  const lost = lostUnseen(state.doubts);
+  const unread = new Set([
+    ...own.filter((q) => q.unread && !q.closed).map((q) => (q.state === "care" ? "private" : q.id)),
+    ...(lost ? [lost.about ? "private" : lost.ref] : []),
+  ]).size;
+  const waiting = runs
+    ? (state.desk?.doubts_open ?? 0) + (state.roster?.people.filter((p) => p.asks_in).length ?? 0)
+    : unread || (state.written ? 0 : waitingDoubts(state.doubts).length);
   const asking = moment === "question";
   // On a phone the top row is too small for a person's camera: it gets a corner of the stage,
   // except while a question or a turn to speak needs every bit of it.
@@ -178,7 +226,7 @@ export const LiveClass: React.FC<{ controller: AiClassController; camera: OwnCam
   return (
     <div className="flex h-full flex-col bg-canvas">
       <ClassHeader controller={controller} cameraInUse={camera.on} />
-      <NoticeStrips controller={controller} />
+      {strips}
       <div className={cn("flex shrink-0 items-center gap-3 border-b border-border bg-card px-3 sm:px-5", asking ? "py-1" : "py-2")}>
         <TeacherSpot controller={controller} teacherName={teacherName} size={asking ? "tiny" : "small"} picture={!floating} />
         {asking ? (
@@ -236,7 +284,7 @@ export const LiveClass: React.FC<{ controller: AiClassController; camera: OwnCam
         <BarButton icon={<SignOut size={24} />} label={t("leave.action")} hint={t("leave.confirm")} onClick={onLeave} />
       </nav>
 
-      <Sheet open={sheet !== null} onOpenChange={(open) => !open && setSheet(null)}>
+      <Sheet open={sheet !== null} onOpenChange={(open) => !open && closeSheet()}>
         <SheetContent
           side="bottom"
           hideCloseButton
@@ -266,7 +314,7 @@ export const LiveClass: React.FC<{ controller: AiClassController; camera: OwnCam
                 layoutVariant="icon"
                 aria-label={t("bar.sheetClose")}
                 title={t("bar.sheetClose")}
-                onClick={() => setSheet(null)}
+                onClick={closeSheet}
                 className="size-11 shrink-0"
               >
                 <CaretDown size={18} />
@@ -275,7 +323,7 @@ export const LiveClass: React.FC<{ controller: AiClassController; camera: OwnCam
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
               {runs ? (
                 <TabsContent value="run" className="mt-0">
-                  <AssistantPanel controller={controller} camera={camera} className="border-0 p-0 shadow-none" />
+                  <AssistantPanel controller={controller} camera={camera} work={work} look={look} className="border-0 p-0 shadow-none" />
                 </TabsContent>
               ) : (
                 <TabsContent value="ask" className="mt-0">

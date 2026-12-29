@@ -8,7 +8,9 @@
  * sense) and keeps its identity between renders.
  */
 import type { ClassState } from "./class-state";
-import type { ClassCallKind, ClassCameraRule, ClassDoorState, ClassReaction, ClassRefusalDetail, ClassRole, QuestionNow, ClassSummary } from "./protocol";
+import type {
+  AnswerMode, ClassCallKind, ClassCameraRule, ClassDoorState, ClassReaction, ClassRefusalDetail, ClassRole, QuestionNow, ClassSummary,
+} from "./protocol";
 import type { ListenProblem } from "./listener";
 import type { ClassPhoto } from "./photos";
 import type { Publishing } from "./room";
@@ -200,11 +202,25 @@ export interface ClassAssist {
   answerDoubt(doubtId: string): void;
   /** Take a doubt off the room's list. */
   removeDoubt(doubtId: string): void;
+  /**
+   * Write to whoever asked (and to those who voted for it): an answer, a draft, or the right one in place of the AI
+   * teacher's. `whom` it is for: "all" of them, or the "one" who said "still not clear", alone. Left out: the one learner
+   * who has asked it, and it comes back when there are more by then. Whether it arrived shows in `state.answers.items` or
+   * `state.desk.taken`; a refusal names the question (`state.controlNote.doubtId`).
+   */
+  replyDoubt(doubtId: string, text: string, whom?: "all" | "one"): void;
+  /** Send these answers the AI teacher prepared, as they are: the ones this person has on their screen. */
+  sendDrafts(doubtIds: string[]): void;
+  /** This person takes care of a learner's private message (`care` in `state.desk.doubts`). */
+  takeCare(doubtId: string): void;
+  /** How learners' questions are answered in writing, from now on (`state.answers.mode`). */
+  setAnswers(mode: AnswerMode): void;
   /** Put a question to the whole class now. */
   askNow(question: QuestionNow): void;
   /**
-   * Suggestions while this person teaches (`state.suggestions`). `on`: while they are live, what they say is
-   * turned into text and looked at. `available` is false where this device cannot do it.
+   * Listening to this person while they teach. `on`: while they are live, what they say is turned into text:
+   * suggestions are made from it (`state.suggestions`), and the AI teacher can answer learners in writing on
+   * what they taught. Kept for this class on this device. `available` is false where the device cannot do it.
    */
   suggest: { available: boolean; on: boolean; problem: ListenProblem | null };
   setSuggest(on: boolean): void;
@@ -242,7 +258,7 @@ export const NO_ASSIST: ClassAssist = {
   setCamera: async () => undefined, setScreen: async () => undefined, giveBack: nothing, skip: nothing, repeat: nothing, goTo: nothing, lead: nothing, call: nothing, stopCall: nothing,
   comesBack: false, setComesBack: nothing, letSpeak: nothing, stopSpeak: nothing, excuseCamera: nothing, answerDoubt: nothing,
   suggest: { available: false, on: false, problem: null }, setSuggest: nothing, pickSuggestion: nothing, dropSuggestion: nothing,
-  removeDoubt: nothing, askNow: nothing, mountOwn: nothing, wall: NO_WALL,
+  removeDoubt: nothing, replyDoubt: nothing, sendDrafts: nothing, takeCare: nothing, setAnswers: nothing, askNow: nothing, mountOwn: nothing, wall: NO_WALL,
 };
 
 /** How the line is: weak = this person's own; speaker = that of whoever of the staff is speaking to the class. */
@@ -269,6 +285,8 @@ export interface AiClassController {
   summaryStatus: ReportStatus;
   /** The line, once it has been weak for some seconds. */
   signal: ClassSignal;
+  /** What this device says reaches the class now: false while the line is down, or while the class changes server. */
+  heard: boolean;
   /** The sound this device is sending to the class right now (for a level meter); null when it sends none. */
   ownSound(): MediaStreamTrack | null;
   /** The browser will not play sound before a tap: offer `unblockSound`. */
@@ -294,8 +312,24 @@ export interface AiClassController {
   retry(): void;
   /** Answer the open question. Its progress is in `state.question.answer`. */
   answer(answer: { choice: number } | { text: string; spoken?: boolean }): void;
-  /** Ask the teacher something (up to 240 characters). Its progress is in `state.doubts.outgoing`. */
-  askDoubt(text: string, spoken?: boolean): void;
+  /**
+   * Ask the teacher something (up to 240 characters). Its progress is in `state.doubts`: `outgoing`, then `own`.
+   * `about`: written under this private message of theirs, for the same people only (`privately` in `state.doubts`).
+   * It goes until the class has it. One at a time: a new one takes the place of one that has not arrived.
+   */
+  askDoubt(text: string, spoken?: boolean, about?: string): void;
+  /** Send one that did not arrive once more (the `ref` of `outgoing` or `aside` in `state.doubts`). */
+  tryAgain(ref: string): void;
+  /** What was written to this learner about this question of theirs, or that this one (`ref`) did not arrive, has been on their screen. */
+  readAnswer(id: string): void;
+  /** They are done with it: it is not shown any more. */
+  closeAnswer(doubtId: string): void;
+  /** Show what was told them in private a while ago (`folded` in `state.doubts.own`). It folds again by itself. */
+  openPrivate(): void;
+  /** They are writing under it: it stays open. `empty` = what they wrote is all gone again. */
+  keepPrivate(empty: boolean): void;
+  /** The answer is still not clear (`more` in `state.doubts.own`): the AI teacher explains it once more, after that a person does. */
+  askAgain(doubtId: string): void;
   upvote(doubtId: string): void;
   setHand(up: boolean): void;
   /** What this learner asks when it is their turn (`state.floor.mine`). Once per turn. */

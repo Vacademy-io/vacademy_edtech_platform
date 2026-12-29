@@ -49,6 +49,7 @@ from ..services.sarvam_service import SarvamService, SarvamSTTError
 from ..services.tutor import ai_session, class_items, plan_store
 from ..services.tutor import languages as tutor_langs
 from ..services.tutor.group import billing, lessons, recording, relay, runner, store, tokens
+from ..services.tutor.group.answers import asked_by
 from ..services.tutor.group.runner import CannotGive
 from ..services.tutor.roles import is_staff, normalize_roles
 from ..services.tutor.runtime import session_service as svc
@@ -251,11 +252,14 @@ class SetupRequest(BaseModel):
     face: bool = True
     # Keep the class to be watched again. Everyone who comes in is told.
     record: bool = True
-    # The learners' own cameras: open unless they turn it off, needed to come in, or left to them.
-    # Left out (an older admin app) = as before: left to them.
-    camera: str = Field(default="off", pattern=r"^(off|on|required)$")
+    # The three below are left out by an admin app that does not know them (a page opened before they came, a phone
+    # app not updated yet): then what was saved stays, and a class that never had a choice has none.
+    # The learners' own cameras: open unless they turn it off, needed to come in, or left to them (off).
+    camera: Optional[str] = Field(default=None, pattern=r"^(off|on|required)$")
     # Learners see the names of who is in the class (never a picture).
-    show_names: bool = False
+    show_names: Optional[bool] = None
+    # Learners' questions answered in writing by the AI teacher: not at all, as drafts an assistant sends, or by herself.
+    answers: Optional[str] = Field(default=None, pattern=r"^(off|draft|auto)$")
     # Seconds a question stays open, by kind (mcq, numeric, open, poll); missing = the usual time.
     quiz_seconds: Optional[Dict[str, int]] = None
 
@@ -288,7 +292,7 @@ def _setup_view(db: Session, institute_id: str, setup: Dict[str, Any]) -> Dict[s
         "agenda": _agenda_view(db, institute_id, setup),
         "assistants": runner.assistants_of(setup), "wait_for_assistant": bool(options.get("wait_for_assistant")),
         "lead": "person" if runner.led_by_person(setup) else "ai", "record": runner.records(setup),
-        "camera": runner.camera_of(setup), "show_names": runner.shows_names(setup),
+        "camera": runner.camera_of(setup), "show_names": runner.shows_names(setup), "answers": runner.answers_of(setup),
         "package_session_id": setup.get("package_session_id"), "language": setup.get("language"),
         "face": options.get("face", True) is not False, "quiz_seconds": options.get("quiz_seconds") or {},
         "ready": False, "lessons": [], "not_ready": list(setup["slide_ids"]), "estimate": None, "teacher": None,
@@ -392,9 +396,11 @@ def save_setup(live_session_id: str, body: SetupRequest, caller: Caller = Depend
     options: Dict[str, Any] = {"face": bool(body.face), "agenda": agenda}
     if not body.record:
         options["record"] = False
-    options["camera"] = body.camera
-    if body.show_names:
+    saved = store.get_setup(db, live_session_id) or {}
+    options["camera"] = body.camera or runner.camera_of(saved)
+    if runner.shows_names(saved) if body.show_names is None else body.show_names:
         options["show_names"] = True
+    options["answers"] = body.answers or runner.answers_of(saved)
     if assistants:
         options["assistants"] = assistants
         if body.wait_for_assistant:
@@ -961,7 +967,9 @@ def my_report(schedule_id: str, caller: Caller = Depends(_caller), db: Session =
     return {"state": "ended" if row["status"] == store.ENDED else "live", "class": _class_view(row),
             "ended_at_ms": _ms(row["ended_at"]), "end_reason": row["end_reason"], "name": mine["name"],
             "given": row["started_at"] is not None,
-            "result": mine["result"], "podium": summary.get("podium") or [], "questions": summary.get("questions")}
+            "result": mine["result"], "podium": summary.get("podium") or [], "questions": summary.get("questions"),
+            # What they asked, and what became of it.
+            "asked": asked_by(store.questions(row) if row["status"] == store.ENDED else [], mine["identity"])}
 
 
 @router.get("/classes/{schedule_id}/report", summary="An AI class as it went: who came, every question, the doubts (staff)")
@@ -1013,6 +1021,15 @@ async def assist_replay(body: AssistJoinRequest, request: Request) -> Response:
     return await _replay_answer(caller, schedule_id, request)
 
 
+def _may_read_private(db: Session, caller: Caller, row: Dict[str, Any], staff: List[Dict[str, Any]]) -> bool:
+    """What a learner who may be in trouble wrote is for the people who run
+    the class: its assistants, whoever set it up, and the institute's admins."""
+    if normalize_roles(caller.roles) & {"ADMIN", "ADMIN_NON_ROOT", "SUPER_ADMIN"} or caller.user_id in (
+            row["config"].get("assistants") or []) or any(s["assistant"] and s["user_id"] == caller.user_id for s in staff):
+        return True
+    return (store.get_setup(db, row["live_session_id"]) or {}).get("created_by_user_id") == caller.user_id
+
+
 def _report(db: Session, caller: Caller, schedule_id: str) -> Dict[str, Any]:
     facts = store.schedule_facts(db, schedule_id)
     if facts is None or facts.institute_id != caller.institute_id:
@@ -1021,17 +1038,30 @@ def _report(db: Session, caller: Caller, schedule_id: str) -> Dict[str, Any]:
     if row is None:
         return {"state": "not_given", "title": facts.title, "starts_at_ms": _ms(facts.starts_at)}
     summary = dict(row["summary"]) if isinstance(row["summary"], dict) else {}
+    people = store.staff_report(db, row["id"])
+    asked = store.questions(row)
+    # The questions are in the report once the class is over. A private message does not wait for that: whoever
+    # set the class up is told of it, and may not be among the assistants, who alone can come in and read it.
+    every, private = asked if row["status"] == store.ENDED else [], [d for d in asked if d.get("care")]
+    readable = bool(private) and _may_read_private(db, caller, row, people["staff"])
     # Seat ids are of no use to a reader: a doubt is shown with the first name it was asked under.
-    doubts = [{k: v for k, v in d.items() if k != "by"} for d in (summary.get("doubts") or []) if isinstance(d, dict)]
+    doubts = [{k: v for k, v in d.items() if k not in ("by", "same", "others")}
+              for d in every if not d.get("care") and not d.get("chat")]
     return {
         "state": "ended" if row["status"] == store.ENDED else ("live" if row["status"] == store.LIVE else "open"),
         "class": _class_view(row), "started_at_ms": _ms(row["started_at"]), "ended_at_ms": _ms(row["ended_at"]),
         "end_reason": row["end_reason"], "minutes_charged": int(row["minutes_charged"] or 0),
         "completed": summary.get("completed"), "progress": summary.get("progress"), "questions": summary.get("questions"),
         "podium": summary.get("podium") or [], "doubts": doubts,
+        # From a learner who may be in trouble: everyone on the staff sees that there is one, and who may read it, reads it.
+        "private": {"n": len(private), "items": [
+            {"id": d.get("id"), "text": d.get("text") or "", "by_name": d.get("full_name") or d.get("by_name") or "", "answer": d.get("answer") or None,
+             "answer_name": d.get("answer_name") or None, "care_by": d.get("care_by") or None} for d in private] if readable else None},
+        # Greetings, thanks and the like: only how many.
+        "chat": sum(1 for d in every if d.get("chat") and not d.get("care")),
         # Not known of a class given before these were kept.
         "topics": summary.get("topics"), "live_ms": summary.get("live_ms"),
-        **store.staff_report(db, row["id"]),
+        **people,
     }
 
 

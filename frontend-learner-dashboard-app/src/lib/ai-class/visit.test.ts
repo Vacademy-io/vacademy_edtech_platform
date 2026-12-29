@@ -265,17 +265,19 @@ describe("ClassVisit", () => {
     it("asks a doubt, votes once, raises a hand, speaks once on the floor, and does not flood reactions", async () => {
       await comeIn();
       now().askDoubt(`  ${"why ".repeat(100)} `);
-      expect((said("doubt")[0] as { text: string }).text).toHaveLength(240);
+      const [asked] = said("doubt") as { text: string; reply?: true; ref?: string }[];
+      expect(asked.text).toHaveLength(240);
+      expect(asked).toMatchObject({ reply: true, ref: expect.stringMatching(/^[\w-]{1,40}$/) });
       now().upvote("d9");
       now().upvote("d9");
-      expect(said("upvote")).toHaveLength(1);
+      expect(said("upvote")).toEqual([{ type: "upvote", doubt_id: "d9", reply: true }]);
       now().setHand(true);
       expect(now().state.hand.asking).toBe(true);
       now().sayOnFloor("not my turn");
       hear({ type: "floor_yours", t: Date.now(), seconds: 25 } as never);
       now().sayOnFloor("Can speed be negative?");
       now().sayOnFloor("again");
-      expect(said("floor_say")).toEqual([{ type: "floor_say", text: "Can speed be negative?" }]);
+      expect(said("floor_say")).toEqual([{ type: "floor_say", text: "Can speed be negative?", reply: true }]);
       now().react("👍"); // no room for it after all that: dropped
       expect(said("reaction")).toHaveLength(0);
       await wait(6_000);
@@ -284,9 +286,151 @@ describe("ClassVisit", () => {
       expect(said("reaction")).toHaveLength(1);
       expect(await now().transcribe(new Blob([]))).toBe("hello");
     });
+
+    it("has a question answered in writing: read, not clear, explained once more, closed", async () => {
+      await comeIn();
+      now().askDoubt("Why is the sky blue?");
+      const { ref } = said("doubt")[0] as { ref: string };
+      const mine = (over: object) => hear({ type: "my_doubt", t: Date.now(), id: "d1", text: "Why is the sky blue?", ref, ...over } as never);
+      const own = () => now().state.doubts.own.map(({ id, state, unread, closed }) => ({ id, state, unread, closed: Boolean(closed) }));
+      mine({ state: "reading" });
+      expect(now().state.doubts.outgoing).toBeNull();
+      expect(own()).toEqual([{ id: "d1", state: "reading", unread: false, closed: false }]);
+      mine({ state: "answered", answer: "Blue light scatters most.", by: "ai", name: "Riya", more: true });
+      expect(own()).toEqual([{ id: "d1", state: "answered", unread: true, closed: false }]);
+      now().readAnswer("d1");
+      expect(own()[0].unread).toBe(false);
+      now().askAgain("d1");
+      now().askAgain("d1"); // once is enough
+      await wait(500);
+      expect(said("doubt_again")).toEqual([{ type: "doubt_again", doubt_id: "d1" }]);
+      now().closeAnswer("d1");
+      expect(own()[0].closed).toBe(true);
+    });
   });
 
   describe("when things go wrong", () => {
+    it("sends a question until the class has it, always under the same name", async () => {
+      await comeIn();
+      now().askDoubt("Why?");
+      const refs = () => (said("doubt") as { ref: string }[]).map((m) => m.ref);
+      const [ref] = refs();
+      await wait(5_500);
+      expect(now().heard).toBe(true);
+      expect(refs()).toEqual([ref, ref, ref]);
+      await wait(1_000);
+      expect(now().state.doubts.outgoing).toMatchObject({ status: "not_taken", ref });
+      await wait(6_000);
+      expect(refs()).toHaveLength(3); // told so, and not sent behind their back
+      now().tryAgain(ref!);
+      expect(refs()).toEqual([ref, ref, ref, ref]);
+      hear({ type: "my_doubt", t: Date.now(), id: "d1", text: "Why?", state: "reading", ref } as never);
+      await wait(6_000);
+      expect(refs()).toHaveLength(4);
+      expect(now().state.doubts).toMatchObject({ outgoing: null, own: [{ id: "d1" }] });
+    });
+
+    it("holds a question back while nobody hears it, and until the class has said what it has", async () => {
+      await comeIn();
+      const refs = () => (said("doubt") as { ref: string }[]).map((m) => m.ref);
+      line.onTeacherSeat(false);
+      now().askDoubt("Why?");
+      await wait(20_000);
+      expect([refs(), now().heard, now().state.doubts.outgoing?.status]).toEqual([[], false, "sending"]);
+      line.onTeacherSeat(true);
+      await wait(2_000);
+      expect(refs()).toEqual([]);
+      snapshot({ t: Date.now(), seq: 100_001, my_questions: [], got: [] });
+      expect(refs()).toHaveLength(1);
+      await wait(250);
+      expect(now().heard).toBe(true);
+      // The line goes just as it was sent, for longer than the class may take: that is no failure ...
+      room.connected = false;
+      line.onReconnecting();
+      await wait(10_000);
+      expect([refs().length, now().heard, now().state.doubts.outgoing?.status]).toEqual([1, false, "sending"]);
+      room.connected = true;
+      line.onConnected();
+      expect(refs()).toHaveLength(1);
+      // ... and what had arrived does not go again.
+      const got = refs();
+      snapshot({ t: Date.now(), seq: 100_002, my_questions: [{ id: "d1", text: "Why?", state: "reading" }], got });
+      await wait(6_000);
+      expect(refs()).toHaveLength(1);
+      expect(now().state.doubts.outgoing).toBeNull();
+      // Not on its way at all: the six seconds do not run.
+      room.send = vi.fn(async () => false) as never;
+      now().askDoubt("How?");
+      await wait(10_000);
+      expect(now().state.doubts.outgoing).toMatchObject({ status: "sending", leftAt: null });
+    });
+
+    it("sends what is private only to a server that keeps it so", async () => {
+      await comeIn(); // an older one
+      hear({ type: "my_doubt", text: "", state: "care", say: "Call 112.", t: Date.now(), id: "d1" } as never);
+      now().askDoubt("yes", false, "d1");
+      await wait(5_000);
+      expect(said("doubt")).toEqual([]);
+      snapshot({ t: Date.now(), seq: 100_001, my_questions: [], got: [] });
+      expect(said("doubt")).toMatchObject([{ text: "yes", about: "d1" }]);
+    });
+
+    it("tells the class again that a private message was put away, for as long as the class speaks of it", async () => {
+      await comeIn();
+      const care = { id: "d1", text: "", state: "care", say: "Call 112." };
+      snapshot({ t: Date.now(), seq: 100_001, my_questions: [care], got: [] });
+      now().closeAnswer("d1");
+      expect(said("doubt_close")).toHaveLength(1);
+      await wait(1_000);
+      snapshot({ t: Date.now(), seq: 100_002, my_questions: [care], got: [] });
+      expect(said("doubt_close")).toHaveLength(2);
+      // Written under it, put away before the class had it: that goes with the rest.
+      hear({ ...care, type: "my_doubt", t: Date.now(), id: "d2" } as never);
+      now().askDoubt("yes", false, "d2");
+      const { ref } = said("doubt")[0] as unknown as { ref: string };
+      now().closeAnswer("d2");
+      hear({ ...care, type: "my_doubt", t: Date.now(), id: "d3", ref } as never);
+      expect(said("doubt_close").slice(2)).toEqual([{ type: "doubt_close", doubt_id: "d2", answered: false }, { type: "doubt_close", doubt_id: "d3", answered: false }]);
+      expect(now().state.doubts.own.filter((q) => !q.closed)).toEqual([]);
+      await wait(1_000);
+      snapshot({ t: Date.now(), seq: 100_003, my_questions: [], got: [ref] });
+      expect(said("doubt_close")).toHaveLength(4);
+      expect(now().state.doubts.own).toEqual([]);
+    });
+
+    it("writes on under a private message, and says when it is put away", async () => {
+      await comeIn();
+      snapshot({ t: Date.now(), seq: 100_001, my_questions: [], got: [] });
+      const care = { type: "my_doubt", text: "", state: "care", say: "Call 112." };
+      hear({ ...care, t: Date.now(), id: "d1" } as never);
+      now().askDoubt("yes", false, "d1");
+      await wait();
+      const [message] = said("doubt") as unknown as { ref: string }[];
+      expect(message).toEqual({ type: "doubt", text: "yes", reply: true, ref: message.ref, about: "d1" });
+      expect(now().state.doubts).toMatchObject({ outgoing: null, aside: { about: "d1", status: "sending" } });
+      hear({ ...care, t: Date.now(), id: "d2", ref: message.ref, answer: "I am here.", by: "staff", name: "Asha" } as never);
+      expect(now().state.doubts.aside).toMatchObject({ status: "sent" });
+      now().closeAnswer("d1");
+      now().closeAnswer("d2");
+      await wait(1_000);
+      expect(said("doubt_close")).toEqual([{ type: "doubt_close", doubt_id: "d1", answered: false }, { type: "doubt_close", doubt_id: "d2", answered: true }]);
+      snapshot({ t: Date.now() + 1, seq: 100_010, my_questions: [{ id: "d3", text: "", state: "care", say: "Call 112.", folded: true }] });
+      expect(now().state.doubts.own.at(-1)).toMatchObject({ id: "d3", folded: true });
+      now().openPrivate();
+      expect(now().state.doubts.own.at(-1)).toMatchObject({ id: "d3", folded: false });
+      await wait(50_000);
+      now().keepPrivate(false);
+      await wait(100_000);
+      expect(now().state.doubts.own.at(-1)).toMatchObject({ id: "d3", folded: false });
+      await wait(501_000);
+      expect(now().state.doubts.own.at(-1)).toMatchObject({ id: "d3", folded: true });
+      now().openPrivate();
+      now().keepPrivate(false);
+      now().keepPrivate(true); // all of it gone again
+      await wait(61_000);
+      expect(now().state.doubts.own.at(-1)).toMatchObject({ id: "d3", folded: true });
+    });
+
     it("shows one moment when the teacher's seat goes, and says hello when she is back", async () => {
       await comeIn();
       line.onTeacherSeat(false);
@@ -401,6 +545,50 @@ describe("ClassVisit", () => {
       expect(now()).toMatchObject({ stage: "over", connection: "idle", reportStatus: "ready" });
       await wait(30_000);
       expect(api.join).toHaveBeenCalledTimes(2);
+    });
+
+    it("shows whoever was in the class how it ended, also when it was called off while their line was down", async () => {
+      await comeIn();
+      room.connected = false;
+      line.onLost("dropped");
+      now().askDoubt("Why?");
+      for (const call of [api.join, api.myReport]) call.mockRejectedValue(refusal("cancelled", 410));
+      await wait(1_100);
+      expect(now()).toMatchObject({
+        stage: "over", connection: "idle", refusal: null, reportStatus: "missing",
+        state: { ended: { reason: "cancelled" }, doubts: { outgoing: { status: "not_taken" } } },
+      });
+      await wait(30_000);
+      expect(api.join).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([["teaching", true], ["lobby", null]] as const)(
+      "says of a class that was called off (%s) while their line was down what it says to whoever was there",
+      async (phase, given) => {
+        await comeIn();
+        snapshot({ seq: 900, phase });
+        room.connected = false;
+        line.onLost("dropped");
+        api.join.mockRejectedValue(refusal("cancelled", 410));
+        api.myReport.mockResolvedValue(http.my_report_while_live.body as unknown as MyClassReport); // still being written down
+        await wait(1_100);
+        // Begun: "ended early", and that their report is on its way. Not begun: only that it was called off.
+        expect(now()).toMatchObject({ stage: "over", reportStatus: "loading", state: { ended: { reason: "cancelled", given } } });
+        await wait(20_000);
+        expect(now()).toMatchObject({ reportStatus: "error", state: { ended: { given } } });
+        api.myReport.mockResolvedValue({ ...reportOf("amit"), end_reason: "cancelled", given: true });
+        now().retry();
+        await wait();
+        expect(now()).toMatchObject({ reportStatus: "ready", state: { report: { points: 3715 }, ended: { given: true } } });
+      },
+    );
+
+    it("says at the door that the class was called off, to whoever was never in it", async () => {
+      api.join.mockRejectedValue(refusal("cancelled", 410));
+      visit.start();
+      await wait();
+      await now().join();
+      expect(now()).toMatchObject({ stage: "refused", refusal: { reason: "cancelled" } });
     });
 
     it("does not fight another tab for the seat", async () => {

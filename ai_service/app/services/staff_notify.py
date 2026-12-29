@@ -9,7 +9,8 @@ looks like every other one in the bell.
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, Iterable, Optional
+from typing import Any, Dict, Iterable, Optional, Tuple
+from urllib.parse import quote
 
 import httpx
 
@@ -20,6 +21,7 @@ logger = logging.getLogger(__name__)
 
 _UNIFIED_SEND = "/notification-service/internal/v1/send"
 _ANNOUNCEMENTS_MULTIPLE = "/notification-service/v1/announcements/admin/multiple"
+_SCHOOL_SETTINGS = "/notification-service/v1/institute-settings/institute/"
 
 
 async def system_alert(
@@ -31,6 +33,7 @@ async def system_alert(
     source: str = "AI_PAPER_DIGITISE",
     source_id: Optional[str] = None,
     data: Optional[Dict[str, str]] = None,
+    must_arrive: bool = False,
 ) -> bool:
     """One bell entry per user. Best-effort: False (and a log line) on any failure.
 
@@ -40,6 +43,11 @@ async def system_alert(
     admin_core_service creates; createdByRole ADMIN skips the institute's
     optional approval, as a system notice must), and the push rides alongside
     for anyone on the app.
+
+    `must_arrive`: it is about somebody's safety. A school can switch off that
+    admins send system alerts; what is sent as ADMIN is refused there, and the
+    route says 200 all the same. One sent under no role is not held to that
+    switch (only to the approval step, which few schools have on).
     """
     ids = [uid for uid in dict.fromkeys(u for u in user_ids if u)]
     if not ids:
@@ -55,6 +63,12 @@ async def system_alert(
         "modes": [{"modeType": "SYSTEM_ALERT",
                    "settings": {"priority": 2, "isDismissible": True, "showBadge": True, "isActive": True}}],
     }
+    if must_arrive:
+        admins_send, others_wait = await _school_rules(institute_id)
+        if not admins_send:
+            announcement["createdByRole"] = None
+            if others_wait:
+                logger.error("bell announcement: institute %s lets no system alert through; it waits for an admin's approval", institute_id)
     ok = await _post(_ANNOUNCEMENTS_MULTIPLE, [announcement], "bell announcement")
     options: Dict[str, Any] = {"pushTitle": title, "pushBody": body, "source": source, "sourceId": source_id}
     if data:
@@ -99,6 +113,22 @@ async def email(
         },
     }
     return await _send(payload, "email")
+
+
+async def _school_rules(institute_id: str) -> Tuple[bool, bool]:
+    """Two of the school's notification settings: do system alerts sent as
+    ADMIN go out, and does what anybody else sends wait for approval? When
+    they cannot be read: as in a school that never changed them."""
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.get(f"{get_settings().notification_service_base_url}{_SCHOOL_SETTINGS}{quote(institute_id, safe='')}")
+        resp.raise_for_status()
+        rules = resp.json()["settings"]
+        return ((rules.get("systemAlerts") or {}).get("admins_can_send") is True,
+                (rules.get("general") or {}).get("announcement_approval_required") is True)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("notification settings of institute %s could not be read: %s", institute_id, type(exc).__name__)
+        return True, False
 
 
 async def _send(payload: Dict[str, Any], what: str) -> bool:

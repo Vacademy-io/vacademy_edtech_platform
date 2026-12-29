@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { ArrowClockwise, CircleNotch, DeviceMobile, Info, Microphone, Pause, SpeakerSlash, VideoCamera, WifiLow, WifiSlash } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
+import { ArrowClockwise, CircleNotch, DeviceMobile, Info, Lock, Microphone, Pause, SpeakerSlash, Warning, WifiLow, WifiSlash } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
 import { MyButton } from "@/components/design-system/button";
@@ -7,35 +7,11 @@ import type { AiClassController } from "@/lib/ai-class/controller";
 import { chooseDevices } from "@/lib/ai-class/devices";
 
 import { pauseWaits } from "./moment";
+import { AnswerStrip, STRIP_AFTER_MS } from "./OwnQuestions";
+import { screenShared } from "./ScreenStage";
+import { SeenStrip, Strip } from "./Strip";
+import type { DeskWork } from "./use-desk-work";
 import { useDeviceChoice } from "./use-devices";
-
-const Strip: React.FC<{ icon: React.ReactNode; children: React.ReactNode; action?: React.ReactNode }> = ({ icon, children, action }) => (
-  <div
-    role="status"
-    className="flex min-h-11 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-warning-200 bg-warning-50 px-4 py-1.5 text-body font-semibold text-foreground motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-2"
-  >
-    <span className="flex items-center gap-2">
-      {icon}
-      {children}
-    </span>
-    {action}
-  </div>
-);
-
-/** An assistant has this learner's camera open. `full`: drawn over a shared screen that fills the whole screen. */
-export const SeenStrip: React.FC<{ full?: boolean }> = ({ full }) => {
-  const { t } = useTranslation("aiClass");
-  const icon = <VideoCamera size={18} weight="fill" className="text-warning-600" />;
-  if (!full) return <Strip icon={icon}>{t("camera.seen")}</Strip>;
-  return (
-    <div className="pointer-events-none absolute inset-x-0 top-2 flex justify-center px-14">
-      <p role="status" className="flex items-center gap-2 rounded-full border border-warning-200 bg-warning-50 px-4 py-2 text-body font-semibold text-foreground shadow-sm">
-        {icon}
-        {t("camera.seen")}
-      </p>
-    </div>
-  );
-};
 
 /** A learner speaking aloud to the class: to that learner their own microphone, to everyone else who it is. */
 const TurnStrip: React.FC<{ controller: AiClassController }> = ({ controller }) => {
@@ -117,14 +93,74 @@ const LineStrip: React.FC<{ controller: AiClassController }> = ({ controller }) 
   );
 };
 
+/** For whoever runs the class: a learner's private message they have not opened yet. Never while they share their screen. */
+const PrivateStrip: React.FC<{ controller: AiClassController; work: DeskWork; onLook(id: string): void }> = ({ controller, work, onLook }) => {
+  const { t } = useTranslation("aiClass");
+  const next = controller.state.desk?.doubts.find((d) => d.care && !work.opened.includes(d.id));
+  if (!next || screenShared(controller) === "mine") return null;
+  return (
+    <Strip
+      icon={<Lock size={18} weight="fill" className="shrink-0 text-warning-600" />}
+      action={
+        <MyButton
+          type="button"
+          onClick={() => {
+            work.open(next.id);
+            onLook(next.id);
+          }}
+          className="min-h-11 min-w-24"
+        >
+          {t("notice.read")}
+        </MyButton>
+      }
+    >
+      {t("notice.private")}
+    </Strip>
+  );
+};
+
+/** For whoever runs the class: something they wrote to a learner is here again, and they have not seen that. */
+const ReplyStrip: React.FC<{ work: DeskWork; onLook(id: string): void }> = ({ work, onLook }) => {
+  const { t } = useTranslation("aiClass");
+  const next = Object.values(work.writing).find((what) => what.back !== undefined && !what.seen)?.row.id ?? null;
+  const [due, setDue] = useState<string | null>(null);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDue(next), STRIP_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [next]);
+  if (next === null || due !== next) return null;
+  return (
+    <Strip
+      icon={<Warning size={18} weight="fill" className="shrink-0 text-warning-600" />}
+      action={
+        <MyButton type="button" onClick={() => onLook(next)} className="min-h-11 min-w-24">
+          {t("notice.show")}
+        </MyButton>
+      }
+    >
+      {t("notice.replyBack")}
+    </Strip>
+  );
+};
+
+interface NoticeStripsProps {
+  controller: AiClassController;
+  /** Bring one question into view: this learner's own, or one in the panel of whoever runs the class. */
+  onLook?(id: string): void;
+  /** What whoever runs the class has begun on learners' questions. */
+  work?: DeskWork;
+}
+
+const NO_LOOK = () => undefined;
+
 /**
  * Small things worth a line above the class. The board and the points stay
  * behind them: nothing is lost, and nobody is told the class was "paused" when
  * it only moves to another server.
  */
-export const NoticeStrips: React.FC<{ controller: AiClassController }> = ({ controller }) => {
+export const NoticeStrips: React.FC<NoticeStripsProps> = ({ controller, onLook = NO_LOOK, work }) => {
   const { t } = useTranslation("aiClass");
-  const { connection, state, soundBlocked, stage } = controller;
+  const { connection, state, soundBlocked, stage, details } = controller;
   const inClass = stage === "in";
   return (
     <>
@@ -167,6 +203,11 @@ export const NoticeStrips: React.FC<{ controller: AiClassController }> = ({ cont
         </Strip>
       )}
       {state.voided && <Strip icon={<Info size={18} weight="fill" className="text-warning-600" />}>{t("question.voided")}</Strip>}
+      {inClass && state.assistant && work && <PrivateStrip controller={controller} work={work} onLook={onLook} />}
+      {inClass && state.assistant && work && <ReplyStrip work={work} onLook={onLook} />}
+      {inClass && !state.staff && (
+        <AnswerStrip controller={controller} teacherName={details?.teacherName ?? state.info?.teacher_name ?? t("teacher")} onLook={onLook} />
+      )}
     </>
   );
 };

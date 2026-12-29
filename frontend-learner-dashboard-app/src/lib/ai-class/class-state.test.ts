@@ -387,7 +387,7 @@ describe("the rest", () => {
   });
 
   it("notices a doubt the teacher did not take", () => {
-    const s = run(inClass(), { type: "doubt", text: "Why?", at: 6_000 });
+    const s = run(inClass(), { type: "doubt", text: "Why?", ref: "k1", at: 5_900 }, { type: "doubt_left", ref: "k1", at: 6_000 });
     expect(run(s, { type: "tick", at: 8_000 }).doubts.outgoing?.status).toBe("sending");
     expect(run(s, { type: "tick", at: 13_000 }).doubts.outgoing?.status).toBe("not_taken");
     expect(run(s, ev({ type: "doubt_ack", t: 1, id: "d1" })).doubts).toMatchObject({ mine: ["d1"], outgoing: { status: "sent" } });
@@ -400,7 +400,7 @@ describe("the rest", () => {
     expect(run(first, ack("d1", "held")).doubts.outgoing?.status).toBe("held");
     expect(run(first, ack("d1", "shown")).doubts).toMatchObject({ mine: ["d1"], outgoing: { status: "sent" } });
     // a second one is on its way when the first has been looked at
-    const second = run(first, { type: "doubt", text: "How?", at: 7_000 }, ack("d1", "shown"));
+    const second = run(first, { type: "doubt", text: "How?", ref: "k2", at: 7_000 }, { type: "doubt_left", ref: "k2", at: 7_000 }, ack("d1", "shown"));
     expect(second.doubts.outgoing).toMatchObject({ text: "How?", status: "sending" });
     expect(run(second, { type: "tick", at: 14_000 }).doubts.outgoing?.status).toBe("not_taken");
     expect(run(second, ack("d2", "waiting")).doubts).toMatchObject({ mine: ["d1", "d2"], outgoing: { id: "d2", status: "waiting" } });

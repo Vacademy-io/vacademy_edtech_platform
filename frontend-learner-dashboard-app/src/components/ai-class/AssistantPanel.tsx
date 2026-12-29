@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowCounterClockwise, ChalkboardTeacher, ChatCircleDots, Check, EyeSlash, HandPalm, Info, Lightbulb, ListNumbers, Microphone, MicrophoneSlash, Pause, Play, PlayCircle, Question, Screencast,
-  SkipForward, SquaresFour, Stop, Trash, UsersThree, VideoCamera, VideoCameraSlash, WarningCircle,
+  SkipForward, SquaresFour, Stop, UsersThree, VideoCamera, VideoCameraSlash, WarningCircle,
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
@@ -15,24 +15,28 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import type { AiClassController } from "@/lib/ai-class/controller";
 import { looksAway } from "@/lib/ai-class/devices";
-import type { DeskDoubt, RosterEvent, RosterPerson } from "@/lib/ai-class/protocol";
+import type { RosterEvent, RosterPerson } from "@/lib/ai-class/protocol";
 import { cn } from "@/lib/utils";
 
 import { useActiveness } from "./activeness";
+import { PrivateMessages, Questions } from "./AssistQuestions";
 import { DeviceCheck } from "./DeviceCheck";
 import { goLive, startClass } from "./go-live";
 import { LeadCard } from "./LeadCard";
 import { lessonTopics, placeTitle } from "./lesson-topics";
 import { LessonSteps } from "./LessonSteps";
+import type { LookAt } from "./OwnQuestions";
 import { QuickQuestionDialog } from "./QuickQuestionDialog";
 import { useSpeakerName } from "./SpeakerTile";
 import { hasSuggestions, Suggestions } from "./Suggestions";
+import { openOnDesk, useDeskWork, type DeskWork } from "./use-desk-work";
+import { useKeepPlace } from "./use-keep-place";
 import { useNumbers } from "./use-numbers";
 import type { OwnCamera } from "./use-own-camera";
 
 /** Why the teacher did not do what was asked, in words; anything new gets the general line. */
 const REFUSALS = new Set(["someone_is_speaking", "not_in_class", "no_question", "bad_options", "too_many_waiting", "bad_topic", "not_live", "guest_left",
-  "guest_declined", "guest_no_answer", "guest_failed", "not_led", "busy", "no_questions", "nothing_left"]);
+  "guest_declined", "guest_no_answer", "guest_failed", "not_led", "busy", "no_questions", "nothing_left", "no_text", "no_reply", "more"]);
 
 export const Line: React.FC<{ tone: "problem" | "note"; children: React.ReactNode }> = ({ tone, children }) => (
   <p
@@ -52,10 +56,11 @@ export const Line: React.FC<{ tone: "problem" | "note"; children: React.ReactNod
 );
 
 /** What the teacher answered to the last thing this assistant asked of her. It goes away by itself. */
-const ControlNote: React.FC<{ controller: AiClassController }> = ({ controller }) => {
+const ControlNote: React.FC<{ controller: AiClassController; work: DeskWork }> = ({ controller, work }) => {
   const { t } = useTranslation("aiClass");
   const note = controller.state.controlNote;
-  if (!note) return null;
+  // Why a reply came back is said where it was written.
+  if (!note || note === work.told) return null;
   if (note.reason !== null) {
     return <Line tone="problem">{t(REFUSALS.has(note.reason) ? `assist.refused.${note.reason}` : "assist.refused.fallback")}</Line>;
   }
@@ -384,47 +389,6 @@ const Speak: React.FC<{ controller: AiClassController; camera: OwnCamera }> = ({
   );
 };
 
-const Doubt: React.FC<{ controller: AiClassController; doubt: DeskDoubt }> = ({ controller, doubt }) => {
-  const { t } = useTranslation("aiClass");
-  const { assist } = controller;
-  const done = doubt.state === "answered";
-  return (
-    <li className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3">
-      <p className="break-words text-body text-foreground">{doubt.text}</p>
-      <p className="flex flex-wrap items-center gap-x-2 text-caption text-muted-foreground">
-        {doubt.spoken && <Microphone size={12} weight="fill" aria-hidden="true" />}
-        <span>{t("doubts.by", { name: doubt.by })}</span>
-        {doubt.votes > 0 && <span>{t("doubts.votes", { count: doubt.votes })}</span>}
-      </p>
-      {doubt.state !== "shown" && <p className="text-caption font-semibold text-foreground">{t(`assist.doubts.${doubt.state}`)}</p>}
-      {!done && (
-        <div className="flex flex-wrap gap-2">
-          <MyButton
-            type="button"
-            buttonType="secondary"
-            scale="small"
-            onClick={() => assist.answerDoubt(doubt.id)}
-            className="min-h-11 min-w-0 flex-1 gap-2"
-          >
-            <Check size={16} />
-            {t("assist.doubts.markAnswered")}
-          </MyButton>
-          <MyButton
-            type="button"
-            buttonType="text"
-            scale="small"
-            onClick={() => assist.removeDoubt(doubt.id)}
-            className="min-h-11 min-w-0 gap-2 px-2"
-          >
-            <Trash size={16} />
-            {t("assist.doubts.remove")}
-          </MyButton>
-        </div>
-      )}
-    </li>
-  );
-};
-
 const Part: React.FC<{ icon: React.ReactNode; title: string; children: React.ReactNode }> = ({ icon, title, children }) => (
   <section className="flex flex-col gap-2 border-t border-border pt-4">
     <h3 className="flex items-center gap-2 text-body font-semibold text-foreground">
@@ -435,18 +399,31 @@ const Part: React.FC<{ icon: React.ReactNode; title: string; children: React.Rea
   </section>
 );
 
+interface AssistantPanelProps {
+  controller: AiClassController;
+  camera: OwnCamera;
+  /** What is begun on learners' questions, for a panel that comes and goes. */
+  work?: DeskWork;
+  /** A private message to bring into view. */
+  look?: LookAt | null;
+  className?: string;
+}
+
 /**
  * Everything a member of staff does to run a class with the AI teacher: start
  * it, speak to everyone, pause, skip or repeat a part, put a quick question,
  * deal with learners' questions, and end it.
  */
-export const AssistantPanel: React.FC<{ controller: AiClassController; camera: OwnCamera; className?: string }> = ({
-  controller, camera, className,
-}) => {
+export const AssistantPanel: React.FC<AssistantPanelProps> = ({ controller, camera, work, look = null, className }) => {
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
-  const { assist, state } = controller;
+  const place = useKeepPlace<HTMLElement>();
+  const here = useDeskWork(controller);
+  const begun = work ?? here;
+  const { assist, details, state } = controller;
   const { desk } = state;
+  // Private messages stand by themselves, above.
+  const questions = openOnDesk(desk, false);
   const [asking, setAsking] = useState(false);
   const [ending, setEnding] = useState(false);
   const lobby = state.phase === "lobby";
@@ -474,14 +451,18 @@ export const AssistantPanel: React.FC<{ controller: AiClassController; camera: O
   }
 
   return (
-    <section className={cn("flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm", className)}>
+    <section
+      ref={place} tabIndex={-1}
+      className={cn("flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm focus:outline-none", className)}
+    >
       <header className="flex flex-col gap-1">
         <h2 className="text-subtitle font-semibold text-foreground">{t("assist.title")}</h2>
         {desk && (
           <p className="text-caption text-muted-foreground">{t("assist.people", { count: desk.people, formattedCount: number(desk.people) })}</p>
         )}
       </header>
-      <ControlNote controller={controller} />
+      <PrivateMessages controller={controller} work={begun} look={look} />
+      <ControlNote controller={controller} work={begun} />
       <AskingIn controller={controller} />
       {assist.wall.available && (
         <MyButton
@@ -510,6 +491,13 @@ export const AssistantPanel: React.FC<{ controller: AiClassController; camera: O
 
       {/* While she is at work for whoever leads, they are live again by themselves: stopping her is the way to speak sooner. */}
       {!(led && state.call?.on && assist.comesBack && assist.floor === "none") && <Speak controller={controller} camera={camera} />}
+
+      <Part
+        icon={<ChatCircleDots size={18} aria-hidden="true" />}
+        title={questions > 0 ? t("assist.doubts.titleCount", { count: questions, formattedCount: number(questions) }) : t("assist.doubts.title")}
+      >
+        <Questions controller={controller} work={begun} look={look} teacherName={details?.teacherName ?? state.info?.teacher_name ?? t("assist.lead.title")} />
+      </Part>
 
       {hasSuggestions(controller) && (
         <Part icon={<Lightbulb size={18} aria-hidden="true" />} title={t("assist.suggest.title")}>
@@ -584,21 +572,6 @@ export const AssistantPanel: React.FC<{ controller: AiClassController; camera: O
       )}
 
       {!led && lesson}
-
-      <Part
-        icon={<ChatCircleDots size={18} aria-hidden="true" />}
-        title={desk && desk.doubts_open > 0 ? t("assist.doubts.titleCount", { count: desk.doubts_open, formattedCount: number(desk.doubts_open) }) : t("assist.doubts.title")}
-      >
-        {desk && desk.doubts.length > 0 ? (
-          <ul className="flex flex-col gap-2">
-            {desk.doubts.map((doubt) => (
-              <Doubt key={doubt.id} controller={controller} doubt={doubt} />
-            ))}
-          </ul>
-        ) : (
-          <p className="text-caption text-muted-foreground">{t("assist.doubts.empty")}</p>
-        )}
-      </Part>
 
       <Part
         icon={<HandPalm size={18} aria-hidden="true" />}

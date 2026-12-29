@@ -18,7 +18,8 @@ _UNSEEN = re.compile(
     "[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f"     # control codes (tab and new line become a space below)
     "\u00ad\u180e\u200b\u2060-\u2064\ufeff"                    # soft hyphen, zero-width spaces and joins
     "\u061c\u200e\u200f\u202a-\u202e\u2066-\u206f"             # direction marks
-    "\ufff9-\ufffb\U000e0000-\U000e007f]")                     # annotation marks, the invisible tag letters
+    "\ufff9-\ufffb\U000e0000-\U000e007f"                      # annotation marks, the invisible tag letters
+    "\ud800-\udfff]")                                         # half of an emoji: it can be neither sent nor stored
 
 
 def one_line(text_: Any) -> str:

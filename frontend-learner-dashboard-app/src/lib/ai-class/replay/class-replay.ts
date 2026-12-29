@@ -260,7 +260,7 @@ export class ClassReplay {
     return {
       controller: {
         stage: "in", connection: "connected", problem: null, refusal: null, door: null, details: this.details, role: "learner",
-        myName: this.myName, seen: false, state: this.state, reportStatus: "none", summary: null, summaryStatus: "none", signal: "good",
+        myName: this.myName, seen: false, state: this.state, reportStatus: "none", summary: null, summaryStatus: "none", signal: "good", heard: false,
         ownSound: this.noSound, soundBlocked: false, voiceLeft: false, teacherSpeaking: this.speaking,
         face: { status: "none", mount: nothing },
         speakerView: {
@@ -268,7 +268,7 @@ export class ClassReplay {
           screen: this.screen && this.state.speaker !== null, mountScreen: this.mountScreen,
         },
         assist: NO_ASSIST, ownTurn: NO_TURN, serverNow: this.now, join: nothingYet, retry: nothing, answer: this.answer,
-        askDoubt: nothing, upvote: nothing, setHand: nothing, sayOnFloor: nothing, tellCamera: nothing, react: nothing, transcribe: this.noWords,
+        askDoubt: nothing, tryAgain: nothing, readAnswer: nothing, closeAnswer: nothing, openPrivate: nothing, keepPrivate: nothing, askAgain: nothing, upvote: nothing, setHand: nothing, sayOnFloor: nothing, tellCamera: nothing, react: nothing, transcribe: this.noWords,
         unblockSound: nothingYet, leave: nothing,
       },
       clock: {

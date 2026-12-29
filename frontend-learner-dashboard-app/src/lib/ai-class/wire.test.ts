@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import recording from "./__fixtures__/class-events.json";
 import type { ClassOutgoing } from "./protocol";
-import { encodeClassMessage, Outbox, readClassMessage } from "./wire";
+import { encodeClassMessage, Outbox, readClassMessage, type Ask } from "./wire";
 
 const people = { type: "people", t: 1, seq: 4, count: 3 };
 const read = (over: Partial<Parameters<typeof readClassMessage>[0]> = {}) =>
@@ -14,7 +14,11 @@ describe("readClassMessage", () => {
     expect(read({ data: new TextEncoder().encode(JSON.stringify(people)) })).toEqual(people);
     expect(read({ topic: "class.big" })).toEqual(people);
     const looks = [{ type: "look", t: 1, id: "L", on: false }, { type: "looking", t: 1, id: null, identity: null }, { type: "watched", t: 1, seq: 5, to: [] }];
-    for (const event of looks) expect(read({ data: JSON.stringify(event) })).toEqual(event);
+    const written = [
+      { type: "my_doubt", t: 1, id: "d1", text: "Why?", state: "reading", ref: "1" }, { type: "doubt_refused", t: 1, reason: "short", ref: "1" },
+      { type: "answers", t: 1, mode: "auto", able: true, n: 0, drafts: 0, unheard: false, items: [], chat: 0 },
+    ];
+    for (const event of [...looks, ...written]) expect(read({ data: JSON.stringify(event) })).toEqual(event);
     for (const seat of Object.values(recording.seats)) {
       for (const [, event] of seat.events) expect(read({ data: JSON.stringify(event) })).toEqual(event);
     }
@@ -48,6 +52,31 @@ describe("Outbox", () => {
     expect(runFor(box, 0, 3_000)).toEqual([[0, "answer"], [1200, "answer"], [2400, "answer"]]);
     box.setAnswer(null);
     expect(box.due(5_000)).toEqual([]);
+  });
+
+  it("sends a question at once and again every 2.5 s for as long as it is named, whatever becomes of the others", () => {
+    const box = new Outbox();
+    const ask = (ref: string): Ask => ({ type: "doubt", text: "Why?", reply: true, ref });
+    const refs = (now: number) => box.due(now).map((m) => (m as Ask).ref);
+    box.setAsks([ask("k1")]);
+    expect(runFor(box, 0, 5_100)).toEqual([[0, "doubt"], [2500, "doubt"], [5000, "doubt"]]);
+    // Named anew each time it is looked at: it is the same one by its name, and keeps its time.
+    box.setAsks([ask("k1"), ask("k2")]);
+    expect(refs(5_100)).toEqual(["k2"]);
+    box.giveBack(ask("k2")); // it goes again anyway: not twice
+    expect(refs(7_500)).toEqual(["k1"]);
+    box.setAsks([ask("k2")]);
+    expect(refs(12_000)).toEqual(["k2"]);
+    box.setAsks([]);
+    expect(refs(20_000)).toEqual([]);
+    // It leaves room for the answers.
+    for (let i = 0; i < 8; i++) box.add({ type: "upvote", doubt_id: `d${i}` });
+    expect(box.due(30_000)).toHaveLength(8);
+    box.setAsks([ask("k3")]);
+    expect(refs(30_100)).toEqual([]);
+    expect(refs(36_000)).toEqual(["k3"]);
+    box.clear();
+    expect(refs(50_000)).toEqual([]);
   });
 
   it("says hello at most once a second, and at once on a new connection", () => {

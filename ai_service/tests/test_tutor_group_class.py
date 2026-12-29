@@ -245,10 +245,10 @@ def test_a_doubt_is_listed_for_the_room_only_once_it_was_found_fit():
     held = b.add("u2", "Bela", "Riya of 9B is ugly", now_ms=2)
     held.checked = False
     assert held.state == "held" and len(b.public()) == 1 and b.upvote("u3", held.id) is None and b.waiting() == []
-    # a link, an e-mail address or a phone number never needs asking about
+    # one with a link, an e-mail address or a phone number is kept back from the start (and looked at alone: it may be a call for help)
     for text_ in ("see https://x.example/a", "mail me at a.b@c.in please", "call 98765 43210 now", "ring +91-98765-43210"):
         d = b.add("u5", "Dev", text_, now_ms=3, pinned=True)
-        assert d.checked is False and d.state == "held", text_
+        assert d.state == "reading" and d.worry and not d.pinned and d not in b.waiting() + b.top(9, with_floor=True), text_
     for text_ in ("is it 300000000 m/s?", "why 1,00,000 rupees and not 10 lakh", "what is 9.8 m/s^2"):
         assert not doubts_mod.private_detail(text_), text_
     # one asked aloud waits to be looked at when it is answered, not with the typed ones
@@ -295,6 +295,8 @@ def test_what_a_learner_types_is_kept_without_signs_nobody_can_see():
                  "50% of ₹1,00,000 — why?", "naïve café", "x² + y²", "ʻokina", "a\u0301"):
         assert typed.one_line(kept) == kept, kept
     assert typed.one_line(None) == "" and typed.one_line(12) == "" and typed.one_line(hidden) == ""
+    # Half of an emoji (a text cut in the middle of one): no screen could be sent it, and no class with it in it be saved.
+    assert typed.one_line("why \ud83d is\ude00 it") == "why is it" and typed.one_line("why 😀 is it").encode()
 
     # a doubt and an open answer are kept that way
     b = doubts_mod.DoubtBoard()
@@ -821,8 +823,8 @@ async def test_doubts_are_answered_once_for_the_room_and_a_raised_hand_gets_the_
     room.on_broadcast = hook
     summary = await _run(e, room)
 
-    # each author is told theirs arrived, and then that the room can see it
-    assert [(a["id"], a["state"]) for a in room.to("u0", "doubt_ack")] == [("d1", "waiting"), ("d1", "shown")]
+    # each author is told theirs arrived, then that the room can see it, and that it was answered
+    assert [(a["id"], a["state"]) for a in room.to("u0", "doubt_ack")] == [("d1", "waiting"), ("d1", "shown"), ("d1", "answered")]
     assert [(a["id"], a["state"]) for a in room.to("u1", "doubt_ack")] == [("d1", "waiting")]
     assert [h["position"] for h in room.to("u5", "hand")] == [1] and [h["up"] for h in room.to("u4", "hand")] == [True, False]
     assert room.to("u5", "floor_yours") and not room.to("u4", "floor_yours") and not room.to("u0", "floor_yours")
@@ -844,7 +846,7 @@ async def test_doubts_are_answered_once_for_the_room_and_a_raised_hand_gets_the_
     assert any(s.startswith(f"Name5 asks: {back('Can a force have no direction?')} Answer to number 1.") for s in room.spoken)
     assert not any("Can a force have no direction?" in s or "Is weight a force?" in s for s in room.spoken)
     assert "Can a force have no direction?" not in repr(room.broadcasts)
-    assert [(a["id"], a["state"]) for a in room.to("u5", "doubt_ack")] == [("d4", "waiting")]
+    assert [(a["id"], a["state"]) for a in room.to("u5", "doubt_ack")] == [("d4", "waiting"), ("d4", "answered")]
     assert all(d["answered"] for d in summary["doubts"]) and len(summary["doubts"]) == 4
     assert not any(d["held"] or d["waiting"] for d in summary["doubts"])
     votes = {d["text"]: d["votes"] for d in summary["doubts"]}
@@ -881,7 +883,7 @@ async def test_a_floor_nobody_uses_times_out_and_unanswered_doubts_are_kept_for_
     assert [(d["answered"], d["waiting"], d["held"]) for d in summary["doubts"]] == [(False, True, False)]
     assert "Is weight a force?" not in repr(room.broadcasts) and "Is weight a force?" not in said
     assert [a["state"] for a in room.to("u0", "doubt_ack")] == ["waiting"]
-    assert e.brain.calls["check_texts"] == doubts_mod.MAX_CHECK_TRIES        # asked about a few times, then left alone
+    assert e.brain.calls["check_texts"] == doubts_mod.MAX_CHECK_TRIES + 1    # asked about a few times, then left alone until the end
     given = next(f for f in room.all("floor") if f["state"] == "given")
     over = next(f for f in room.all("floor") if f["state"] == "done")
     assert 10_000 <= over["t"] - given["t"] < 16_000
@@ -1375,7 +1377,8 @@ def test_a_damaged_save_never_stops_a_class_from_starting():
                                                                     "best_streak": 2, "correct": 2, "answered": 2, "weak": []}],
                                                         "doubts": {"n": 4, "items": [{"id": "d4", "text": "why", "by": "u1"}]}})
     assert e._cursor == (1, 1) and e.scores.get("u1").points == 900 and e.doubts.all()[0].id == "d4"
-    assert e.doubts.add("u2", "B", "a brand new doubt", now_ms=1).id == "d5"     # ids carry on, never reused
+    # ids carry on, never reused: also not one the server before may have given out after its last save
+    assert e.doubts.add("u2", "B", "a brand new doubt", now_ms=1).id == f"d{4 + doubts_mod.ID_JUMP + 1}"
 
 
 # ── a room that says a whole line in one breath, and can be hushed ──────────
@@ -1707,13 +1710,18 @@ async def test_what_a_learner_types_reaches_the_room_only_after_it_was_found_fit
     # the moment they arrive nothing goes to the room: only each author is told theirs is in
     assert marks == {"told_the_room": 0, "snapshot": []}
     assert [a["state"] for a in room.to("u0", "doubt_ack")] == ["waiting", "held"]
-    assert [a["state"] for a in room.to("u1", "doubt_ack")] == ["waiting", "shown"]
-    assert [a["state"] for a in room.to("u2", "doubt_ack")] == ["held"]       # a phone number: nobody needs asking
-    assert brain.looked_at[0] == ("question", ["Riya of 9B is fat and ugly", "Is weight a force?"])
+    assert [a["state"] for a in room.to("u1", "doubt_ack")] == ["waiting", "shown", "answered"]
+    assert {a["state"] for a in room.to("u2", "doubt_ack")} == {"held"}       # a phone number: kept back, whatever is found
+    looked_at = [texts for kind, texts in brain.looked_at if kind == "question"]
+    assert sorted(looked_at) == [["Riya of 9B is fat and ugly", "Is weight a force?"], ["call me on [number]"]]
     # the one held back is never on a screen and never in the teacher's mouth
-    everything = (repr(room.broadcasts) + repr([ev for evs in room.sent.values() for ev in evs if ev["type"] != "doubt_ack"])
+    # (its author alone finds it, in the list of what they asked, when the class is over)
+    everything = (repr(room.broadcasts) + repr([ev for who, evs in room.sent.items() for ev in evs
+                                                if not (who in ("u0", "u2") and ev["type"] in ("doubt_ack", "report"))])
                   + " ".join(room.spoken)).lower()
     assert "ugly" not in everything and "98765" not in everything and "riya" not in everything
+    assert [(a["text"], a["answered"]) for a in room.to("u0", "report")[-1]["asked"]] == [("Riya of 9B is fat and ugly", False)]
+    assert room.to("u3", "report")[-1]["asked"] == []
     listed = [d["text"] for ev in room.all("doubts") for d in ev["items"]]
     assert listed and set(listed) == {"Is weight a force?"}
     # the good one is answered, said back in her words
@@ -1808,7 +1816,7 @@ async def test_a_question_asked_aloud_that_is_not_fit_is_never_repeated_to_the_r
     room.on_broadcast = hook
     summary = await _run(e, room)
     assert "ugly" not in (repr(room.broadcasts) + " ".join(room.spoken)).lower() and not room.all("doubt_answer")
-    assert [a["state"] for a in room.to("u2", "doubt_ack")] == ["waiting", "held"]
+    assert [a["state"] for a in room.to("u2", "doubt_ack")] == ["waiting", "held", "held"]      # she passed on it; then it was looked at
     assert any(s.startswith("I have noted your questions.") for s in room.spoken)
     assert [(d["spoken"], d["held"], d["passed"], d["answered"]) for d in summary["doubts"]] == [(True, True, True, False)]
 

@@ -1,16 +1,20 @@
-import { ArrowsClockwise, CalendarBlank, CalendarX, CheckCircle, Clock, Crown, Fire, Info, PlayCircle, Star } from "@phosphor-icons/react";
+import {
+  ArrowsClockwise, CalendarBlank, CalendarX, ChatCircleDots, CheckCircle, Clock, Crown, Fire, Info, PlayCircle, Star, Warning,
+} from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
 import { MyButton } from "@/components/design-system/button";
 import { ErrorState } from "@/components/design-system/states";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { ClassEnding } from "@/lib/ai-class/class-state";
+import { sameWords, type ClassEnding, type ClassState } from "@/lib/ai-class/class-state";
 import type { AiClassController } from "@/lib/ai-class/controller";
-import type { ClassReport } from "@/lib/ai-class/protocol";
+import type { AskedQuestion, ClassReport } from "@/lib/ai-class/protocol";
 import { cn } from "@/lib/utils";
 
 import { ClassSummaryCard } from "./ClassSummaryCard";
 import { endingView, wholeMinutes, type EndingView } from "./format";
+import { AnswerText, PrivateReplies } from "./OwnQuestions";
+import { useKeepPlace } from "./use-keep-place";
 import { useNumbers } from "./use-numbers";
 
 const firstName = (name: string | null): string => (name ?? "").trim().split(/\s+/)[0] ?? "";
@@ -77,7 +81,33 @@ const Fact: React.FC<{ icon: React.ReactNode; label: string; value: string }> = 
   </div>
 );
 
-const OwnReport: React.FC<{ report: ClassReport; name: string | null }> = ({ report, name }) => {
+/** What this learner asked, with the answers: here they can be read again in peace. */
+const Asked: React.FC<{ asked: AskedQuestion[]; teacherName: string }> = ({ asked, teacherName }) => {
+  const { t } = useTranslation("aiClass");
+  return (
+    <div className="flex flex-col gap-3">
+      <h3 className="flex items-center gap-2 text-subtitle font-semibold text-foreground">
+        <ChatCircleDots size={18} className="text-primary-500" aria-hidden="true" />
+        {t("end.asked")}
+      </h3>
+      <ul className="flex flex-col gap-3">
+        {asked.map((question, place) => (
+          <li key={place} className="flex flex-col gap-1">
+            <p className="break-words text-body font-semibold text-foreground">{question.text}</p>
+            {question.answer && <AnswerText said={question} teacherName={teacherName} />}
+            {!(question.answered && question.answer) && (
+              <p className="text-body text-muted-foreground">
+                {t(question.answered ? "doubts.own.aloud" : question.answer ? "end.askedAgain" : "end.askedOpen")}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
+
+const OwnReport: React.FC<{ report: ClassReport; name: string | null; teacherName: string }> = ({ report, name, teacherName }) => {
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
   const first = firstName(name);
@@ -144,6 +174,7 @@ const OwnReport: React.FC<{ report: ClassReport; name: string | null }> = ({ rep
           // Someone who came late has no weak topics either, but did not have every topic.
           report.answered >= report.questions && <p className="text-body text-muted-foreground">{t("end.weakNone")}</p>
         ))}
+      {report.asked && report.asked.length > 0 && <Asked asked={report.asked} teacherName={teacherName} />}
     </section>
   );
 };
@@ -168,11 +199,17 @@ const NotGiven: React.FC<{ kind: NonNullable<EndingView["plain"]> }> = ({ kind }
   );
 };
 
+/** Their last question did not arrive, and they were not told so in the class. (It did when it is in their report, so that has to be there first: only the word of that was lost.) */
+function lastWasLost({ doubts: { outgoing }, report }: ClassState): boolean {
+  return outgoing?.status === "not_taken" && !outgoing.seen && !report?.asked?.some(({ text }) => sameWords(text, outgoing.text));
+}
+
 /** The class is over: the podium, then this learner's own report. The same page for someone who opens it later. */
 export const EndReport: React.FC<{ controller: AiClassController; onExit(): void; exitLabel?: string; onReplay?: () => void }> = ({
   controller, onExit, exitLabel, onReplay,
 }) => {
   const { t } = useTranslation("aiClass");
+  const page = useKeepPlace<HTMLElement>();
   const { state, reportStatus, details, door, role, myName } = controller;
   const { ended, report } = state;
   const podium = ended?.podium ?? [];
@@ -181,7 +218,7 @@ export const EndReport: React.FC<{ controller: AiClassController; onExit(): void
   const staff = role === "staff" || role === "assistant" || state.staff;
   return (
     <div className="h-full overflow-y-auto bg-canvas pt-safe pb-safe">
-      <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-8 sm:py-12">
+      <main ref={page} tabIndex={-1} className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-8 focus:outline-none sm:py-12">
         <header className="flex flex-col items-center gap-1 text-center">
           <h1 className="text-balance text-h2 text-foreground sm:text-h1">
             {t(title)}
@@ -189,13 +226,22 @@ export const EndReport: React.FC<{ controller: AiClassController; onExit(): void
           {details?.title && <p className="text-subtitle text-muted-foreground">{details.title}</p>}
           {early && <p className="text-body text-muted-foreground">{t("end.early")}</p>}
         </header>
+        {/* What was said to them in private, until they put it away: the class may have ended before they read it. */}
+        {!staff && <PrivateReplies controller={controller} />}
+        {/* Not what they wrote: it may have been private, and somebody else may be looking. */}
+        {!staff && reportStatus !== "loading" && lastWasLost(state) && (
+          <p role="status" className="flex items-start gap-2 rounded-2xl border border-warning-200 bg-warning-50 p-4 text-body text-foreground">
+            <Warning size={18} weight="fill" className="mt-0.5 shrink-0 text-warning-600" aria-hidden="true" />
+            {t("end.notSent")}
+          </p>
+        )}
         {podium.length > 0 && <Podium podium={podium} me={report} myName={myName} />}
         {staff && <ClassSummaryCard controller={controller} />}
         {plain ? (
           // Staff have the title, and the reason in their own report.
           !staff && <NotGiven kind={plain} />
         ) : report ? (
-          <OwnReport report={report} name={myName} />
+          <OwnReport report={report} name={myName} teacherName={details?.teacherName ?? state.info?.teacher_name ?? t("teacher")} />
         ) : nobody || reportStatus === "missing" ? (
           !staff && (
             <p className="rounded-2xl border border-border bg-card p-6 text-center text-subtitle text-foreground">

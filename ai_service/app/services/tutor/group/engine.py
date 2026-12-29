@@ -27,7 +27,8 @@ from ..runtime import state as sm
 from ..runtime.speech import NAME_TOKEN, tutor_segments
 from . import doubts as doubts_mod
 from . import lines, rounds, scoring
-from .doubts import DoubtBoard
+from .answers import ClassAnswers, asked_by, plain
+from .doubts import Doubt, DoubtBoard
 from .ports import BrainPort, RoomPort, StorePort, VoiceDown
 from .scoring import Scoreboard, first_name
 from .watch import ClassWatch, activeness
@@ -47,6 +48,8 @@ OPEN_GRADE_BATCH = 50
 DOUBT_CHECK_EVERY_MS = 4000
 DOUBT_CHECK_BATCH = 25
 CHECK_TIMEOUT_SECONDS = 6.0
+# Before the last round of questions of the class: this long for the ones that are with the model.
+LAST_LOOKS_SECONDS = 8.0
 # With nobody in the room for this long, what costs money while it is on
 # (the face) is put down until someone is back.
 REST_AFTER_EMPTY_MS = 60_000
@@ -94,7 +97,7 @@ HELLO_EVERY_MS = 1000
 ARRIVAL_MAX_AGE_MS = 30_000
 REACTIONS = ("👍", "👏", "❤️", "😮", "🤔", "😂")
 # What a learner sends that shows they are taking part.
-ACTS = ("answer", "doubt", "upvote", "hand", "guest_mic", "floor_say", "reaction")
+ACTS = ("answer", "doubt", "doubt_again", "upvote", "hand", "guest_mic", "floor_say", "reaction")
 HIGHLIGHT_MAX_CHARS = 120
 # With unsaved changes (a new doubt, someone joining) the class is saved at
 # most this often; it is always saved when the lesson moves on a step.
@@ -165,6 +168,9 @@ class ClassConfig:
     camera: str = "off"
     # Learners are shown the names of who is here (never a picture).
     show_names: bool = False
+    # Learners' questions answered in writing by the AI teacher (see `answers.py`): off | draft | auto.
+    answers: str = "off"
+    recorded: bool = False           # the class can be watched again afterwards (she is asked about it)
 
 
 @dataclass
@@ -234,6 +240,10 @@ class ClassEngine:
         # move the bell (it was rescheduled) or step down (the class is no
         # longer this server's). Optional: an async callable.
         self.before_teaching: Optional[Any] = None
+        # A learner's message says they may be in trouble: called to tell the people who run the class, wherever
+        # they are (once for all such messages there are). Optional: a plain callable that starts it and returns
+        # the task: true once they were told (else it is called again later).
+        self.on_care: Optional[Any] = None
         self.final_saved = False           # the ending is stored: nothing is left to carry on
         self._ending: Optional[str] = None  # why the class is ending, once it is
         self._ending_summary: Optional[Dict[str, Any]] = None
@@ -304,9 +314,16 @@ class ClassEngine:
         self._names_sent: Optional[List[str]] = None
         self._names_ms = -NAMES_EVERY_MS
         self.watch = ClassWatch(self)      # what the assistants see of the learners
+        self._putting = 0                  # questions being put to the class (one can come in the middle of another)
+        self._doubts_shown: List[Dict[str, Any]] = []   # the room's list of questions as every screen has it
+        self._doubts_held = False          # ... and it has changed while a question is put to the class
+        self._floor_reply = False          # the screen of whoever has the floor can show an answer in writing
+        self.answers = ClassAnswers(self)  # questions answered in writing
+        self._answers_sent: Dict[str, Any] = {}
         self._save_lock = asyncio.Lock()   # saves reach the store one at a time, newest last
         if resume:
             self._restore(resume)
+            self._doubts_shown = self.doubts.public()
         self._stable = self._stable_state()
 
     # ── people ───────────────────────────────────────────────────────────────
@@ -442,20 +459,17 @@ class ClassEngine:
         if kind == "answer":
             await self._on_answer(identity, msg, now)
         elif kind == "doubt":
-            d = self.doubts.add(identity, first_name(m.name), msg.get("text"), now_ms=now,
-                                spoken=bool(msg.get("spoken")), topic_index=self.topic_i)
-            if d is not None:
-                # Its author is told it arrived. The room sees it only once it
-                # has been looked at and found fit (`_check_doubts`).
-                self._dirty = True
-                await self._send(identity, {"type": "doubt_ack", "id": d.id, "state": d.state})
-                if d.checked:              # the same as one already on the list: it counted as a vote
-                    await self._emit({"type": "doubts", "items": self.doubts.public()})
+            if self.phase != ENDED:        # what was asked is stored already
+                await self.answers.take(m, msg, now)
+        elif kind == "doubt_again":
+            await self.answers.again(identity, msg.get("doubt_id"))
+        elif kind == "doubt_close":
+            self.answers.put_away(identity, msg.get("doubt_id"), msg.get("answered") is True)
         elif kind == "upvote":
             doubt_id = msg.get("doubt_id")
-            if isinstance(doubt_id, str) and self.doubts.upvote(identity, doubt_id) is not None:
+            if isinstance(doubt_id, str) and self.doubts.upvote(identity, doubt_id, able=msg.get("reply") is True) is not None:
                 self._dirty = True
-                await self._emit({"type": "doubts", "items": self.doubts.public()})
+                await self._emit_doubts()
         elif kind == "hand":
             up = bool(msg.get("up"))
             if up and identity not in self.hands:
@@ -483,7 +497,7 @@ class ClassEngine:
         elif kind == "floor_say":
             said = msg.get("text")
             if self._floor == identity and self._floor_text is None and isinstance(said, str):
-                self._floor_text = said.strip()[:240]
+                self._floor_text, self._floor_reply = said.strip()[:240], msg.get("reply") is True
         elif kind == "reaction":
             emoji = str(msg.get("emoji") or "")
             if emoji in REACTIONS:
@@ -655,7 +669,7 @@ class ClassEngine:
         the room instead of the AI teacher."""
         event = {"type": "control", "paused": self._paused, "ending": self._stop, "handover": self._coming_back,
                  "waiting": self._waiting, "speaker": self._speaker_public(), "guest": self._guest_public(),
-                 "led": self._led, "call": self._call_public()}
+                 "led": self._led, "call": self._call_public(), "written": self.answers.written}
         event.update(over)
         return event
 
@@ -666,19 +680,41 @@ class ClassEngine:
         again; ask a question on the spot; mark a doubt answered or take it
         off the room's list. `by` = who asked (needed to speak to the room)."""
         data = data if isinstance(data, dict) else {}
+        if action in ("remove_doubt", "answer_doubt"):
+            d = self.doubts.find(doubt_id)
+            if d is not None and d.care:
+                # An app that does not know of private messages: it can neither hide one from the others nor close it without a name.
+                await self.answers.take_care(by, d.id)
+                return
         if action == "remove_doubt":
-            if isinstance(doubt_id, str) and self.doubts.remove(doubt_id) is not None:
+            d = self.doubts.remove(doubt_id) if isinstance(doubt_id, str) else None
+            if d is not None:
                 self._dirty = True
-                await self._emit({"type": "doubts", "items": self.doubts.public()})
+                await self.answers.tell(d)
+                await self._emit_doubts()
             return
         if action == "answer_doubt":
             # The assistant answered it aloud: it is done, and its author is told.
-            d = next((x for x in self.doubts.all() if x.id == doubt_id), None) if isinstance(doubt_id, str) else None
+            d = self.doubts.find(doubt_id)
             if d is not None and not d.answered and not d.removed:
                 self.doubts.mark_answered([d.id])
+                # What was written before it was "still not clear" is not what was said now.
+                d.answer, d.answer_by, d.answer_name, d.part, d.corrected, d.done_ms = "", "", "", "", False, self.room.now_ms()
                 self._dirty = True
-                await self._send(d.by, {"type": "doubt_ack", "id": d.id, "state": "answered"})
-                await self._emit({"type": "doubts", "items": self.doubts.public()})
+                await self.answers.tell(d)
+                await self._emit_doubts()
+            return
+        if action == "reply_doubt":
+            await self.answers.reply(by, data)
+            return
+        if action == "send_drafts":
+            await self.answers.send_drafts(by, data.get("doubt_ids"))
+            return
+        if action == "care_doubt":
+            await self.answers.take_care(by, doubt_id)
+            return
+        if action == "answers":
+            await self.answers.switch(data.get("mode"))
             return
         if action == "ask_now":
             await self._take_question(by, data)
@@ -842,12 +878,13 @@ class ClassEngine:
             return                         # already over: only the goodbye is left
         self._stop, self._paused, self._suspended = True, False, False
         self._reason = reason
+        self.answers.end()
         await self.watch.end()
         self._drop_guest()
         self._count_live()
         self._speaker, self._speaker_camera, self._waiting = None, False, False
         await self._emit({"type": "control", "paused": False, "ending": True, "waiting": False, "speaker": None,
-                          "guest": None, "led": self._led, "call": None})
+                          "guest": None, "led": self._led, "call": None, "written": False})
         await self._hush()
 
     def set_hold(self, name: str, on: bool) -> None:
@@ -867,13 +904,15 @@ class ClassEngine:
         if self.ended or self._stop or self.phase == ENDED:
             return                         # over and stored: there is nothing to hand over
         self._suspended, self._stop, self._paused = True, True, False
+        self.answers.end(moving=True)
         # Whoever was speaking to the room is asked to begin again on the next server.
         await self.watch.end()
         self._drop_guest()
         self._count_live()
         self._speaker, self._speaker_camera = None, False
         await self._emit({"type": "control", "paused": False, "ending": False, "handover": True,
-                          "waiting": self._waiting, "speaker": None, "guest": None, "led": self._led, "call": None})
+                          "waiting": self._waiting, "speaker": None, "guest": None, "led": self._led, "call": None,
+                          "written": self.answers.mode == "auto" and self.answers.able})
         await self._hush()
 
     # ── outbound helpers ─────────────────────────────────────────────────────
@@ -1069,11 +1108,13 @@ class ClassEngine:
 
     def _hear(self, data: Dict[str, Any]) -> None:
         """A piece of what the assistant just said to the class, as text from
-        their own app. Kept only long enough to suggest something from it."""
+        their own app: for suggestions, and for what a learner is answered
+        from. Kept in memory while the class runs, never stored."""
         said = data.get("text")
         said = " ".join(said.split())[:HEARD_PIECE_CHARS] if isinstance(said, str) else ""
         if not said or self._stop or self.phase in (LOBBY, ENDED) or self.started_ms is None:
             return
+        self.answers.heard(said)
         self._heard = f"{self._heard} {said}".strip()[-HEARD_KEPT_CHARS:]
         self._heard_words += len(said.split())
         now = self.room.now_ms()
@@ -1155,6 +1196,7 @@ class ClassEngine:
         ops = [{"op": "heading", "id": f"{key}-h", "text": call["title"], "level": 2}]
         ops += [{"op": "text", "id": f"{key}-{n}", "text": row} for n, row in enumerate(call["board"])]
         await self._board(clear=True, ops=ops, topic=None)
+        self.answers.note("said", title=call["title"], said=call["say"], board=call["board"])
         await self._say(call["say"])
 
     def _can_answer(self) -> bool:
@@ -1240,6 +1282,7 @@ class ClassEngine:
             self._speaker, self._speaker_camera, self._speaker_gone_ms = None, False, None
         self._caption = None
         if what == "rest":
+            self.answers.note("led", place or self._cursor)      # what they taught before it can still be asked about
             self._led, self._call, self._goto = False, None, place
             ti, ci = self._cursor
             self.done = sum(len(t.concepts) for t in self.plan.topics[:ti]) + ci
@@ -1321,6 +1364,7 @@ class ClassEngine:
         """A step's explanation. An assistant may have it said again, or
         skipped (True: its question is then skipped with it)."""
         self._jump, self._in_step = None, True
+        new = self._at is not None and self.answers.taught.number_of(self._at) is None
         try:
             await self._teach(topic, concept)
             while self._jump == "repeat" and not self._stop:
@@ -1330,6 +1374,9 @@ class ClassEngine:
         finally:
             self._in_step = False
         skipped, self._jump = self._jump == "skip", None
+        if new and (skipped or self._leaving()):
+            # Nobody heard its end, and no answer may rest on that. (On a server that goes away it stays: the next one gives it again.)
+            self.answers.note("cut", self._at)
         return skipped
 
     async def _clear_to_speak(self) -> bool:
@@ -1400,8 +1447,7 @@ class ClassEngine:
                                    options=list(spec["options"]), concept_id=None, opens_at_ms=now,
                                    closes_at_ms=now + int(spec["seconds"]) * 1000, correct_index=spec["correct"],
                                    number=0)
-            await self._say(f"{_closed(lines.say('ask_now', self.lang))} {rnd.prompt}")
-            if self._stop or not await self._open_round(rnd):
+            if not await self._put(f"{_closed(lines.say('ask_now', self.lang))} {rnd.prompt}", rnd, whatever=True):
                 self.round = None
                 return
             rnd.grade()
@@ -1426,6 +1472,7 @@ class ClassEngine:
             }
             await self._set_phase(REVEAL)
             await self._emit(dict(self.last_reveal))
+            self.answers.over(prompt=rnd.prompt, options=rnd.options, right=result.correct_text if graded else None)
             await self._private_results(rnd, concept=None, graded=graded)
             await self._emit({"type": "leaderboard", "top": self.scores.top(self.cfg.leaderboard_top),
                               "people": self.people()})
@@ -1508,6 +1555,10 @@ class ClassEngine:
                 if self._holds:
                     await self.room.sleep(0.5)
                     continue
+                if self._coming_back and (self._speaker is not None or self._paused or self._asked_now):
+                    # A person has the class before the AI teacher is back in it: it goes on with them.
+                    await self._back()
+                    continue
                 if self._led and self._leaving() and not idle:
                     return True            # a person leads now, or she was told to stop: the caller looks at that first
                 if idle and self._want is not None and not self._asked_now:
@@ -1585,6 +1636,10 @@ class ClassEngine:
                         and self.room.now_ms() - self._guest_since_ms >= GUEST_WAIT_MS:
                     await self._end_guest("guest_no_answer")
                 await self._let_in_unattended()
+                try:
+                    await self.answers.pulse()
+                except Exception:
+                    logger.exception("class %s: the written answers skipped a beat", self.cfg.class_id)
                 await self.watch.pulse()
                 await self._send_names()
                 await self._send_desks()
@@ -1601,14 +1656,28 @@ class ClassEngine:
         (also the ones waiting to be looked at and the ones held back from
         the room, each with who asked it), the raised hands, and how the
         class stands."""
-        open_doubts = [d for d in self.doubts.all() if not d.answered and not d.removed]
-        open_doubts.sort(key=lambda d: (-d.votes, d.at_ms))
+        # (One whose words may come from a learner in trouble is there a few seconds later, as what it is.)
+        open_doubts = [d for d in self.doubts.all() if d.open and (d.care or not d.worry)]
+        # Of the private ones every learner's first, then every learner's second, and so on: whoever writes many
+        # hides nobody else's, and no question.
+        turns: Dict[str, int] = {}
+        private = []
+        for d in open_doubts:
+            if d.care:
+                turns[d.by] = turns.get(d.by, 0) + 1
+                private.append((turns[d.by], d))
+        private.sort(key=lambda turn: turn[0])
+        questions = sorted((d for d in open_doubts if not d.care), key=lambda d: (d.again == 0, -d.votes, d.at_ms))
         hands = [m for h in self.hands if (m := self.members.get(h)) is not None and m.present]
         return {
             "type": "desk",
-            "doubts": [{"id": d.id, "text": d.text, "by": d.by_name, "votes": d.votes, "state": d.state,
-                        "spoken": d.spoken} for d in open_doubts[:DESK_DOUBTS]],
+            # state "held" for a private message too: an app that does not know of `care` shows it as kept from the room.
+            "doubts": [{"id": d.id, "text": d.text, "by": d.who, "votes": d.votes, "state": "held" if d.care else d.state,
+                        "spoken": d.spoken, **self.answers.more(d)}
+                       for d in [*(d for _turn, d in private[:DESK_DOUBTS]), *questions[:DESK_DOUBTS]]],
             "doubts_open": len(open_doubts),
+            "private_open": len(private),
+            "taken": self.answers.taken(),
             "hands": [{"identity": m.identity, "name": m.name} for m in hands[:DESK_HANDS]],
             "hands_up": len(hands),
             "people": self.people(),
@@ -1664,6 +1733,7 @@ class ClassEngine:
         self._roster_sent.pop(identity, None)
         self._outline_sent.pop(identity, None)
         self._suggest_sent.pop(identity, None)
+        self._answers_sent.pop(identity, None)
 
     async def _send_desks(self) -> None:
         """Each assistant in the room is sent their desk, and the list of who
@@ -1675,7 +1745,11 @@ class ClassEngine:
             return
         desk, roster, outline = self.desk(), self.roster(), self.outline()
         suggested = {"type": "suggestions", "items": [dict(s) for s in self._suggested]}
+        answered = self.answers.public()
         for identity in here:
+            if self._answers_sent.get(identity) != answered:
+                self._answers_sent[identity] = answered
+                await self._send(identity, dict(answered))
             if self._suggest_sent.get(identity) != suggested:
                 self._suggest_sent[identity] = suggested
                 await self._send(identity, dict(suggested))
@@ -1696,6 +1770,24 @@ class ClassEngine:
             return
         if self._doubt_check is None or self._doubt_check.done():
             self._doubt_check = asyncio.ensure_future(self._check_doubts())
+
+    async def _emit_doubts(self) -> None:
+        """The room's list of questions, to every screen. While a question is
+        put to the class nothing is added to it: what a classmate asks may
+        give it away. What is taken off it goes at once."""
+        items = self.doubts.public()
+        self._doubts_held = self.answers.quiet
+        if self._doubts_held:
+            on = {d.id for d in self.doubts.all() if d.checked and d.open and not d.passed}
+            items = [item for item in self._doubts_shown if item["id"] in on]
+            if len(items) == len(self._doubts_shown):
+                return
+        self._doubts_shown = items
+        await self._emit({"type": "doubts", "items": items})
+
+    async def _show_doubts_held(self) -> None:
+        if self._doubts_held:
+            await self._emit_doubts()
 
     async def _check_doubts(self) -> None:
         """Look at the doubts that are waiting, a batch in one call: the ones
@@ -1723,14 +1815,10 @@ class ClassEngine:
             return
         shown = False
         for d, ok in zip(batch, verdicts):
-            if d.checked is not None or d.removed:
-                continue                   # settled while the model was thinking
-            d.checked = ok is True
-            shown = shown or d.checked
-            await self._send(d.by, {"type": "doubt_ack", "id": d.id, "state": d.state})
-        self._dirty = True
+            if d.checked is None and d.open:       # else settled while the model was thinking
+                shown = await self.answers.judged(d, ok) or shown
         if shown:
-            await self._emit({"type": "doubts", "items": self.doubts.public()})
+            await self._emit_doubts()
 
     # ── what a learner's screen needs ───────────────────────────────────────
 
@@ -1771,11 +1859,15 @@ class ClassEngine:
             "caption": self._caption, "round": open_round,
             "reveal": self.last_reveal if self.phase == REVEAL else None,
             "you": self._you(identity), "leaderboard": self.scores.top(self.cfg.leaderboard_top),
-            "doubts": self.doubts.public(), "people": self.people(),
+            "doubts": self._doubts_shown if self.answers.quiet else self.doubts.public(), "people": self.people(),
             # This device's own doubts that are still open, with where each stands
             # (waiting to be looked at | shown to the room | held back).
-            "my_doubts": [{"id": d.id, "text": d.text, "state": d.state} for d in self.doubts.all()
-                          if d.by == identity and not d.answered and not d.removed][-doubts_mod.MAX_OPEN_PER_LEARNER:],
+            "my_doubts": [{"id": d.id, "text": d.text, "state": plain(d)} for d in self.doubts.all()
+                          if d.by == identity and not (d.answered or d.removed or d.chat or d.care)][-doubts_mod.MAX_OPEN_PER_LEARNER:],
+            # The same with what became of each, for an app that shows answers in writing.
+            "my_questions": self.answers.mine(identity), "got": self.answers.got(identity),
+            # a question typed now is answered in writing, when it was taught
+            "written": self.answers.written,
             "hand": identity in self.hands, "staff": bool(m and m.staff), "paused": self._paused,
             # between two servers: this one is leaving, or has not begun to teach again
             "handover": self.between_servers,
@@ -1816,14 +1908,9 @@ class ClassEngine:
                     self._ahead(lines.say("resumed", self.lang))
                     self._ahead(self._line_after(self._cursor[0], self._cursor[1] - 1))
                     await self._warm_up()
-                go = self._led or await self._gate()
-                if go:
-                    await self._look_first()
-                    go = not self._stop
+                go = (self._led or await self._gate()) and await self._back()
                 self._coming_back = False
                 if go:
-                    # The "one moment" on every screen ends here, just before she speaks.
-                    await self._emit(self._control_event(ending=False, handover=False))
                     await self._set_phase(TEACHING)
                     if not self._led:
                         await self._say(lines.say("resumed", self.lang))
@@ -1943,6 +2030,18 @@ class ClassEngine:
         except Exception:
             logger.warning("class %s: the last look before teaching failed; going on", self.cfg.class_id, exc_info=True)
 
+    async def _back(self) -> bool:
+        """This server has the class from here on. One last look at whether it
+        is still to be given; then the "one moment" on every screen ends (just
+        before she speaks, or because a person has the class already), what was
+        asked is answered, and the class is saved again. False = it is to stop."""
+        if self._coming_back:
+            await self._look_first()
+            self._coming_back = False
+            if not self._stop:
+                await self._emit(self._control_event(ending=False, handover=False))
+        return not self._stop
+
     async def _warm_up(self) -> None:
         """The face is up (or has been given up on) when this returns. Begun
         in the lobby when people were waiting; otherwise begun here."""
@@ -2049,6 +2148,10 @@ class ClassEngine:
             if not self._moving:
                 await self._leaderboard(announce=not last_topic)
             if not self._moving:
+                if last_topic:
+                    # The last chance to have a question answered aloud: the ones with the model first.
+                    await self.answers.settled(LAST_LOOKS_SECONDS)
+                    self._look_at_doubts()
                 await self._doubt_break(topic)
             if self._suspended:
                 return
@@ -2147,8 +2250,9 @@ class ClassEngine:
                    for m in self.members.values()]
         out = {"v": 1, "plan_id": self.plan.plan_id, "plan_version": self.plan.version, **self._stable,
                "started_ms": self.started_ms, "mcq_index": dict(self._mcq_index), "doubts": self.doubts.dump(),
+               "answers": self.answers.dump(),
                "live_ms": self._live_ms + (max(now - self._live_since_ms, 0) if self._live_since_ms is not None else 0),
-               "covered": sorted(list(c) for c in self._covered), "led": self._led,
+               "covered": sorted(list(c) for c in self._covered), "led": self._led, "led_set": self.cfg.led,
                "members": members, "hands": list(self.hands), "seq": self._seq, "saved_ms": now}
         if self._ending is not None:
             # Every screen was told the class is over and the ending could not
@@ -2162,6 +2266,10 @@ class ClassEngine:
         self._cursor = (ti, ci)
         self._stable = self._stable_state()
         await self._save_checkpoint()
+
+    def save_soon(self) -> None:
+        """The next beat saves, however short a time ago the last save was."""
+        self._dirty, self._last_save_ms = True, self.room.now_ms() - CHECKPOINT_EVERY_MS
 
     async def _save_checkpoint(self) -> bool:
         self._dirty = False
@@ -2183,6 +2291,7 @@ class ClassEngine:
         same_plan = state.get("plan_id") == self.plan.plan_id and state.get("plan_version") == self.plan.version
         self.scores = Scoreboard.restore(state.get("scores"))
         self.doubts = DoubtBoard.restore(state.get("doubts"))
+        self.answers.restore(state.get("answers"), same_plan=same_plan)
         for row in state.get("members") or []:
             if isinstance(row, dict) and row.get("identity"):
                 # absent until the room says they are here
@@ -2196,12 +2305,16 @@ class ClassEngine:
         self.marked = min(_as_int(state.get("marked", self.questions)), self.questions)
         self._seq = _as_int(state.get("seq")) + SEQ_JUMP
         self._live_ms = _as_int(state.get("live_ms"))
-        self._led = False                  # whoever led it when it was saved, not who was to lead it
-        if state.get("led", self.cfg.led):
+        # Whoever led it when it was saved, not who was to lead it (unless that was set anew before it began).
+        self._led, chosen = False, self.cfg.led
+        if state.get("led", chosen) if state.get("led_set", chosen) == chosen else chosen:
             self._lead_on()
         if same_plan:
             self._covered = {(c[0], c[1]) for c in (state.get("covered") or [])
                              if isinstance(c, (list, tuple)) and len(c) == 2 and all(isinstance(x, int) for x in c)}
+            if not isinstance(state.get("answers"), dict):
+                for place in sorted(self._covered):      # begun by a server that kept no notes of what was taught
+                    self.answers.note("step", place)
         ending = state.get("ending")
         if isinstance(ending, dict) and isinstance(ending.get("reason"), str) and ending["reason"]:
             self._ending = ending["reason"]
@@ -2255,8 +2368,24 @@ class ClassEngine:
     async def _teach(self, topic: sm.Topic, concept: sm.Concept, *, again: bool = False) -> None:
         """`again` = said a second time: what it drew is already on the board."""
         if not again:
+            if self._at is not None:
+                self.answers.note("step", self._at)
             await self._board(clear=False, ops=list(concept.board_ops), topic=topic, concept_id=concept.id)
         await self._say(concept.narration(self.lang), concept_id=concept.id)
+
+    async def _put(self, line: str, rnd: rounds.QuizRound, *, whatever: bool = False) -> bool:
+        """Read a question out and open it. From its first word nothing that
+        could help with it is told to anybody (`answers.quiet`). False = it
+        was not asked, or was stopped before its bell. `whatever` = also when
+        the lesson is to leave this place meanwhile."""
+        self._putting += 1
+        try:
+            await self._say(line)
+            if self._stop or (self._leaving() and not whatever):
+                return False
+            return await self._open_round(rnd)
+        finally:
+            self._putting -= 1
 
     async def _open_round(self, rnd: rounds.QuizRound) -> bool:
         """Start the clock (after the question has been read out, so reading
@@ -2302,8 +2431,7 @@ class ClassEngine:
         rnd = rounds.QuizRound(round_id=f"g-{concept.id}", kind=rounds.OPEN, prompt=prompt, options=[],
                                concept_id=None, opens_at_ms=now, closes_at_ms=now + seconds * 1000, number=0)
         self._ahead(lines.say("poll_done", self.lang))
-        await self._say(self._guess_line(concept) or prompt)
-        if self._stop or self._leaving() or not await self._open_round(rnd):
+        if not await self._put(self._guess_line(concept) or prompt, rnd):
             self.round = None
             return
         for a in rnd.answers.values():
@@ -2326,8 +2454,7 @@ class ClassEngine:
         chk = concept.check or {}
         line, rnd = self._quiz_line(concept)
         number = rnd.number
-        await self._say(line)
-        if self._stop or self._leaving() or not await self._open_round(rnd):
+        if not await self._put(line, rnd):
             # The class was ended, or is moving to another server, before the
             # bell: the question counts for no one, and nobody is marked as
             # having missed it.
@@ -2385,6 +2512,7 @@ class ClassEngine:
         }
         await self._set_phase(REVEAL)
         await self._emit(dict(self.last_reveal))
+        self.answers.over(prompt=rnd.prompt, options=rnd.options, right=result.correct_text)
         await self._private_results(rnd, concept=concept, graded=graded)
         await self._emit({"type": "leaderboard", "top": self.scores.top(self.cfg.leaderboard_top), "people": self.people()})
 
@@ -2540,8 +2668,9 @@ class ClassEngine:
         if top or hand is not None:
             await self._say(lines.say("doubts_intro", self.lang))
         if hand is not None:
-            await self._give_floor(hand)
+            asked = await self._give_floor(hand)
             top = self.doubts.top(per, with_floor=True)
+            unseen = unseen or (asked is not None and asked not in top)      # it is for a person: she says it was noted
         if self._stop or self._leaving():
             if ahead is not None:
                 ahead.cancel()
@@ -2555,33 +2684,39 @@ class ClassEngine:
         for i, d in enumerate(top):
             if self._stop or self._leaving():
                 break
+            if d.answered or d.removed or d.again:
+                continue                   # an assistant was quicker (and it may be "still not clear" since: that is a person's)
             ans = answers[i] if answers is not None else None
             asked_aloud = d.checked is None        # from the floor: not looked at before now
             if ans is None:
                 if asked_aloud:
-                    if answers is None:
-                        d.pinned = False           # nobody could look at it now: it waits with the others
-                    else:
-                        d.checked = False
-                    await self._send(d.by, {"type": "doubt_ack", "id": d.id, "state": d.state})
+                    d.pinned = False               # still to be looked at, with the others: it may come from somebody in trouble
                 if answers is not None:
                     # The teacher passed on this one (off the lesson, not a
                     # question, or not fit to say): it is not read out, and
                     # stays for the human teacher.
                     self.doubts.mark_passed([d.id])
+                if asked_aloud or d.passed:
+                    await self.answers.tell(d)
                 continue
             question, answer = ans
             d.checked = True
             said += 1
             await self._emit({"type": "doubt_answer", "id": d.id, "question": question, "by": d.by_name, "text": answer})
             await self._say(f"{_closed(lines.say('doubt_asks', self.lang, name=d.by_name, text=question))} {answer}")
+            if d.answered or d.again:
+                continue                   # meanwhile an assistant wrote to whoever asked: that stands
             self.doubts.mark_answered([d.id])
+            d.answer, d.answer_by, d.done_ms = answer, "aloud", self.room.now_ms()
+            self.answers.note("replied", question=question, answer=answer)
+            await self.answers.tell(d)
         self._dirty = True
+        self._look_at_doubts()
         if not said and not self._stop and not self._leaving():
             # No answer available: say so honestly and keep the doubts open
             # for the human teacher (they are stored with the class).
             await self._say(lines.say("doubt_noted", self.lang))
-        await self._emit({"type": "doubts", "items": self.doubts.public()})
+        await self._emit_doubts()
 
     async def _answers_for(self, top: List[Any], topic: sm.Topic,
                            notes: str) -> Optional[List[Optional[Tuple[str, str]]]]:
@@ -2630,16 +2765,16 @@ class ClassEngine:
                 out[i] = None
         return out
 
-    async def _give_floor(self, identity: str) -> None:
+    async def _give_floor(self, identity: str) -> Optional[Doubt]:
         """One learner at a time speaks to the teacher. Their device turns
         the speech into text (`floor_say`). Classmates do not hear the
         learner and are not shown what was said: they hear the question as
         the teacher says it back, and her answer."""
         m = self.members.get(identity)
         if m is None:
-            return
+            return None
         name = first_name(m.name)
-        self._floor, self._floor_text = identity, None
+        self._floor, self._floor_text, self._floor_reply = identity, None, False
         if identity in self.hands:
             self.hands.remove(identity)
         await self._emit({"type": "floor", "state": "given", "name": name})
@@ -2653,13 +2788,9 @@ class ClassEngine:
         await self._emit({"type": "floor", "state": "done", "name": name})
         if not text_:
             await self._say(lines.say("floor_timeout", self.lang, name=name))
-            return
+            return None
         # pinned: the question asked aloud is answered first
-        d = self.doubts.add(identity, name, text_, now_ms=self.room.now_ms(), spoken=True, topic_index=self.topic_i,
-                            pinned=True)
-        if d is not None:
-            self._dirty = True
-            await self._send(identity, {"type": "doubt_ack", "id": d.id, "state": d.state})
+        return await self.answers.take(m, {"text": text_, "reply": self._floor_reply}, self.room.now_ms(), floor=True)
 
     async def _save_round(self, rnd: rounds.QuizRound, result: rounds.RoundResult, graded: bool) -> None:
         if self.store is None:
@@ -2682,12 +2813,21 @@ class ClassEngine:
         return {c.id: c.title for t in self.plan.topics for c in t.concepts}
 
     async def _finish(self) -> Dict[str, Any]:
+        self.answers.end()
+        self._standing = True              # nobody is taught any more: these seconds are not charged
+        try:
+            await self.answers.last_look()
+        except Exception:
+            logger.exception("class %s: the last questions could not be looked at", self.cfg.class_id)
+        finally:
+            self._standing = False
         now = self.room.now_ms()
         titles = self._concept_titles()
         ranked = self.scores.ranked()
         podium = self._podium()
         self.round = None
         reason = self._reason or ("completed" if self.done >= self.plan.total_concepts else "stopped")
+        doubts = self.doubts.kept()
         await self.watch.end()
         await self._set_phase(ENDED)
         # `given`: whether any of it was taught. A screen says "did not take place" only when none was.
@@ -2703,19 +2843,15 @@ class ClassEngine:
                       "present_ms": seen, "joined_ms": m.joined_ms if m else None}
             learners.append(report)
             if m is not None and m.present:
-                await self._send(st.identity, {"type": "report", **{k: v for k, v in report.items() if k != "identity"}})
+                await self._send(st.identity, {"type": "report", **{k: v for k, v in report.items() if k != "identity"},
+                                               "asked": asked_by(doubts, st.identity)})
         summary = {
             "class_id": self.cfg.class_id, "plan_id": self.plan.plan_id, "slide_id": self.plan.slide_id,
             "started_ms": self.started_ms, "ended_ms": now, "language": self.lang,
             "completed": self.done >= self.plan.total_concepts, "reason": reason, "progress": self.progress(),
             "topics": self._topics_given(), "live_ms": self._live_ms,
             "questions": self.marked, "attended": len(learners), "podium": podium, "learners": learners,
-            # held = looked at and not shown to the room; waiting = nobody could look at it.
-            "doubts": [{"id": d.id, "text": d.text, "by": d.by, "by_name": d.by_name, "votes": d.votes,
-                        "spoken": d.spoken, "answered": d.answered, "topic_index": d.topic_index,
-                        "passed": d.passed, "removed": d.removed, "held": d.checked is False,
-                        "waiting": d.checked is None}
-                       for d in self.doubts.all()],
+            "doubts": doubts,
         }
         self._ending, self._ending_summary = reason, summary
         # Stored before the goodbye is said: once a screen has been told the

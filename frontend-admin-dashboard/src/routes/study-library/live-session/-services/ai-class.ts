@@ -161,6 +161,10 @@ export interface AiClassEstimate {
 export const AI_CLASS_CAMERAS = ['on', 'required', 'off'] as const;
 export type AiClassCamera = (typeof AI_CLASS_CAMERAS)[number];
 
+/** Learners' questions answered in writing by the AI teacher: by herself, as drafts an assistant sends, or not at all. */
+export const AI_CLASS_ANSWERS = ['auto', 'draft', 'off'] as const;
+export type AiClassAnswers = (typeof AI_CLASS_ANSWERS)[number];
+
 export interface AiClassSetup {
     live_session_id: string;
     slide_ids: string[];
@@ -180,6 +184,8 @@ export interface AiClassSetup {
     camera?: AiClassCamera;
     /** Learners see the names of who is in the class. */
     show_names?: boolean;
+    /** Absent from a server that does not answer in writing yet. */
+    answers?: AiClassAnswers;
     /** Who leads: the AI teacher, or one of the assistants, who calls the AI teacher when needed. */
     lead?: 'ai' | 'person';
     /** Slide ids that were picked but have no prepared lesson any more: the class skips them. */
@@ -199,6 +205,7 @@ export interface AiClassSetupRequest {
     record: boolean;
     camera: AiClassCamera;
     show_names: boolean;
+    answers: AiClassAnswers;
     lead: 'ai' | 'person';
     package_session_id?: string;
     language?: string;
@@ -241,6 +248,26 @@ export interface AiClassDoubt {
     held?: boolean;
     /** Nobody could check it in time, so the class never saw it. */
     waiting?: boolean;
+    /** What was answered: ai, staff = in writing, to whoever asked; aloud = as the AI teacher said it to the class. */
+    answer?: string;
+    answer_by?: 'ai' | 'staff' | 'aloud' | '' | null;
+    /** Which member of staff. */
+    answer_name?: string;
+    /** Staff put the AI teacher's answer right. */
+    corrected?: boolean;
+    /** Not 0 = the learner said that the answer was still not clear. */
+    again?: number;
+}
+
+/** What a learner who may need help wrote: for the people who run the class and the admins. */
+export interface AiClassPrivateMessage {
+    id: string;
+    text: string;
+    by_name: string;
+    answer: string | null;
+    answer_name: string | null;
+    /** Who said they are taking care of it. */
+    care_by: string | null;
 }
 
 export interface AiClassRound {
@@ -293,6 +320,10 @@ export interface AiClassGivenReport {
     questions: number | null;
     podium: { rank: number; name: string; points: number }[];
     doubts: AiClassDoubt[];
+    /** `items` is null for staff who may not read them. */
+    private?: { n: number; items: AiClassPrivateMessage[] | null };
+    /** How many short messages (greetings, thanks) asked for nothing. */
+    chat?: number;
     learners: AiClassLearner[];
     staff: { user_id: string; name: string }[];
     rounds: AiClassRound[];

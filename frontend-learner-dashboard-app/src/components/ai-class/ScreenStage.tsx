@@ -6,8 +6,8 @@ import { MyButton } from "@/components/design-system/button";
 import type { AiClassController } from "@/lib/ai-class/controller";
 import { cn } from "@/lib/utils";
 
-import { SeenStrip } from "./Notices";
 import { useSpeakerName } from "./SpeakerTile";
+import { SeenStrip } from "./Strip";
 
 /** A screen is being shared with the class: by this person ("mine"), or by whoever is speaking to it ("theirs"). */
 export function screenShared(controller: Pick<AiClassController, "speakerView" | "assist">): "mine" | "theirs" | null {

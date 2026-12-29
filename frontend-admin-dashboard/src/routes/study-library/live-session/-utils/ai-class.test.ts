@@ -131,6 +131,8 @@ describe('the saved setup', () => {
             record: true,
             camera: 'off',
             show_names: false,
+            // A class saved before there was a choice keeps what it had.
+            answers: 'off',
             lead: 'ai',
             package_session_id: saved.package_session_id,
             language: saved.language,
@@ -321,6 +323,18 @@ describe('the report', () => {
             doubt('voted', { votes: 3 }),
         ]);
         expect(sorted.map((d) => d.id)).toEqual(['voted', 'quiet', 'answered']);
+    });
+
+    it('has a question whose answer was still not clear among those a person answers', () => {
+        const doubt = {
+            ...report.doubts[0]!,
+            answered: false,
+            removed: false,
+            held: true,
+            again: 2,
+        };
+        expect([needsAnswer(doubt), heldBack(doubt)]).toEqual([true, false]);
+        expect(needsAnswer({ ...doubt, answered: true })).toBe(false);
     });
 
     it('puts a doubt the check held back last, and one nobody could check among those to answer', () => {

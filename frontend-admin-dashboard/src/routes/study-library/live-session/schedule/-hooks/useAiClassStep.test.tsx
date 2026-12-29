@@ -37,6 +37,7 @@ const picks = {
     record: true,
     camera: 'on',
     showNames: false,
+    answers: 'draft',
     lead: 'ai',
 };
 const saved = samples.setup_put.body;
@@ -145,6 +146,7 @@ describe('saving what the class teaches', () => {
             record: true,
             camera: 'on',
             show_names: false,
+            answers: 'draft',
             lead: 'ai',
             package_session_id: 'batch-1',
             language: 'en',

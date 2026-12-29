@@ -31,6 +31,26 @@ export interface ListenerOptions {
 
 export const canListen = (): boolean => typeof MediaRecorder !== "undefined" && typeof MediaStream !== "undefined";
 
+/** The class this person let the AI teacher listen to them in: opening the page again must not quietly end it. */
+const KEPT = "ai-class-listen";
+
+export function listeningKept(scheduleId: string): boolean {
+  try {
+    return globalThis.sessionStorage?.getItem(KEPT) === scheduleId;
+  } catch {
+    return false;
+  }
+}
+
+export function keepListening(scheduleId: string, on: boolean): void {
+  try {
+    if (on) globalThis.sessionStorage?.setItem(KEPT, scheduleId);
+    else globalThis.sessionStorage?.removeItem(KEPT);
+  } catch {
+    // Storage is blocked: it holds until the page is opened again.
+  }
+}
+
 /** The server says it for good: not this class, not this language, used up. */
 const forGood = (e: unknown): boolean =>
   e instanceof ClassRefusedError || (e instanceof ClassRequestError && e.status !== null && [404, 415, 422].includes(e.status));

@@ -77,6 +77,18 @@
  *   says a doubt back in her own words (`doubt_answer.question`), never the
  *   learner's. Signs that cannot be seen (direction marks, zero-width
  *   spaces) are taken out of what a learner sent.
+ * - A class can have the AI teacher answer in writing (`written`): a question
+ *   goes to her first, and when it was taught in this class her answer goes
+ *   back to that learner alone. Assistants can also write to a learner. Say
+ *   `reply: true` with whatever may be answered (`doubt`, `upvote`,
+ *   `floor_say`): without it the teacher takes this for an app that cannot
+ *   show an answer. With it a question is told of as `my_doubt`, always whole,
+ *   as it stands; of two the one with the later `t` counts, by whichever way
+ *   it came. An older server knows none of this and says `doubt_ack`.
+ * - A learner's message that sounds like they need help goes to people only
+ *   (`care`): nobody else sees it, and it is never said back. What they type
+ *   under it (`doubt.about`), or soon after it, goes the same way. A screen
+ *   that comes in anew has it again until they put it away (`doubt_close`).
  * - A class may have an ASSISTANT: a member of staff who runs it with the AI
  *   teacher. Only an assistant's seat may send sound or video (and, for as
  *   long as the assistant gives them a turn, ONE learner's seat its sound:
@@ -118,6 +130,8 @@ export const ANSWER_RESEND_MS = 1200;
 export const MAX_DOUBT_CHARS = 240;
 export const MAX_ANSWER_CHARS = 240;
 export const MAX_OPEN_DOUBTS_PER_LEARNER = 3;
+/** What staff may write to a learner. */
+export const MAX_REPLY_CHARS = 600;
 /** The only reactions the teacher counts. */
 export const CLASS_REACTIONS = ["👍", "👏", "❤️", "😮", "🤔", "😂"] as const;
 export type ClassReaction = (typeof CLASS_REACTIONS)[number];
@@ -369,6 +383,8 @@ export interface ControlEvent extends ForEveryone {
   led?: boolean;
   /** null or absent = she is not called. */
   call?: ClassCall | null;
+  /** A learner who asks is answered in writing by the AI teacher, when it was taught (absent means `false`). */
+  written?: boolean;
   /** The class is being ended now. */
   ending: boolean;
   /**
@@ -425,6 +441,15 @@ export interface SnapshotEvent {
    * place a device learns about its own doubts again after a reload.
    */
   my_doubts: { id: string; text: string; state: DoubtLook }[];
+  /**
+   * This learner's questions with what became of each: the private messages they have not put away (at most
+   * 10), then the newest 20 of the others. Absent from an older server.
+   */
+  my_questions?: MyQuestion[];
+  /** The last messages of this learner's that were taken, by their `ref`, whatever became of them. */
+  got?: string[];
+  /** See `ControlEvent`. */
+  written?: boolean;
   people: number;
   /** This learner's hand is up. */
   hand: boolean;
@@ -491,6 +516,65 @@ export interface DoubtAckEvent {
   state: DoubtLook;
 }
 
+/**
+ * Where a question stands, for an app that shows answers in writing. As `DoubtLook`, and: reading = the AI teacher
+ * has it; chat = it asked for nothing (a greeting); care = a private message, for people only.
+ */
+export type QuestionLook = DoubtLook | "reading" | "chat" | "care";
+
+/** One of this learner's own questions, whole. */
+export interface MyQuestion {
+  id: string;
+  /** Empty with `care`: what they wrote is not said back. */
+  text: string;
+  state: QuestionLook;
+  /** Also there while it is being explained once more, or waits for a person after that. */
+  answer?: string | null;
+  /** ai, staff = in writing, to this learner; aloud = as the teacher said it to the class. */
+  by?: "ai" | "staff" | "aloud" | null;
+  /** Which member of staff. */
+  name?: string | null;
+  /** The part of the lesson the answer is from. */
+  part?: string | null;
+  /** Staff put the AI teacher's answer right. */
+  corrected?: boolean;
+  /** This learner typed it; `false` = they voted for it, and get its answer too. */
+  mine?: boolean;
+  /** "Still not clear" (`doubt_again`) can be said of it. */
+  more?: boolean;
+  /** Only with `care`: what this learner is told, in full. */
+  say?: string;
+  /** Only with `care`, in a snapshot: it is from a while ago. Somebody else may be looking by now: it opens with a tap. */
+  folded?: boolean;
+}
+
+export interface MyDoubtEvent extends MyQuestion {
+  type: "my_doubt";
+  t: number;
+  /** The `ref` this device sent with it. Said back when it is taken. */
+  ref?: string;
+  /** The same question stood on the room's list: from here that one is theirs, in place of the one with this id. */
+  was?: string;
+}
+
+/** A question was not taken. short = no question in it; held = staff took it off the list; full = no room for more. */
+export interface DoubtRefusedEvent {
+  type: "doubt_refused";
+  t: number;
+  reason: "short" | "held" | "full";
+  ref?: string;
+}
+
+/** What one learner asked and what became of it, once the class is over. A private message is not in it. */
+export interface AskedQuestion {
+  text: string;
+  answered: boolean;
+  answer: string | null;
+  by: MyQuestion["by"];
+  name: string | null;
+  part: string | null;
+}
+
 export interface HandEvent {
   type: "hand";
   t: number;
@@ -528,6 +612,8 @@ export interface ClassReport {
   weak: { concept_id: string; title: string }[];
   present_ms: number;
   joined_ms: number | null;
+  /** Absent from an older server, and in a report of the whole class. */
+  asked?: AskedQuestion[];
 }
 
 /** A doubt as the assistant sees it: also the ones waiting to be looked at and the ones held back from the room. */
@@ -539,14 +625,91 @@ export interface DeskDoubt {
   votes: number;
   state: DoubtLook;
   spoken: boolean;
+  // Each of these only where it applies (never from an older server):
+  /** A private message: it is for a person, and nobody else has seen it. */
+  care?: boolean;
+  /** Whoever wrote this private message is not in the class now: a reply reaches them if they come back before it is over. */
+  left?: boolean;
+  /** The learner says the answer in writing (`before`) is still not clear. */
+  again?: boolean;
+  before?: string;
+  /** With `again`: this many others asked it too. They have the first answer, and get a new one only when it is for them too (`all`). */
+  others?: number;
+  /** The same question under other numbers, joined to this one: what was begun about those goes on here. */
+  was?: string[];
+  /** An answer the AI teacher wrote for the assistant to send, and the part of the lesson it is from. */
+  draft?: string;
+  part?: string;
+  /** How many learners get what is written about it: whoever asked, and those who voted for it. Absent = nobody can. */
+  to?: number;
+}
+
+/** A private message somebody has seen to: who, and what was written back (empty = nothing yet). */
+export interface DeskTaken {
+  id: string;
+  text: string;
+  by: string;
+  taken_by: string;
+  answer: string;
+  /** Who wrote back. */
+  name: string;
+  /** As in `DeskDoubt`; 0 = their app cannot show a reply. */
+  to: number;
+  left?: boolean;
+}
+
+/** off = the AI teacher writes nothing; draft = she writes answers for the assistant to send; auto = she answers. */
+export type AnswerMode = "off" | "draft" | "auto";
+
+/** A question that was dealt with in writing. */
+export interface WrittenAnswer {
+  id: string;
+  text: string;
+  /** First name of who asked. */
+  by: string;
+  to: number;
+  answer: string;
+  who: "ai" | "staff";
+  name: string | null;
+  part: string | null;
+  corrected: boolean;
+  /** As in `DeskDoubt`. */
+  others?: number;
+  was?: string[];
+  /** It goes out when the question to the class is over. */
+  waits?: boolean;
+}
+
+/** Assistants only: learners' questions dealt with in writing. Sent when it changes. */
+export interface AnswersEvent {
+  type: "answers";
+  t: number;
+  mode: AnswerMode;
+  /** This class can have written answers from the AI teacher at all. */
+  able: boolean;
+  /** How many there are; `items` are the newest. */
+  n: number;
+  /** Drafts that wait to be sent. */
+  drafts: number;
+  /** A person is teaching, and she has none of their words to answer from. */
+  unheard: boolean;
+  items: WrittenAnswer[];
+  /** What asked for nothing: greetings, "yes", thanks. */
+  chat: { n: number; items: { id: string; text: string; by: string }[] };
 }
 
 /** What only an assistant is sent, whenever it changes: the room as the person running it needs to see it. */
 export interface DeskEvent {
   type: "desk";
   t: number;
+  /** The first private messages that are open, and the first of the other questions. */
   doubts: DeskDoubt[];
+  /** How many are open, private ones too. */
   doubts_open: number;
+  /** How many private ones are (absent from an older server). */
+  private_open?: number;
+  /** Private messages somebody has seen to, the last one first (absent from an older server). */
+  taken?: DeskTaken[];
   hands: { identity: string; name: string }[];
   hands_up: number;
   people: number;
@@ -678,8 +841,12 @@ export interface ControlRefusedEvent {
   type: "control_refused";
   t: number;
   action: string;
-  /** someone_is_speaking | not_in_class | no_question | bad_options | too_many_waiting | bad_topic | not_live | guest_* */
+  /** someone_is_speaking | not_in_class | no_question | bad_options | too_many_waiting | bad_topic | not_live | guest_* | no_text | no_reply | more */
   reason: string;
+  /** Which question it was about (only with `reply_doubt`). */
+  doubt_id?: string;
+  /** `more`: it was for one learner, and this many have asked it by now. */
+  to?: number;
 }
 
 export interface ControlDoneEvent {
@@ -714,12 +881,15 @@ export type ClassPrivateEvent =
   | QuizAckEvent
   | QuizResultEvent
   | DoubtAckEvent
+  | MyDoubtEvent
+  | DoubtRefusedEvent
   | HandEvent
   | FloorYoursEvent
   | ReportEvent
   | DeskEvent
   | RosterEvent
   | OutlineEvent
+  | AnswersEvent
   | SuggestionsEvent
   | CameraOkEvent
   | LookEvent
@@ -735,11 +905,20 @@ export type ClassOutgoing =
   | { type: "hello" }
   /** `choice` for mcq / poll (option index); `text` for numeric / open. `spoken` = the text came from speech. */
   | { type: "answer"; round_id: string; choice?: number; text?: string; spoken?: boolean }
-  | { type: "doubt"; text: string; spoken?: boolean }
-  | { type: "upvote"; doubt_id: string }
+  /**
+   * `reply` = this screen can show an answer in writing; `ref` = its own name for this question (at most 40
+   * characters): sent again under the same name, it counts once; `about` = it was typed under this private
+   * message of theirs, and is for the same people.
+   */
+  | { type: "doubt"; text: string; spoken?: boolean; reply?: true; ref?: string; about?: string }
+  /** This learner puts a private message away. `answered` = a person's reply stood there. */
+  | { type: "doubt_close"; doubt_id: string; answered: boolean }
+  /** The answer in writing is still not clear (`MyQuestion.more`). */
+  | { type: "doubt_again"; doubt_id: string }
+  | { type: "upvote"; doubt_id: string; reply?: true }
   | { type: "hand"; up: boolean }
   /** What this learner said when given the floor. One per turn; 240 characters. */
-  | { type: "floor_say"; text: string }
+  | { type: "floor_say"; text: string; reply?: true }
   /** From the learner who has a turn to speak aloud: my microphone is on; `false` = I am done, or would rather not. */
   | { type: "guest_mic"; on: boolean }
   | { type: "reaction"; emoji: ClassReaction }
@@ -752,6 +931,18 @@ export type ClassOutgoing =
   /** From an assistant only; ignored from anyone else. */
   | { type: "control"; action: "pause" | "resume" | "end" | "start" | "give_back" | "skip" | "repeat" }
   | { type: "control"; action: "remove_doubt" | "answer_doubt"; doubt_id: string }
+  /**
+   * Write to whoever asked (600 characters): an answer, the draft, or the right one in place of the AI teacher's.
+   * `all` = everybody who asked it, however many by then (after "still not clear" also the `others`); `one` = its author
+   * alone, whatever somebody else has written to all of them since. Neither = the one learner this screen knows of: it
+   * is refused (`more`) when others have asked it by then.
+   */
+  | { type: "control"; action: "reply_doubt"; doubt_id: string; text: string; all?: true; one?: true }
+  /** Send these drafts as they are: the ones this person has before them. */
+  | { type: "control"; action: "send_drafts"; doubt_ids: string[] }
+  /** This person takes care of a learner's private message. */
+  | { type: "control"; action: "care_doubt"; doubt_id: string }
+  | { type: "control"; action: "answers"; mode: AnswerMode }
   /** The lesson goes on from this topic (an index into the desk's `outline`), or from this step of it. */
   | { type: "control"; action: "goto"; topic: number; step?: number }
   /** This person leads the class from here: the AI teacher stops, and only comes when called. */
@@ -938,7 +1129,39 @@ export interface ClassSummary {
   live_ms?: number | null;
   learners?: { user_id: string; name: string; result: ClassReport | null }[];
   rounds?: ClassSummaryRound[];
-  doubts?: { id: string; text: string; by_name: string; votes: number; answered: boolean; removed?: boolean; held?: boolean }[];
+  doubts?: ClassSummaryDoubt[];
+  /** Learners' private messages: how many, and what they say for those who may read them (null for others). */
+  private?: { n: number; items: ClassPrivateMessage[] | null };
+  /** How many short messages asked for nothing. */
+  chat?: number;
+}
+
+export interface ClassSummaryDoubt {
+  id: string;
+  text: string;
+  by_name: string;
+  votes: number;
+  answered: boolean;
+  removed?: boolean;
+  held?: boolean;
+  /** From here: absent from an older server. `answer` is empty for one answered aloud by a person. */
+  answer?: string;
+  answer_by?: MyQuestion["by"] | "";
+  answer_name?: string;
+  corrected?: boolean;
+  /** Not 0 = the learner said that the answer was still not clear (then it is `answered` again, or a person's). */
+  again?: number;
+}
+
+export interface ClassPrivateMessage {
+  id: string;
+  text: string;
+  by_name: string;
+  /** What a member of staff wrote back, and who. */
+  answer: string | null;
+  answer_name: string | null;
+  /** Who said they are taking care of it. */
+  care_by: string | null;
 }
 
 /** `GET /classes/{schedule_id}/my-report` (404 `not_found` for someone who was not in the class) */
@@ -954,4 +1177,6 @@ export interface MyClassReport {
   result: ClassReport | null;
   podium: { rank: number; name: string; points: number }[];
   questions: number | null;
+  /** What this learner asked (absent from an older server). */
+  asked?: AskedQuestion[];
 }
