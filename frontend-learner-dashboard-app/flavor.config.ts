@@ -388,4 +388,11 @@ export const flavorConfig: FlavorConfigs = {
     domain: "vacademy.io",
     subdomain: "aceoptio",
   },
+
+  // Fasso Academy iOS + Android app (fassoacademy.vacademy.io)
+  "com.fassoacademy.app": {
+    appName: "Fasso",
+    domain: "vacademy.io",
+    subdomain: "fassoacademy",
+  },
 };

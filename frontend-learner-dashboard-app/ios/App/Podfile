@@ -139,6 +139,10 @@ target 'Aceoptio' do
   capacitor_pods
 end
 
+target 'Fasso Academy' do
+  capacitor_pods
+end
+
 post_install do |installer|
   assertDeploymentTarget(installer)
 end
