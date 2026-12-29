@@ -93,6 +93,7 @@
         "previewAlt": "Vista previa del encabezado"
     },
     "variableMappingStep": {
+        "credentialsWithheld": "Tu rol no puede ver los datos de acceso, por lo que no se puede enviar desde aquí un mensaje que los contenga. Un administrador puede permitirlo en la configuración de visualización.",
         "noVariables": "No hay variables que asignar. Puedes continuar.",
         "mapHint": "Asigna cada marcador a un campo del estudiante o introduce un valor literal.",
         "columnVariable": "Variable",

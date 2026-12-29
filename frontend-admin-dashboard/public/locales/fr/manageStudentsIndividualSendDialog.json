@@ -93,6 +93,7 @@
         "previewAlt": "Aperçu de l'en-tête"
     },
     "variableMappingStep": {
+        "credentialsWithheld": "Votre rôle ne permet pas de voir les identifiants, un message qui les contient ne peut donc pas être envoyé d'ici. Un administrateur peut l'autoriser dans les paramètres d'affichage.",
         "noVariables": "Aucune variable à associer. Vous pouvez continuer.",
         "mapHint": "Associez chaque variable à un champ de l'apprenant, ou saisissez une valeur fixe.",
         "columnVariable": "Variable",

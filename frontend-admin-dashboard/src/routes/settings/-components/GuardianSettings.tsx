@@ -27,12 +27,8 @@ import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { BASE_URL, GET_INSITITUTE_SETTINGS, EXPORT_GUARDIAN_CREDENTIALS } from '@/constants/urls';
 import {
     getCurrentInstituteId,
-    getActiveRoleDisplaySettingsKey,
 } from '@/lib/auth/instituteUtils';
-import {
-    getDisplaySettingsWithFallback,
-    getDisplaySettingsFromCache,
-} from '@/services/display-settings';
+import { useLearnerLoginAccess } from '@/services/learner-login-rights';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -705,28 +701,12 @@ function BackfillSection({
  * Downloads a CSV of every linked guardian's login credentials — the delivery
  * mechanism for backfilled guardians, whose synthetic @vacademy.com address
  * can't receive the credential email. Contains plaintext passwords, so it's
- * gated on the same `allowViewPassword` role setting that guards credential
- * reveal in the student side-view.
+ * offered only to whoever may see learners' logins.
  */
 function GuardianCredentialsExport() {
     const { t } = useTranslation('settingsGuardian');
-    const [allowViewPassword, setAllowViewPassword] = useState<boolean | null>(null);
+    const { canView } = useLearnerLoginAccess();
     const [exporting, setExporting] = useState(false);
-
-    useEffect(() => {
-        let cancelled = false;
-        (async () => {
-            const roleKey = getActiveRoleDisplaySettingsKey();
-            const cached = getDisplaySettingsFromCache(roleKey);
-            const settings =
-                cached?.learnerManagement ??
-                (await getDisplaySettingsWithFallback(roleKey)).learnerManagement;
-            if (!cancelled) setAllowViewPassword(settings?.allowViewPassword ?? false);
-        })();
-        return () => {
-            cancelled = true;
-        };
-    }, []);
 
     const handleExport = async () => {
         setExporting(true);
@@ -754,7 +734,7 @@ function GuardianCredentialsExport() {
         }
     };
 
-    if (allowViewPassword === false) {
+    if (!canView) {
         return null;
     }
 
@@ -771,7 +751,7 @@ function GuardianCredentialsExport() {
                         buttonType="secondary"
                         scale="medium"
                         onClick={handleExport}
-                        disable={exporting || allowViewPassword === null}
+                        disable={exporting}
                     >
                         {exporting ? t('export.exporting') : t('export.button')}
                     </MyButton>

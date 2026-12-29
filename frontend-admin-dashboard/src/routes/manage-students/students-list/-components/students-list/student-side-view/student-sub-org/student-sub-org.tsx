@@ -37,6 +37,7 @@ import {
 } from '../profile-ui';
 import { MyButton } from '@/components/design-system/button';
 import { SubOrgSeatLimitCard } from './sub-org-seat-limit-card';
+import { useLoginsWithheld } from '@/services/learner-login-rights';
 
 export const StudentSubOrg = ({ isSubmissionTab }: { isSubmissionTab?: boolean }) => {
     const { t } = useTranslation('manageStudentsSubOrg');
@@ -52,6 +53,7 @@ export const StudentSubOrg = ({ isSubmissionTab }: { isSubmissionTab?: boolean }
     // Credentials logic
     const { getCredentials } = useStudentCredentialsStore();
     const { mutate: fetchCredentials } = useUsersCredentials();
+    const hideLogin = useLoginsWithheld();
 
     // Helper to determine if current selected user is an admin in the sub-org
     const isSubOrgAdmin = () => {
@@ -81,10 +83,10 @@ export const StudentSubOrg = ({ isSubmissionTab }: { isSubmissionTab?: boolean }
     }, [selectedStudent?.user_id]);
 
     useEffect(() => {
-        if (userId && !credentials && isSubOrgAdmin()) {
+        if (userId && !credentials && !hideLogin && isSubOrgAdmin()) {
             fetchCredentials({ userIds: [userId] });
         }
-    }, [userId, credentials, fetchCredentials]);
+    }, [userId, credentials, hideLogin, fetchCredentials]);
 
     const handleCopy = (text: string, type: 'username' | 'password') => {
         navigator.clipboard.writeText(text);
@@ -229,43 +231,43 @@ export const StudentSubOrg = ({ isSubmissionTab }: { isSubmissionTab?: boolean }
                     )}
 
                     {/* Admin credentials card */}
-                    <ProfileSectionCard icon={Key} heading={t('credentials.heading')}>
-                        <dl className="divide-y divide-neutral-100">
-                            <ProfileFieldRow
-                                label={t('credentials.usernameLabel')}
-                                value={
-                                    <code className="rounded-sm bg-neutral-100 px-2 py-0.5 text-xs text-neutral-700">
-                                        {credentials?.username ||
-                                            selectedStudent.username ||
-                                            'N/A'}
-                                    </code>
-                                }
-                                copied={copiedUsername}
-                                onCopy={() =>
-                                    handleCopy(
-                                        credentials?.username ||
-                                            selectedStudent.username ||
-                                            '',
-                                        'username'
-                                    )
-                                }
-                            />
-                            <ProfileFieldRow
-                                label={t('credentials.passwordLabel')}
-                                value={
-                                    <code className="rounded-sm bg-neutral-100 px-2 py-0.5 text-xs text-neutral-700">
-                                        {credentials?.password || '••••••••'}
-                                    </code>
-                                }
-                                copied={copiedPassword}
-                                onCopy={
-                                    credentials?.password
-                                        ? () => handleCopy(credentials.password, 'password')
-                                        : undefined
-                                }
-                            />
-                        </dl>
-                    </ProfileSectionCard>
+                    {!hideLogin && (
+                        <ProfileSectionCard icon={Key} heading={t('credentials.heading')}>
+                            <dl className="divide-y divide-neutral-100">
+                                <ProfileFieldRow
+                                    label={t('credentials.usernameLabel')}
+                                    value={
+                                        <code className="rounded-sm bg-neutral-100 px-2 py-0.5 text-xs text-neutral-700">
+                                            {credentials?.username ||
+                                                selectedStudent.username ||
+                                                'N/A'}
+                                        </code>
+                                    }
+                                    copied={copiedUsername}
+                                    onCopy={() =>
+                                        handleCopy(
+                                            credentials?.username || selectedStudent.username || '',
+                                            'username'
+                                        )
+                                    }
+                                />
+                                <ProfileFieldRow
+                                    label={t('credentials.passwordLabel')}
+                                    value={
+                                        <code className="rounded-sm bg-neutral-100 px-2 py-0.5 text-xs text-neutral-700">
+                                            {credentials?.password || '••••••••'}
+                                        </code>
+                                    }
+                                    copied={copiedPassword}
+                                    onCopy={
+                                        credentials?.password
+                                            ? () => handleCopy(credentials.password, 'password')
+                                            : undefined
+                                    }
+                                />
+                            </dl>
+                        </ProfileSectionCard>
+                    )}
 
                     {/* Managed members card */}
                     <ProfileSectionCard

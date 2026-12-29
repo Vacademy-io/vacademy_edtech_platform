@@ -36,6 +36,7 @@ import { OverviewHeader } from './overview-header';
 import { OverviewOtherContacts } from './overview-other-contacts';
 import { CustomFieldValueDisplay } from '@/components/common/custom-fields/CustomFieldValueDisplay';
 import { isPrivateMediaUrl } from '@/lib/private-media';
+import { useLoginsWithheld } from '@/services/learner-login-rights';
 
 /** A stored private-bucket file link opens through a signed link; other values stay text. */
 const asFileOrText = (value: string) =>
@@ -65,6 +66,7 @@ export const StudentOverview = ({ isSubmissionTab }: { isSubmissionTab?: boolean
 
     const { getDetailsFromPackageSessionId, instituteDetails } = useInstituteDetailsStore();
     const { getCredentials } = useStudentCredentialsStore();
+    const hideLogin = useLoginsWithheld();
     const [password, setPassword] = useState(
         getCredentials(isSubmissionTab ? selectedStudent?.id || '' : selectedStudent?.user_id || '')
             ?.password || t('password.notFound')
@@ -226,10 +228,11 @@ export const StudentOverview = ({ isSubmissionTab }: { isSubmissionTab?: boolean
                 selectedStudent: learner,
                 packageSessionDetails: details,
                 password: password,
+                hideLogin,
             })
         );
 
-    }, [selectedStudent, instituteDetails, password, studentDetails, t]);
+    }, [selectedStudent, instituteDetails, password, hideLogin, studentDetails, t]);
 
     if (isLoading) {
         return <DashboardLoader />;

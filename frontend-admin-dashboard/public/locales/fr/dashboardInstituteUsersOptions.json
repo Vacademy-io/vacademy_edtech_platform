@@ -42,6 +42,7 @@
     "attention": "Attention",
     "confirmPrefix": "Êtes-vous sûr de vouloir supprimer",
     "confirmSuffix": " ?",
+    "accessEnds": "Cette personne sera déconnectée et ne pourra plus se connecter ici. Si elle est aussi apprenante ici, cet accès prend fin également.",
     "confirmButton": "Oui",
     "toast": {
       "success": "L'utilisateur a été supprimé avec succès !"

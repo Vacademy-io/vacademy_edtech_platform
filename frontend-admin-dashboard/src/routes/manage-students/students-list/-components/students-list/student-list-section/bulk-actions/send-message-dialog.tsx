@@ -48,6 +48,7 @@ import { SearchableSelect } from '@/components/design-system/searchable-select';
 import { WhatsAppSenderLine } from '@/components/messaging/WhatsAppSenderLine';
 import { WhatsAppHeaderMediaField } from '@/components/messaging/WhatsAppHeaderMediaField';
 import { useDialogStore } from '../../../../-hooks/useDialogStore';
+import { useLoginsWithheld } from '@/services/learner-login-rights';
 
 // Multi-step compose flow modelled on the side-view IndividualSendDialog (WhatsApp
 // branch), but multi-recipient: variables are resolved per selected student and the
@@ -366,9 +367,10 @@ export const SendWhatsAppDialog = ({
     const usesUsername = Object.values(variableMapping).includes('system:username');
     const usesPassword = Object.values(variableMapping).includes('system:password');
     const needsCredentials = usesUsername || usesPassword;
+    const credentialsWithheld = useLoginsWithheld() && needsCredentials;
 
     useEffect(() => {
-        if (!isSendMessageOpen || !needsCredentials) return;
+        if (!isSendMessageOpen || !needsCredentials || credentialsWithheld) return;
         const userIds = [...new Set(recipients.map((s) => s.user_id).filter(Boolean))];
         if (userIds.length === 0) return;
         let cancelled = false;
@@ -410,7 +412,7 @@ export const SendWhatsAppDialog = ({
             cancelled = true;
             setCredentialsLoading(false);
         };
-    }, [isSendMessageOpen, needsCredentials, recipients]);
+    }, [isSendMessageOpen, needsCredentials, credentialsWithheld, recipients]);
 
     // A blank username/password variable is rejected by WhatsApp, so recipients without the
     // credential a mapping needs are left out of the send and counted instead.
@@ -422,7 +424,8 @@ export const SendWhatsAppDialog = ({
         });
     }, [needsCredentials, usesUsername, usesPassword, recipients, credentialsByUser]);
 
-    const credentialsReady = !needsCredentials || (!credentialsLoading && !credentialsFailed);
+    const credentialsReady =
+        !needsCredentials || (!credentialsWithheld && !credentialsLoading && !credentialsFailed);
     const missingCredentialsCount = credentialsReady
         ? recipients.length - sendableRecipients.length
         : 0;
@@ -794,7 +797,7 @@ export const SendWhatsAppDialog = ({
                 {needsCredentials && (
                     <p
                         className={`pt-2 text-xs ${
-                            credentialsFailed || missingCredentialsCount > 0
+                            credentialsWithheld || credentialsFailed || missingCredentialsCount > 0
                                 ? 'text-danger-600'
                                 : 'text-muted-foreground'
                         }`}
@@ -804,6 +807,8 @@ export const SendWhatsAppDialog = ({
                                 <CircleNotch className="size-3.5 animate-spin" />
                                 {t('variableMappingStep.credentialsLoading', credentialsProgress)}
                             </span>
+                        ) : credentialsWithheld ? (
+                            t('variableMappingStep.credentialsWithheld')
                         ) : credentialsFailed ? (
                             t('variableMappingStep.credentialsFailed')
                         ) : missingCredentialsCount > 0 ? (

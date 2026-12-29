@@ -77,6 +77,7 @@ import {
     hasRecommendedOrder,
     withRecommendedOrder,
 } from '@/lib/capabilities/rail-groups';
+import { useLearnerLoginRights } from '@/services/learner-login-rights';
 // Built inside the component (not module scope) so labels stay reactive to
 // the active locale via t().
 const buildCustomDisplaySections = (t: TFunction): SettingsSectionGroup[] => [
@@ -263,6 +264,9 @@ const LEARNER_MANAGEMENT_DEFAULTS: LearnerManagementSettings = {
     allowSendResetPasswordMail: true,
     showApprovalToggle: false,
     allowEditCredentials: false,
+    // Learners' logins are for admins unless a role is let in here.
+    viewLearnerLogins: false,
+    openLearnerPortal: false,
     allowEditStudentDetails: true,
     allowEditLeadProfile: true,
     // Permanent delete of payments & invoices — OFF by default for every role.
@@ -276,22 +280,38 @@ const LEARNER_MANAGEMENT_DEFAULTS: LearnerManagementSettings = {
 // Built inside the component (not module scope) so labels stay reactive to
 // the active locale via t().
 const buildLearnerManagementOptions = (
-    t: TFunction
+    t: TFunction,
+    loginRightsEnforced: boolean
 ): Array<{
     key: keyof LearnerManagementSettings;
     label: string;
     defaultValue: boolean;
 }> => [
-    {
-        key: 'allowPortalAccess',
-        label: t('learnerManagement.allowPortalAccess'),
-        defaultValue: LEARNER_MANAGEMENT_DEFAULTS.allowPortalAccess,
-    },
-    {
-        key: 'allowViewPassword',
-        label: t('learnerManagement.allowViewPassword'),
-        defaultValue: LEARNER_MANAGEMENT_DEFAULTS.allowViewPassword,
-    },
+    ...(loginRightsEnforced
+        ? [
+              {
+                  key: 'openLearnerPortal' as const,
+                  label: t('learnerManagement.openLearnerPortal'),
+                  defaultValue: LEARNER_MANAGEMENT_DEFAULTS.openLearnerPortal ?? false,
+              },
+              {
+                  key: 'viewLearnerLogins' as const,
+                  label: t('learnerManagement.viewLearnerLogins'),
+                  defaultValue: LEARNER_MANAGEMENT_DEFAULTS.viewLearnerLogins ?? false,
+              },
+          ]
+        : [
+              {
+                  key: 'allowPortalAccess' as const,
+                  label: t('learnerManagement.allowPortalAccess'),
+                  defaultValue: LEARNER_MANAGEMENT_DEFAULTS.allowPortalAccess,
+              },
+              {
+                  key: 'allowViewPassword' as const,
+                  label: t('learnerManagement.allowViewPassword'),
+                  defaultValue: LEARNER_MANAGEMENT_DEFAULTS.allowViewPassword,
+              },
+          ]),
     {
         key: 'allowEditCredentials',
         label: t('learnerManagement.allowEditCredentials'),
@@ -376,7 +396,8 @@ export default function CustomRoleDisplaySettings({
     // active locale instead of being frozen at module-load time.
     const customDisplaySections = buildCustomDisplaySections(t);
     const studentSideViewOptions = buildStudentSideViewOptions(t);
-    const learnerManagementOptions = buildLearnerManagementOptions(t);
+    const loginRightsEnforced = useLearnerLoginRights().data?.enforced ?? false;
+    const learnerManagementOptions = buildLearnerManagementOptions(t, loginRightsEnforced);
 
     // Master switch behind the Downloads course-details tab: off locks that row
     // to hidden here, matching what the course page renders.

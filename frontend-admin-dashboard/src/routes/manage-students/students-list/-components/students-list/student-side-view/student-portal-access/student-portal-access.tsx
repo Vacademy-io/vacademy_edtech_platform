@@ -1,7 +1,4 @@
-import { getActiveRoleDisplaySettingsKey } from '@/lib/auth/instituteUtils';
-import { getInstituteId } from '@/constants/helper';
-import { hasFacultyAssignedPermission } from '@/lib/auth/facultyAccessUtils';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import {
     Key,
     Copy,
@@ -18,17 +15,7 @@ import { MyButton } from '@/components/design-system/button';
 import { useStudentSidebar } from '../../../../-context/selected-student-sidebar-context';
 import { useStudentCredentails } from '@/services/student-list-section/getStudentCredentails';
 import { useDialogStore } from '@/routes/manage-students/students-list/-hooks/useDialogStore';
-import {
-    getDisplaySettingsWithFallback,
-    getDisplaySettingsFromCache,
-} from '@/services/display-settings';
-import {
-    ADMIN_DISPLAY_SETTINGS_KEY,
-    TEACHER_DISPLAY_SETTINGS_KEY,
-    CUSTOM_ROLE_DISPLAY_SETTINGS_KEY,
-    type LearnerManagementSettings,
-} from '@/types/display-settings';
-import { isUserAdmin } from '@/utils/userDetails';
+import { useLearnerLoginAccess } from '@/services/learner-login-rights';
 import { getLearnerPortalAccess, portalRefusalReason } from '@/services/learner-portal-access';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { BatchPicker } from '../BatchPicker';
@@ -44,12 +31,18 @@ export const StudentPortalAccess = ({ isSubmissionTab }: { isSubmissionTab?: boo
     const { openIndividualShareCredentialsDialog } = useDialogStore();
     const { getDetailsFromPackageSessionId } = useInstituteDetailsStore();
     const [copiedField, setCopiedField] = useState<string>('');
-    const [learnerSettings, setLearnerSettings] = useState<LearnerManagementSettings | null>(null);
+    const {
+        canView,
+        canEdit: canEditCredentials,
+        canOpenPortal,
+        canShare,
+        settings: learnerSettings,
+    } = useLearnerLoginAccess();
     const offlineAccessEnabled = useOfflineAccessEnabled();
 
     const userId = isSubmissionTab ? selectedStudent?.id : selectedStudent?.user_id;
     const { data: credentials, isLoading: isCredentialsLoading } = useStudentCredentails({
-        userId: userId || '',
+        userId: canView ? userId || '' : '',
     });
     // `hasPassword` tracks whether a real password value exists, independent of
     // the translated placeholder text shown while loading / not-found — the copy
@@ -91,36 +84,6 @@ export const StudentPortalAccess = ({ isSubmissionTab }: { isSubmissionTab?: boo
         setSelectedPsId(enrollmentPsIds[0] ?? '');
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectedStudent?.user_id]);
-
-    useEffect(() => {
-        const fetchLearnerSettings = async () => {
-            const isAdmin = isUserAdmin();
-            const hasFaculty = hasFacultyAssignedPermission(getInstituteId());
-            const roleKey = getActiveRoleDisplaySettingsKey();
-
-            const cachedSettings = getDisplaySettingsFromCache(roleKey);
-            const settings =
-                cachedSettings?.learnerManagement ||
-                (await getDisplaySettingsWithFallback(roleKey)).learnerManagement;
-
-            if (settings) {
-                setLearnerSettings(settings);
-            }
-        };
-
-        fetchLearnerSettings();
-    }, []);
-
-    // Editing credentials is an admin capability by default; teachers and custom
-    // roles only get it if an admin turns it on for them in Display Settings.
-    // The `??` matters: institutes whose saved settings blob predates this flag
-    // have no key at all, and an admin must still see the button.
-    //
-    // isUserAdmin() reads a cookie and decodes the JWT on every call, so it is
-    // resolved once rather than on each render — the viewer's role cannot change
-    // while this component is mounted.
-    const viewerIsAdmin = useMemo(() => isUserAdmin(), []);
-    const canEditCredentials = learnerSettings?.allowEditCredentials ?? viewerIsAdmin;
 
     // `fieldKey` is an internal identifier used for both the copy-icon toggle
     // state and to look up the translated field name for toasts — kept as a
@@ -213,7 +176,7 @@ export const StudentPortalAccess = ({ isSubmissionTab }: { isSubmissionTab?: boo
                 "view" alone would swallow the Edit button for a role that was
                 granted edit without view. The values below stay behind the view
                 flag; only the Edit action is behind the edit flag. */}
-            {(learnerSettings?.allowViewPassword || canEditCredentials) && (
+            {(canView || canEditCredentials || canShare) && (
                 <div className="group rounded-lg border border-neutral-200/50 bg-gradient-to-br from-white to-primary-50/30 p-3 transition-all duration-200 hover:scale-[1.01] hover:border-primary-200/50 hover:shadow-md">
                     <div className="mb-2 space-y-2">
                         <div className="flex items-center gap-2">
@@ -256,9 +219,8 @@ export const StudentPortalAccess = ({ isSubmissionTab }: { isSubmissionTab?: boo
                                 </MyButton>
                             )}
 
-                            {/* Sharing mails the password out, so it belongs to the
-                                view permission, not the edit one. */}
-                            {learnerSettings?.allowViewPassword && (
+                            {/* Sharing mails the login to the learner. */}
+                            {canShare && (
                                 <MyButton
                                     type="button"
                                     buttonType="secondary"
@@ -281,7 +243,7 @@ export const StudentPortalAccess = ({ isSubmissionTab }: { isSubmissionTab?: boo
 
                     <div className="space-y-1">
                         {/* Username */}
-                        {learnerSettings?.allowViewPassword && (
+                        {canView && (
                             <div className="flex items-start gap-2 rounded-md px-1.5 py-1">
                                 <div className="mt-1.5 size-1 shrink-0 rounded-full bg-neutral-300"></div>
                                 <div className="min-w-0 flex-1 text-xs leading-relaxed text-neutral-700">
@@ -312,7 +274,7 @@ export const StudentPortalAccess = ({ isSubmissionTab }: { isSubmissionTab?: boo
                         )}
 
                         {/* Password */}
-                        {learnerSettings?.allowViewPassword && (
+                        {canView && (
                             <div className="flex items-start gap-2 rounded-md px-1.5 py-1">
                                 <div className="mt-1.5 size-1 shrink-0 rounded-full bg-neutral-300"></div>
                                 <div className="min-w-0 flex-1 text-xs leading-relaxed text-neutral-700">
@@ -345,7 +307,7 @@ export const StudentPortalAccess = ({ isSubmissionTab }: { isSubmissionTab?: boo
 
             {/* Action Buttons Section */}
             <div className="space-y-2">
-                {learnerSettings?.allowPortalAccess && (
+                {canOpenPortal && (
                     <div className="rounded-lg border border-neutral-200/50 bg-gradient-to-br from-white to-blue-50/30 p-3 transition-all duration-200 hover:border-blue-200/50 hover:shadow-md">
                         <div className="mb-2 flex items-center gap-2">
                             <div className="rounded-md bg-gradient-to-br from-blue-50 to-blue-100 p-1.5">
@@ -443,9 +405,10 @@ export const StudentPortalAccess = ({ isSubmissionTab }: { isSubmissionTab?: boo
             )}
 
             {/* Info when no settings enabled */}
-            {!learnerSettings?.allowViewPassword &&
+            {!canView &&
                 !canEditCredentials &&
-                !learnerSettings?.allowPortalAccess &&
+                !canShare &&
+                !canOpenPortal &&
                 !learnerSettings?.allowSendResetPasswordMail && (
                     <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-neutral-200 bg-neutral-50/50 py-12">
                         <Shield className="mb-2 size-8 text-neutral-400" />

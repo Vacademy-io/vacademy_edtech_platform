@@ -52,6 +52,7 @@ import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import type { AttendanceResponseType, ContentType } from './-services/attendance';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { useLoginsWithheld } from '@/services/learner-login-rights';
 
 export const Route = createLazyFileRoute('/study-library/attendance-tracker/')({
     component: RouteComponent,
@@ -394,6 +395,7 @@ function RouteComponent() {
 }
 
 function AttendanceTrackerContent() {
+    const hideLogin = useLoginsWithheld();
     const { t } = useTranslation('studyLibraryAttendanceTrackerIndexLazy');
     const [startDate, setStartDate] = useState<Date | undefined>(subDays(new Date(), 7));
     const [endDate, setEndDate] = useState<Date | undefined>(new Date());
@@ -1275,7 +1277,7 @@ function AttendanceTrackerContent() {
 
                                     <MyDropdown
                                         dropdownList={[
-                                            t('bulk.exportAccountDetails'),
+                                        ...(hideLogin ? [] : [t('bulk.exportAccountDetails')]),
                                             t('bulk.exportData'),
                                         ]}
                                         onSelect={(value) => {

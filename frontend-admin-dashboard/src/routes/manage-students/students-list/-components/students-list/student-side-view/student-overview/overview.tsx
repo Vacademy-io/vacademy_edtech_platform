@@ -77,10 +77,13 @@ export const buildOverviewData = (
         selectedStudent,
         packageSessionDetails,
         password,
+        hideLogin,
     }: {
         selectedStudent: StudentTable | null;
         packageSessionDetails: BatchForSessionType | null;
         password: string;
+        /** Leaves the username and password out. */
+        hideLogin: boolean;
     }
 ): OverviewDetailsType[] => {
     if (selectedStudent == null) return [];
@@ -202,17 +205,25 @@ export const buildOverviewData = (
         {
             headingKey: OverviewSectionKey.AccountCredentials,
             heading: t('sections.accountCredentials'),
-            content: [
-                ...(show('username')
-                    ? [row(OverviewFieldKey.Username, t('fields.username'), selectedStudent.username)]
-                    : []),
-                {
-                    key: OverviewFieldKey.Password,
-                    label: t('fields.password'),
-                    value: password,
-                    isEmpty: !password,
-                },
-            ],
+            content: hideLogin
+                ? []
+                : [
+                      ...(show('username')
+                          ? [
+                                row(
+                                    OverviewFieldKey.Username,
+                                    t('fields.username'),
+                                    selectedStudent.username
+                                ),
+                            ]
+                          : []),
+                      {
+                          key: OverviewFieldKey.Password,
+                          label: t('fields.password'),
+                          value: password,
+                          isEmpty: !password,
+                      },
+                  ],
         },
         {
             headingKey: OverviewSectionKey.GeneralDetails,

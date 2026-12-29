@@ -908,6 +908,9 @@ export function mergeDisplayWithDefaults(
         allowEditCredentials:
             incoming?.learnerManagement?.allowEditCredentials ??
             defLearnerManagement.allowEditCredentials,
+        // Same pass-through. Anything but an explicit `true` is OFF.
+        viewLearnerLogins: incoming?.learnerManagement?.viewLearnerLogins === true,
+        openLearnerPortal: incoming?.learnerManagement?.openLearnerPortal === true,
         // Same pass-through as above, or a saved value is dropped on read. ON unless an admin
         // switched it OFF for the role.
         allowEditStudentDetails:

@@ -39,8 +39,8 @@ import {
 } from '@/constants/urls';
 import { Users, Plus, ArrowLeft, Key, PaperPlaneTilt } from '@phosphor-icons/react';
 import { useStudentCredentails } from '@/services/student-list-section/getStudentCredentails';
-import { getCurrentInstituteId, getActiveRoleDisplaySettingsKey } from '@/lib/auth/instituteUtils';
-import { getDisplaySettingsWithFallback, getDisplaySettingsFromCache } from '@/services/display-settings';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { useLearnerLoginAccess, useLoginsWithheld } from '@/services/learner-login-rights';
 import { useParentSettings } from '@/hooks/use-parent-settings';
 import { useParentLink } from '../../../../-hooks/useParentLink';
 import { GuardianLinkPanel } from '../../../../-components/enroll-bulk/components/GuardianLinkPanel';
@@ -178,21 +178,8 @@ export function StudentParentProfile({ userId }: StudentParentProfileProps) {
     const instituteId = getCurrentInstituteId() ?? '';
     const { enabled: guardianLinkingEnabled } = useParentSettings();
     const { mutateAsync: linkGuardian, isPending: isLinking } = useParentLink();
-    const [allowViewPassword, setAllowViewPassword] = useState<boolean | null>(null);
-
-    useEffect(() => {
-        let cancelled = false;
-        (async () => {
-            const roleKey = getActiveRoleDisplaySettingsKey();
-            const cached = getDisplaySettingsFromCache(roleKey);
-            const settings =
-                cached?.learnerManagement ?? (await getDisplaySettingsWithFallback(roleKey)).learnerManagement;
-            if (!cancelled) setAllowViewPassword(settings?.allowViewPassword ?? false);
-        })();
-        return () => {
-            cancelled = true;
-        };
-    }, []);
+    const { canView: canViewLogins, isLoading: isAccessLoading } = useLearnerLoginAccess();
+    const hideGuardianLogin = useLoginsWithheld();
 
     // noUncheckedIndexedAccess means history[n] is `ViewedPerson | undefined`
     // even right after a length check — resolve it once, explicitly.
@@ -257,7 +244,9 @@ export function StudentParentProfile({ userId }: StudentParentProfileProps) {
     // Called unconditionally (Rules of Hooks) — only *enabled* once we know
     // this profile is a student with a resolved guardian id.
     const guardianId = parentQuery.data?.id ?? '';
-    const credentialsQuery = useStudentCredentails({ userId: guardianId });
+    const credentialsQuery = useStudentCredentails({
+        userId: hideGuardianLogin ? '' : guardianId,
+    });
     // Raw password value (untranslated) kept separately from the display
     // string below — logic (e.g. whether to show a copy button) must branch
     // on this, never on the translated placeholder text.
@@ -269,8 +258,10 @@ export function StudentParentProfile({ userId }: StudentParentProfileProps) {
     // for them and thus no Portal Access tab to see their own credentials in.
     // This is the one place a child-without-enrollment is reachable from at
     // all (pivoted into from the guardian's Linked Children list), so it's
-    // shown here too, gated by the same allowViewPassword display setting.
-    const ownCredentialsQuery = useStudentCredentails({ userId: currentId });
+    // shown here too, to whoever may see learners' logins.
+    const ownCredentialsQuery = useStudentCredentails({
+        userId: canViewLogins ? currentId : '',
+    });
     const guardianPassword = guardianId
         ? guardianRawPassword || (credentialsQuery.isLoading ? t('status.loading') : t('status.passwordNotFound'))
         : null;
@@ -346,7 +337,7 @@ export function StudentParentProfile({ userId }: StudentParentProfileProps) {
     // guardian's own view of their children list). See the ownCredentialsQuery comment above
     // for why this needs to exist here specifically.
     const ownCredentialsBlock =
-        allowViewPassword === false ? (
+        !isAccessLoading && !canViewLogins ? (
             <p className="text-2xs text-muted-foreground">{t('ownLogin.passwordHidden')}</p>
         ) : (
             <ProfileSectionCard icon={Key} heading={t('ownLogin.heading')}>
@@ -568,16 +559,23 @@ export function StudentParentProfile({ userId }: StudentParentProfileProps) {
             >
                 <dl>
                     <ProfileFieldRow label={t('fields.name')} value={guardian.full_name} />
-                    <ProfileFieldRow
-                        label={t('fields.username')}
-                        value={guardian.username}
-                        copied={copiedField === 'username'}
-                        onCopy={
-                            guardian.username
-                                ? () => handleCopy(guardian.username!, 'username', t('toastFields.username'))
-                                : undefined
-                        }
-                    />
+                    {!hideGuardianLogin && (
+                        <ProfileFieldRow
+                            label={t('fields.username')}
+                            value={guardian.username}
+                            copied={copiedField === 'username'}
+                            onCopy={
+                                guardian.username
+                                    ? () =>
+                                          handleCopy(
+                                              guardian.username!,
+                                              'username',
+                                              t('toastFields.username')
+                                          )
+                                    : undefined
+                            }
+                        />
+                    )}
                     <ProfileFieldRow
                         label={t('fields.email')}
                         value={guardian.email}
@@ -589,16 +587,23 @@ export function StudentParentProfile({ userId }: StudentParentProfileProps) {
                         }
                     />
                     <ProfileFieldRow label={t('fields.mobile')} value={guardian.mobile_number} />
-                    <ProfileFieldRow
-                        label={t('fields.password')}
-                        value={guardianPassword}
-                        copied={copiedField === 'password'}
-                        onCopy={
-                            guardianRawPassword
-                                ? () => handleCopy(guardianRawPassword, 'password', t('toastFields.password'))
-                                : undefined
-                        }
-                    />
+                    {!hideGuardianLogin && (
+                        <ProfileFieldRow
+                            label={t('fields.password')}
+                            value={guardianPassword}
+                            copied={copiedField === 'password'}
+                            onCopy={
+                                guardianRawPassword
+                                    ? () =>
+                                          handleCopy(
+                                              guardianRawPassword,
+                                              'password',
+                                              t('toastFields.password')
+                                          )
+                                    : undefined
+                            }
+                        />
+                    )}
                 </dl>
             </ProfileSectionCard>
         </div>

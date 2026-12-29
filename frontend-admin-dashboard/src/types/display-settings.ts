@@ -349,6 +349,12 @@ export interface LearnerManagementSettings {
     // Only meaningful when allowViewPassword is on — the card it lives in is
     // hidden otherwise.
     allowEditCredentials?: boolean;
+    // Teacher and custom roles, where the server enforces who may use learners' logins: seeing a
+    // learner's username and password, and opening the learner's portal. Admins always may; any
+    // other role only when an admin switched it ON here, so absent means OFF. They replace
+    // allowViewPassword and allowPortalAccess there, which were ON for every role by default.
+    viewLearnerLogins?: boolean;
+    openLearnerPortal?: boolean;
     // Edit Details on a learner's profile side view: rewrites their name, email, phone, guardian
     // and custom-field answers. ON when absent, which is how every institute works today; an
     // admin switches it OFF per role. Admins always have it. The server enforces the same rule.

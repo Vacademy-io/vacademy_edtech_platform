@@ -42,6 +42,7 @@
     "attention": "Attention",
     "confirmPrefix": "Are you sure you want to delete",
     "confirmSuffix": "?",
+    "accessEnds": "They will be signed out and can no longer sign in here. If they are also a learner here, that access ends too.",
     "confirmButton": "Yes",
     "toast": {
       "success": "User has been deleted successfully!"

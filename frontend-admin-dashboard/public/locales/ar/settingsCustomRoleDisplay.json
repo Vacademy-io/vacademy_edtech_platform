@@ -158,6 +158,8 @@
         "allowPortalAccess": "السماح بالوصول إلى بوابة المتعلم",
         "allowViewPassword": "السماح بعرض كلمة مرور المتعلم",
         "allowEditCredentials": "السماح بتعديل اسم المستخدم وكلمة المرور للمتعلم",
+        "openLearnerPortal": "السماح بفتح بوابة المتعلم",
+        "viewLearnerLogins": "السماح بعرض اسم المستخدم وكلمة المرور للمتعلم",
         "allowSendResetPasswordMail": "السماح بإرسال بريد إعادة تعيين كلمة المرور",
         "showApprovalToggle": "إظهار مفتاح طلبات الموافقة في قائمة المتعلمين",
         "allowDeletePayments": "السماح بالحذف النهائي للمدفوعات والفواتير (لا يمكن التراجع عنه)",

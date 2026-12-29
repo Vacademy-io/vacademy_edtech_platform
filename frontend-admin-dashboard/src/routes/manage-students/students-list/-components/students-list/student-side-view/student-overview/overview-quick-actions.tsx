@@ -10,6 +10,7 @@ import { IndividualSendDialog } from '../student-email-notifications/individual-
 import { InitiateReportDialog } from '../student-reports/InitiateReportDialog';
 import { EditStudentDetails } from './EditStudentDetails';
 import { useCanEditStudentDetails } from './use-can-edit-student-details';
+import { useLoginsWithheld } from '@/services/learner-login-rights';
 
 type ActiveDialog = 'none' | 'email' | 'whatsapp';
 
@@ -40,6 +41,7 @@ export const OverviewQuickActions = ({
     const { getCredentials } = useStudentCredentialsStore();
     const [active, setActive] = useState<ActiveDialog>('none');
     const canEditStudentDetails = useCanEditStudentDetails();
+    const hideLogin = useLoginsWithheld();
 
     if (!student) return null;
 
@@ -89,14 +91,12 @@ export const OverviewQuickActions = ({
                     </MyButton>
                 )}
                 <InitiateReportDialog onSuccess={onReportSuccess ?? (() => {})} />
-                <MyButton
-                    buttonType="text"
-                    scale="small"
-                    onClick={handleCopyCredentials}
-                >
-                    <Copy className="size-3.5" />
-                    {t('buttons.copyCredentials')}
-                </MyButton>
+                {!hideLogin && (
+                    <MyButton buttonType="text" scale="small" onClick={handleCopyCredentials}>
+                        <Copy className="size-3.5" />
+                        {t('buttons.copyCredentials')}
+                    </MyButton>
+                )}
             </div>
 
             {active === 'email' && (

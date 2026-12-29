@@ -523,6 +523,7 @@ const DeleteUserComponent: React.FC<DeleteUserComponentProps> = ({
                     <span className="text-primary-500">{student.full_name}</span>
                     {t('deleteUser.confirmSuffix')}
                 </h1>
+                <p className="text-body text-neutral-600">{t('deleteUser.accessEnds')}</p>
                 <div className="flex justify-end">
                     <MyButton
                         type="button"

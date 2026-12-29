@@ -28,6 +28,7 @@ import { SendMessageDialog } from './bulk-actions/bulk-actions-component/send-me
 import { SendEmailDialog } from './bulk-actions/bulk-actions-component/send-email-dialog';
 import { AcceptRequestDialog } from './bulk-actions/bulk-actions-component/accept-request-dialog';
 import { DeclineRequestDialog } from './bulk-actions/bulk-actions-component/decline-request-dialog';
+import { useLoginsWithheld } from '@/services/learner-login-rights';
 
 export interface EnrollRequestsInterface {
     name: string;
@@ -53,6 +54,7 @@ export interface EnrollRequestsInterface {
 
 export const EnrollRequests = () => {
     const { t } = useTranslation('manageStudentsEnrollRequests');
+    const hideLogin = useLoginsWithheld();
     const instituteId = getInstituteId();
     const { page, handlePageChange } = usePaginationState({
         initialPage: 0,
@@ -397,7 +399,10 @@ export const EnrollRequests = () => {
                                 }}
                                 columns={getEnrollRequestColumns()}
                                 tableState={{
-                                    columnVisibility: getEnrollRequestColumnsVisibility(),
+                                    columnVisibility: {
+                                        ...getEnrollRequestColumnsVisibility(),
+                                        ...(hideLogin && { username: false, password: false }),
+                                    },
                                 }}
                                 columnWidths={STUDENT_LIST_COLUMN_WIDTHS}
                                 rowSelection={currentPageSelection}

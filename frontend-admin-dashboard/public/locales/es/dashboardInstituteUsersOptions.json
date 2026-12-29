@@ -42,6 +42,7 @@
         "attention": "Atención",
         "confirmPrefix": "¿Está seguro de que desea eliminar a",
         "confirmSuffix": "?",
+        "accessEnds": "Se cerrará su sesión y ya no podrá iniciar sesión aquí. Si también es estudiante aquí, ese acceso termina también.",
         "confirmButton": "Sí",
         "toast": {
             "success": "¡El usuario se eliminó correctamente!"

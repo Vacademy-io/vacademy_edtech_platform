@@ -17,6 +17,7 @@ import {
     type ExportColumn,
 } from '../../../-utils/student-export';
 import { nudgeAssistant } from '@/components/vacademy-assistant/page-ask';
+import { useLoginsWithheld } from '@/services/learner-login-rights';
 
 interface ExportColumnsDialogProps {
     open: boolean;
@@ -42,7 +43,16 @@ export const ExportColumnsDialog = ({
 
     // Recompute on open so column labels always reflect the latest naming
     // settings (Course/Level/Session/Learner custom terms).
-    const columns = useMemo(() => getStudentExportColumns(t), [open, t]);
+    // The username and password columns are offered only to whoever may see logins.
+    const hideLogin = useLoginsWithheld();
+    const columns = useMemo(
+        () =>
+            getStudentExportColumns(t).filter(
+                (col) => !hideLogin || (col.id !== 'username' && col.id !== 'password')
+            ),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [open, t, hideLogin]
+    );
     const groupedColumns = useMemo(() => {
         const groups = new Map<string, ExportColumn[]>();
         columns.forEach((col) => {

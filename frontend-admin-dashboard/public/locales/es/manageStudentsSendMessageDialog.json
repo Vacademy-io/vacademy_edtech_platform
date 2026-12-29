@@ -46,6 +46,7 @@
         "skippedNotice_other": "({{count}} omitidos: sin número de móvil)"
     },
     "variableMappingStep": {
+        "credentialsWithheld": "Tu rol no puede ver los datos de acceso, por lo que no se puede enviar desde aquí un mensaje que los contenga. Un administrador puede permitirlo en la configuración de visualización.",
         "noVariables": "No hay variables que asignar. Puedes continuar.",
         "mapHint": "Asigna cada variable de la plantilla a un campo del estudiante o define un valor fijo. Los valores se resuelven por estudiante al enviar.",
         "columnVariable": "Variable",

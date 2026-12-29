@@ -26,6 +26,7 @@ import { useLeadSettings } from '@/hooks/use-lead-settings';
 import { AssignCounselorToLeadDialog } from '@/components/shared/assign-counselor-to-lead-dialog';
 import { getSystemFieldColumnVisibility } from '@/components/design-system/utils/constants/system-field-columns';
 import { getCustomFieldSettings } from '@/services/custom-field-settings';
+import { useLoginsWithheld } from '@/services/learner-login-rights';
 
 /** Per-browser column layout, same keys convention as Manage Payments / sub-orgs. */
 const COLUMN_PREFS_KEY = 'contacts:hidden-columns';
@@ -48,6 +49,7 @@ const DETAILS_COLUMN_ID = 'details';
 const LOCKED_COLUMN_IDS = new Set(['user.full_name']);
 
 export const ContactsListSection = () => {
+    const hideLogin = useLoginsWithheld();
     const { setNavHeading } = useNavHeadingStore();
     const filters = useContactFilters();
     const { contactTableData, isLoading, error, handleSort, handlePageChange, page } =
@@ -140,7 +142,10 @@ export const ContactsListSection = () => {
     // A system field switched off in Settings → Custom Fields stays off and is not offered in
     // Manage Column either; turning it back on belongs to that setting. Read on every render,
     // like before, so the refreshed settings cache takes effect.
-    const systemVisibility = getSystemFieldColumnVisibility();
+    const systemVisibility = {
+        ...getSystemFieldColumnVisibility(),
+        ...(hideLogin && { username: false }),
+    } as Record<string, boolean>;
     const systemHidden = new Set(
         SYSTEM_FIELD_ACCESSORS.filter((accessor) => systemVisibility[accessor] === false).map(
             (accessor) => `user.${accessor}`

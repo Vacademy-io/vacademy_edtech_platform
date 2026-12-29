@@ -93,6 +93,7 @@
         "previewAlt": "Header preview"
     },
     "variableMappingStep": {
+        "credentialsWithheld": "Your role can't see login details, so a message that contains them can't be sent from here. An admin can allow it in Settings, under Display Settings.",
         "noVariables": "No variables to map. You can proceed.",
         "mapHint": "Map each placeholder to a learner field, or enter a literal value.",
         "columnVariable": "Variable",

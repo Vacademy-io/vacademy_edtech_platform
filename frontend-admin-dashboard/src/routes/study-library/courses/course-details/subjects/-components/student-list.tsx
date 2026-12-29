@@ -43,6 +43,7 @@ import {
     getCustomFieldSettingsFromCache,
     getCustomFieldSettings,
 } from '@/services/custom-field-settings';
+import { useLoginsWithheld } from '@/services/learner-login-rights';
 
 const Students = ({
     packageSessionId,
@@ -215,6 +216,7 @@ const Students = ({
     }).filter((f) => !roleHiddenColumns.has(f.id === 'cities' ? 'city' : 'region'));
 
     const { t: tAllFilters } = useTranslation('manageStudentsAllFilters');
+    const hideLogin = useLoginsWithheld();
     const filters = [
         ...withLocationFiltersAfterGender(
             GetFilterData(tAllFilters, instituteDetails, currentSession?.id).filter(
@@ -374,6 +376,7 @@ const Students = ({
                                                 // not opted in for this role, then filter-driven
                                                 // overrides.
                                                 const base = getColumnsVisibility();
+                                                if (hideLogin) base.username = false;
                                                 roleHiddenColumns.forEach((accessor) => {
                                                     base[accessor] = false;
                                                 });

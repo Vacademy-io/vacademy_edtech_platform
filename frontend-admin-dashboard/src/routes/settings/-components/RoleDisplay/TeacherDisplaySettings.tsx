@@ -77,6 +77,7 @@ import {
     hasRecommendedOrder,
     withRecommendedOrder,
 } from '@/lib/capabilities/rail-groups';
+import { useLearnerLoginRights } from '@/services/learner-login-rights';
 function getTeacherDisplaySections(t: TFunction): SettingsSectionGroup[] {
     return [
         {
@@ -268,6 +269,9 @@ const LEARNER_MANAGEMENT_DEFAULTS: LearnerManagementSettings = {
     allowSendResetPasswordMail: true,
     showApprovalToggle: false,
     allowEditCredentials: false,
+    // Learners' logins are for admins unless a role is let in here.
+    viewLearnerLogins: false,
+    openLearnerPortal: false,
     allowEditStudentDetails: true,
     allowEditLeadProfile: true,
     // Permanent delete of payments & invoices — OFF by default for every role.
@@ -277,23 +281,39 @@ const LEARNER_MANAGEMENT_DEFAULTS: LearnerManagementSettings = {
 };
 
 function getLearnerManagementOptions(
-    t: TFunction
+    t: TFunction,
+    loginRightsEnforced: boolean
 ): Array<{
     key: keyof LearnerManagementSettings;
     label: string;
     defaultValue: boolean;
 }> {
     return [
-        {
-            key: 'allowPortalAccess',
-            label: t('learnerManagementOptions.allowPortalAccess'),
-            defaultValue: LEARNER_MANAGEMENT_DEFAULTS.allowPortalAccess,
-        },
-        {
-            key: 'allowViewPassword',
-            label: t('learnerManagementOptions.allowViewPassword'),
-            defaultValue: LEARNER_MANAGEMENT_DEFAULTS.allowViewPassword,
-        },
+        ...(loginRightsEnforced
+            ? [
+                  {
+                      key: 'openLearnerPortal' as const,
+                      label: t('learnerManagementOptions.openLearnerPortal'),
+                      defaultValue: LEARNER_MANAGEMENT_DEFAULTS.openLearnerPortal ?? false,
+                  },
+                  {
+                      key: 'viewLearnerLogins' as const,
+                      label: t('learnerManagementOptions.viewLearnerLogins'),
+                      defaultValue: LEARNER_MANAGEMENT_DEFAULTS.viewLearnerLogins ?? false,
+                  },
+              ]
+            : [
+                  {
+                      key: 'allowPortalAccess' as const,
+                      label: t('learnerManagementOptions.allowPortalAccess'),
+                      defaultValue: LEARNER_MANAGEMENT_DEFAULTS.allowPortalAccess,
+                  },
+                  {
+                      key: 'allowViewPassword' as const,
+                      label: t('learnerManagementOptions.allowViewPassword'),
+                      defaultValue: LEARNER_MANAGEMENT_DEFAULTS.allowViewPassword,
+                  },
+              ]),
         {
             key: 'allowEditCredentials',
             label: t('learnerManagementOptions.allowEditCredentials'),
@@ -352,7 +372,8 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
     );
     const TEACHER_DISPLAY_SECTIONS = getTeacherDisplaySections(t);
     const STUDENT_SIDE_VIEW_OPTIONS = getStudentSideViewOptions(t);
-    const LEARNER_MANAGEMENT_OPTIONS = getLearnerManagementOptions(t);
+    const loginRightsEnforced = useLearnerLoginRights().data?.enforced ?? false;
+    const LEARNER_MANAGEMENT_OPTIONS = getLearnerManagementOptions(t, loginRightsEnforced);
     const [settings, setSettings] = useState<DisplaySettingsData | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [hasChanges, setHasChanges] = useState(false);

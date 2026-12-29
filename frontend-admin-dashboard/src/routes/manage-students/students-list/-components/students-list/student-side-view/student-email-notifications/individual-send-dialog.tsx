@@ -64,6 +64,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { useTranslation } from 'react-i18next';
 import { isServerResolvedEmailVariable } from '@/lib/email-templates/server-resolved-variables';
 import type { TFunction } from 'i18next';
+import { useLoginsWithheld } from '@/services/learner-login-rights';
 
 type Channel = 'EMAIL' | 'WHATSAPP';
 
@@ -506,8 +507,13 @@ export function IndividualSendDialog({
     const needsCredentials = Object.values(variableMapping).some((m) =>
         CREDENTIAL_MAPPINGS.includes(m)
     );
+    // A message must not go out with its login left blank, so this one cannot be sent from here.
+    const credentialsWithheld = useLoginsWithheld() && needsCredentials;
     const credentialsQuery = useStudentCredentails({
-        userId: open && needsCredentials ? student?.user_id || student?.id || '' : '',
+        userId:
+            open && needsCredentials && !credentialsWithheld
+                ? student?.user_id || student?.id || ''
+                : '',
     });
     const credentials = credentialsQuery.data;
     const credentialsPending = needsCredentials && credentialsQuery.isFetching;
@@ -602,7 +608,8 @@ export function IndividualSendDialog({
                 case 2:
                     return subject.trim() !== '' && body.trim() !== '';
                 case 3:
-                    return !credentialsPending && !referralPending; // mapping optional
+                    // mapping optional
+                    return !credentialsWithheld && !credentialsPending && !referralPending;
                 default:
                     return false;
             }
@@ -617,6 +624,7 @@ export function IndividualSendDialog({
                 return (
                     !headerUploading &&
                     (!waHeaderKind || headerMediaUrl.trim() !== '') &&
+                    !credentialsWithheld &&
                     !credentialsPending &&
                     !referralPending
                 );
@@ -633,6 +641,7 @@ export function IndividualSendDialog({
         waHeaderKind,
         headerMediaUrl,
         headerUploading,
+        credentialsWithheld,
         credentialsPending,
         referralPending,
     ]);
@@ -1085,6 +1094,11 @@ export function IndividualSendDialog({
                     {t('variableMappingStep.mapHint')}
                 </p>
                 {serverFilledNote}
+                {credentialsWithheld && (
+                    <p className="mb-3 text-sm text-danger-600">
+                        {t('variableMappingStep.credentialsWithheld')}
+                    </p>
+                )}
                 <div className="rounded-md border">
                     {/* `minmax(0,...)` on every column lets long content (e.g. emails)
                         truncate inside the cell instead of forcing the row wider than

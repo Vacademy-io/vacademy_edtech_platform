@@ -48,8 +48,8 @@ import {
 import { AsyncSearchableSelect } from '@/components/design-system/async-searchable-select';
 import PhoneNumberInput from '@/components/design-system/phone-number-input';
 import { formatDate } from '@/lib/formatters';
-import { getCurrentInstituteId, getActiveRoleDisplaySettingsKey } from '@/lib/auth/instituteUtils';
-import { getDisplaySettingsWithFallback, getDisplaySettingsFromCache } from '@/services/display-settings';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { useLearnerLoginAccess } from '@/services/learner-login-rights';
 import { useStudentCredentails } from '@/services/student-list-section/getStudentCredentails';
 import {
     ProfileSectionCard,
@@ -348,27 +348,15 @@ function StartOnboardingDialog({
  * create_student on any step) never gets a `student` row/enrollment, so there's no
  * manage-students entry -- and thus no side-view/Portal Access tab -- to find credentials in
  * otherwise. Reuses the same userId-only credentials lookup Portal Access uses, and respects the
- * same institute-level allowViewPassword display setting.
+ * same rights as Portal Access.
  */
 function ResolvedSubjectCredentials({ userId }: { userId: string }) {
     const { t } = useTranslation('manageStudentsOnboardingProfile');
-    const [allowViewPassword, setAllowViewPassword] = useState<boolean | null>(null);
+    const { canView, isLoading: isAccessLoading } = useLearnerLoginAccess();
 
-    useEffect(() => {
-        let cancelled = false;
-        (async () => {
-            const roleKey = getActiveRoleDisplaySettingsKey();
-            const cached = getDisplaySettingsFromCache(roleKey);
-            const settings =
-                cached?.learnerManagement ?? (await getDisplaySettingsWithFallback(roleKey)).learnerManagement;
-            if (!cancelled) setAllowViewPassword(settings?.allowViewPassword ?? false);
-        })();
-        return () => {
-            cancelled = true;
-        };
-    }, []);
-
-    const { data: credentials, isLoading } = useStudentCredentails({ userId });
+    const { data: credentials, isLoading } = useStudentCredentails({
+        userId: canView ? userId : '',
+    });
 
     const handleCopy = async (text: string, label: string) => {
         try {
@@ -379,14 +367,14 @@ function ResolvedSubjectCredentials({ userId }: { userId: string }) {
         }
     };
 
-    if (allowViewPassword === false) {
+    if (!isAccessLoading && !canView) {
         return (
             <p className="mt-1.5 text-2xs text-success-600">
                 {t('credentials.passwordVisibilityOff')}
             </p>
         );
     }
-    if (allowViewPassword === null || isLoading) {
+    if (isAccessLoading || isLoading) {
         return <p className="mt-1.5 text-2xs text-success-600">{t('credentials.loading')}</p>;
     }
 

@@ -978,6 +978,7 @@ export const GET_USER_CREDENTIALS = `${BASE_URL}/auth-service/v1/user/user-crede
 export const EDIT_STUDENT_DETAILS = `${BASE_URL}/admin-core-service/learner/info/v1/edit`;
 export const EDIT_LEARNER_DETAILS = `${BASE_URL}/admin-core-service/learner/info/v1/profile`;
 export const USERS_CREDENTIALS = `${BASE_URL}/auth-service/v1/user/users-credential`;
+export const LEARNER_LOGIN_RIGHTS = `${BASE_URL}/auth-service/v1/user/learner-login-rights`;
 export const EXPORT_ACCOUNT_DETAILS = `${BASE_URL}/admin-core-service/institute/institute_learner/get/v1/basic-details-csv`;
 
 //slides endpoints

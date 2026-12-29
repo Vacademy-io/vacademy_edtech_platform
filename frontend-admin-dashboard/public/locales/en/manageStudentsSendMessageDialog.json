@@ -43,6 +43,7 @@
         "skippedNotice_other": "({{count}} skipped — no mobile number)"
     },
     "variableMappingStep": {
+        "credentialsWithheld": "Your role can't see login details, so a message that contains them can't be sent from here. An admin can allow it in Settings, under Display Settings.",
         "noVariables": "No variables to map. You can proceed.",
         "mapHint": "Map each template variable to a student field, or set a fixed value. Values are resolved per student on send.",
         "columnVariable": "Variable",
