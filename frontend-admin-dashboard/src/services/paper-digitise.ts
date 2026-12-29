@@ -82,6 +82,11 @@ export interface PaperChoiceGroup {
     question_numbers?: string[];
     attempt: number;
     policy: ChoicePolicy;
+    /**
+     * Whole questions whose parts were read as separate questions ("attempt any FOUR of
+     * Q3-Q8", each with parts): positions per question. `attempt` then counts these.
+     */
+    units?: number[][];
 }
 
 /** A choice as sent with the adopted questions, by question id. */
@@ -90,6 +95,8 @@ export interface AdoptedChoiceGroup {
     question_ids: string[];
     attempt: number;
     policy: ChoicePolicy;
+    /** As `PaperChoiceGroup.units`, by question id. */
+    units?: string[][];
 }
 
 export interface DigitisedPaper {

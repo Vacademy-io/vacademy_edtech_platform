@@ -1,6 +1,7 @@
 // "Attempt any N": the totals and checks the dialog shows before saving. The
 // server computes the real ones the same way (every compulsory question, plus
-// the N highest-marked questions of each choice).
+// the N highest-marked questions of each choice). A choice with units picks
+// whole questions whose parts are separate questions: N of those count.
 
 import type { ChoiceGroup, ChoicePolicy } from '@/services/assessment-choice-groups';
 import type { QuestionData } from '@/types/assessments/assessment-steps';
@@ -21,6 +22,8 @@ export interface ChoiceDraft {
     questionIds: string[];
     attempt: string;
     policy: ChoicePolicy;
+    /** Whole questions read as parts; `attempt` counts these. */
+    units?: string[][];
 }
 
 export type ChoiceError = 'pickTwo' | 'attemptRange';
@@ -62,22 +65,43 @@ export const toChoiceQuestions = (
     );
 };
 
+/**
+ * What a choice picks from: its units (whole questions) limited to its questions, each
+ * question left out of every unit on its own; without units, each question alone. As
+ * the server reads them.
+ */
+export const choiceUnits = (questionIds: string[], units?: string[][] | null): string[][] => {
+    if (!units || units.length === 0) return questionIds.map((id) => [id]);
+    const members = new Set(questionIds);
+    const placed = new Set<string>();
+    const out = units
+        .map((unit) => unit.filter((id) => members.has(id) && !placed.has(id) && placed.add(id)))
+        .filter((unit) => unit.length > 0);
+    return [...out, ...questionIds.filter((id) => !placed.has(id)).map((id) => [id])];
+};
+
 /** What a choice's questions add up to beyond what the choice is out of. */
 export const leftOutMarks = (
     questionIds: string[],
     attempt: number,
-    marksById: Map<string, number>
+    marksById: Map<string, number>,
+    units?: string[][] | null
 ): number =>
-    questionIds
-        .map((id) => marksById.get(id) ?? 0)
+    choiceUnits(questionIds, units)
+        .map((unit) => unit.reduce((sum, id) => sum + (marksById.get(id) ?? 0), 0))
         .sort((a, b) => b - a)
         .slice(Math.max(attempt, 0))
         .reduce((sum, m) => sum + m, 0);
 
+/** How many questions (or whole questions, with units) the choice picks from. */
+export const choiceCount = (draft: Pick<ChoiceDraft, 'questionIds' | 'units'>): number =>
+    choiceUnits(draft.questionIds, draft.units).length;
+
 export const draftError = (draft: ChoiceDraft): ChoiceError | null => {
-    if (draft.questionIds.length < 2) return 'pickTwo';
+    const count = choiceCount(draft);
+    if (count < 2) return 'pickTwo';
     const attempt = Number(draft.attempt);
-    if (!Number.isInteger(attempt) || attempt < 1 || attempt >= draft.questionIds.length) {
+    if (!Number.isInteger(attempt) || attempt < 1 || attempt >= count) {
         return 'attemptRange';
     }
     return null;
@@ -89,7 +113,10 @@ export const paperTotals = (questions: ChoiceQuestion[], drafts: ChoiceDraft[]) 
     const all = questions.reduce((sum, q) => sum + q.marks, 0);
     const leftOut = drafts
         .filter((d) => !draftError(d))
-        .reduce((sum, d) => sum + leftOutMarks(d.questionIds, Number(d.attempt), marksById), 0);
+        .reduce(
+            (sum, d) => sum + leftOutMarks(d.questionIds, Number(d.attempt), marksById, d.units),
+            0
+        );
     return { all: round(all), paper: round(all - leftOut) };
 };
 
@@ -105,7 +132,7 @@ export const sectionTotalWithChoices = (
     const all = questions.reduce((sum, q) => sum + q.marks, 0);
     const leftOut = groups
         .filter((g) => marksById.has(g.question_ids[0] ?? ''))
-        .reduce((sum, g) => sum + leftOutMarks(g.question_ids, g.attempt, marksById), 0);
+        .reduce((sum, g) => sum + leftOutMarks(g.question_ids, g.attempt, marksById, g.units), 0);
     return round(all - leftOut);
 };
 
@@ -117,6 +144,7 @@ export const toDrafts = (groups: ChoiceGroup[], questions: ChoiceQuestion[]): Ch
         questionIds: g.question_ids.filter((id) => onPaper.has(id)),
         attempt: String(g.attempt),
         policy: g.policy,
+        ...(g.units && g.units.length > 0 ? { units: g.units } : {}),
     }));
 };
 
@@ -126,6 +154,8 @@ export const toGroups = (drafts: ChoiceDraft[]): ChoiceGroup[] =>
         question_ids: d.questionIds,
         attempt: Number(d.attempt),
         policy: d.policy,
+        // Kept as read; the server limits them to the questions picked here.
+        ...(d.units && d.units.length > 0 ? { units: d.units } : {}),
     }));
 
 /** "Q2, Q3, Q4", with the section name in front when the paper has more than one. */
@@ -141,6 +171,28 @@ export const describeQuestions = (questionIds: string[], questions: ChoiceQuesti
     return [...bySection]
         .map(([name, list]) => (multiSection ? `${name}: ${list.join(', ')}` : list.join(', ')))
         .join(' · ');
+};
+
+/**
+ * A choice's questions for a summary line: with units, one entry per whole question
+ * ("Q21–Q23, Q24–Q26"); without, as `describeQuestions`.
+ */
+export const describeChoice = (
+    questionIds: string[],
+    units: string[][] | null | undefined,
+    questions: ChoiceQuestion[]
+): string => {
+    if (!units || units.length === 0) return describeQuestions(questionIds, questions);
+    const byId = new Map(questions.map((q) => [q.id, q]));
+    return choiceUnits(questionIds, units)
+        .map((unit) => unit.map((id) => byId.get(id)).filter((q): q is ChoiceQuestion => !!q))
+        .filter((unit) => unit.length > 0)
+        .map((unit) =>
+            unit.length === 1
+                ? `Q${unit[0]!.number}`
+                : `Q${unit[0]!.number}–Q${unit[unit.length - 1]!.number}`
+        )
+        .join(', ');
 };
 
 const round = (value: number) => Math.round(value * 100) / 100;

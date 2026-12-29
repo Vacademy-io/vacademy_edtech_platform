@@ -9,6 +9,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import type { ChoiceGroup, ChoicePolicy } from '@/services/assessment-choice-groups';
 import { cn } from '@/lib/utils';
 import {
+    choiceCount,
     draftError,
     paperTotals,
     toDrafts,
@@ -195,7 +196,7 @@ export const AttemptAnyNDialog = ({ questions, saved, isSaving, onClose, onSave 
                             {error && (
                                 <p className="text-body text-danger-600">
                                     {t(`errors.${error}`, {
-                                        max: Math.max(draft.questionIds.length - 1, 1),
+                                        max: Math.max(choiceCount(draft) - 1, 1),
                                     })}
                                 </p>
                             )}

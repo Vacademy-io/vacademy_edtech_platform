@@ -18,6 +18,11 @@ export interface ChoiceGroup {
     question_ids: string[];
     attempt: number;
     policy: ChoicePolicy;
+    /**
+     * Whole questions whose parts are separate questions ("attempt any FOUR of Q3-Q8",
+     * each with parts): `attempt` counts these. Absent = each question alone.
+     */
+    units?: string[][];
 }
 
 export interface ChoiceGroupsView {
@@ -57,6 +62,7 @@ export const saveChoiceGroups = async (
                 question_ids: g.question_ids,
                 attempt: g.attempt,
                 policy: g.policy,
+                ...(g.units && g.units.length > 0 ? { units: g.units } : {}),
             })),
         },
         { params: { assessmentId } }
