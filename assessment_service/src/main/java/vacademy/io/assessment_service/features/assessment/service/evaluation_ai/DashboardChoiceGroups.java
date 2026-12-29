@@ -29,6 +29,11 @@ import java.util.Set;
  * <p>An assessment with no group is untouched by everything here: no choice is sent to
  * ai_service, no question is left out of a total, and the paper's maximum stays the sum
  * of its questions.
+ *
+ * <p>A group may carry units: whole questions whose parts were read as separate questions
+ * ("Section B: attempt any FOUR of Q3-Q8", each with parts (i)-(iii)). Its attempt then
+ * counts units, a unit's marks are its parts' added up, and a unit counts or not with all
+ * its parts. Without units every question is a unit of its own, as before.
  */
 @Slf4j
 @Component
@@ -105,6 +110,7 @@ public class DashboardChoiceGroups {
             m.put("question_ids", g.questionIds());
             m.put("attempt", g.attempt());
             m.put("policy", g.policy());
+            if (g.units() != null && !g.units().isEmpty()) m.put("units", g.units());
             out.add(m);
         }
         request.setChoiceGroups(out);
@@ -132,23 +138,79 @@ public class DashboardChoiceGroups {
         }
         Set<String> out = new HashSet<>();
         for (ChoiceGroupStore.ChoiceGroupRow g : groups) {
-            List<AiQuestionEvaluation> members = new ArrayList<>();
-            for (String id : g.questionIds()) {
-                AiQuestionEvaluation row = byQuestion.get(id);
-                if (row != null) members.add(row);
+            List<List<AiQuestionEvaluation>> members = new ArrayList<>();
+            for (List<String> unit : units(g)) {
+                List<AiQuestionEvaluation> parts = new ArrayList<>();
+                for (String id : unit) {
+                    AiQuestionEvaluation row = byQuestion.get(id);
+                    if (row != null) parts.add(row);
+                }
+                if (!parts.isEmpty()) members.add(parts);
             }
             if (g.attempt() <= 0 || members.size() <= g.attempt()) continue;
-            List<AiQuestionEvaluation> counted = FIRST.equals(g.policy()) ? firstN(members, g.attempt())
+            List<List<AiQuestionEvaluation>> counted = FIRST.equals(g.policy()) ? firstN(members, g.attempt())
                     : bestN(members, g.attempt());
-            for (AiQuestionEvaluation m : members) {
-                if (!counted.contains(m)) out.add(m.getQuestion().getId());
+            for (List<AiQuestionEvaluation> unit : members) {
+                if (counted.contains(unit)) continue;
+                for (AiQuestionEvaluation m : unit) out.add(m.getQuestion().getId());
             }
         }
         return out;
     }
 
-    /** A group as the teacher (or the paper reader) set it: question ids in paper order. */
-    public record GroupInput(String label, List<String> questionIds, Integer attempt, String policy) {
+    /**
+     * A group as the teacher (or the paper reader) set it: question ids in paper order and,
+     * optionally, the units (whole questions) they form.
+     */
+    public record GroupInput(String label, List<String> questionIds, Integer attempt, String policy,
+            List<List<String>> units) {
+
+        /** A group of single questions (no units). */
+        public GroupInput(String label, List<String> questionIds, Integer attempt, String policy) {
+            this(label, questionIds, attempt, policy, null);
+        }
+    }
+
+    /**
+     * The group's units: whole questions, each the ids of its parts. Without units, each
+     * question alone. A question left out of every unit is a unit of its own; one listed
+     * twice keeps its first place; a unit naming no question of the group is dropped.
+     */
+    public static List<List<String>> units(ChoiceGroupStore.ChoiceGroupRow group) {
+        return units(group.questionIds(), group.units());
+    }
+
+    static List<List<String>> units(List<String> questionIds, List<List<String>> units) {
+        List<String> members = questionIds == null ? List.of()
+                : questionIds.stream().filter(id -> id != null && !id.isBlank()).distinct().toList();
+        List<List<String>> out = new ArrayList<>();
+        if (units == null || units.isEmpty()) {
+            for (String id : members) out.add(List.of(id));
+            return out;
+        }
+        Set<String> memberSet = new HashSet<>(members);
+        Set<String> placed = new HashSet<>();
+        for (List<String> unit : units) {
+            if (unit == null) continue;
+            List<String> kept = new ArrayList<>();
+            for (String id : unit) {
+                if (id != null && memberSet.contains(id) && placed.add(id)) kept.add(id);
+            }
+            if (!kept.isEmpty()) out.add(kept);
+        }
+        for (String id : members) {
+            if (!placed.contains(id)) out.add(List.of(id));
+        }
+        return out;
+    }
+
+    private static double unitMarks(List<String> unit, Map<String, Double> marksByQuestion) {
+        double sum = 0;
+        for (String id : unit) {
+            Double marks = marksByQuestion.get(id);
+            if (marks != null) sum += marks;
+        }
+        return sum;
     }
 
     /**
@@ -187,7 +249,24 @@ public class DashboardChoiceGroups {
             if (!BEST.equals(policy) && !FIRST.equals(policy)) {
                 throw new VacademyException(label + ": counting must be 'best' or 'first'");
             }
-            rows.add(new ChoiceGroupStore.ChoiceGroupRow(null, label, ids, attempt, policy, order++));
+            List<List<String>> units = null;
+            if (g.units() != null && !g.units().isEmpty()) {
+                for (List<String> unit : g.units()) {
+                    for (String id : unit == null ? List.<String>of() : unit) {
+                        if (id != null && !id.isBlank() && !ids.contains(id)) {
+                            throw new VacademyException(label + ": a part is not one of the choice's questions");
+                        }
+                    }
+                }
+                List<List<String>> whole = units(ids, g.units());
+                if (attempt >= whole.size()) {
+                    throw new VacademyException(label + ": answer any " + attempt + " of " + whole.size()
+                            + " questions is not a choice - it must be between 1 and " + (whole.size() - 1));
+                }
+                // Units of one question each are just the questions: store none.
+                if (whole.stream().anyMatch(u -> u.size() > 1)) units = whole;
+            }
+            rows.add(new ChoiceGroupStore.ChoiceGroupRow(null, label, ids, attempt, policy, order++, units));
         }
         store.replace(assessmentId, rows);
         return paperMax(rows, marksByQuestion);
@@ -195,7 +274,7 @@ public class DashboardChoiceGroups {
 
     /** What a group's questions add up to beyond what the group is out of. */
     public static double leftOutMax(ChoiceGroupStore.ChoiceGroupRow group, Map<String, Double> marksByQuestion) {
-        return group.questionIds().stream().map(id -> marksByQuestion.getOrDefault(id, 0.0))
+        return units(group).stream().map(u -> unitMarks(u, marksByQuestion))
                 .sorted(Comparator.reverseOrder()).skip(group.attempt()).mapToDouble(Double::doubleValue).sum();
     }
 
@@ -247,13 +326,13 @@ public class DashboardChoiceGroups {
         return out;
     }
 
-    /** Ungrouped marks plus, per group, its {@code attempt} highest-marked questions. */
+    /** Ungrouped marks plus, per group, its {@code attempt} highest-marked questions (or units). */
     static double paperMax(List<ChoiceGroupStore.ChoiceGroupRow> rows, Map<String, Double> marksByQuestion) {
         Set<String> grouped = new HashSet<>();
         double total = 0;
         for (ChoiceGroupStore.ChoiceGroupRow g : rows) {
             grouped.addAll(g.questionIds());
-            total += g.questionIds().stream().map(id -> marksByQuestion.getOrDefault(id, 0.0))
+            total += units(g).stream().map(u -> unitMarks(u, marksByQuestion))
                     .sorted(Comparator.reverseOrder()).limit(g.attempt()).mapToDouble(Double::doubleValue).sum();
         }
         for (Map.Entry<String, Double> e : marksByQuestion.entrySet()) {
@@ -276,51 +355,61 @@ public class DashboardChoiceGroups {
         if (groups == null || groups.isEmpty() || marksByQuestion == null || marksByQuestion.isEmpty()) return Set.of();
         Set<String> out = new HashSet<>();
         for (ChoiceGroupStore.ChoiceGroupRow g : groups) {
-            List<String> members = g.questionIds().stream().filter(marksByQuestion::containsKey).toList();
+            List<List<String>> members = new ArrayList<>();
+            for (List<String> unit : units(g)) {
+                List<String> parts = unit.stream().filter(marksByQuestion::containsKey).toList();
+                if (!parts.isEmpty()) members.add(parts);
+            }
             if (g.attempt() <= 0 || members.size() <= g.attempt()) continue;
-            List<String> keep;
+            List<List<String>> keep;
             if (FIRST.equals(g.policy())) {
-                List<String> answered = new ArrayList<>(members.stream()
-                        .filter(id -> marksByQuestion.get(id) != null && marksByQuestion.get(id) > 0).toList());
-                for (String id : members) if (!answered.contains(id)) answered.add(id);
+                List<List<String>> answered = new ArrayList<>(members.stream()
+                        .filter(u -> u.stream().anyMatch(id -> marksByQuestion.get(id) != null
+                                && marksByQuestion.get(id) > 0))
+                        .toList());
+                for (List<String> u : members) if (!answered.contains(u)) answered.add(u);
                 keep = answered.subList(0, g.attempt());
             } else {
-                List<String> sorted = new ArrayList<>(members);
-                sorted.sort(Comparator.comparing((String id) -> marksByQuestion.get(id) == null ? 0.0
-                        : marksByQuestion.get(id)).reversed());
+                List<List<String>> sorted = new ArrayList<>(members);
+                sorted.sort(Comparator.comparing((List<String> u) -> unitMarks(u, marksByQuestion)).reversed());
                 keep = sorted.subList(0, g.attempt());
             }
-            for (String id : members) if (!keep.contains(id)) out.add(id);
+            for (List<String> u : members) if (!keep.contains(u)) out.addAll(u);
         }
         return out;
     }
 
-    private static List<AiQuestionEvaluation> bestN(List<AiQuestionEvaluation> members, int n) {
-        List<AiQuestionEvaluation> sorted = new ArrayList<>(members);
+    private static List<List<AiQuestionEvaluation>> bestN(List<List<AiQuestionEvaluation>> members, int n) {
+        List<List<AiQuestionEvaluation>> sorted = new ArrayList<>(members);
         // Highest marks first; ties keep paper order. A question still awaiting a grade
         // ranks as its maximum, so it is never silently left out before it is marked.
-        sorted.sort(Comparator.comparing(DashboardChoiceGroups::rankMarks).reversed()
-                .thenComparing(DashboardChoiceGroups::paperOrder));
+        sorted.sort(Comparator.comparing((List<AiQuestionEvaluation> u) -> u.stream()
+                        .mapToDouble(DashboardChoiceGroups::rankMarks).sum()).reversed()
+                .thenComparing(DashboardChoiceGroups::unitOrder));
         return sorted.subList(0, n);
     }
 
-    private List<AiQuestionEvaluation> firstN(List<AiQuestionEvaluation> members, int n) {
-        List<AiQuestionEvaluation> byAi = new ArrayList<>();
+    private List<List<AiQuestionEvaluation>> firstN(List<List<AiQuestionEvaluation>> members, int n) {
+        List<List<AiQuestionEvaluation>> byAi = new ArrayList<>();
         boolean aiDecided = false;
-        for (AiQuestionEvaluation m : members) {
-            Boolean c = aiCounted(m);
-            if (c != null) aiDecided = true;
-            if (!Boolean.FALSE.equals(c)) byAi.add(m);
+        for (List<AiQuestionEvaluation> unit : members) {
+            boolean dropped = false;
+            for (AiQuestionEvaluation m : unit) {
+                Boolean c = aiCounted(m);
+                if (c != null) aiDecided = true;
+                if (Boolean.FALSE.equals(c)) dropped = true;
+            }
+            if (!dropped) byAi.add(unit);
         }
         if (aiDecided && byAi.size() == n) return byAi;
-        List<AiQuestionEvaluation> ordered = new ArrayList<>(members);
-        ordered.sort(Comparator.comparing(DashboardChoiceGroups::paperOrder));
-        List<AiQuestionEvaluation> out = new ArrayList<>();
-        for (AiQuestionEvaluation m : ordered) {
-            if (out.size() < n && attempted(m)) out.add(m);
+        List<List<AiQuestionEvaluation>> ordered = new ArrayList<>(members);
+        ordered.sort(Comparator.comparing(DashboardChoiceGroups::unitOrder));
+        List<List<AiQuestionEvaluation>> out = new ArrayList<>();
+        for (List<AiQuestionEvaluation> unit : ordered) {
+            if (out.size() < n && unit.stream().anyMatch(DashboardChoiceGroups::attempted)) out.add(unit);
         }
-        for (AiQuestionEvaluation m : ordered) {
-            if (out.size() < n && !out.contains(m)) out.add(m);
+        for (List<AiQuestionEvaluation> unit : ordered) {
+            if (out.size() < n && !out.contains(unit)) out.add(unit);
         }
         return out;
     }
@@ -345,6 +434,11 @@ public class DashboardChoiceGroups {
 
     private static int paperOrder(AiQuestionEvaluation row) {
         return row.getQuestionNumber() == null ? Integer.MAX_VALUE : row.getQuestionNumber();
+    }
+
+    /** A unit's place on the paper: that of its first part. */
+    private static int unitOrder(List<AiQuestionEvaluation> unit) {
+        return unit.stream().mapToInt(DashboardChoiceGroups::paperOrder).min().orElse(Integer.MAX_VALUE);
     }
 
     private static boolean attempted(AiQuestionEvaluation row) {

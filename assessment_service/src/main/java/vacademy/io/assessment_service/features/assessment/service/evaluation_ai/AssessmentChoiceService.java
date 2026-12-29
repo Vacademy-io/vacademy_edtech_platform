@@ -154,8 +154,14 @@ public class AssessmentChoiceService {
             touched.addAll(g.questionIds());
             List<String> ids = g.questionIds().stream().filter(marks::containsKey).toList();
             changed |= ids.size() != g.questionIds().size();
-            if (ids.size() > g.attempt()) {
-                still.add(new DashboardChoiceGroups.GroupInput(g.label(), ids, g.attempt(), g.policy()));
+            // With units, the choice is among whole questions: it lasts while more of them
+            // remain than the student answers.
+            List<List<String>> units = g.units() == null ? null
+                    : DashboardChoiceGroups.units(new ChoiceGroupStore.ChoiceGroupRow(g.id(), g.label(), ids,
+                            g.attempt(), g.policy(), g.displayOrder(), g.units()));
+            int choices = units == null ? ids.size() : units.size();
+            if (choices > g.attempt()) {
+                still.add(new DashboardChoiceGroups.GroupInput(g.label(), ids, g.attempt(), g.policy(), units));
             } else {
                 changed = true;
                 log.info("[choice] assessment {}: \"{}\" is no longer a choice after the paper edit", assessmentId,
@@ -271,6 +277,7 @@ public class AssessmentChoiceService {
         m.put("question_ids", new ArrayList<>(g.questionIds()));
         m.put("attempt", g.attempt());
         m.put("policy", g.policy());
+        if (g.units() != null && !g.units().isEmpty()) m.put("units", g.units());
         return m;
     }
 

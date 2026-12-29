@@ -149,7 +149,7 @@ public class AiEvaluationRetrofitService {
                         }
                         total = choiceGroups.replace(assessmentId, groups.stream()
                                         .map(g -> new DashboardChoiceGroups.GroupInput(g.getLabel(), g.getQuestionIds(),
-                                                        g.getAttempt(), g.getPolicy()))
+                                                        g.getAttempt(), g.getPolicy(), g.getUnits()))
                                         .toList(), marksById);
                 }
                 section.setTotalMarks(total);

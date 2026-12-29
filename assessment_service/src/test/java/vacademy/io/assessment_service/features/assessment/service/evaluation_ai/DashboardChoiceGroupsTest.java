@@ -180,4 +180,113 @@ class DashboardChoiceGroupsTest {
         assertThat(figure.average()).isEqualTo(6.0);
         assertThat(figure.highest()).isEqualTo(8.0);
     }
+
+    // ---------------------------------------------------------------------
+    // Units: "Section B: attempt any FOUR of Q3-Q8", each read as three parts.
+    // ---------------------------------------------------------------------
+
+    private static final double[][] PART_MAX = {{3, 3, 4}, {3, 3, 4}, {4, 3, 3}, {3, 4, 3}, {3, 3, 4}, {3, 3, 4}};
+    /** A copy as the AI marked it: Q3 10, Q4 7, Q5 9.5, Q6 9, Q7 8, Q8 10. */
+    private static final double[][] PART_MARKS = {{3, 3, 4}, {2, 2.5, 2.5}, {4, 3, 2.5}, {3, 3, 3}, {3, 2, 3}, {3, 3, 4}};
+
+    private static String part(int q, int p) {
+        return q + "." + p;
+    }
+
+    private static ChoiceGroupStore.ChoiceGroupRow sectionB(String policy) {
+        List<String> ids = new ArrayList<>();
+        List<List<String>> units = new ArrayList<>();
+        for (int q = 3; q <= 8; q++) {
+            List<String> unit = List.of(part(q, 1), part(q, 2), part(q, 3));
+            ids.addAll(unit);
+            units.add(unit);
+        }
+        return new ChoiceGroupStore.ChoiceGroupRow("g", "Section B", ids, 4, policy, 0, units);
+    }
+
+    private static Set<String> partsOf(int... questions) {
+        Set<String> out = new java.util.HashSet<>();
+        for (int q : questions) for (int p = 1; p <= 3; p++) out.add(part(q, p));
+        return out;
+    }
+
+    @Test
+    void with_units_the_paper_is_out_of_whole_questions() {
+        Map<String, Double> max = new LinkedHashMap<>();
+        max.put("sectionA", 40.0);
+        for (int q = 3; q <= 8; q++) for (int p = 1; p <= 3; p++) max.put(part(q, p), PART_MAX[q - 3][p - 1]);
+        assertThat(DashboardChoiceGroups.paperMax(List.of(sectionB("best")), max)).isEqualTo(80.0);
+        assertThat(DashboardChoiceGroups.leftOutMax(sectionB("best"), max)).isEqualTo(20.0);
+
+        // The same 18 parts without units: the four best parts, 56 on an 80-mark paper.
+        ChoiceGroupStore.ChoiceGroupRow flat = new ChoiceGroupStore.ChoiceGroupRow("g", "Section B",
+                sectionB("best").questionIds(), 4, "best", 0);
+        assertThat(DashboardChoiceGroups.paperMax(List.of(flat), max)).isEqualTo(56.0);
+    }
+
+    @Test
+    void with_units_best_keeps_the_four_best_whole_questions() {
+        when(store.list("A")).thenReturn(List.of(sectionB("best")));
+        Map<String, Double> marks = new LinkedHashMap<>();
+        List<AiQuestionEvaluation> rows = new ArrayList<>();
+        int number = 21;
+        for (int q = 3; q <= 8; q++) {
+            for (int p = 1; p <= 3; p++) {
+                marks.put(part(q, p), PART_MARKS[q - 3][p - 1]);
+                rows.add(row(part(q, p), number++, PART_MARKS[q - 3][p - 1], "x"));
+            }
+        }
+        assertThat(choice.notCountedByMarks("A", marks)).isEqualTo(partsOf(4, 7));
+        assertThat(choice.notCounted("A", rows)).isEqualTo(partsOf(4, 7));
+    }
+
+    @Test
+    void with_units_first_keeps_the_first_whole_questions_answered() {
+        when(store.list("A")).thenReturn(List.of(sectionB("first")));
+        Map<String, Double> marks = new LinkedHashMap<>();
+        for (int q = 3; q <= 8; q++) for (int p = 1; p <= 3; p++) marks.put(part(q, p), q == 4 ? 0.0 : 1.0);
+        marks.put(part(4, 2), 1.0);   // one part of Q4 answered: Q4 was attempted
+        assertThat(choice.notCountedByMarks("A", marks)).isEqualTo(partsOf(7, 8));
+    }
+
+    @Test
+    void replace_checks_and_stores_units() {
+        Map<String, Double> marks = new LinkedHashMap<>();
+        for (String id : List.of("a1", "a2", "b1", "b2", "c1", "c2")) marks.put(id, 2.0);
+        List<String> ids = List.copyOf(marks.keySet());
+        List<List<String>> units = List.of(List.of("a1", "a2"), List.of("b1", "b2"), List.of("c1", "c2"));
+
+        assertThatThrownBy(() -> choice.replace("A", List.of(new DashboardChoiceGroups.GroupInput("B", ids, 3, "best", units)), marks))
+                .isInstanceOf(VacademyException.class).hasMessageContaining("not a choice");
+        assertThatThrownBy(() -> choice.replace("A", List.of(new DashboardChoiceGroups.GroupInput("B", ids, 1, "best",
+                List.of(List.of("a1", "zz")))), marks))
+                .isInstanceOf(VacademyException.class).hasMessageContaining("not one of the choice's questions");
+        verify(store, never()).replace(any(), any());
+
+        double max = choice.replace("A", List.of(new DashboardChoiceGroups.GroupInput("B", ids, 2, "best", units)), marks);
+        assertThat(max).isEqualTo(8.0);
+        @SuppressWarnings("unchecked")
+        org.mockito.ArgumentCaptor<List<ChoiceGroupStore.ChoiceGroupRow>> saved = org.mockito.ArgumentCaptor.forClass(List.class);
+        verify(store).replace(eq("A"), saved.capture());
+        assertThat(saved.getValue().get(0).units()).isEqualTo(units);
+    }
+
+    @Test
+    void units_of_one_question_each_are_stored_as_none() {
+        Map<String, Double> marks = Map.of("a", 3.0, "b", 3.0, "c", 3.0);
+        choice.replace("A", List.of(new DashboardChoiceGroups.GroupInput("IX", List.of("a", "b", "c"), 2, "best",
+                List.of(List.of("a"), List.of("b"), List.of("c")))), marks);
+        @SuppressWarnings("unchecked")
+        org.mockito.ArgumentCaptor<List<ChoiceGroupStore.ChoiceGroupRow>> saved = org.mockito.ArgumentCaptor.forClass(List.class);
+        verify(store).replace(eq("A"), saved.capture());
+        assertThat(saved.getValue().get(0).units()).isNull();
+    }
+
+    @Test
+    void units_reach_an_uploaded_copy() {
+        when(store.list("A")).thenReturn(List.of(sectionB("best")));
+        CopyCheckGradeRequestDto copy = CopyCheckGradeRequestDto.builder().answerMode("COPY").build();
+        choice.contribute("A", copy);
+        assertThat(copy.getChoiceGroups().get(0)).containsEntry("units", sectionB("best").units());
+    }
 }

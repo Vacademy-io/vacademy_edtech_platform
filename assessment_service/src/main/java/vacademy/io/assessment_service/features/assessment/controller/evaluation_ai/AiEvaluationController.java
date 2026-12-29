@@ -100,7 +100,7 @@ public class AiEvaluationController {
                                 ? List.of()
                                 : request.getChoiceGroups().stream()
                                                 .map(g -> new DashboardChoiceGroups.GroupInput(g.getLabel(), g.getQuestionIds(),
-                                                                g.getAttempt(), g.getPolicy()))
+                                                                g.getAttempt(), g.getPolicy(), g.getUnits()))
                                                 .toList();
                 return ResponseEntity.ok(choiceService.replace(instituteId, assessmentId, groups));
         }

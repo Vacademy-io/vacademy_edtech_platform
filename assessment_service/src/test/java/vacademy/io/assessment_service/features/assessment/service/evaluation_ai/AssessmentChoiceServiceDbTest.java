@@ -141,6 +141,31 @@ class AssessmentChoiceServiceDbTest {
     }
 
     @Test
+    void a_choice_over_whole_questions_counts_all_their_parts_together() {
+        // IX-1 and IX-2 are the two parts of one question (3 + 3), IX-3 another; answer any ONE.
+        Map<String, Object> out = service.replace(inst, a, List.of(new DashboardChoiceGroups.GroupInput("IX",
+                List.of(q1, q2, q3), 1, "best", List.of(List.of(q1, q2), List.of(q3)))));
+        em.flush();
+        em.clear();
+
+        assertThat(out).containsEntry("paper_max", 12.0).containsEntry("results_updated", 1);
+        assertThat(sectionTotal()).isEqualTo(12.0);              // 6 + the 6-mark question
+        assertThat(total(open)).isEqualTo(9.0);                  // 5 + (3 + 1); the 2.5 question left out
+        assertThat(service.view(inst, a)).containsEntry("paper_max", 12.0);
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> groups = (List<Map<String, Object>>) service.view(inst, a).get("choice_groups");
+        assertThat(groups.get(0)).containsEntry("units", List.of(List.of(q1, q2), List.of(q3)));
+
+        // A part taken off the paper: still a choice, now between single questions.
+        service.syncAfterPaperEdit(assessments.findById(a).orElseThrow(), Set.of(q2));
+        em.flush();
+        assertThat(sectionTotal()).isEqualTo(9.0);
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> after = (List<Map<String, Object>>) service.view(inst, a).get("choice_groups");
+        assertThat(after.get(0)).doesNotContainKey("units");
+    }
+
+    @Test
     void clearing_the_choice_puts_everything_back() {
         service.replace(inst, a, List.of(new DashboardChoiceGroups.GroupInput("IX", List.of(q1, q2, q3), 2, "best")));
         service.replace(inst, a, List.of());
