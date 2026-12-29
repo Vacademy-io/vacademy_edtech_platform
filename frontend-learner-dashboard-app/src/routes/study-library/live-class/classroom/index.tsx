@@ -3,6 +3,7 @@ import { z } from "zod";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Capacitor } from "@capacitor/core";
+import { App } from "@capacitor/app";
 import { CircleNotch, MicrophoneSlash, SignOut, WarningCircle } from "@phosphor-icons/react";
 import { MyButton } from "@/components/design-system/button";
 import { registerBackGuard } from "@/lib/back-guard";
@@ -59,6 +60,8 @@ type State =
   // The site is allowed, but the camera/mic still does not open (computer
   // privacy setting, another app holding it, no device): show that fix first.
   | { kind: "device"; url: string; title?: string; problem: DeviceProblem }
+  // Android / iOS app: the phone's permission for this app is off.
+  | { kind: "app"; url: string; title?: string; devices: MediaDevice[] }
   | { kind: "error" };
 
 function ClassroomPage() {
@@ -96,7 +99,14 @@ function ClassroomPage() {
           return;
         }
       }
-      await prepareNativeClass();
+      const native = await prepareNativeClass();
+      if (!skipChecks && native.checked && (!native.micOk || !native.camOk)) {
+        const devices: MediaDevice[] = [];
+        if (!native.camOk) devices.push("camera");
+        if (!native.micOk) devices.push("microphone");
+        setState({ kind: "app", url, title, devices });
+        return;
+      }
       setState({ kind: "ready", url, title });
     },
     []
@@ -138,7 +148,7 @@ function ClassroomPage() {
   // it, or when they choose to join without. The join URL is still the one fetched above.
   const continueToClass = useCallback(
     async (force: boolean) => {
-      if (state.kind !== "blocked" && state.kind !== "device") return;
+      if (state.kind !== "blocked" && state.kind !== "device" && state.kind !== "app") return;
       await openWhenReady(state.url, state.title, force);
     },
     [state, openWhenReady]
@@ -296,6 +306,14 @@ function ClassroomPage() {
           />
         )}
 
+        {state.kind === "app" && (
+          <AppPermissionPanel
+            devices={state.devices}
+            onRetry={() => void continueToClass(false)}
+            onJoinAnyway={() => void continueToClass(true)}
+          />
+        )}
+
         {state.kind === "error" && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-neutral-900 p-6 text-center">
             <WarningCircle size={32} className="text-danger-400" />
@@ -378,6 +396,50 @@ function DeviceProblemPanel({
       primaryLabel={t(`${key}.retry`)}
       onPrimary={onRetry}
       secondaryLabel={t(`${key}.joinAnyway`)}
+      onSecondary={onJoinAnyway}
+    />
+  );
+}
+
+/** Shown in the Android / iOS app while the phone does not let the app use the camera or mic. */
+function AppPermissionPanel({
+  devices,
+  onRetry,
+  onJoinAnyway,
+}: {
+  devices: MediaDevice[];
+  onRetry: () => void;
+  onJoinAnyway: () => void;
+}) {
+  const { t } = useTranslation("study");
+  const key = "liveClass.classroom.app";
+  const [appName, setAppName] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    App.getInfo()
+      .then((info) => {
+        if (!cancelled && info?.name) setAppName(info.name);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const app = appName || t(`${key}.thisApp`);
+  const devicesText = t(
+    `liveClass.classroom.device.devices.${devices.length > 1 ? "both" : devices[0]}`
+  );
+  const platform = Capacitor.getPlatform() === "ios" ? "ios" : "android";
+  const steps = t(`${key}.steps.${platform}`, { returnObjects: true, app });
+
+  return (
+    <ClassHelpCard
+      title={t(`${key}.title`, { app, devices: devicesText })}
+      body={t(`${key}.body`, { devices: devicesText })}
+      steps={Array.isArray(steps) ? (steps as string[]) : []}
+      primaryLabel={t("liveClass.classroom.device.retry")}
+      onPrimary={onRetry}
+      secondaryLabel={t("liveClass.classroom.device.joinAnyway")}
       onSecondary={onJoinAnyway}
     />
   );

@@ -517,6 +517,23 @@
                 },
                 "retry": "Try again",
                 "joinAnyway": "Join anyway"
+            },
+            "app": {
+                "title": "{{app}} cannot use your {{devices}}",
+                "body": "Your phone's settings stop the class from using the {{devices}}. Turn it on once and every class after this works.",
+                "thisApp": "this app",
+                "steps": {
+                    "android": [
+                        "Open your phone's Settings → Apps → {{app}} → Permissions.",
+                        "Set Camera and Microphone to “Allow only while using the app”.",
+                        "Come back here and tap Try again."
+                    ],
+                    "ios": [
+                        "Open the Settings app → Apps → {{app}} (on older versions: Settings → {{app}}).",
+                        "Turn on Camera and Microphone.",
+                        "Come back here and tap Try again."
+                    ]
+                }
             }
         }
     },
