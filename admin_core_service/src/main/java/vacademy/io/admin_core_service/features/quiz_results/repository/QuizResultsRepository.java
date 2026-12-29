@@ -54,6 +54,22 @@ public interface QuizResultsRepository extends JpaRepository<ActivityLog, String
      * Every quiz slide in the batch with its place in the course tree and its answer-key
      * totals. Touches no activity data, so it stays cheap however much history exists.
      * A slide mapped through several chapters collapses to its first mapping.
+     *
+     * <p>Rows come back in the order the course itself shows them, which is what the tab's
+     * default "Course order" sort promises. Each level sorts by its order column first and
+     * then by the same tie-breaker the course tree uses, because many courses never set the
+     * order columns (they stay 0 or null until someone drags items around):
+     * <ul>
+     *   <li>subject: {@code subject_session.subject_order}, then subject creation time
+     *   <li>module: {@code subject_module_mapping.module_order}, then when it was linked
+     *   <li>chapter: {@code chapter_package_session_mapping.chapter_order}, then chapter creation time
+     *   <li>slide: {@code chapter_to_slides.slide_order} (nulls first), then NEWEST slide first,
+     *       matching {@code json_agg(... ORDER BY slide_order IS NOT NULL, slide_order, created_at DESC)}
+     *       in the chapter slide list
+     * </ul>
+     * Sorting by name instead put "Unit 10" before "Unit 2" and every "Post Quiz" before its
+     * "Pre Quiz". The extra order columns are not on {@link QuizSlideMetaProjection}; they only
+     * feed the outer ORDER BY.
      */
     @Query(value = """
             SELECT * FROM (
@@ -63,10 +79,17 @@ public interface QuizResultsRepository extends JpaRepository<ActivityLog, String
                    s.title           AS slideTitle,
                    s.status          AS slideStatus,
                    cts.slide_order   AS slideOrder,
+                   s.created_at      AS slideCreatedAt,
                    ch.id             AS chapterId,
                    ch.chapter_name   AS chapterName,
+                   m.chapter_order   AS chapterOrder,
+                   ch.created_at     AS chapterCreatedAt,
                    mod.module_name   AS moduleName,
+                   smm.module_order  AS moduleOrder,
+                   smm.created_at    AS moduleLinkedAt,
                    subj.subject_name AS subjectName,
+                   ss.subject_order  AS subjectOrder,
+                   subj.created_at   AS subjectCreatedAt,
                    qz.pass_percentage       AS passPercentage,
                    qz.time_limit_in_minutes AS timeLimitInMinutes,
                    qz.re_attempt_count      AS reAttemptCount,
@@ -89,6 +112,8 @@ public interface QuizResultsRepository extends JpaRepository<ActivityLog, String
                 LEFT JOIN modules mod ON mod.id = mcm.module_id
                 LEFT JOIN subject_module_mapping smm ON smm.module_id = mod.id
                 LEFT JOIN subject subj ON subj.id = smm.subject_id
+                LEFT JOIN subject_session ss
+                    ON ss.subject_id = subj.id AND ss.session_id = :batchId
             WHERE s.source_type = 'QUIZ'
               AND COALESCE(s.status, '') <> 'DELETED'
               AND (CAST(:slideId AS text) IS NULL OR s.id = CAST(:slideId AS text))
@@ -96,9 +121,12 @@ public interface QuizResultsRepository extends JpaRepository<ActivityLog, String
             ) q
             -- DISTINCT ON dictates the inner ORDER BY (it must lead with s.id), which would
             -- otherwise hand the tab a list sorted by slide UUID. The outer sort restores
-            -- course order, which is what "Course order" in the UI means.
-            ORDER BY q.subjectName NULLS LAST, q.moduleName NULLS LAST,
-                     q.chapterName NULLS LAST, q.slideOrder NULLS LAST, q.slideTitle
+            -- course order with the same tie-breakers as the course tree (see Javadoc).
+            ORDER BY q.subjectOrder NULLS LAST, q.subjectCreatedAt NULLS LAST, q.subjectName NULLS LAST,
+                     q.moduleOrder NULLS LAST, q.moduleLinkedAt NULLS LAST, q.moduleName NULLS LAST,
+                     q.chapterOrder NULLS LAST, q.chapterCreatedAt NULLS LAST, q.chapterName NULLS LAST,
+                     (q.slideOrder IS NOT NULL), q.slideOrder, q.slideCreatedAt DESC NULLS LAST,
+                     q.slideTitle, q.slideId
             """, nativeQuery = true)
     List<QuizSlideMetaProjection> getQuizSlides(@Param("batchId") String batchId,
                                                 @Param("slideId") String slideId);
