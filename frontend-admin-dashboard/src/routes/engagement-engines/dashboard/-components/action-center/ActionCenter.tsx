@@ -42,6 +42,7 @@ import {
     type ActionCenterPipeline,
     type ActionCenterTask,
 } from '@/services/engagement-action-center';
+import { StudentSidebarProvider } from '@/routes/manage-students/students-list/-providers/student-sidebar-provider';
 import { useOpenLeadProfile } from '../../outcomes/-hooks/use-open-lead-profile';
 
 const PERIODS: ActionCenterDays[] = [1, 7, 30];
@@ -73,6 +74,16 @@ const TASK_TONE: Record<string, string> = {
  * stopped and what to change. The 09:00 email carries the same sections.
  */
 export function ActionCenterView({ viewSwitch }: { viewSwitch: ReactNode }) {
+    // The lead side sheet's context: the dashboard is not inside the layout that provides it, so the
+    // page brings its own (as the Follow-ups page does). Without it opening the page crashes.
+    return (
+        <StudentSidebarProvider>
+            <ActionCenterBody viewSwitch={viewSwitch} />
+        </StudentSidebarProvider>
+    );
+}
+
+function ActionCenterBody({ viewSwitch }: { viewSwitch: ReactNode }) {
     const { t } = useTranslation('engagementActionCenter');
     const isAdmin = useIsInstituteAdmin();
     const instituteId = getCurrentInstituteId() ?? '';
