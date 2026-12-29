@@ -17,6 +17,7 @@ import { getStudentDisplaySettings } from "@/services/student-display-settings";
 import { useStudentLayout } from "@/hooks/use-student-layout";
 import { useRouterState } from "@tanstack/react-router";
 import { StudentWallpaper } from "./StudentWallpaper";
+import { YearReviewBar } from "@/components/year-review/YearReviewBar";
 import { Capacitor } from "@capacitor/core";
 
 // overflow-x-hidden makes <main> a scroll container that never scrolls, which is
@@ -206,6 +207,8 @@ export const LayoutContainer = ({
                 }}
             >
                 {!immersive && <Navbar />}
+                {/* Not over a lesson, a live class or a chat, which own the screen. */}
+                {!fillViewport && !fullWidth && <YearReviewBar />}
                 {/* One content contract for every routed page: centered, capped
                     at screen-xl, with a consistent gutter + top rhythm. Routes
                     that self-manage (className="!m-0 !p-0 max-w-none") still

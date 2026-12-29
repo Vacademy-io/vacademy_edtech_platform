@@ -2,17 +2,16 @@ import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
 import { Card } from '@/components/ui/card';
-import { useYearReview } from '../-services/year-review';
+import { useBarClosed } from '../-services/bar-closed';
+import { REVIEW_LEAVES_APP, useYearReview } from '../-services/year-review';
 
-/** From this day the 2026 review leaves the dashboard; its page stays. */
-const LAST_DAY = new Date(2027, 1, 1);
-
-/** The way into the institute's review. Renders nothing for an institute without one. */
+/** The way into the institute's review once the bar above the page is closed. Renders nothing for an institute without one. */
 export function YearReviewDashboardCard() {
     const { t, ready } = useTranslation('yearReview');
     const navigate = useNavigate();
-    const { data: review } = useYearReview(new Date() < LAST_DAY);
-    if (!review || !ready) return null;
+    const [barClosed] = useBarClosed();
+    const { data: review } = useYearReview(barClosed && new Date() < REVIEW_LEAVES_APP);
+    if (!barClosed || !review || !ready) return null;
     const { hero } = review.review;
 
     return (

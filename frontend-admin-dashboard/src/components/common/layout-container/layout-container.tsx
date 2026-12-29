@@ -25,6 +25,7 @@ import { useInstituteDetailsStore } from '@/stores/students/students-list/useIns
 import { RouteAccessGuard } from './route-access-guard';
 import { TrialBanner } from '@/components/common/trial-banner/TrialBanner';
 import { SecondStepNotice } from '@/components/common/auth/SecondStepNotice';
+import { YearReviewBar } from '@/routes/year-review/-components/YearReviewBar';
 import { useNavSnapshotStore } from '@/lib/capabilities/use-entitlement';
 import { TELLEO_PLANS_PATH } from '@/services/ai-plans/storefront';
 import { isIOS } from '@/native/platform';
@@ -149,13 +150,7 @@ export const LayoutContainer = ({
         const shouldExpand = !(internalSideBar || hasInternalSidebarComponent);
         setOpen(shouldExpand);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [
-        internalSideBar,
-        hasInternalSidebarComponent,
-        customSidebarControl,
-        isMobile,
-        isTablet,
-    ]);
+    }, [internalSideBar, hasInternalSidebarComponent, customSidebarControl, isMobile, isTablet]);
 
     // In the Evalezy app only one checked copy opens outside /evalezy (evalezy-mode.ts):
     // it gets the Evalezy shell, not the portal's sidebar and navbar.
@@ -186,7 +181,7 @@ export const LayoutContainer = ({
                     className={cn(
                         isMobile || isTablet
                             ? 'w-0 overflow-visible'
-                            : 'sticky top-0 top-safe-native h-screen h-screen-safe-native flex-shrink-0',
+                            : 'top-safe-native h-screen-safe-native sticky top-0 h-screen flex-shrink-0',
                         isTablet && 'lg:hidden xl:block'
                     )}
                 >
@@ -244,12 +239,11 @@ export const LayoutContainer = ({
                 {/* Staff only, and only once the server announces the sign-in code: a strip in the
                     page flow, so it pushes the page down instead of covering it. */}
                 <SecondStepNotice />
+                <YearReviewBar />
                 <StudentSidebarProvider>
                     <div
                         className={cn(
-                            intrnalMargin
-                                ? 'flex flex-1 flex-col p-2 sm:p-3 md:p-4 lg:m-7'
-                                : 'm-0',
+                            intrnalMargin ? 'flex flex-1 flex-col p-2 sm:p-3 md:p-4 lg:m-7' : 'm-0',
                             // Below md the floating assistant button sits over the
                             // bottom-right corner; extra bottom room lets the last
                             // actions on the page scroll clear of it.

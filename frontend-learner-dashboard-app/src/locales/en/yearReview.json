@@ -1,4 +1,7 @@
 {
+  "bar": {
+    "close": "Hide this bar"
+  },
   "card": {
     "title": "{{name}}, your {{year}} is ready",
     "titleNoName": "Your {{year}} is ready",

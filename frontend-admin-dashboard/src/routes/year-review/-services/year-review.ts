@@ -142,6 +142,9 @@ const queryKey = (instituteId?: string) => ['year-review', instituteId];
 const asInstitute = (instituteId: string) => ({ headers: { clientId: instituteId } });
 
 /** The review of the institute the page was opened for; null when this person has none to see. */
+/** From this day the 2026 review leaves the bar and the dashboard; its page stays. */
+export const REVIEW_LEAVES_APP = new Date(2027, 1, 1);
+
 export function useYearReview(enabled = true) {
     const [instituteId] = useState(getCurrentInstituteId);
     return useQuery({
@@ -162,8 +165,12 @@ export function useYearReview(enabled = true) {
                 throw error;
             }
         },
-        staleTime: 5 * 60_000,
+        // The bar sits on every page: an answer is good for a while, and a failed request is
+        // not repeated by each page that opens.
+        staleTime: 30 * 60_000,
         retry: false,
+        retryOnMount: false,
+        refetchOnWindowFocus: false,
     });
 }
 

@@ -1,17 +1,19 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useBarClosed } from "./bar-closed";
 import { themeVariables } from "./theme";
 import { useYearReview } from "./year-review";
 import "./year-review.css";
 
 /**
- * The way into the learner's year story, on the home page. Renders nothing unless the
- * institute shows its stories now and this learner has one.
+ * The way into the learner's year story, on the home page, once the bar above the page is
+ * closed. Renders nothing unless the institute shows its stories now and this learner has one.
  */
 export function YearReviewCard() {
   const { t, ready } = useTranslation("yearReview");
-  const { review } = useYearReview();
-  if (!review || !ready) return null;
+  const { review, owner } = useYearReview();
+  const [barClosed] = useBarClosed(owner);
+  if (!review || !ready || !barClosed) return null;
   const year = String(review.year);
 
   return (

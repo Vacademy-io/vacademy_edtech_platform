@@ -74,14 +74,21 @@ const MINE = `${BASE_URL}/admin-core-service/year-review/v1/learner/mine`;
 /** After this day no institute shows its 2026 stories, so no home page asks for one. */
 const LAST_DAY = new Date(2027, 1, 1);
 
-/** Whose year it is: undefined until the session has been read, null when it names nobody. */
-function useLearner() {
-  const [learner, setLearner] = useState<{ userId: string; instituteId: string } | null>();
+type Learner = { userId: string; instituteId: string };
+let lastLearner: Learner | null | undefined;
+
+/**
+ * Whose year it is: undefined until the session has been read, null when it names nobody.
+ * `remembered` starts from the last answer, so that the bar does not jump in on every page.
+ */
+function useLearner(remembered: boolean) {
+  const [learner, setLearner] = useState(remembered ? lastLearner : undefined);
   useEffect(() => {
     let current = true;
     Promise.all([getCurrentUserId(), getInstituteId()])
       .then(([userId, instituteId]) => {
-        if (current) setLearner(userId && instituteId ? { userId, instituteId } : null);
+        lastLearner = userId && instituteId ? { userId, instituteId } : null;
+        if (current) setLearner(lastLearner);
       })
       .catch(() => current && setLearner(null));
     return () => {
@@ -92,8 +99,8 @@ function useLearner() {
 }
 
 /** The signed-in learner's story; none when there is nothing to show. */
-export function useYearReview() {
-  const learner = useLearner();
+export function useYearReview({ remembered = false } = {}) {
+  const learner = useLearner(remembered);
   const { data, isLoading, isError, refetch } = useQuery({
     // Families share a phone: the next one to sign in must not find this one's story.
     queryKey: ["year-review", learner?.userId, learner?.instituteId],
@@ -104,10 +111,14 @@ export function useYearReview() {
       });
       return data?.available ? data : null;
     },
-    staleTime: 10 * 60_000,
+    staleTime: 30 * 60_000,
     retry: false,
+    // The bar sits on every page: a failed request is not repeated by each one that opens.
+    retryOnMount: false,
+    refetchOnWindowFocus: false,
   });
-  return { review: data, isLoading: learner === undefined || isLoading, isError, refetch };
+  const owner = `${learner?.userId}:${learner?.instituteId}`;
+  return { review: data, owner, isLoading: learner === undefined || isLoading, isError, refetch };
 }
 
 export async function markYearReviewOpened(): Promise<void> {

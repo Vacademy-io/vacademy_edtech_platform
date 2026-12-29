@@ -1,6 +1,9 @@
 {
     "pageTitle": "Your 2026 review",
     "period": "{{school}}, {{period}}",
+    "bar": {
+        "close": "Hide this bar"
+    },
     "card": {
         "title": "Your {{year}} review is ready",
         "text": "{{value}} {{title}}. See what worked and what to do next.",
