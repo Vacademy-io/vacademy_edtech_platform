@@ -17,6 +17,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -174,18 +175,37 @@ class GetSessionsLearnerListsTest extends GetSessionsReadsTestSupport {
 
     @ParameterizedTest
     @ValueSource(strings = {"live", "past"})
-    void enforceGivesALearnerWhoIsNotInTheBatchTheEmptyAnswer(String route) {
+    void enforceLeavesTheBatchOutForALearnerWhoIsNotInIt(String route) {
         CustomUserDetails user = signedIn(LEARNER);
-        listed(route, BATCH, LEARNER.userId(), null, user);
+        Object withTheBatch = listed(route, BATCH, LEARNER.userId(), null, user);
+        Object theirOwn = listed(route, null, LEARNER.userId(), null, user);
         GetSessionsListController controller = controller("enforce");
-        assertTheEmptyAnswer(route, answer(controller, route, BATCH, LEARNER.userId(), null, user));
-        assertTheEmptyAnswer(route, answer(controller, route, BATCH, null, null, user));
-        nothingBehindTheRouteWasAsked();
+        Object answered = answer(controller, route, BATCH, LEARNER.userId(), null, user);
+        assertSame(theirOwn, answered);
+        assertNotSame(withTheBatch, answered);
         String refused = line("READ_REFUSED", rule(route), "not_member", LEARNER, "enforce");
-        assertEquals(List.of(refused, refused), written());
+        assertEquals(List.of(refused), written());
         // A membership that was not found is not kept: each request looks it up, with one lookup.
+        answer(controller, route, BATCH, LEARNER.userId(), null, user);
         verify(enrolments, times(2)).existsActiveMembership(LEARNER.userId(), List.of(BATCH));
         verifyNoInteractions(records, guardianLinks, authService);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"live", "past"})
+    void enforceGivesALearnerWhoIsNotInTheBatchAndNamesNobodyTheEmptyAnswer(String route) {
+        CustomUserDetails user = signedIn(LEARNER);
+        assertTheEmptyAnswer(route, answer(controller("enforce"), route, BATCH, null, null, user));
+        nothingBehindTheRouteWasAsked();
+        assertEquals(List.of(line("READ_REFUSED", rule(route), "not_member", LEARNER, "enforce")), written());
+    }
+
+    @Test
+    void theAttendanceOnlySettingIsStillThatOfTheBatchLeftOut() {
+        CustomUserDetails user = signedIn(LEARNER);
+        when(attendanceOnly.hidesLearnerSessions(BATCH, null)).thenReturn(true);
+        answer(controller("enforce"), "live", BATCH, LEARNER.userId(), null, user);
+        verify(lists).getLiveAndUpcomingSessionsForUserAndBatch(null, LEARNER.userId(), null, 0, 10, FROM, TO, user, true);
     }
 
     @ParameterizedTest
@@ -324,7 +344,8 @@ class GetSessionsLearnerListsTest extends GetSessionsReadsTestSupport {
         when(records.institutesOf(InstituteRecord.BATCH, List.of(other))).thenReturn(Map.of(other, Set.of(INSTITUTE)));
         Object ofTheOtherBatch = listed(route, other, both.userId(), null, user);
         validator.learnersCreateCourses(true);
-        assertTheEmptyAnswer(route, answer(controller("enforce"), route, other, both.userId(), null, user));
+        Object theirOwn = listed(route, null, both.userId(), null, user);
+        assertSame(theirOwn, answer(controller("enforce"), route, other, both.userId(), null, user));
         assertEquals(List.of(line("READ_REFUSED", rule(route), "not_member", both, "enforce")), written());
         // One statement for the membership, one for the batch's institute, and the validator's two reads.
         verify(enrolments, times(1)).existsActiveMembership(both.userId(), List.of(other));
@@ -345,9 +366,12 @@ class GetSessionsLearnerListsTest extends GetSessionsReadsTestSupport {
         Object list = listed(route, BATCH, LEARNER.userId(), null, learner);
         GetSessionsListController controller = controller("enforce");
         assertSame(list, answer(controller, route, BATCH, LEARNER.userId(), null, learner));
-        assertTheEmptyAnswer(route, answer(controller, route, "batch-2", LEARNER.userId(), null, learner));
+        Object ofTheLearner = listed(route, null, LEARNER.userId(), null, learner);
+        when(attendanceOnly.hidesLearnerSessions("batch-2", null)).thenReturn(true);
+        assertSame(ofTheLearner, answer(controller, route, "batch-2", LEARNER.userId(), null, learner));
         CustomUserDetails classmate = signedIn(CLASSMATE);
-        assertTheEmptyAnswer(route, answer(controller, route, BATCH, CLASSMATE.userId(), null, classmate));
+        Object ofTheClassmate = listed(route, null, CLASSMATE.userId(), null, classmate);
+        assertSame(ofTheClassmate, answer(controller, route, BATCH, CLASSMATE.userId(), null, classmate));
         assertTheEmptyAnswer(route, answer(controller, route, BATCH, null, null, classmate));
         verify(enrolments, times(1)).existsActiveMembership(LEARNER.userId(), List.of(BATCH));
         verify(enrolments, times(1)).existsActiveMembership(LEARNER.userId(), List.of("batch-2"));

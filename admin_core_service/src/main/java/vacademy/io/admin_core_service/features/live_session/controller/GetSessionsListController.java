@@ -78,14 +78,15 @@ public class GetSessionsListController {
             @RequestParam(value = "endDate", required = false) String endDate,
             @RequestAttribute("user") CustomUserDetails user) {
         // Asked before the cached service call: the cache keeps a list by what was asked for, not by who asks.
-        if (!answersLearnerList("getSessions.learnerLive", user, userId, batchId)) {
+        ListScope scope = learnerListScope("getSessions.learnerLive", user, userId, batchId);
+        if (scope == ListScope.NOTHING) {
             return ResponseEntity.ok(List.of());
         }
         // Checked outside the cached service call so flipping the setting
         // takes effect without waiting out the 2-minute server cache.
         boolean learnerVisibleOnly = attendanceOnlyModeService.hidesLearnerSessions(batchId, instituteId);
         return ResponseEntity.ok(getLiveSessionService.getLiveAndUpcomingSessionsForUserAndBatch(
-                batchId, userId, instituteId, page, size, startDate, endDate, user, learnerVisibleOnly));
+                scope == ListScope.WITHOUT_BATCH ? null : batchId, userId, instituteId, page, size, startDate, endDate, user, learnerVisibleOnly));
     }
 
     /**
@@ -107,7 +108,8 @@ public class GetSessionsListController {
             @RequestParam(value = "startDate", required = false) String startDate,
             @RequestParam(value = "endDate", required = false) String endDate,
             @RequestAttribute("user") CustomUserDetails user) {
-        if (!answersLearnerList("getSessions.learnerPast", user, userId, batchId)) {
+        ListScope scope = learnerListScope("getSessions.learnerPast", user, userId, batchId);
+        if (scope == ListScope.NOTHING) {
             return ResponseEntity.ok(noPastSessions(page, size));
         }
         // The display settings are those of the batch's institute, then of the learner's
@@ -120,7 +122,7 @@ public class GetSessionsListController {
             institute = null;
         }
         return ResponseEntity.ok(learnerPastSessionService.getPastSessions(
-                batchId, userId, institute, page, size, startDate, endDate,
+                scope == ListScope.WITHOUT_BATCH ? null : batchId, userId, institute, page, size, startDate, endDate,
                 user == null ? null : user.getUserId()));
     }
 
@@ -172,21 +174,29 @@ public class GetSessionsListController {
         return ResponseEntity.ok(getLiveSessionService.searchSessions(request, user));
     }
 
+    /** What a learner list is read for: the request as it is, the person alone, or nothing. */
+    private enum ListScope { AS_ASKED, WITHOUT_BATCH, NOTHING }
+
     /**
-     * Whether a learner list goes on for this caller; when not, the route gives its empty answer.
-     * The caller asks for their own classes or those of a child linked to them, or is staff of the
-     * batch's institute (reason not_own); and when a batch is named, the person asked for holds a
-     * live membership in it, or the caller is staff of its institute (reason not_member). The
-     * batch is asked about only for a caller the first part lets through: one line for a request.
+     * How far a learner list goes on for this caller; for {@code NOTHING} the route gives its empty
+     * answer. The caller asks for their own classes or those of a child linked to them, or is staff
+     * of the batch's institute (reason not_own); and when a batch is named, the person asked for
+     * holds a live membership in it, or the caller is staff of its institute (reason not_member).
+     * Without that membership the batch is left out: the classes the person was added to themselves
+     * stay, and with no person named there is nothing left to list. The batch is asked about only
+     * for a caller the first part lets through: one line for a request.
      */
-    private boolean answersLearnerList(String route, CustomUserDetails user, String userId, String batchId) {
+    private ListScope learnerListScope(String route, CustomUserDetails user, String userId, String batchId) {
         boolean[] ownChildOrStaff = {true};
         if (!readRule.allows(route, "not_own", user,
                 () -> ownChildOrStaff[0] = readTests.ownChildOrBatchStaff(user, userId, batchId))) {
-            return false;
+            return ListScope.NOTHING;
         }
-        return !ownChildOrStaff[0]
-                || readRule.allows(route, "not_member", user, () -> readTests.inBatchOrBatchStaff(user, userId, batchId));
+        if (!ownChildOrStaff[0]
+                || readRule.allows(route, "not_member", user, () -> readTests.inBatchOrBatchStaff(user, userId, batchId))) {
+            return ListScope.AS_ASKED;
+        }
+        return StringUtils.hasText(userId) ? ListScope.WITHOUT_BATCH : ListScope.NOTHING;
     }
 
     /** The answer of the past list when there is nothing to show: no classes and every display flag off. */
