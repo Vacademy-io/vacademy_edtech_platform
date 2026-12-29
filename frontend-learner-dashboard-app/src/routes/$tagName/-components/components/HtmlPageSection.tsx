@@ -9,6 +9,7 @@ import {
     type HtmlVideoMount,
 } from '../../-utils/catalogue-html';
 import { addRouteLinkHrefs } from '../../-utils/html-route-links';
+import { runHtmlPageEffects, type HtmlPageEffect } from '../../-utils/html-page-effects';
 import { PLAIN_VIDEO_PLAYER_CSS, PlainVideoPlayer } from './PlainVideoPlayer';
 import { getPublicUrlWithoutLogin } from '@/services/upload_file';
 import {
@@ -70,12 +71,15 @@ export const HtmlPageSection = ({
     siteCss,
     tagName,
     courseData,
+    effects,
 }: {
     html?: string;
     css?: string;
     siteCss?: string;
     tagName: string;
     courseData?: CourseTokenSource | null;
+    /** Motion effects the page opted into, from the fixed list in html-page-effects.ts. Empty = none. */
+    effects?: HtmlPageEffect[];
 }) => {
     const hostRef = useRef<HTMLDivElement>(null);
     const hideEnrol = useContext(HideEnrolButtonsContext);
@@ -86,6 +90,8 @@ export const HtmlPageSection = ({
     // commit, i.e. an infinite loop.
     const navigateRef = useRef(navigate);
     navigateRef.current = navigate;
+    // A stable string, so a new array with the same names does not re-render the page.
+    const effectsKey = (effects ?? []).join(',');
     const [videoMounts, setVideoMounts] = useState<HtmlVideoMount[]>([]);
     const [courseVideo, setCourseVideo] = useState<CourseVideoMount | null>(null);
     // Course tokens are filled from a snapshot; the effect keys on the course id
@@ -111,6 +117,7 @@ export const HtmlPageSection = ({
         if (!host) return;
         let cancelled = false;
         let teardown: (() => void) | undefined;
+        let effectsOff: (() => void) | undefined;
         const onAction = (action: HtmlAction) => {
             switch (action.kind) {
                 case 'route': {
@@ -160,6 +167,9 @@ export const HtmlPageSection = ({
                 siteCss: `${PLAIN_VIDEO_PLAYER_CSS}\n${siteCss || ''}`,
                 onAction,
             });
+            // The page's own motion effects (if it opted in), bound to what was just rendered.
+            effectsOff?.();
+            effectsOff = effectsKey ? runHtmlPageEffects(host, effectsKey.split(',') as HtmlPageEffect[]) : undefined;
             if (hideEnrol && host.shadowRoot) {
                 const hide = document.createElement('style');
                 hide.textContent = '[data-vacademy="enrol"]{display:none !important}';
@@ -225,11 +235,12 @@ export const HtmlPageSection = ({
         }
         return () => {
             cancelled = true;
+            effectsOff?.();
             teardown?.();
             setVideoMounts([]);
             setCourseVideo(null);
         };
-    }, [html, css, siteCss, tagName, courseId, instructorsKey, videoKey, freeLessonsKey, hideEnrol]);
+    }, [html, css, siteCss, tagName, courseId, instructorsKey, videoKey, freeLessonsKey, hideEnrol, effectsKey]);
 
     return (
         <>

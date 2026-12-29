@@ -77,6 +77,10 @@ const HOOK_ATTR = [
     'data-media',
     // data-vacademy="video" placeholder → PlainVideoPlayer (see collectVideoMounts)
     'data-src', 'data-poster', 'data-aspect',
+    // Markers for the page's opt-in motion effects (see html-page-effects.ts).
+    // Inert on their own: they only mean something when the page lists the effect.
+    'data-reveal', 'data-tilt', 'data-magnetic', 'data-speed', 'data-count',
+    'data-dec', 'data-words', 'data-split', 'data-hero3d',
 ];
 const MAX_PAGE_HTML = 200000;
 const MAX_PAGE_CSS = 150000;
