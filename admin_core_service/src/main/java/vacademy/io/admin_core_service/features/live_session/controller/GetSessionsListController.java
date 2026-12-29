@@ -8,6 +8,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.core.security.ReadRule;
 import vacademy.io.admin_core_service.core.security.ReadTestsGetSessions;
+import vacademy.io.admin_core_service.features.live_session.dto.GetSessionByIdResponseDTO;
 import vacademy.io.admin_core_service.features.live_session.dto.GetSessionDetailsBySessionIdResponseDTO;
 import vacademy.io.admin_core_service.features.live_session.dto.GroupedSessionsByDateDTO;
 import vacademy.io.admin_core_service.features.live_session.dto.LearnerDisplaySettingsFlags;
@@ -15,6 +16,7 @@ import vacademy.io.admin_core_service.features.live_session.dto.LearnerPastSessi
 import vacademy.io.admin_core_service.features.live_session.dto.LiveSessionListDTO;
 import vacademy.io.admin_core_service.features.live_session.dto.SessionSearchRequest;
 import vacademy.io.admin_core_service.features.live_session.dto.SessionSearchResponse;
+import vacademy.io.admin_core_service.features.live_session.provider.manager.BbbStoredHostLink;
 import vacademy.io.admin_core_service.features.live_session.service.GetLiveSessionService;
 import vacademy.io.admin_core_service.features.live_session.service.GetSessionByIdService;
 import vacademy.io.admin_core_service.features.live_session.service.LearnerPastSessionService;
@@ -39,6 +41,11 @@ public class GetSessionsListController {
     private final vacademy.io.admin_core_service.features.class_start.service.ClassStartService classStartService;
     private final ReadRule readRule;
     private final ReadTestsGetSessions readTests;
+
+    // Leaves the generic Vacademy Meet host link out for a class that hides students from its host.
+    // Optional: without it every stored link is returned, as before.
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private BbbStoredHostLink bbbStoredHostLink;
 
     @GetMapping("/live")
     @ClientCacheable(maxAgeSeconds = 60, scope = CacheScope.PRIVATE, varyHeaders = {"X-Institute-Id", "X-User-Id"})
@@ -141,7 +148,23 @@ public class GetSessionsListController {
         // (V524) -- otherwise anyone holding a session URL could open a session
         // their role was configured not to see.
         visibilityService.assertCanAccessSession(sessionId, user);
-        return ResponseEntity.ok(getSessionByIdService.getFullSessionDetails(sessionId));
+        GetSessionByIdService.SessionDetailsResponse details = getSessionByIdService.getFullSessionDetails(sessionId);
+        withoutHiddenHostLinks(details, sessionId);
+        return ResponseEntity.ok(details);
+    }
+
+    /** Drops each date's generic Vacademy Meet host link when the class hides students from its host. */
+    private void withoutHiddenHostLinks(GetSessionByIdService.SessionDetailsResponse details, String sessionId) {
+        if (bbbStoredHostLink == null || details == null || details.getSchedule() == null
+                || details.getSchedule().getAddedSchedules() == null) {
+            return;
+        }
+        BbbStoredHostLink.ForSession check = bbbStoredHostLink.forSession(sessionId);
+        for (GetSessionByIdResponseDTO.ScheduleItem item : details.getSchedule().getAddedSchedules()) {
+            if (item != null) {
+                item.setProviderHostUrl(check.visibleOrNull(item.getProviderHostUrl(), item.getLinkType()));
+            }
+        }
     }
 
     @GetMapping("/by-schedule-id")
@@ -154,10 +177,17 @@ public class GetSessionsListController {
         // only its staff the organiser's start link.
         String institute = details == null ? null : details.getInstituteId();
         readRule.require("getSessions.bySchedule", "not_member", user, () -> readTests.memberOf(user, institute));
-        if (details != null && details.getProviderHostUrl() != null
-                && !readRule.allows("getSessions.bySchedule.hostLink", "not_staff", user,
-                        () -> readTests.staffOf(user, institute))) {
-            details = GuestController.withoutHostLink(details);
+        if (details != null && details.getProviderHostUrl() != null) {
+            if (!readRule.allows("getSessions.bySchedule.hostLink", "not_staff", user,
+                    () -> readTests.staffOf(user, institute))) {
+                details = GuestController.withoutHostLink(details);
+            } else if (bbbStoredHostLink != null && readTests.staffOf(user, institute)) {
+                // Real staff only (allows() also passes everyone while reads are only logged), so
+                // learners opening a class add no queries; staffOf reads the token and header only.
+                // Reads the date itself: details.linkType is the class's type, and a date can have its own.
+                details.setProviderHostUrl(bbbStoredHostLink.visibleOrNullForSchedule(
+                        details.getProviderHostUrl(), details.getScheduleId(), null));
+            }
         }
         return ResponseEntity.ok(details);
     }

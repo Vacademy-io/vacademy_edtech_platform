@@ -78,6 +78,11 @@ public class LiveSessionProviderController {
     private final vacademy.io.admin_core_service.core.security.ReadRule readRule;
     private final vacademy.io.admin_core_service.core.security.ReadTestsB2 readTests;
 
+    // Leaves the generic Vacademy Meet host link out for a class that hides students from its host.
+    // Optional: without it every stored link is returned, as before.
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.live_session.provider.manager.BbbStoredHostLink bbbStoredHostLink;
+
     /** Largest activeness report accepted — the real payload is ~200 bytes. */
     private static final int ACTIVENESS_MAX_BODY_CHARS = 4096;
     /** Longest class an activeness report may claim (12h). */
@@ -193,7 +198,19 @@ public class LiveSessionProviderController {
     @PostMapping("/meeting/create")
     public ResponseEntity<CreateMeetingResponseDTO> createMeeting(
             @RequestBody ProviderMeetingCreateRequestDTO request) {
-        return ResponseEntity.ok(providerService.createMeeting(request));
+        CreateMeetingResponseDTO created = providerService.createMeeting(request);
+        // A Vacademy Meet answer carries the generic moderator link (stored, or just made): left out
+        // for a class that hides students from its host. Other providers are unchanged.
+        if (created != null && created.getHostUrl() != null && bbbStoredHostLink != null) {
+            String provider = created.getProvider() != null ? created.getProvider().name() : request.getProvider();
+            if (vacademy.io.admin_core_service.features.live_session.util.SharedClassRoom.isBbb(provider, null)) {
+                String visible = request.getScheduleId() != null
+                        ? bbbStoredHostLink.visibleOrNullForSchedule(created.getHostUrl(), request.getScheduleId(), "bbb")
+                        : bbbStoredHostLink.forSession(request.getSessionId()).visibleOrNull(created.getHostUrl(), "bbb");
+                created.setHostUrl(visible);
+            }
+        }
+        return ResponseEntity.ok(created);
     }
 
     /**
@@ -343,7 +360,14 @@ public class LiveSessionProviderController {
         // The host link starts the class: it is for the staff of the class's institute.
         readRule.require("liveSession.sessionLinks", "not_staff", user,
                 () -> readTests.isStaffOfLiveClass(user, null, scheduleId));
-        return ResponseEntity.ok(providerService.getSessionLinks(scheduleId));
+        Map<String, String> links = providerService.getSessionLinks(scheduleId);
+        String hostUrl = links.get("hostUrl");
+        if (hostUrl != null && bbbStoredHostLink != null
+                && bbbStoredHostLink.visibleOrNullForSchedule(hostUrl, scheduleId, null) == null) {
+            links = new java.util.HashMap<>(links);
+            links.remove("hostUrl");
+        }
+        return ResponseEntity.ok(links);
     }
 
     /**
@@ -617,7 +641,8 @@ public class LiveSessionProviderController {
                 Boolean.TRUE.equals(sessionBbbConfig.get("disable_mic")), activenessToken,
                 Boolean.TRUE.equals(sessionBbbConfig.get("hide_whiteboard_on_join")),
                 hostFeedbackScheduleId,
-                BbbMeetingManager.cameraBackgroundNotOptedOut(sessionBbbConfig));
+                BbbMeetingManager.cameraBackgroundNotOptedOut(sessionBbbConfig),
+                hostViewConfig(role, sessionBbbConfig, schedule, roomScheduleId.equals(scheduleId)));
 
         // Mark attendance with join timestamp.
         // Note: LIVE_SESSION_START is NOT emitted from here. It's dispatched
@@ -1597,6 +1622,21 @@ public class LiveSessionProviderController {
      * - hide_whiteboard_on_join: everyone starts with the whiteboard minimized.
      * - camera_background: false = this session's classes skip the institute's camera background.
      */
+    /**
+     * The class options that decide what a host sees about the students (see BbbHostView). For a
+     * date moved into another class's room both classes count, the stricter one winning, so neither
+     * admin's choice is undone by the move. Viewers get the room's options unchanged (unused for them),
+     * so a class start adds no lookup for learners.
+     */
+    private Map<String, Object> hostViewConfig(String role, Map<String, Object> roomConfig,
+            SessionSchedule joinedDate, boolean ownRoom) {
+        if (ownRoom || !"MODERATOR".equalsIgnoreCase(role)) {
+            return roomConfig;
+        }
+        return vacademy.io.admin_core_service.features.live_session.provider.manager.BbbHostView
+                .stricterOf(roomConfig, resolveSessionBbbConfig(joinedDate));
+    }
+
     private Map<String, Object> resolveSessionBbbConfig(SessionSchedule schedule) {
         if (schedule == null || schedule.getSessionId() == null) {
             return Map.of();

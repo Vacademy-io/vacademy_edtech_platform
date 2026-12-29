@@ -154,6 +154,12 @@
         "disableSharedNotesDescription": "Participants can view the shared notes but not change them.",
         "hideUserListTitle": "Participants can't see who else is in the class",
         "hideUserListDescription": "Hides the participant list from everyone except the host.",
+        "hostViewGroup": "What the host can see",
+        "hostViewDescription": "Applies to classes that don't set it themselves, and fills in the schedule form. Teaching tools (screen share, whiteboard) stay the same.",
+        "hostShowParticipantListTitle": "Host sees students' names",
+        "hostShowParticipantListDescription": "Off: the host doesn't see the participant list (raised hands included), the names of who is talking, the Learning dashboard or Save user names. Names still show in chat, the raise-hand pop-up, camera tiles, poll results and breakout rooms.",
+        "hostShowParticipantCountTitle": "Host sees the number of students",
+        "hostShowParticipantCountDescription": "Off: the host doesn't see the number of users in the participant list. Learning dashboard and Save user names are hidden too. Poll results and the breakout-room screen can still show a count.",
         "endWhenNoModeratorTitle": "End class automatically after the host leaves",
         "endWhenNoModeratorDescription": "The class ends about 10 minutes after the last host leaves, so it never runs unattended."
     },

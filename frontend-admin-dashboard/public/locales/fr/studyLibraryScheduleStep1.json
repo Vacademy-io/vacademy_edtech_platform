@@ -83,6 +83,15 @@
             "CUSTOM_LAYOUT": "Disposition personnalisée"
         },
         "hideWhiteboardOnJoin": "Masquer le tableau blanc au démarrage du cours",
+        "hostView": {
+            "title": "Ce que l'hôte peut voir",
+            "hint": "Désactivez ce que l'hôte ne doit pas voir dans ce cours. L'hôte peut toujours partager son écran, utiliser le tableau blanc et enseigner normalement. Repris de Paramètres → Cours en direct.",
+            "participantList": "Noms des élèves (liste des participants)",
+            "participantListHint": "Désactivé : l'hôte ne voit ni la liste des participants (mains levées comprises), ni les noms de qui parle, ni le tableau de bord d'apprentissage ni Enregistrer les noms. Tout couper le micro fonctionne toujours.",
+            "participantCount": "Nombre d'élèves",
+            "participantCountHint": "Désactivé : l'hôte ne voit pas le nombre d'utilisateurs dans la liste des participants. Le tableau de bord d'apprentissage et Enregistrer les noms sont aussi masqués. Les résultats des sondages et l'écran des salles de sous-groupe peuvent encore indiquer un nombre.",
+            "chatNote": "Les noms restent visibles à côté des messages du chat, dans l'alerte de main levée, sur les vignettes caméra, dans les résultats des sondages et sur l'écran des salles de sous-groupe. Pour masquer les noms du chat, activez aussi les deux restrictions de chat ci-dessus."
+        },
         "activenessScore": "Score d'activité (bêta)",
         "activenessScoreHint": "La caméra des apprenants s'active automatiquement pour un score d'activité en direct (ils peuvent la désactiver). La caméra est traitée sur leur appareil ; seul le score est enregistré. S'applique lorsque le cours est démarré après l'enregistrement.",
         "lectureHintIntro": "Vous animez un grand cours magistral ou un webinaire ? Activez",

@@ -696,6 +696,21 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
             String userId, String role, String instituteId, String bbbServerId,
             Boolean viewerMicLocked, String activenessToken, boolean hideWhiteboardOnJoin,
             String hostFeedbackScheduleId, boolean cameraBackground) {
+        return buildJoinUrlForUser(meetingId, fullName, userId, role, instituteId, bbbServerId,
+                viewerMicLocked, activenessToken, hideWhiteboardOnJoin, hostFeedbackScheduleId,
+                cameraBackground, null);
+    }
+
+    /**
+     * As above; {@code sessionBbbConfig} holds the class options for what the host may see about the
+     * students: the session's saved bbb_config, or for a date moved into another class's room the
+     * stricter of the two ({@link BbbHostView#stricterOf}); null = not known. For a MODERATOR it
+     * decides, with the institute's Live Class setting, what the host sees (see {@link BbbHostView}).
+     */
+    public String buildJoinUrlForUser(String meetingId, String fullName,
+            String userId, String role, String instituteId, String bbbServerId,
+            Boolean viewerMicLocked, String activenessToken, boolean hideWhiteboardOnJoin,
+            String hostFeedbackScheduleId, boolean cameraBackground, Map<String, Object> sessionBbbConfig) {
         String apiUrl;
         String secret;
         // Kept in scope so the custom-domain rewrite below can tell whether this
@@ -788,6 +803,15 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
                     sharedAdminFallback(joinInstitute));
             if (hostExitUrl != null) {
                 params.put("logoutURL", hostExitUrl);
+            }
+
+            // Students' names / count the host may not see. Added after the theme branch so the
+            // institute's colours (same userdata key) are kept and these rules follow them.
+            // Empty when nothing is hidden, so the join link stays exactly as before.
+            String hostCss = BbbHostView.resolve(sessionBbbConfig,
+                    joinInstitute != null ? joinInstitute.getSetting() : null, objectMapper).hostCss();
+            if (!hostCss.isEmpty()) {
+                params.merge("userdata-bbb_custom_style", hostCss, String::concat);
             }
         }
 

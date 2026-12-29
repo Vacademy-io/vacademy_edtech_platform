@@ -403,6 +403,13 @@ export interface LiveSessionSettings {
     /** Default "end class when host leaves" toggle. */
     defaultBbbEndWhenNoModerator: boolean;
     /**
+     * Whether the host (teacher) sees students' names / count in a Vacademy Meet class.
+     * Shown on the class form, and read by the backend at join time for every class that
+     * did not choose its own (older classes too). true = visible, today's behaviour.
+     */
+    defaultBbbHostShowParticipantList: boolean;
+    defaultBbbHostShowParticipantCount: boolean;
+    /**
      * Defaults for the "Notifications" block (channels + triggers) applied to
      * new live classes in both single-class step 2 and the bulk grid. Admins
      * can still change them per class.
@@ -592,6 +599,8 @@ export const DEFAULT_LIVE_SESSION_SETTINGS: LiveSessionSettings = {
     defaultBbbDisableSharedNotes: false,
     defaultBbbHideUserList: false,
     defaultBbbEndWhenNoModerator: false,
+    defaultBbbHostShowParticipantList: true,
+    defaultBbbHostShowParticipantCount: true,
     defaultNotifyByEmail: false,
     defaultNotifyByWhatsapp: false,
     defaultNotifyByPush: false,
