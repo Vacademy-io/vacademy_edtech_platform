@@ -879,6 +879,30 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                                 checked={settings.defaultBbbEndWhenNoModerator}
                                 onChange={(v) => togglePrimitive('defaultBbbEndWhenNoModerator', v)}
                             />
+                            <Separator />
+                            <div className="pt-4 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                                {t('bbb.hostViewGroup')}
+                            </div>
+                            <p className="mt-0.5 text-xs text-neutral-500">
+                                {t('bbb.hostViewDescription')}
+                            </p>
+                            <SettingRow
+                                title={t('bbb.hostShowParticipantListTitle')}
+                                description={t('bbb.hostShowParticipantListDescription')}
+                                checked={settings.defaultBbbHostShowParticipantList}
+                                onChange={(v) =>
+                                    togglePrimitive('defaultBbbHostShowParticipantList', v)
+                                }
+                            />
+                            <Separator />
+                            <SettingRow
+                                title={t('bbb.hostShowParticipantCountTitle')}
+                                description={t('bbb.hostShowParticipantCountDescription')}
+                                checked={settings.defaultBbbHostShowParticipantCount}
+                                onChange={(v) =>
+                                    togglePrimitive('defaultBbbHostShowParticipantCount', v)
+                                }
+                            />
                         </CardContent>
                     </Card>
 

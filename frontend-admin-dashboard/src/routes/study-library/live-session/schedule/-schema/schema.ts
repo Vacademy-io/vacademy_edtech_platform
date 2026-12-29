@@ -191,6 +191,9 @@ export const sessionFormSchema = z
         bbbHideWhiteboardOnJoin: z.boolean().optional(),
         // The institute's fixed camera background (per session; on by default)
         bbbCameraBackground: z.boolean().optional(),
+        // Whether the host sees students' names / count; undefined = Live Class setting
+        bbbHostShowParticipantList: z.boolean().optional(),
+        bbbHostShowParticipantCount: z.boolean().optional(),
         // Only used when sessionPlatform = 'ai_class'
         aiClass: aiClassPicksSchema.optional(),
         // Zoom meeting configuration (only used when sessionPlatform = 'zoom' and an

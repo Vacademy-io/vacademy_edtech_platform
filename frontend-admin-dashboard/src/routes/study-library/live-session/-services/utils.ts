@@ -146,6 +146,8 @@ export interface Schedule {
         hide_whiteboard_on_join?: boolean;
         camera_background?: boolean;
         default_layout?: string;
+        host_show_participant_list?: boolean | null;
+        host_show_participant_count?: boolean | null;
     } | null;
     feedback_config?: {
         enabled?: boolean;

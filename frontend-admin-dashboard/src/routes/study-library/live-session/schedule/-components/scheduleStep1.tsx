@@ -70,6 +70,7 @@ import { ScrollArea } from '@radix-ui/react-scroll-area';
 import { LiveClassLinkField } from './LiveClassLinkField';
 import { ZoomMeetingConfigField } from './ZoomMeetingConfigField';
 import { GoogleMeetConfigField } from './GoogleMeetConfigField';
+import { BbbHostViewFields } from './BbbHostViewFields';
 import {
     CalendarBlank,
     Info,
@@ -357,6 +358,10 @@ export default function ScheduleStep1() {
             bbbHideWhiteboardOnJoin: false,
             bbbCameraBackground: true,
             bbbDefaultLayout: 'DEFAULT' as const,
+            // Host sees students' names / count: undefined = follow the Live Class setting (shown
+            // as its value, saved as no key, read at join time); a toggle stores the class's choice.
+            bbbHostShowParticipantList: undefined,
+            bbbHostShowParticipantCount: undefined,
             // Zoom meeting defaults (only used when platform = Zoom with an account).
             // Seeding them here means the Zoom settings panel and the step-2 DTO
             // builder both read the institute defaults without extra wiring.
@@ -1003,6 +1008,8 @@ export default function ScheduleStep1() {
             bbbActivenessScore: schedule.bbb_config?.activeness_score ?? false,
             bbbHideWhiteboardOnJoin: schedule.bbb_config?.hide_whiteboard_on_join ?? false,
             bbbCameraBackground: schedule.bbb_config?.camera_background ?? true,
+            bbbHostShowParticipantList: schedule.bbb_config?.host_show_participant_list ?? undefined,
+            bbbHostShowParticipantCount: schedule.bbb_config?.host_show_participant_count ?? undefined,
             bbbDefaultLayout:
                 BBB_LAYOUTS.find((layout) => layout === schedule.bbb_config?.default_layout) ??
                 'DEFAULT',
@@ -3012,6 +3019,11 @@ export default function ScheduleStep1() {
                         />
                     </div>
                 </div>
+            )}
+
+            {/* Vacademy Meet: whether the host sees students' names / count (Live Class setting, per-class override) */}
+            {isBbbPlatform && (
+                <BbbHostViewFields control={control} liveSessionSettings={liveSessionSettings} />
             )}
 
             {/* Zoom Meeting Configuration — account picker + per-meeting settings.

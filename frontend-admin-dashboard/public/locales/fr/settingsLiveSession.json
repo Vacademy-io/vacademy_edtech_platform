@@ -148,6 +148,12 @@
         "disableSharedNotesDescription": "Les participants peuvent consulter les notes partagées mais pas les modifier.",
         "hideUserListTitle": "Les participants ne peuvent pas voir qui d'autre est présent dans le cours",
         "hideUserListDescription": "Masque la liste des participants pour tout le monde sauf l'hôte.",
+        "hostViewGroup": "Ce que l'hôte peut voir",
+        "hostViewDescription": "S'applique aux cours qui ne le définissent pas eux-mêmes et pré-remplit le formulaire de planification. Les outils d'enseignement (partage d'écran, tableau blanc) ne changent pas.",
+        "hostShowParticipantListTitle": "L'hôte voit les noms des élèves",
+        "hostShowParticipantListDescription": "Désactivé : l'hôte ne voit ni la liste des participants (mains levées comprises), ni les noms de qui parle, ni le tableau de bord d'apprentissage ni Enregistrer les noms. Les noms restent visibles dans le chat, l'alerte de main levée, les vignettes caméra, les résultats des sondages et les salles de sous-groupe.",
+        "hostShowParticipantCountTitle": "L'hôte voit le nombre d'élèves",
+        "hostShowParticipantCountDescription": "Désactivé : l'hôte ne voit pas le nombre d'utilisateurs dans la liste des participants. Le tableau de bord d'apprentissage et Enregistrer les noms sont aussi masqués. Les résultats des sondages et l'écran des salles de sous-groupe peuvent encore indiquer un nombre.",
         "endWhenNoModeratorTitle": "Terminer le cours automatiquement après le départ de l'hôte",
         "endWhenNoModeratorDescription": "Le cours se termine environ 10 minutes après le départ du dernier hôte, afin qu'il ne se déroule jamais sans surveillance."
     },

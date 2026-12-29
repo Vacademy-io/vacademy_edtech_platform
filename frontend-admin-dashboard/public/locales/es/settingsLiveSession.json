@@ -148,6 +148,12 @@
         "disableSharedNotesDescription": "Los participantes pueden ver las notas compartidas pero no modificarlas.",
         "hideUserListTitle": "Los participantes no pueden ver quién más está en la clase",
         "hideUserListDescription": "Oculta la lista de participantes a todos excepto al anfitrión.",
+        "hostViewGroup": "Lo que puede ver el anfitrión",
+        "hostViewDescription": "Se aplica a las clases que no lo eligen por sí mismas y rellena el formulario de programación. Las herramientas para enseñar (compartir pantalla, pizarra) no cambian.",
+        "hostShowParticipantListTitle": "El anfitrión ve los nombres de los estudiantes",
+        "hostShowParticipantListDescription": "Desactivado: el anfitrión no ve la lista de participantes (incluidas las manos levantadas), ni los nombres de quien habla, ni el panel de aprendizaje ni Guardar nombres de usuario. Los nombres siguen apareciendo en el chat, el aviso de mano levantada, los recuadros de cámara, los resultados de encuestas y las salas para grupos.",
+        "hostShowParticipantCountTitle": "El anfitrión ve el número de estudiantes",
+        "hostShowParticipantCountDescription": "Desactivado: el anfitrión no ve el número de usuarios en la lista de participantes. También se ocultan el panel de aprendizaje y Guardar nombres de usuario. Los resultados de encuestas y la pantalla de salas para grupos aún pueden mostrar un recuento.",
         "endWhenNoModeratorTitle": "Finalizar la clase automáticamente cuando el anfitrión se vaya",
         "endWhenNoModeratorDescription": "La clase termina unos 10 minutos después de que se vaya el último anfitrión, para que nunca funcione sin supervisión."
     },

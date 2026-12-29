@@ -86,6 +86,15 @@
             "CUSTOM_LAYOUT": "Custom layout"
         },
         "hideWhiteboardOnJoin": "Hide whiteboard when the class starts",
+        "hostView": {
+            "title": "What the host can see",
+            "hint": "Turn off anything the host should not see in this class. The host can still share their screen, use the whiteboard and teach as usual. Filled in from Settings → Live Class.",
+            "participantList": "Students' names (participant list)",
+            "participantListHint": "Off: the host doesn't see the participant list (raised hands included), the names of who is talking, the Learning dashboard or Save user names. Mute all still works.",
+            "participantCount": "Number of students",
+            "participantCountHint": "Off: the host doesn't see the number of users in the participant list. Learning dashboard and Save user names are hidden too. Poll results and the breakout-room screen can still show a count.",
+            "chatNote": "Names still show next to chat messages, in the raise-hand pop-up, on camera tiles, in poll results and on the breakout-room screen. To hide chat names, also turn on the two chat restrictions above."
+        },
         "cameraBackground": "Use the institute camera background",
         "activenessScore": "Activeness score (beta)",
         "activenessScoreHint": "Learners' cameras turn on automatically for a live activeness score (they can turn it off). The camera is processed on their device; only the score is saved. Applies when the class is started after saving.",

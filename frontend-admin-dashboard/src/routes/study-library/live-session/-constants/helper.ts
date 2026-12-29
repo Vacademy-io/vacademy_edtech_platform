@@ -86,6 +86,9 @@ export interface BbbMeetingConfig {
     camera_background?: boolean;
     // Layout the meeting starts in; 'DEFAULT' follows the institute setting
     default_layout?: string;
+    // Whether the host sees students' names / count; missing = the institute's Live Class setting
+    host_show_participant_list?: boolean;
+    host_show_participant_count?: boolean;
 }
 
 export interface FeedbackQuestionConfig {
@@ -455,6 +458,8 @@ export function transformFormToDTOStep1(
         bbbHideWhiteboardOnJoin,
         bbbCameraBackground,
         bbbDefaultLayout,
+        bbbHostShowParticipantList,
+        bbbHostShowParticipantCount,
         feedbackEnabled,
         feedbackCompulsory,
         feedbackQuestions,
@@ -551,6 +556,10 @@ export function transformFormToDTOStep1(
             hide_whiteboard_on_join: bbbHideWhiteboardOnJoin ?? false,
             camera_background: bbbCameraBackground ?? true,
             default_layout: bbbDefaultLayout ?? 'DEFAULT',
+            // undefined = not chosen for this class: the key is left out and the host
+            // view follows the Live Class setting at join time.
+            host_show_participant_list: bbbHostShowParticipantList,
+            host_show_participant_count: bbbHostShowParticipantCount,
         } : null,
         feedback_config: feedbackEnabled ? {
             enabled: true,

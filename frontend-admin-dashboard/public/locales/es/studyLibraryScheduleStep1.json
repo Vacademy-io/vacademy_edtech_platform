@@ -83,6 +83,15 @@
             "CUSTOM_LAYOUT": "Diseño personalizado"
         },
         "hideWhiteboardOnJoin": "Ocultar la pizarra cuando empiece la clase",
+        "hostView": {
+            "title": "Lo que puede ver el anfitrión",
+            "hint": "Desactiva lo que el anfitrión no debe ver en esta clase. El anfitrión puede seguir compartiendo pantalla, usar la pizarra y enseñar como siempre. Tomado de Ajustes → Clase en vivo.",
+            "participantList": "Nombres de los estudiantes (lista de participantes)",
+            "participantListHint": "Desactivado: el anfitrión no ve la lista de participantes (incluidas las manos levantadas), ni los nombres de quien habla, ni el panel de aprendizaje ni Guardar nombres de usuario. Silenciar a todos sigue funcionando.",
+            "participantCount": "Número de estudiantes",
+            "participantCountHint": "Desactivado: el anfitrión no ve el número de usuarios en la lista de participantes. También se ocultan el panel de aprendizaje y Guardar nombres de usuario. Los resultados de encuestas y la pantalla de salas para grupos aún pueden mostrar un recuento.",
+            "chatNote": "Los nombres siguen apareciendo junto a los mensajes del chat, en el aviso de mano levantada, en los recuadros de cámara, en los resultados de encuestas y en la pantalla de salas para grupos. Para ocultar los nombres del chat, activa también las dos restricciones de chat de arriba."
+        },
         "activenessScore": "Puntuación de actividad (beta)",
         "activenessScoreHint": "Las cámaras de los estudiantes se activan automáticamente para obtener una puntuación de actividad en vivo (pueden desactivarla). La cámara se procesa en su dispositivo; solo se guarda la puntuación. Se aplica cuando la clase se inicia después de guardar.",
         "lectureHintIntro": "¿Das una clase magistral o un webinar grande? Activa",
