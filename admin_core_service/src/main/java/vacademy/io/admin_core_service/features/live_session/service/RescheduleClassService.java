@@ -5,6 +5,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vacademy.io.admin_core_service.features.class_timetable.repository.ClassTimetableRepository;
+import vacademy.io.admin_core_service.features.class_timetable.repository.ClassTimetableRepository.ClassDate;
+import vacademy.io.admin_core_service.features.class_timetable.service.ClassClashService;
+import vacademy.io.admin_core_service.features.live_session.dto.RescheduleClashPreviewDTO;
 import vacademy.io.admin_core_service.features.live_session.dto.RescheduleClassRequestDTO;
 import vacademy.io.admin_core_service.features.live_session.entity.LiveSession;
 import vacademy.io.admin_core_service.features.live_session.entity.ScheduleNotification;
@@ -44,6 +48,8 @@ public class RescheduleClassService {
     private final ScheduleNotificationRepository scheduleNotificationRepository;
     private final LiveSessionNotificationProcessor notificationProcessor;
     private final LiveSessionVisibilityService visibilityService;
+    private final ClassClashService clashService;
+    private final ClassTimetableRepository timetableRepository;
 
     @Transactional
     public SessionSchedule reschedule(RescheduleClassRequestDTO request, CustomUserDetails user) {
@@ -90,6 +96,7 @@ public class RescheduleClassService {
                 : currentLength(schedule);
         LocalTime oldEnd = oldStart.plusMinutes(currentLength(schedule));
         LocalTime newEnd = newStart.plusMinutes(minutes);
+        guardClashes(session, schedule, newDate, newStart, newEnd, null, request.getClashOverrideReason(), user);
 
         String oldDateText = oldDate.toString();
         String oldStartText = oldStart.toString();
@@ -172,6 +179,7 @@ public class RescheduleClassService {
         LocalTime oldStart = schedule.getStartTime() != null ? schedule.getStartTime().toLocalTime() : newStart;
         LocalTime oldEnd = oldStart.plusMinutes(currentLength(schedule));
         LocalTime newEnd = newStart.plusMinutes(minutes);
+        guardClashes(session, schedule, newDate, newStart, newEnd, null, request.getClashOverrideReason(), user);
 
         String oldDateText = oldDate.toString();
         String oldStartText = oldStart.toString();
@@ -196,6 +204,63 @@ public class RescheduleClassService {
         log.info("rescheduled cancelled scheduleId={} sessionId={} {} {} -> {} {}", schedule.getId(),
                 session.getId(), oldDateText, oldStartText, newDate, newStart);
         return schedule;
+    }
+
+    /**
+     * What moving this date to the asked time would run into: other classes of its teacher or its
+     * batches at that time. Nothing is saved; the Move and Reschedule dialogs show it before saving.
+     * Works for a cancelled date too.
+     */
+    @Transactional(readOnly = true)
+    public RescheduleClashPreviewDTO previewClashes(RescheduleClassRequestDTO request, CustomUserDetails user) {
+        if (request == null || isBlank(request.getScheduleId()) || isBlank(request.getMeetingDate())
+                || isBlank(request.getStartTime())) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST, "schedule_id, meeting_date and start_time are required");
+        }
+        SessionSchedule schedule = scheduleRepository.findById(request.getScheduleId())
+                .orElseThrow(() -> new VacademyException(HttpStatus.NOT_FOUND, "Class not found"));
+        LiveSession session = sessionRepository.findById(schedule.getSessionId())
+                .orElseThrow(() -> new VacademyException(HttpStatus.NOT_FOUND, "Class not found"));
+        visibilityService.assertCanAccessSession(session.getId(), user);
+        LocalDate newDate;
+        LocalTime newStart;
+        try {
+            newDate = LocalDate.parse(request.getMeetingDate().trim());
+            newStart = LocalTime.parse(request.getStartTime().trim());
+        } catch (Exception e) {
+            throw new VacademyException(HttpStatus.BAD_REQUEST, "Invalid date or time");
+        }
+        long minutes = request.getDurationMinutes() != null && request.getDurationMinutes() > 0
+                ? request.getDurationMinutes()
+                : currentLength(schedule);
+        LocalTime newEnd = newStart.plusMinutes(minutes);
+        return timetableRepository.findScheduleForMove(schedule.getId())
+                .map(date -> clashService.checkMove(session.getInstituteId(), movedTo(date, newDate, newStart, newEnd)))
+                .map(result -> new RescheduleClashPreviewDTO(result.clashes(), result.blocked()))
+                .orElseGet(() -> new RescheduleClashPreviewDTO(List.of(), false));
+    }
+
+    /**
+     * Moving into a slot the institute blocks (Settings: double bookings set to stop the save) needs an
+     * admin's reason, as on create and edit. An institute that blocks nothing skips this entirely.
+     */
+    private void guardClashes(LiveSession session, SessionSchedule schedule, LocalDate newDate, LocalTime newStart,
+                              LocalTime newEnd, String sharedWithScheduleId, String overrideReason,
+                              CustomUserDetails user) {
+        if (!clashService.isEnforced(session.getInstituteId())) {
+            return;
+        }
+        timetableRepository.findScheduleForMove(schedule.getId())
+                .map(date -> movedTo(date, newDate, newStart, newEnd))
+                .ifPresent(moved -> clashService.enforceMove(session.getInstituteId(), moved, sharedWithScheduleId,
+                        overrideReason, user));
+    }
+
+    /** The same date with its teachers and batches, at the new date and time. */
+    private static ClassDate movedTo(ClassDate date, LocalDate newDate, LocalTime newStart, LocalTime newEnd) {
+        return new ClassDate(date.scheduleId(), date.sessionId(), date.instituteId(), date.title(), date.subject(),
+                newDate, newStart, newEnd, date.timezone(), date.mode(), date.venueId(), date.teacherIds(),
+                date.substituted(), date.placeChanged(), date.batchIds());
     }
 
     /**

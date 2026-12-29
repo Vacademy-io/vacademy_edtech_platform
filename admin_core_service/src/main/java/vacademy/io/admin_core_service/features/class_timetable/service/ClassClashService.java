@@ -104,10 +104,45 @@ public class ClassClashService {
         if (!result.blocked()) {
             return;
         }
-        String text = result.clashes().stream().limit(3).map(ClassClashService::describe)
+        refuseOrRecord(instituteId, sessionId, excludeScheduleId, result.clashes(), overrideReason, user);
+    }
+
+    /**
+     * Clashes of one class date being moved (Move this date, or a cancelled date brought back). The
+     * teacher and the batches are always looked at, so the admin sees a class already in that slot even
+     * where the institute checks nothing; {@code blocked} still follows the institute's own policy, as on
+     * create and edit.
+     */
+    public ClashResult checkMove(String instituteId, ClassDate moved) {
+        Map<ClashKind, ClashPolicy> policy = settingsService.clashPolicy(instituteId);
+        policy.replaceAll((kind, p) -> kind != ClashKind.ROOM && p == ClashPolicy.OFF ? ClashPolicy.WARN : p);
+        return check(instituteId, List.of(moved), null, moved.scheduleId(), policy);
+    }
+
+    /**
+     * Refuses moving a date into a slot the institute blocks, as {@link #enforce} does for create and
+     * edit. The class whose room the date will use ({@code sharedWithScheduleId}) is not a clash.
+     */
+    public void enforceMove(String instituteId, ClassDate moved, String sharedWithScheduleId, String overrideReason,
+                            CustomUserDetails user) {
+        Map<ClashKind, ClashPolicy> policy = settingsService.clashPolicy(instituteId);
+        policy.replaceAll((kind, p) -> p == ClashPolicy.BLOCK ? p : ClashPolicy.OFF);
+        List<Clash> clashes = check(instituteId, List.of(moved), null, moved.scheduleId(), policy).clashes()
+                .stream().filter(c -> sharedWithScheduleId == null || !sharedWithScheduleId.equals(c.otherScheduleId()))
+                .toList();
+        if (clashes.isEmpty()) {
+            return;
+        }
+        refuseOrRecord(instituteId, moved.sessionId(), moved.scheduleId(), clashes, overrideReason, user);
+    }
+
+    /** A blocked save: refused without a reason, else allowed for an admin and the reason kept. */
+    private void refuseOrRecord(String instituteId, String sessionId, String scheduleId, List<Clash> clashes,
+                                String overrideReason, CustomUserDetails user) {
+        String text = clashes.stream().limit(3).map(ClassClashService::describe)
                 .collect(Collectors.joining("; "));
-        if (result.clashes().size() > 3) {
-            text += "; and " + (result.clashes().size() - 3) + " more";
+        if (clashes.size() > 3) {
+            text += "; and " + (clashes.size() - 3) + " more";
         }
         if (!StringUtils.hasText(overrideReason)) {
             throw new VacademyException(HttpStatus.CONFLICT, "This clashes with another class: " + text);
@@ -115,7 +150,7 @@ public class ClassClashService {
         if (!validator.isInstituteAdminOrSuperAdmin(user)) {
             throw new VacademyException(HttpStatus.FORBIDDEN, "Only an admin can save a class that clashes: " + text);
         }
-        repository.insertClashOverride(UUID.randomUUID().toString(), instituteId, sessionId, excludeScheduleId,
+        repository.insertClashOverride(UUID.randomUUID().toString(), instituteId, sessionId, scheduleId,
                 user.getUserId(), ClassVenueService.cut(overrideReason, 500), text);
     }
 

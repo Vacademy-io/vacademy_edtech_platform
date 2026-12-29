@@ -107,6 +107,55 @@ class ClassClashServiceTest {
         verify(repository).insertClashOverride(any(), eq("inst"), eq("s"), any(), eq("me"), eq("fine"), contains("Class o"));
     }
 
+    @Test
+    void aMovedDateAlwaysSeesItsTeacherAndBatchButIsBlockedOnlyWhereTheInstituteBlocks() {
+        policy(ClashPolicy.OFF);
+        others(at("o", DAY, "10:30", "11:30", null, "t1", null, "b1"));
+        ClassDate moved = at("m", DAY, "10:00", "11:00", null, "t1", null, "b1");
+
+        ClashResult seen = service.checkMove("inst", moved);
+        assertThat(seen.clashes()).extracting(c -> c.kind())
+                .containsExactlyInAnyOrder(ClashKind.TEACHER, ClashKind.BATCH);
+        assertThat(seen.clashes()).allSatisfy(c -> assertThat(c.otherScheduleId()).isEqualTo("o"));
+        assertThat(seen.blocked()).isFalse();
+
+        policy(ClashPolicy.BLOCK);
+        assertThat(service.checkMove("inst", moved).blocked()).isTrue();
+    }
+
+    @Test
+    void aMovedDateDoesNotClashWithItsOwnOldSlot() {
+        policy(ClashPolicy.OFF);
+        others(at("m", DAY, "10:00", "11:00", null, "t1", null, "b1"));
+        assertThat(service.checkMove("inst", at("m", DAY, "10:00", "11:00", null, "t1", null, "b1")).clashes())
+                .isEmpty();
+    }
+
+    @Test
+    void movingIntoABlockedSlotNeedsAnAdminReasonExceptForTheClassWhoseRoomItUses() {
+        policy(ClashPolicy.BLOCK);
+        others(at("o", DAY, "10:00", "11:00", null, "t1", null, "b9"));
+        ClassDate moved = at("m", DAY, "10:00", "11:00", null, "t1", null, "b1");
+
+        assertThatThrownBy(() -> service.enforceMove("inst", moved, null, null, user))
+                .isInstanceOfSatisfying(VacademyException.class, e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.CONFLICT));
+        service.enforceMove("inst", moved, "o", null, user);
+        verify(repository, never()).insertClashOverride(any(), any(), any(), any(), any(), any(), any());
+
+        when(validator.isInstituteAdminOrSuperAdmin(user)).thenReturn(true);
+        service.enforceMove("inst", moved, null, "combined on purpose", user);
+        verify(repository).insertClashOverride(any(), eq("inst"), eq("session-m"), eq("m"), eq("me"),
+                eq("combined on purpose"), contains("Class o"));
+    }
+
+    @Test
+    void movingWhereTheInstituteBlocksNothingIsNeverRefused() {
+        policy(ClashPolicy.WARN);
+        others(at("o", DAY, "10:00", "11:00", null, "t1", null, "b1"));
+        service.enforceMove("inst", at("m", DAY, "10:00", "11:00", null, "t1", null, "b1"), null, null, user);
+        verify(repository, never()).insertClashOverride(any(), any(), any(), any(), any(), any(), any());
+    }
+
     private void policy(ClashPolicy policy) {
         when(settings.clashPolicy("inst")).thenAnswer(i -> {
             Map<ClashKind, ClashPolicy> map = new EnumMap<>(ClashKind.class);
