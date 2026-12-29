@@ -31,8 +31,16 @@ public class WhatsAppTemplateController {
     }
 
     @GetMapping("/list")
-    public ResponseEntity<List<WhatsAppTemplateDTO>> listTemplates(@RequestParam String instituteId) {
-        return ResponseEntity.ok(templateService.getAll(instituteId));
+    public ResponseEntity<List<WhatsAppTemplateDTO>> listTemplates(@RequestParam String instituteId,
+            /*
+             * Which number's templates: a further number's channel id, "all" for every number,
+             * none or "default" for the default number's (what every screen got before).
+             */
+            @RequestParam(value = "sender", required = false) String sender) {
+        String wanted = sender == null || sender.isBlank()
+                ? WhatsAppTemplateManagerService.DEFAULT_SENDER : sender.trim();
+        return ResponseEntity.ok(templateService.getAll(instituteId,
+                WhatsAppTemplateManagerService.ALL_SENDERS.equalsIgnoreCase(wanted) ? null : wanted));
     }
 
     @GetMapping("/{id}")

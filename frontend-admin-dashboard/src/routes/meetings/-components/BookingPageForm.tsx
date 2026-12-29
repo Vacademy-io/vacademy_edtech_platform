@@ -265,9 +265,10 @@ export const BookingPageForm = ({
     const [waVarMapping, setWaVarMapping] = useState<Record<string, string>>(
         initialPage?.reminder_config?.whatsapp_variable_mapping ?? {}
     );
+    const [waSender, setWaSender] = useState(initialPage?.reminder_config?.whatsapp_sender ?? '');
     const waTemplatesQuery = useQuery({
-        queryKey: ['wa-templates-booking', instituteId],
-        queryFn: () => listTemplates(instituteId),
+        queryKey: ['wa-templates-booking', instituteId, waSender],
+        queryFn: () => listTemplates(instituteId, undefined, waSender || undefined),
         enabled: !!instituteId && remindWhatsapp,
         staleTime: 60_000,
     });
@@ -366,6 +367,7 @@ export const BookingPageForm = ({
                 ...(remindWhatsapp && waTemplateName
                     ? {
                           whatsapp_template_name: waTemplateName,
+                          ...(waSender ? { whatsapp_sender: waSender } : {}),
                           whatsapp_language_code: selectedWaTemplate?.language ?? 'en',
                           whatsapp_variable_mapping: waVars.reduce(
                               (acc, v) => {
@@ -650,7 +652,7 @@ export const BookingPageForm = ({
 
                         {remindWhatsapp && (
                             <div className="flex flex-col gap-3 rounded-md border border-neutral-200 bg-neutral-50 p-3">
-                                <WhatsAppSenderLine />
+                                <WhatsAppSenderLine value={waSender} onChange={setWaSender} />
                                 <div className="flex flex-col gap-1.5">
                                     <Label>{t('reminders.templateLabel')}</Label>
                                     <TemplateSearchableSelect

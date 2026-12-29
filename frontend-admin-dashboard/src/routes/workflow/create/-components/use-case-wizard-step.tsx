@@ -20,7 +20,7 @@ import { INIT_INSTITUTE, AUDIENCE_CAMPAIGNS_LIST, CREATE_MESSAGE_TEMPLATE, MESSA
 import { getMessageTemplates } from '@/services/message-template-service';
 import { getTemplatesByTypeQuery, whatsappTemplateParamKeys, type TemplateItem } from '@/services/workflow-service';
 import { useWorkflowBuilderStore } from '../-stores/workflow-builder-store';
-import { declaredParamsKey, getTemplatesForTrigger, isQuestionApplicable, templateLanguageKey, type UseCaseTemplate, type WizardQuestion } from './use-case-templates';
+import { declaredParamsKey, getTemplatesForTrigger, isQuestionApplicable, templateLanguageKey, whatsappSenderKey, type UseCaseTemplate, type WizardQuestion } from './use-case-templates';
 import { buildSampleTemplates } from './sample-email-templates';
 import { getInstituteId } from '@/constants/helper';
 
@@ -121,8 +121,9 @@ function useEmailTemplateOptions(t: TFunction) {
  * an always-empty list here. Reuse the same query the node-config panel uses so
  * the wizard and the visual builder offer the same names off one cache entry.
  */
-function useWhatsappTemplateOptions(instituteId: string, t: TFunction) {
-    const { data, isLoading } = useQuery(getTemplatesByTypeQuery(instituteId, 'WHATSAPP'));
+function useWhatsappTemplateOptions(instituteId: string, t: TFunction, sender?: string) {
+    // The chosen WhatsApp number's templates; no sender = the default number's.
+    const { data, isLoading } = useQuery(getTemplatesByTypeQuery(instituteId, 'WHATSAPP', sender || undefined));
     const options = useMemo(() => {
         const seen = new Set<string>();
         const list: Array<{ value: string; label: string; params: string[]; language: string }> = [];
@@ -154,9 +155,12 @@ function QuestionField({
     onChange,
     instituteId,
     useCaseId,
+    waSender,
 }: {
     question: WizardQuestion;
     value: string | number | string[] | undefined;
+    /** For a WhatsApp template question: the number it sends from; '' = the default. */
+    waSender?: string;
     /**
      * `extras` lets a question record derived answers alongside its own value
      * — the WhatsApp picker uses it to stash the template's declared body
@@ -173,7 +177,11 @@ function QuestionField({
     const { data: packageOptions = [], isLoading: packageLoading } = usePackageOptions(instituteId, t);
     const { data: audienceOptions = [], isLoading: audienceLoading } = useAudienceOptions(instituteId, t);
     const { data: templateOptions = [], isLoading: templateLoading } = useEmailTemplateOptions(t);
-    const { data: waTemplateOptions = [], isLoading: waTemplateLoading } = useWhatsappTemplateOptions(instituteId, t);
+    const { data: waTemplateOptions = [], isLoading: waTemplateLoading } = useWhatsappTemplateOptions(
+        instituteId,
+        t,
+        question.type === 'whatsapp_template_select' ? waSender : undefined
+    );
     const [creatingSample, setCreatingSample] = useState(false);
     // One box per question is enough — a question renders at most one list.
     const [search, setSearch] = useState('');
@@ -419,7 +427,12 @@ function QuestionField({
                 const selected = waTemplateOptions.find((opt) => opt.value === value);
                 return (
                 <div className="space-y-1">
-                    <WhatsAppSenderLine />
+                    <WhatsAppSenderLine
+                        value={waSender ?? ''}
+                        onChange={(sender) =>
+                            onChange((value as string) ?? '', { [whatsappSenderKey(question.id)]: sender })
+                        }
+                    />
                     {/* Not renderDropdown: picking a template also records the
                         body placeholders it declares, which the generator needs
                         to keep Meta's parameter count exact. */}
@@ -783,6 +796,11 @@ export function UseCaseWizardStep({
                         onChange={(val, extras) => setAnswers((prev) => ({ ...prev, [q.id]: val, ...(extras ?? {}) }))}
                         instituteId={instituteId}
                         useCaseId={selectedTemplate.id}
+                        waSender={
+                            typeof answers[whatsappSenderKey(q.id)] === 'string'
+                                ? (answers[whatsappSenderKey(q.id)] as string)
+                                : ''
+                        }
                     />
                 ))}
             </div>

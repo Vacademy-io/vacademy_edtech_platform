@@ -74,6 +74,8 @@ export interface ChatbotFlowSettings {
     escalationWhatsappTemplate?: string;
     /** Language of the WhatsApp template above. Defaults to `en`. */
     escalationWhatsappTemplateLanguage?: string;
+    /** Channel id of the WhatsApp number the alerts go from. Absent = the default number. */
+    escalationWhatsappSender?: string;
     /** Master switch for these alerts on this flow. Defaults to on. */
     notifyOnEscalation?: boolean;
     /** Minimum gap before the SAME unanswered conversation alerts the admins again. */

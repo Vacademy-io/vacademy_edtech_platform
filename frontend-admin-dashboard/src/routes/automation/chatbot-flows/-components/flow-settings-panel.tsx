@@ -42,6 +42,8 @@ export function FlowSettingsPanel({ onClose }: Props) {
     const renotifyMinutes = flowSettings.escalationRenotifyMinutes ?? 120;
     const emailTemplate = flowSettings.escalationEmailTemplate || '';
     const whatsappTemplate = flowSettings.escalationWhatsappTemplate || '';
+    // The WhatsApp number the alerts go from; '' = the default number.
+    const whatsappSender = flowSettings.escalationWhatsappSender || '';
 
     const [emailTemplates, setEmailTemplates] = useState<WhatsAppTemplateDTO[]>([]);
     const [waTemplates, setWaTemplates] = useState<WhatsAppTemplateDTO[]>([]);
@@ -50,7 +52,10 @@ export function FlowSettingsPanel({ onClose }: Props) {
     useEffect(() => {
         if (!instituteId) return;
         setLoadingTemplates(true);
-        Promise.all([listTemplates(instituteId, 'EMAIL'), listTemplates(instituteId, 'WHATSAPP')])
+        Promise.all([
+            listTemplates(instituteId, 'EMAIL'),
+            listTemplates(instituteId, 'WHATSAPP', whatsappSender || undefined),
+        ])
             .then(([email, whatsapp]) => {
                 setEmailTemplates(email);
                 // Only APPROVED WhatsApp templates can carry a business-initiated message.
@@ -58,7 +63,8 @@ export function FlowSettingsPanel({ onClose }: Props) {
             })
             .catch(() => toast.error(t('toast.loadTemplatesError')))
             .finally(() => setLoadingTemplates(false));
-    }, [instituteId]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [instituteId, whatsappSender]);
 
     const patch = (changes: Partial<ChatbotFlowSettings>) =>
         setFlowSettings({ ...flowSettings, ...changes });
@@ -125,7 +131,12 @@ export function FlowSettingsPanel({ onClose }: Props) {
                         />
                     </div>
                     <div className="mb-2">
-                        <WhatsAppSenderLine />
+                        <WhatsAppSenderLine
+                            value={whatsappSender}
+                            onChange={(sender) =>
+                                patch({ escalationWhatsappSender: sender || undefined })
+                            }
+                        />
                     </div>
                     <RecipientEditor
                         values={phones}

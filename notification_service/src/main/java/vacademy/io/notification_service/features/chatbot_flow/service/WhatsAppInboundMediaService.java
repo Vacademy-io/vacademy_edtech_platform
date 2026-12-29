@@ -59,12 +59,15 @@ public class WhatsAppInboundMediaService {
 
         return InboundWhatsAppMessage.MEDIA_SOURCE_WATI.equals(in.mediaSource())
                 ? fetchFromWati(in, instituteId)
-                : fetchFromMeta(in, instituteId);
+                : fetchFromMeta(in, instituteId, nl.getSenderBusinessChannelId());
     }
 
-    /** Meta Cloud API: GET /{media-id} gives a short-lived URL, which needs the same token. */
-    private MediaFile fetchFromMeta(InboundWhatsAppMessage in, String instituteId) {
-        ProviderMediaCredentials creds = combotProvider.mediaCredentials(instituteId);
+    /**
+     * Meta Cloud API: GET /{media-id} gives a short-lived URL, which needs the same token: the
+     * token of the number the message came in on.
+     */
+    private MediaFile fetchFromMeta(InboundWhatsAppMessage in, String instituteId, String businessChannelId) {
+        ProviderMediaCredentials creds = combotProvider.mediaCredentials(instituteId, businessChannelId);
         if (creds == null) throw notConfigured();
 
         String lookupUrl = trimSlash(creds.apiUrl()) + "/" + in.mediaRef();

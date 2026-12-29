@@ -40,4 +40,6 @@ public class BookingReminderConfigDTO {
      *  ("invitee_name","meeting_datetime","meeting_date","meeting_time",
      *  "meet_link","host_name","meeting_title","duration_minutes") or "static:<literal>". */
     private Map<String, String> whatsappVariableMapping;
+    /** Channel id of the WhatsApp number confirmations go from; blank = the default number. */
+    private String whatsappSender;
 }

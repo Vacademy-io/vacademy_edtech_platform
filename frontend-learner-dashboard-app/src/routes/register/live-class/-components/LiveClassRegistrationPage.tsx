@@ -936,6 +936,7 @@ export default function LiveClassRegistrationPage() {
         channels={otpChannels}
         instituteId={data?.instituteId || ""}
         whatsappTemplateName={data?.whatsappOtpTemplateName}
+        whatsappSender={data?.whatsappOtpSender}
         onVerified={() => {
           otpChannels.forEach((channel) => {
             const key =

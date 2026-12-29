@@ -118,6 +118,10 @@ public class LiveSession {
     @Column(name = "whatsapp_otp_template_name")
     private String whatsappOtpTemplateName;
 
+    /** Channel id of the institute's WhatsApp number the phone OTP goes from; null = the default number. */
+    @Column(name = "whatsapp_otp_sender")
+    private String whatsappOtpSender;
+
     /** JSON config for BBB meetings (record, muteOnStart, webcamsOnlyForModerator, guestPolicy) */
     @Column(name = "bbb_config_json", columnDefinition = "text")
     private String bbbConfigJson;

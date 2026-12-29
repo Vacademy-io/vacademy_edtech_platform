@@ -147,5 +147,26 @@
         "disconnectWarning": "Vacademy will stop sending and receiving WhatsApp messages on this number. Past chats stay in your inbox. The number stays yours at Meta.",
         "disconnectedToast": "WhatsApp is disconnected",
         "disconnectFailed": "The number could not be disconnected. Please try again."
+    },
+    "numbers": {
+        "title": "Numbers",
+        "firstNumber": "First number",
+        "default": "Default",
+        "defaultHint": "Sends when nobody picks a number",
+        "add": "Add another number",
+        "addTitle": "Add another {{provider}} number",
+        "editTitle": "Edit number",
+        "label": "Name",
+        "labelPlaceholder": "e.g. Admissions",
+        "save": "Save number",
+        "remove": "Remove",
+        "removeConfirm": "Remove this number? Messages that were set to go from it will go from the default number.",
+        "makeDefault": "Make default",
+        "added": "Number added",
+        "updated": "Number saved",
+        "removed": "Number removed",
+        "madeDefault": "This number is now the default",
+        "saveFailed": "The number could not be saved",
+        "templatesNote": "Templates belong to a number's WhatsApp Business account. Before sending from this number, make sure the templates you use are approved on it too."
     }
 }

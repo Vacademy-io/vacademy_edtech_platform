@@ -153,7 +153,14 @@ export function NotificationTriggerEditor({
                         <TabsContent key={l} value={l} className="mt-4 flex flex-col gap-5">
                             <section className="flex flex-col gap-3">
                                 <h3 className="text-subtitle font-medium text-foreground">{t('notifications.whatsapp')}</h3>
-                                <WhatsAppSenderLine />
+                                <WhatsAppSenderLine
+                                    value={draft.whatsapp_sender}
+                                    onChange={
+                                        editable
+                                            ? (sender) => setDraft((current) => ({ ...current, whatsapp_sender: sender }))
+                                            : undefined
+                                    }
+                                />
                                 <Field
                                     label={t('notifications.editor.templateName')}
                                     htmlFor={`template-${l}`}

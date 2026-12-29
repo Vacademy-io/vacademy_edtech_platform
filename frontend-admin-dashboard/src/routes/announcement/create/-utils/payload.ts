@@ -230,6 +230,10 @@ export function buildCreatePayload(
                 config: {
                     template_name: input.whatsapp.templateName,
                     language_code: input.whatsapp.languageCode || 'en',
+                    // The number it goes from; absent = the institute's default number.
+                    ...(input.whatsapp.whatsappSender
+                        ? { whatsapp_sender: input.whatsapp.whatsappSender }
+                        : {}),
                     dynamic_values: buildWhatsAppValues(input.whatsapp, input.selectedWaTemplate),
                     ...(input.whatsapp.referralInviteId
                         ? { referral_enroll_invite_id: input.whatsapp.referralInviteId }

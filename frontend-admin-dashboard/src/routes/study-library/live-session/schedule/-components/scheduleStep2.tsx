@@ -55,7 +55,11 @@ import { useNavigate, useRouter } from '@tanstack/react-router';
 import { useLiveSessionSettings } from '@/hooks/useLiveSessionSettings';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { listPaymentGateways } from '@/routes/settings/-services/payment-gateway-service';
-import { fetchWhatsAppTemplates } from '@/routes/automation/chatbot-flows/-services/chatbot-flow-api';
+import {
+    fetchWhatsAppTemplates,
+    type WhatsAppTemplateInfo,
+} from '@/routes/automation/chatbot-flows/-services/chatbot-flow-api';
+import { listTemplates } from '@/routes/communication/whatsapp-templates/-services/template-api';
 import { handleFetchCampaignsList } from '@/routes/audience-manager/list/-services/get-campaigns-list';
 import { MultiSelect } from '@/components/design-system/multi-select';
 import {
@@ -403,6 +407,7 @@ export default function ScheduleStep2() {
             requirePhoneVerification: false,
             publishToCatalogue: false,
             whatsappOtpTemplateName: '',
+            whatsappOtpSender: '',
             audiencePushEnabled: false,
             audiencePushAudienceIds: [],
         },
@@ -438,6 +443,7 @@ export default function ScheduleStep2() {
         form.setValue('requirePhoneVerification', !!sessionDetails.requirePhoneVerification);
         form.setValue('publishToCatalogue', !!sessionDetails.publishToCatalogue);
         form.setValue('whatsappOtpTemplateName', sessionDetails.whatsappOtpTemplateName ?? '');
+        form.setValue('whatsappOtpSender', sessionDetails.whatsappOtpSender ?? '');
 
         // Prefill instructors (edit mode). The backend already applies the
         // creator fallback, so an older session without an instructor row comes
@@ -635,9 +641,24 @@ export default function ScheduleStep2() {
     const defaultVendor = [...activeGateways].sort((a, b) =>
         (b.created_at ?? '').localeCompare(a.created_at ?? '')
     )[0]?.vendor;
+    // The number the OTP goes from; its own synced templates are the ones it can send.
+    const otpSender = watch('whatsappOtpSender') ?? '';
     const { data: whatsappTemplates = [] } = useQuery({
-        queryKey: ['whatsapp-otp-templates', wizardInstituteId],
-        queryFn: () => fetchWhatsAppTemplates(wizardInstituteId),
+        queryKey: ['whatsapp-otp-templates', wizardInstituteId, otpSender],
+        queryFn: async (): Promise<WhatsAppTemplateInfo[]> =>
+            otpSender
+                ? (await listTemplates(wizardInstituteId, undefined, otpSender)).map((tpl) => ({
+                      name: tpl.name,
+                      language: tpl.language ?? 'en',
+                      category: tpl.category ?? '',
+                      status: tpl.status ?? '',
+                      headerType: tpl.headerType ?? 'NONE',
+                      headerText: tpl.headerText,
+                      bodyText: tpl.bodyText,
+                      footerText: tpl.footerText,
+                      bodyParamCount: 0,
+                  }))
+                : fetchWhatsAppTemplates(wizardInstituteId),
         enabled: !!wizardInstituteId && phoneVerificationOn,
     });
     const approvedTemplates = whatsappTemplates.filter(
@@ -1891,7 +1912,16 @@ export default function ScheduleStep2() {
                                         <div className="flex flex-col gap-1">
                                             <div className="w-full sm:w-72">
                                                 <div className="mb-3">
-                                                    <WhatsAppSenderLine />
+                                                    <Controller
+                                                        name="whatsappOtpSender"
+                                                        control={control}
+                                                        render={({ field }) => (
+                                                            <WhatsAppSenderLine
+                                                                value={field.value ?? ''}
+                                                                onChange={field.onChange}
+                                                            />
+                                                        )}
+                                                    />
                                                 </div>
                                                 <p className="mb-1 text-sm font-medium">
                                                     WhatsApp OTP template

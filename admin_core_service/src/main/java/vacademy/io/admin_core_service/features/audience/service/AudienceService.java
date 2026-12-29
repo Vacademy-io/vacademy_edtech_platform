@@ -8699,6 +8699,9 @@ public class AudienceService {
                     ? request.getHeaderType()
                     : "image");
         }
+        if ("WHATSAPP".equals(channel) && StringUtils.hasText(request.getWhatsappSender())) {
+            optsBuilder.whatsappSender(request.getWhatsappSender().trim());
+        }
 
         UnifiedSendRequest sendRequest = UnifiedSendRequest.builder()
                 .instituteId(request.getInstituteId())

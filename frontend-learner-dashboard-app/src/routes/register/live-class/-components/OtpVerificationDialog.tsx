@@ -29,6 +29,8 @@ interface OtpVerificationDialogProps {
   instituteId: string;
   /** Per-session WhatsApp template for the phone OTP (null = institute default). */
   whatsappTemplateName?: string | null;
+  /** The WhatsApp number the session sends its code from (null = institute default). */
+  whatsappSender?: string | null;
   onVerified: () => void;
   onClose: () => void;
 }
@@ -46,6 +48,7 @@ export default function OtpVerificationDialog({
   channels,
   instituteId,
   whatsappTemplateName,
+  whatsappSender,
   onVerified,
   onClose,
 }: OtpVerificationDialogProps) {
@@ -84,6 +87,7 @@ export default function OtpVerificationDialog({
             ...(whatsappTemplateName
               ? { template_name: whatsappTemplateName }
               : {}),
+            ...(whatsappSender ? { whatsapp_sender: whatsappSender } : {}),
           });
           toast.success(t("liveClass.otpDialog.toast.otpSentWhatsapp"));
         }
@@ -98,7 +102,7 @@ export default function OtpVerificationDialog({
         setSending(false);
       }
     },
-    [instituteId, whatsappTemplateName]
+    [instituteId, whatsappTemplateName, whatsappSender]
   );
 
   // Reset + auto-send whenever the dialog opens or moves to the next channel.

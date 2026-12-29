@@ -72,7 +72,7 @@ class ResultNotificationServiceTest {
     @Test
     void whatsAppSendsTheReportAsADocumentAndSkipsLearnersItCannotReach() {
         when(files.getPublicUrlForFileId("f1")).thenReturn("https://cdn/report_a1.pdf");
-        when(notifications.sendWhatsAppTemplate(any(), any(), any(), any(), any(), any(), any())).thenReturn(true);
+        when(notifications.sendWhatsAppTemplate(any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(true);
         var templates = new ResultNotificationService.Templates(null,
                 Map.of("name", "unlockx_result_letter", "setting_json", "{\"language_code\":\"en\"}"));
         int sent = service.sendWhatsApps(List.of(
@@ -84,7 +84,7 @@ class ResultNotificationServiceTest {
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<UnifiedSendRequest.Recipient>> rs = ArgumentCaptor.forClass(List.class);
         verify(notifications).sendWhatsAppTemplate(eq("inst"), eq("unlockx_result_letter"), eq("en"), rs.capture(),
-                eq("document"), eq("ASSESSMENT_REPORT"), eq("as1"));
+                eq("document"), eq("ASSESSMENT_REPORT"), eq("as1"), any());
         assertThat(rs.getValue()).hasSize(1);
         assertThat(rs.getValue().get(0).getVariables()).containsEntry("_headerUrl", "https://cdn/report_a1.pdf");
     }
@@ -94,7 +94,7 @@ class ResultNotificationServiceTest {
         AuthService auth = mock(AuthService.class);
         ResultNotificationService withProfiles = new ResultNotificationService(adminCore, notifications, files, auth);
         when(files.getPublicUrlForFileId(any())).thenAnswer(inv -> "https://cdn/" + inv.getArgument(0) + ".pdf");
-        when(notifications.sendWhatsAppTemplate(any(), any(), any(), any(), any(), any(), any())).thenReturn(true);
+        when(notifications.sendWhatsAppTemplate(any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(true);
         UserDTO profile = new UserDTO();
         profile.setId("u-a2");
         profile.setMobileNumber("917777777777");
@@ -111,7 +111,7 @@ class ResultNotificationServiceTest {
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<UnifiedSendRequest.Recipient>> rs = ArgumentCaptor.forClass(List.class);
         verify(notifications).sendWhatsAppTemplate(eq("inst"), eq("result_report"), eq("en"), rs.capture(),
-                eq("document"), eq("ASSESSMENT_REPORT"), eq("as1"));
+                eq("document"), eq("ASSESSMENT_REPORT"), eq("as1"), any());
         assertThat(rs.getValue()).extracting(UnifiedSendRequest.Recipient::getPhone)
                 .containsExactly("919999999999", "917777777777");
         verify(auth, times(1)).getUsersByIds(any());
@@ -122,7 +122,7 @@ class ResultNotificationServiceTest {
         AuthService auth = mock(AuthService.class);
         ResultNotificationService withProfiles = new ResultNotificationService(adminCore, notifications, files, auth);
         when(files.getPublicUrlForFileId("f1")).thenReturn("https://cdn/f1.pdf");
-        when(notifications.sendWhatsAppTemplate(any(), any(), any(), any(), any(), any(), any())).thenReturn(true);
+        when(notifications.sendWhatsAppTemplate(any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(true);
         withProfiles.sendWhatsApps(List.of(new ResultNotificationService.Item(attempt("a1", null, "919999999999", "f1"), null, VARS)),
                 "as1", "inst", new ResultNotificationService.Templates(null, Map.of("name", "result_report")));
         verifyNoInteractions(auth);
@@ -131,7 +131,7 @@ class ResultNotificationServiceTest {
     @Test
     void whatsAppSendsTheGivenDocumentAndFillsTheLearnerBasics() {
         when(files.getPublicUrlForFileId("checked-1")).thenReturn("https://cdn/checked-1.pdf");
-        when(notifications.sendWhatsAppTemplate(any(), any(), any(), any(), any(), any(), any())).thenReturn(true);
+        when(notifications.sendWhatsAppTemplate(any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(true);
         StudentAttempt a = attempt("a1", null, "919999999999", null); // manual test: no stored report
         Assessment test = new Assessment();
         test.setName("ACC 12 | Chapter Test 08A");
@@ -143,7 +143,7 @@ class ResultNotificationServiceTest {
         assertThat(sent).isEqualTo(1);
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<UnifiedSendRequest.Recipient>> rs = ArgumentCaptor.forClass(List.class);
-        verify(notifications).sendWhatsAppTemplate(any(), any(), any(), rs.capture(), any(), any(), any());
+        verify(notifications).sendWhatsAppTemplate(any(), any(), any(), rs.capture(), any(), any(), any(), any());
         assertThat(rs.getValue().get(0).getVariables())
                 .containsEntry("_headerUrl", "https://cdn/checked-1.pdf")
                 .containsEntry("first_name", "Riya")
@@ -154,13 +154,13 @@ class ResultNotificationServiceTest {
     @Test
     void reportValuesAreNotOverwrittenByTheBasics() {
         when(files.getPublicUrlForFileId("f1")).thenReturn("https://cdn/f1.pdf");
-        when(notifications.sendWhatsAppTemplate(any(), any(), any(), any(), any(), any(), any())).thenReturn(true);
+        when(notifications.sendWhatsAppTemplate(any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(true);
         service.sendWhatsApps(List.of(new ResultNotificationService.Item(attempt("a1", null, "919999999999", "f1"), null,
                         Map.of("first_name", "Riya V.", "assessment_name", "UnlockX - Class 10"))),
                 "as1", "inst", new ResultNotificationService.Templates(null, Map.of("name", "result_report")));
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<UnifiedSendRequest.Recipient>> rs = ArgumentCaptor.forClass(List.class);
-        verify(notifications).sendWhatsAppTemplate(any(), any(), any(), rs.capture(), any(), any(), any());
+        verify(notifications).sendWhatsAppTemplate(any(), any(), any(), rs.capture(), any(), any(), any(), any());
         assertThat(rs.getValue().get(0).getVariables())
                 .containsEntry("first_name", "Riya V.")
                 .containsEntry("assessment_name", "UnlockX - Class 10");
@@ -187,7 +187,7 @@ class ResultNotificationServiceTest {
         when(adminCore.getParentContacts(List.of("u-a1"))).thenReturn(List.of(parentRow("u-a1",
                 contact("FATHER", "Rakesh", "919414000001", null),
                 contact("MOTHER", "Sunita", "919999999999", null)))); // = learner's own number: skipped
-        when(notifications.sendWhatsAppTemplate(any(), any(), any(), any(), any(), any(), any())).thenReturn(true);
+        when(notifications.sendWhatsAppTemplate(any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(true);
         var parents = new ResultNotificationService.Parents(null, Map.of("name", "result_parent",
                 "setting_json", "{\"language_code\":\"en\",\"header_type\":\"NONE\"}"));
 
@@ -197,7 +197,7 @@ class ResultNotificationServiceTest {
         assertThat(sent).isEqualTo(1);
         ArgumentCaptor<List<UnifiedSendRequest.Recipient>> rs = ArgumentCaptor.forClass(List.class);
         verify(notifications).sendWhatsAppTemplate(eq("inst"), eq("result_parent"), eq("en"), rs.capture(),
-                isNull(), eq("ASSESSMENT_REPORT_PARENT"), eq("as1"));
+                isNull(), eq("ASSESSMENT_REPORT_PARENT"), eq("as1"), any());
         var vars = rs.getValue().get(0).getVariables();
         assertThat(rs.getValue().get(0).getPhone()).isEqualTo("919414000001");
         assertThat(vars).containsEntry("parent_name", "Rakesh").containsEntry("relation", "father")
@@ -212,7 +212,7 @@ class ResultNotificationServiceTest {
                 parentRow("u-a1", contact("FATHER", null, "919414000001", null)),
                 parentRow("u-a2", contact("FATHER", null, "919414000002", null))));
         when(files.getPublicUrlForFileId("checked-1")).thenReturn("https://cdn/checked-1.pdf");
-        when(notifications.sendWhatsAppTemplate(any(), any(), any(), any(), any(), any(), any())).thenReturn(true);
+        when(notifications.sendWhatsAppTemplate(any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(true);
         var parents = new ResultNotificationService.Parents(null, Map.of("name", "result_parent_doc",
                 "setting_json", "{\"language_code\":\"en\",\"header_type\":\"DOCUMENT\"}"));
 
@@ -223,7 +223,7 @@ class ResultNotificationServiceTest {
 
         assertThat(sent).isEqualTo(1);
         ArgumentCaptor<List<UnifiedSendRequest.Recipient>> rs = ArgumentCaptor.forClass(List.class);
-        verify(notifications).sendWhatsAppTemplate(any(), any(), any(), rs.capture(), eq("document"), any(), any());
+        verify(notifications).sendWhatsAppTemplate(any(), any(), any(), rs.capture(), eq("document"), any(), any(), any());
         assertThat(rs.getValue()).hasSize(1);
         assertThat(rs.getValue().get(0).getVariables()).containsEntry("_headerUrl", "https://cdn/checked-1.pdf")
                 .containsEntry("parent_name", "Parent");

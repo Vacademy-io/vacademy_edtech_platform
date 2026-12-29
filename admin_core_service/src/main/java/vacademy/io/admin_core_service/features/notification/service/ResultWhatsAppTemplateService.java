@@ -49,6 +49,12 @@ public class ResultWhatsAppTemplateService {
      */
     @Transactional
     public Template adopt(String instituteId, String templateName, String language, boolean textAllowed) {
+        return adopt(instituteId, templateName, language, textAllowed, null);
+    }
+
+    /** As above, checking the copy of the template on the WhatsApp number it will go from. */
+    public Template adopt(String instituteId, String templateName, String language, boolean textAllowed,
+                          String whatsappSender) {
         String lang = StringUtils.hasText(language) ? language.trim() : "en";
         if (templateName == null || !NAME.matcher(templateName).matches()) {
             throw new VacademyException("Not a WhatsApp template name: " + templateName);
@@ -57,7 +63,9 @@ public class ResultWhatsAppTemplateService {
             throw new VacademyException("Not a WhatsApp template language: " + lang);
         }
 
-        JsonNode builderTemplate = notificationClient.getWhatsAppTemplateByName(instituteId, templateName, lang);
+        JsonNode builderTemplate = (StringUtils.hasText(whatsappSender)
+                ? notificationClient.getWhatsAppTemplateByName(instituteId, templateName, lang, whatsappSender)
+                : notificationClient.getWhatsAppTemplateByName(instituteId, templateName, lang));
         if (builderTemplate == null || !builderTemplate.hasNonNull("id")) {
             throw new VacademyException("There is no WhatsApp template called " + templateName + " (" + lang + ")");
         }

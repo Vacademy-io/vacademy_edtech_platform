@@ -66,4 +66,10 @@ public class ResendCommunicationRequest {
 
     /** WhatsApp only: the media the original send attached to that header. */
     private String headerUrl;
+
+    /**
+     * WhatsApp only: channel id of the number to send from. The timeline offers the number the
+     * original went from, so the replay comes from the number the learner knows. Blank = the default.
+     */
+    private String whatsappSender;
 }

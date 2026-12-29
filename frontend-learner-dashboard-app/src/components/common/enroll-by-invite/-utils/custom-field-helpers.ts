@@ -175,6 +175,11 @@ export interface FieldVerificationConfig {
    * rejected. Ignored unless templateName is set; blank means English.
    */
   languageCode?: string;
+  /**
+   * Channel id of the institute's WhatsApp number to send the code from, as
+   * the admin picked it. Blank: the institute's default number.
+   */
+  whatsappSender?: string;
 }
 
 /**

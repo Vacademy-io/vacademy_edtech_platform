@@ -388,6 +388,8 @@ export const addParticipantsSchema = z.object({
     publishToCatalogue: z.boolean().optional(),
     // WhatsApp template for the phone OTP; '' = institute default template.
     whatsappOtpTemplateName: z.string().optional(),
+    // Channel id of the WhatsApp number the OTP goes from; '' = the default number.
+    whatsappOtpSender: z.string().optional(),
     // Public registration: also push each registrant as a lead into these
     // Audience Manager lists (on top of the always-on default webinar list).
     audiencePushEnabled: z.boolean().optional(),

@@ -36,6 +36,8 @@ export interface UnifiedSendOptions {
     // WhatsApp
     headerType?: 'image' | 'video' | 'document';
     headerUrl?: string;
+    /** Channel id of the WhatsApp number to send from (the sender picker); empty = default. */
+    whatsappSender?: string;
     buttonUrlParams?: Record<string, string>;
 
     // Push

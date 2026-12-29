@@ -72,6 +72,8 @@ interface VerificationConfig {
     channel?: string;
     templateName?: string;
     languageCode?: string;
+    /** Channel id of the WhatsApp number the code goes from. Blank: the default number. */
+    whatsappSender?: string;
 }
 
 const parseVerification = (config?: string | null): VerificationConfig | undefined =>
@@ -109,6 +111,7 @@ export const ProductPageCustomFieldsManager = ({ productPageId, instituteId }: P
     const [editVerify, setEditVerify] = useState(false);
     const [editVerifyTemplate, setEditVerifyTemplate] = useState('');
     const [editVerifyLanguage, setEditVerifyLanguage] = useState('');
+    const [editVerifySender, setEditVerifySender] = useState('');
 
     // Delete confirmation
     const [deleteTarget, setDeleteTarget] = useState<ProductPageAggregatedField | null>(null);
@@ -153,6 +156,7 @@ export const ProductPageCustomFieldsManager = ({ productPageId, instituteId }: P
         setEditVerify(!!verification?.required);
         setEditVerifyTemplate(verification?.templateName ?? '');
         setEditVerifyLanguage(verification?.languageCode ?? '');
+        setEditVerifySender(verification?.whatsappSender ?? '');
     };
 
     const updateMutation = useMutation({
@@ -176,6 +180,7 @@ export const ProductPageCustomFieldsManager = ({ productPageId, instituteId }: P
                           ...(editVerifyLanguage.trim()
                               ? { languageCode: editVerifyLanguage.trim() }
                               : {}),
+                          ...(editVerifySender ? { whatsappSender: editVerifySender } : {}),
                       }
                     : undefined,
             };
@@ -552,7 +557,7 @@ export const ProductPageCustomFieldsManager = ({ productPageId, instituteId }: P
                                 </p>
                                 {editVerify && (
                                     <>
-                                        <WhatsAppSenderLine />
+                                        <WhatsAppSenderLine value={editVerifySender} onChange={setEditVerifySender} />
                                         {/* The gate blocks submission, so a template that
                                             cannot send leaves the visitor with a form they
                                             can never complete. Say so before it is saved —

@@ -76,6 +76,8 @@ public class UnifiedSendRequest {
         private String headerType;
         private String headerUrl;
         private Map<String, String> buttonUrlParams;
+        /** Channel id of the WhatsApp number to send from (sender picker); null = the default. */
+        private String whatsappSender;
         private String pushTitle;
         private String pushBody;
         private Map<String, String> pushData;

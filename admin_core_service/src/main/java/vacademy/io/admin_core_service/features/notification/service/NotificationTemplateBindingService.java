@@ -57,6 +57,7 @@ public class NotificationTemplateBindingService {
                 .templateId(config.getTemplateId())
                 .templateName(template != null ? template.getName() : null)
                 .templateSubject(template != null ? template.getSubject() : null)
+                .whatsappSender(config.getWhatsappSender())
                 .build();
     }
 
@@ -72,6 +73,31 @@ public class NotificationTemplateBindingService {
     /** Points this (event, source, channel) at a template, reactivating the row if it was cleared. */
     public void set(NotificationEventType event, NotificationSourceType sourceType, String sourceId,
                     NotificationTemplateType channel, String templateId) {
+        bind(event, sourceType, sourceId, channel, templateId, false, null);
+    }
+
+    /**
+     * As above, and for WhatsApp the number it goes from (channel id): blank sends from the
+     * default number.
+     */
+    public void set(NotificationEventType event, NotificationSourceType sourceType, String sourceId,
+                    NotificationTemplateType channel, String templateId, String whatsappSender) {
+        bind(event, sourceType, sourceId, channel, templateId, true, whatsappSender);
+    }
+
+    /** As {@link #set(NotificationEventType, String, NotificationTemplateType, String)}, with the WhatsApp number. */
+    public void set(NotificationEventType event, String instituteId,
+                    NotificationTemplateType channel, String templateId, String whatsappSender) {
+        if (!StringUtils.hasText(instituteId) || !StringUtils.hasText(templateId)) {
+            throw new VacademyException("instituteId and templateId are required");
+        }
+        set(event, NotificationSourceType.INSTITUTE, instituteId, channel, templateId, whatsappSender);
+    }
+
+    /** {@code setSender} false keeps the number already chosen, for callers that do not pick one. */
+    private void bind(NotificationEventType event, NotificationSourceType sourceType, String sourceId,
+                      NotificationTemplateType channel, String templateId, boolean setSender,
+                      String whatsappSender) {
         Template template = templateRepository.findById(templateId)
                 .orElseThrow(() -> new VacademyException("Template not found: " + templateId));
 
@@ -82,6 +108,10 @@ public class NotificationTemplateBindingService {
                         event, sourceType, sourceId, channel, null));
         config.setTemplateId(templateId);
         config.setTemplateName(channel == NotificationTemplateType.WHATSAPP ? template.getName() : null);
+        if (setSender) {
+            config.setWhatsappSender(channel == NotificationTemplateType.WHATSAPP && StringUtils.hasText(whatsappSender)
+                    ? whatsappSender.trim() : null);
+        }
         config.setIsActive(true);
         configRepository.save(config);
     }

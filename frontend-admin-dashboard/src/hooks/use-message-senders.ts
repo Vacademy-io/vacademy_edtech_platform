@@ -5,6 +5,7 @@ import {
     getChannelMappings,
     getWhatsAppProviderStatus,
     getWhatsAppSenderProfile,
+    getWhatsAppSenderAccounts,
     type ChannelMapping,
     type WhatsAppSenderProfile,
 } from '@/services/whatsapp-provider-service';
@@ -78,6 +79,23 @@ export const useWhatsAppAccount = (enabled = true) =>
                     credentials.whatsappNumber ||
                     undefined,
             };
+        },
+        enabled,
+        staleTime: STALE_TIME,
+        retry: false,
+    });
+
+/**
+ * Every WhatsApp number the institute can send from: each provider's first number and the
+ * ones added after it in Settings → WhatsApp, the default first. A send names one by its
+ * `channelId` (`options.whatsappSender`); naming none sends from the default.
+ */
+export const useWhatsAppSenderAccounts = (enabled = true) =>
+    useQuery({
+        queryKey: ['WHATSAPP_SENDER_ACCOUNTS', getInstituteId()],
+        queryFn: async () => {
+            const accounts = await getWhatsAppSenderAccounts();
+            return [...accounts].sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
         },
         enabled,
         staleTime: STALE_TIME,

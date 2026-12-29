@@ -116,6 +116,9 @@ public class AiCallActionRule {
      */
     private String templateHeaderType;
 
+    /** WHATSAPP only: channel id of the WhatsApp number to send from. Absent = the default number. */
+    private String whatsappSender;
+
     /**
      * EMAIL only: what the person actually receives.
      *

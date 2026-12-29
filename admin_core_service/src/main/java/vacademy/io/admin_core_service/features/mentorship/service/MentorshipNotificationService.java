@@ -433,7 +433,8 @@ public class MentorshipNotificationService {
             String template = str(wa, "template_name");
             if (template != null && !template.isBlank()) {
                 sendWhatsapp(instituteId, phone, userId, vars.get("name"), template,
-                        str(wa, "language_code"), asMap(wa.get("variable_mapping")), vars);
+                        str(wa, "language_code"), asMap(wa.get("variable_mapping")), vars,
+                        str(wa, "whatsapp_sender"));
             }
         }
     }
@@ -614,7 +615,8 @@ public class MentorshipNotificationService {
      * source key (or {@code static:<literal>}).
      */
     private void sendWhatsapp(String instituteId, String phone, String userId, String name, String templateName,
-                              String languageCode, Map<String, Object> mapping, Map<String, String> vars) {
+                              String languageCode, Map<String, Object> mapping, Map<String, String> vars,
+                              String whatsappSender) {
         try {
             String normalized = PhoneCountryUtil.normalizePhone(phone, true);
             Map<String, String> variables = new HashMap<>();
@@ -639,6 +641,9 @@ public class MentorshipNotificationService {
                             .name(name)
                             .variables(variables)
                             .build()))
+                    // The number chosen in settings; none set sends from the default, as before.
+                    .options(whatsappSender == null || whatsappSender.isBlank() ? null
+                            : UnifiedSendRequest.SendOptions.builder().whatsappSender(whatsappSender.trim()).build())
                     .build();
             notificationService.sendUnified(req);
         } catch (Exception e) {

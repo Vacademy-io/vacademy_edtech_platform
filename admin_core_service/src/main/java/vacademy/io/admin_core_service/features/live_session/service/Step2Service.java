@@ -191,6 +191,12 @@ public class Step2Service {
                             ? null
                             : request.getWhatsappOtpTemplateName().trim());
         }
+        if (request.getWhatsappOtpSender() != null) {
+            session.setWhatsappOtpSender(
+                    request.getWhatsappOtpSender().isBlank()
+                            ? null
+                            : request.getWhatsappOtpSender().trim());
+        }
     }
 
     private void processNotificationActions(LiveSessionStep2RequestDTO request, String sessionId, boolean isEdit) {

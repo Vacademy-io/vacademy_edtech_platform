@@ -79,6 +79,7 @@ export const FieldVerification = ({
                 instituteId,
                 templateName: verification.templateName,
                 languageCode: verification.languageCode,
+                whatsappSender: verification.whatsappSender,
             });
             setCodeSentTo(value);
             setCooldown(RESEND_SECONDS);

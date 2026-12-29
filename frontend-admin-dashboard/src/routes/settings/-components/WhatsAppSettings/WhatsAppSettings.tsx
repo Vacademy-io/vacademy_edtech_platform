@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -16,9 +16,12 @@ import {
     switchWhatsAppProvider,
     updateWhatsAppCredentials,
     PROVIDER_CREDENTIAL_FIELDS,
+    channelIdFromCredentials,
     type ProviderDetails,
     type CredentialField,
+    type WhatsAppNumberDetails,
 } from '@/services/whatsapp-provider-service';
+import { ProviderNumbers } from './ProviderNumbers';
 import {
     getWhatsAppConnectStatus,
     whatsAppConnectStatusKey,
@@ -58,11 +61,13 @@ export default function WhatsAppSettings({ isTab = false }: Props) {
     const [loading, setLoading] = useState(true);
     const [activeProvider, setActiveProvider] = useState<string>('');
     const [providers, setProviders] = useState<ProviderDetails[]>([]);
+    const [numbers, setNumbers] = useState<WhatsAppNumberDetails[]>([]);
     const [editingProvider, setEditingProvider] = useState<string | null>(null);
     const [credentials, setCredentials] = useState<Record<string, string>>({});
     const [saving, setSaving] = useState(false);
     const [switching, setSwitching] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const queryClient = useQueryClient();
 
     // Staff who are not admins are refused: they see the page as it was.
     const { data: connectStatus } = useQuery({
@@ -76,13 +81,18 @@ export default function WhatsAppSettings({ isTab = false }: Props) {
         (name) => !(isConnectedNumber && name === 'META')
     );
 
-    const loadStatus = async () => {
+    /** `quiet` keeps the page on screen while it reloads, e.g. after a number is saved. */
+    const loadStatus = async (quiet = false) => {
         try {
-            setLoading(true);
+            if (!quiet) setLoading(true);
             setError(null);
             const data = await getWhatsAppProviderStatus();
             setActiveProvider(data.activeProvider || '');
             setProviders(data.providers || []);
+            setNumbers(data.numbers || []);
+            // Send screens list the numbers to send from; they must see this change.
+            queryClient.invalidateQueries({ queryKey: ['WHATSAPP_SENDER_ACCOUNTS'] });
+            queryClient.invalidateQueries({ queryKey: ['WHATSAPP_SENDING_ACCOUNT'] });
         } catch (e) {
             console.error(e);
             setError(t('errors.loadStatus'));
@@ -372,6 +382,25 @@ export default function WhatsAppSettings({ isTab = false }: Props) {
                             </CardContent>
                         )}
 
+                        {/* Every number of this provider, for the sender picker on send screens */}
+                        {isConfigured && !isEditing && (
+                            <CardContent className="pt-0">
+                                <ProviderNumbers
+                                    providerName={providerName}
+                                    providerLabel={config.name}
+                                    firstChannelId={channelIdFromCredentials(
+                                        providerName,
+                                        existingCreds || {}
+                                    )}
+                                    firstIsDefault={isActive}
+                                    numbers={numbers.filter(
+                                        (n) => n.provider?.toUpperCase() === providerName
+                                    )}
+                                    onChanged={() => loadStatus(true)}
+                                />
+                            </CardContent>
+                        )}
+
                         {/* Edit mode: show full values, all editable */}
                         {isEditing && (
                             <CardContent className="border-t pt-4">
@@ -443,6 +472,31 @@ export default function WhatsAppSettings({ isTab = false }: Props) {
                     </Card>
                 );
             })}
+
+            {/* A number connected with Facebook has no Meta card; more Meta numbers go here. */}
+            {isConnectedNumber && (
+                <Card className="rounded-lg border-2 border-gray-200">
+                    <CardHeader className="py-4">
+                        <CardTitle className="text-base">{PROVIDER_CONFIG.META?.name}</CardTitle>
+                        <p className="text-xs text-muted-foreground">
+                            {PROVIDER_CONFIG.META?.description}
+                        </p>
+                    </CardHeader>
+                    <CardContent className="pt-0">
+                        <ProviderNumbers
+                            providerName="META"
+                            providerLabel={PROVIDER_CONFIG.META?.name ?? 'Meta'}
+                            firstChannelId={channelIdFromCredentials(
+                                'META',
+                                providers.find((p) => p.name === 'META')?.credentials || {}
+                            )}
+                            firstIsDefault={activeProvider === 'META'}
+                            numbers={numbers.filter((n) => n.provider?.toUpperCase() === 'META')}
+                            onChanged={() => loadStatus(true)}
+                        />
+                    </CardContent>
+                </Card>
+            )}
 
             {/* Webhook Setup */}
             {!(isConnectedNumber && activeProvider === 'META') && (

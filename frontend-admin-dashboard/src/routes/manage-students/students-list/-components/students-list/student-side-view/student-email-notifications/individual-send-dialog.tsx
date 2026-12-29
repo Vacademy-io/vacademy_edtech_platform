@@ -325,6 +325,8 @@ export function IndividualSendDialog({
 
     // Send state
     const [isSending, setIsSending] = useState(false);
+    // The WhatsApp number to send from; empty sends from the default.
+    const [waSender, setWaSender] = useState('');
     const [sendResult, setSendResult] = useState<UnifiedSendResponse | null>(null);
     // What WhatsApp did with the message AFTER accepting it. The send response cannot know:
     // acceptance is a queue receipt and the verdict arrives on the status webhook a moment later.
@@ -375,7 +377,7 @@ export function IndividualSendDialog({
                 });
         } else {
             setLoadingWaTemplates(true);
-            listTemplates(instituteId)
+            listTemplates(instituteId, undefined, waSender || undefined)
                 .then((data) => {
                     if (!cancelled) setWaTemplates(data);
                 })
@@ -389,7 +391,7 @@ export function IndividualSendDialog({
         return () => {
             cancelled = true;
         };
-    }, [open, channel, instituteId, t]);
+    }, [open, channel, instituteId, t, waSender]);
 
     // Load custom field setup once per open
     useEffect(() => {
@@ -765,6 +767,7 @@ export function IndividualSendDialog({
                     options: {
                         source: 'STUDENT_SIDE_VIEW',
                         sourceId: uuidv4(),
+                        ...(waSender ? { whatsappSender: waSender } : {}),
                         // Meta rejects the whole send if a media-header template arrives
                         // without its header component, so always thread it through.
                         ...(waHeaderKind && headerMediaUrl.trim()
@@ -983,7 +986,7 @@ export function IndividualSendDialog({
 
     const renderWaTemplateStep = () => (
         <div className="space-y-4">
-            <WhatsAppSenderLine />
+            <WhatsAppSenderLine value={waSender} onChange={setWaSender} />
             <div className="space-y-2">
                 <Label>{t('waTemplateStep.templateLabel')}</Label>
                 {loadingWaTemplates ? (

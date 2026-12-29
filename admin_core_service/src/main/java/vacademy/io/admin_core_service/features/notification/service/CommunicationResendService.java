@@ -93,6 +93,9 @@ public class CommunicationResendService {
                 options.headerType(request.getHeaderType().toLowerCase());
                 options.headerUrl(request.getHeaderUrl());
             }
+            if (StringUtils.hasText(request.getWhatsappSender())) {
+                options.whatsappSender(request.getWhatsappSender().trim());
+            }
         } else {
             recipient.email(request.getRecipient());
             options.emailSubject(request.getEmailSubject());

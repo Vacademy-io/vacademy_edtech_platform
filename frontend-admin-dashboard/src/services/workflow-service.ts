@@ -691,10 +691,17 @@ function toTemplateItem(t: WhatsAppTemplateRow): TemplateItem {
  */
 export async function fetchWhatsAppTemplates(
     instituteId: string,
-    { approvedOnly }: { approvedOnly: boolean }
+    {
+        approvedOnly,
+        sender,
+    }: {
+        approvedOnly: boolean;
+        /** A WhatsApp number's channel id (its templates); empty = the default number's. */
+        sender?: string;
+    }
 ): Promise<TemplateItem[]> {
     const response = await authenticatedAxiosInstance.get(`${WHATSAPP_TEMPLATE_BASE}/list`, {
-        params: { instituteId },
+        params: sender ? { instituteId, sender } : { instituteId },
     });
     const list: WhatsAppTemplateRow[] = Array.isArray(response.data) ? response.data : [];
     const rows = approvedOnly
@@ -777,7 +784,12 @@ export function getWhatsAppTemplatesForPreviewQuery(instituteId: string) {
     });
 }
 
-export async function fetchTemplatesByType(instituteId: string, type: string): Promise<TemplateItem[]> {
+export async function fetchTemplatesByType(
+    instituteId: string,
+    type: string,
+    /** For WHATSAPP: the number whose templates to list; empty = the default number. */
+    sender?: string
+): Promise<TemplateItem[]> {
     // WhatsApp templates live in notification-service (whatsapp-templates/list).
     // admin-core-service template endpoint is for legacy email/in-app templates and returns
     // [] for WhatsApp — route accordingly and adapt the DTO to the TemplateItem shape.
@@ -785,7 +797,7 @@ export async function fetchTemplatesByType(instituteId: string, type: string): P
     // query in node-config-panel falls through to the legacy endpoint and returns [],
     // avoiding duplicate template entries in the dropdown.
     if (type === 'WHATSAPP') {
-        return fetchWhatsAppTemplates(instituteId, { approvedOnly: true });
+        return fetchWhatsAppTemplates(instituteId, { approvedOnly: true, sender });
     }
     const response = await authenticatedAxiosInstance.get(
         `${BASE_URL}/admin-core-service/institute/template/v1/institute/${instituteId}/type/${type}`
@@ -793,10 +805,10 @@ export async function fetchTemplatesByType(instituteId: string, type: string): P
     return response.data;
 }
 
-export function getTemplatesByTypeQuery(instituteId: string, type: string) {
+export function getTemplatesByTypeQuery(instituteId: string, type: string, sender?: string) {
     return queryOptions({
-        queryKey: ['TEMPLATES_BY_TYPE', instituteId, type],
-        queryFn: () => fetchTemplatesByType(instituteId, type),
+        queryKey: ['TEMPLATES_BY_TYPE', instituteId, type, sender ?? ''],
+        queryFn: () => fetchTemplatesByType(instituteId, type, sender),
         staleTime: 300_000,
         enabled: !!instituteId,
     });

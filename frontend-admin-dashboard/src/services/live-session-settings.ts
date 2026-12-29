@@ -95,6 +95,8 @@ export interface LiveClassWhatsAppTemplate {
     language: string;
     /** params[0] fills {{1}}, params[1] fills {{2}}, … */
     params: LiveClassWhatsAppValue[];
+    /** Channel id of the WhatsApp number it goes from; absent = the default number. */
+    sender?: string;
 }
 
 export const INSTITUTE_DELIVERY_MODES = ['ONLINE', 'OFFLINE', 'HYBRID'] as const;

@@ -592,6 +592,10 @@ public class MeetingBookingService {
                     .templateName(config.getWhatsappTemplateName())
                     .languageCode(firstNonBlank(config.getWhatsappLanguageCode(), "en", "en"))
                     .recipients(List.of(recipient))
+                    // The number the page sends from; none chosen sends from the default, as before.
+                    .options(config.getWhatsappSender() == null || config.getWhatsappSender().isBlank() ? null
+                            : UnifiedSendRequest.SendOptions.builder()
+                                    .whatsappSender(config.getWhatsappSender().trim()).build())
                     .build();
             notificationService.sendUnified(req);
             log.info("Booking {} WHATSAPP confirmation sent via template {}",

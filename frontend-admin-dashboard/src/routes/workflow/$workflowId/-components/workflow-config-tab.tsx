@@ -828,15 +828,32 @@ function SendStepDelivery({
     configText: string;
     onChange: (next: string) => void;
 }) {
-    if (nodeType === 'SEND_WHATSAPP') return <WhatsAppSenderLine />;
-    if (nodeType !== 'SEND_EMAIL') return null;
+    if (nodeType !== 'SEND_WHATSAPP' && nodeType !== 'SEND_EMAIL') return null;
     let config: Record<string, unknown>;
     try {
         const parsed: unknown = JSON.parse(configText);
-        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            return nodeType === 'SEND_WHATSAPP' ? <WhatsAppSenderLine /> : null;
+        }
         config = parsed as Record<string, unknown>;
     } catch {
-        return null; // The raw editor is already showing the error.
+        // The raw editor is already showing the error.
+        return nodeType === 'SEND_WHATSAPP' ? <WhatsAppSenderLine /> : null;
+    }
+    if (nodeType === 'SEND_WHATSAPP') {
+        // The step's whatsappSender: the number it sends from; absent = the default number.
+        const sender = typeof config.whatsappSender === 'string' ? config.whatsappSender : '';
+        return (
+            <WhatsAppSenderLine
+                value={sender}
+                onChange={(next) => {
+                    const updated = { ...config };
+                    if (next) updated.whatsappSender = next;
+                    else delete updated.whatsappSender;
+                    onChange(JSON.stringify(updated, null, 2));
+                }}
+            />
+        );
     }
     return (
         <div className="flex flex-col gap-3">

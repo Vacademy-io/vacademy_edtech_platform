@@ -102,16 +102,20 @@ public class ResultNotificationTemplateController {
                                                                    @RequestParam String templateName,
                                                                    @RequestParam(required = false) String language,
                                                                    @RequestParam(required = false) String assessmentId,
-                                                                   @RequestParam(required = false) String audience) {
+                                                                   @RequestParam(required = false) String audience,
+                                                                   // The WhatsApp number it goes from; none = the default number.
+                                                                   @RequestParam(required = false) String whatsappSender) {
         access.requireInstituteAdmin(user, instituteId);
         NotificationEventType event = eventFor(audience);
-        Template template = whatsAppTemplates.adopt(instituteId, templateName, language, event == PARENT_EVENT);
+        Template template = whatsAppTemplates.adopt(instituteId, templateName, language, event == PARENT_EVENT,
+                whatsappSender);
         NotificationTemplateType channel = NotificationTemplateType.WHATSAPP;
         if (StringUtils.hasText(assessmentId)) {
-            bindings.set(event, NotificationSourceType.ASSESSMENT, assessmentId, channel, template.getId());
+            bindings.set(event, NotificationSourceType.ASSESSMENT, assessmentId, channel, template.getId(),
+                    whatsappSender);
             return ResponseEntity.ok(bindings.get(event, NotificationSourceType.ASSESSMENT, assessmentId, channel));
         }
-        bindings.set(event, instituteId, channel, template.getId());
+        bindings.set(event, instituteId, channel, template.getId(), whatsappSender);
         return ResponseEntity.ok(bindings.get(event, instituteId, channel));
     }
 
@@ -173,6 +177,10 @@ public class ResultNotificationTemplateController {
             out.put("setting_json", t.getSettingJson());
             out.put("dynamic_parameters", t.getDynamicParameters());
             out.put("level", level[2]);
+            // WhatsApp: the number the binding sends from; absent = the default number.
+            if (StringUtils.hasText(bound.getWhatsappSender())) {
+                out.put("whatsapp_sender", bound.getWhatsappSender());
+            }
             // Lets the caller tell a parent template from the learner's: an older build ignores
             // ?audience and answers with the learner's (or DEFAULT) template.
             out.put("audience", event == PARENT_EVENT ? "PARENT" : "LEARNER");

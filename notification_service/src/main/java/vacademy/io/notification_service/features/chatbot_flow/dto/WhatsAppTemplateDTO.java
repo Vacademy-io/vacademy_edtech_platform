@@ -40,6 +40,8 @@ public class WhatsAppTemplateDTO {
     private String createdAt;
     private String submittedAt;
     private String approvedAt;
+    /** Channel id of the WhatsApp number whose account holds the template; null = the default number. */
+    private String senderChannelId;
 
     @Data
     @Builder

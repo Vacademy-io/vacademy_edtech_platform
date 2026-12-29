@@ -200,6 +200,11 @@ export function declaredParamsKey(waTemplateAnswerKey: string): string {
     return `${waTemplateAnswerKey}__declaredParams`;
 }
 
+/** Answer key for the WhatsApp number (channel id) a template question sends from; empty = the default. */
+export function whatsappSenderKey(waTemplateAnswerKey: string): string {
+    return `${waTemplateAnswerKey}__sender`;
+}
+
 /** Answer key for the language a chosen WhatsApp template is approved in. */
 export function templateLanguageKey(waTemplateAnswerKey: string): string {
     return `${waTemplateAnswerKey}__language`;
@@ -281,8 +286,10 @@ function makeChannelSendNodes(
             answers[declaredParamsKey(waAnswerKey)]
         );
         const waLanguage = answers[templateLanguageKey(waAnswerKey)];
+        const waSender = answers[whatsappSenderKey(waAnswerKey)];
         nodes.push(makeNode('SEND_WHATSAPP', `WhatsApp: ${waTemplate}`, {
             templateName: waTemplate,
+            ...(typeof waSender === 'string' && waSender ? { whatsappSender: waSender } : {}),
             ...(waLanguage ? { languageCode: waLanguage } : {}),
             on: opts.waOn ?? opts.on,
             forEach: { operation: 'SEND_WHATSAPP', eval: "#ctx['item']" },

@@ -16,6 +16,7 @@ import {
     fetchWhatsAppTemplates,
     type WhatsAppTemplateInfo,
 } from '@/routes/automation/chatbot-flows/-services/chatbot-flow-api';
+import { listTemplates } from '@/routes/communication/whatsapp-templates/-services/template-api';
 import {
     IN_PERSON_WHATSAPP_MESSAGES,
     LIVE_CLASS_WHATSAPP_MESSAGES,
@@ -79,13 +80,36 @@ export function LiveClassWhatsAppTemplatesCard({
     onChange,
 }: LiveClassWhatsAppTemplatesCardProps) {
     const { t } = useTranslation('settingsLiveSession');
+    // One number sends every live-class message; it is kept on each chosen template.
+    const sender = Object.values(value).find((v) => v?.sender)?.sender ?? '';
+    const changeSender = (next: string) => {
+        const updated: TemplatesByMessage = {};
+        for (const [message, template] of Object.entries(value)) {
+            if (!template) continue;
+            const { sender: _old, ...rest } = template;
+            updated[message as LiveClassWhatsAppMessage] = next ? { ...rest, sender: next } : rest;
+        }
+        onChange(updated);
+    };
     const {
         data: templates = [],
         isLoading,
         isError,
     } = useQuery({
-        queryKey: ['live-class-whatsapp-templates', instituteId],
-        queryFn: () => fetchWhatsAppTemplates(instituteId),
+        queryKey: ['live-class-whatsapp-templates', instituteId, sender],
+        // Another number's templates are those synced from its own account.
+        queryFn: async (): Promise<WhatsAppTemplateInfo[]> =>
+            sender
+                ? (await listTemplates(instituteId, undefined, sender)).map((tpl) => ({
+                      name: tpl.name,
+                      language: tpl.language ?? 'en',
+                      category: tpl.category ?? '',
+                      status: tpl.status ?? '',
+                      headerType: tpl.headerType ?? 'NONE',
+                      bodyText: tpl.bodyText,
+                      bodyParamCount: 0,
+                  }))
+                : fetchWhatsAppTemplates(instituteId),
         enabled: !!instituteId,
         staleTime: 5 * 60 * 1000,
     });
@@ -115,6 +139,7 @@ export function LiveClassWhatsAppTemplatesCard({
                 { length: blankCount(template) },
                 (_, i) => fills[i] ?? 'NAME'
             ),
+            ...(sender ? { sender } : {}),
         };
         onChange(next);
     };
@@ -149,7 +174,7 @@ export function LiveClassWhatsAppTemplatesCard({
                 </div>
             </CardHeader>
             <CardContent className="flex flex-col gap-3 border-t border-neutral-100 p-5">
-                <WhatsAppSenderLine />
+                <WhatsAppSenderLine value={sender} onChange={changeSender} />
                 {isLoading ? (
                     <p className="text-sm text-neutral-500">{t('whatsappTemplates.loading')}</p>
                 ) : isError ? (

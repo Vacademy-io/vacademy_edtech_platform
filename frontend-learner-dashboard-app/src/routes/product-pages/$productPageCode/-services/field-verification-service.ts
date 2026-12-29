@@ -24,6 +24,8 @@ export interface SendCodeArgs {
     instituteId: string;
     templateName?: string;
     languageCode?: string;
+    /** The institute's WhatsApp number to send from (channel id); blank = the default. */
+    whatsappSender?: string;
 }
 
 export interface CheckCodeArgs {
@@ -46,6 +48,7 @@ export const sendVerificationCode = async ({
     instituteId,
     templateName,
     languageCode,
+    whatsappSender,
 }: SendCodeArgs): Promise<void> => {
     if (channel !== 'WHATSAPP') throw new Error('Unsupported verification channel');
     try {
@@ -54,6 +57,7 @@ export const sendVerificationCode = async ({
             institute_id: instituteId,
             ...(templateName?.trim() ? { template_name: templateName.trim() } : {}),
             ...(languageCode?.trim() ? { language_code: languageCode.trim() } : {}),
+            ...(whatsappSender?.trim() ? { whatsapp_sender: whatsappSender.trim() } : {}),
         });
     } catch (error) {
         throw new Error(asApiMessage(error, "Couldn't send the code. Check the number and try again."));

@@ -53,7 +53,9 @@ public class NotificationTemplateController {
     @GetMapping("/list")
     public ResponseEntity<List<NotificationTemplate>> list(
             @RequestParam String instituteId,
-            @RequestParam(required = false) String channelType) {
+            @RequestParam(required = false) String channelType,
+            // A further WhatsApp number's channel id, or "all"; none = the default number's templates.
+            @RequestParam(value = "sender", required = false) String sender) {
 
         List<NotificationTemplate> templates;
         if (channelType != null && !channelType.isEmpty()) {
@@ -61,6 +63,13 @@ public class NotificationTemplateController {
                     instituteId, channelType.toUpperCase());
         } else {
             templates = templateRepository.findByInstituteIdOrderByUpdatedAtDesc(instituteId);
+        }
+        String wanted = sender == null || sender.isBlank() || "default".equalsIgnoreCase(sender.trim())
+                ? null : sender.trim();
+        if (!"all".equalsIgnoreCase(wanted == null ? "" : wanted)) {
+            templates = templates.stream()
+                    .filter(t -> java.util.Objects.equals(t.getSenderChannelId(), wanted))
+                    .toList();
         }
         return ResponseEntity.ok(templates);
     }

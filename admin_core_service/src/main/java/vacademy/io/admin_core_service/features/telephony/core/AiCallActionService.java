@@ -608,6 +608,10 @@ public class AiCallActionService {
             if (!digits.isEmpty()) {
                 positional.put(EngagementDispatcher.VAR_TO_PHONE, digits);
             }
+            // The number the rule sends from; the dispatcher strips it before Meta sees the variables.
+            if (notBlank(rule.getWhatsappSender())) {
+                positional.put(EngagementDispatcher.VAR_WHATSAPP_SENDER, rule.getWhatsappSender().trim());
+            }
             List<String> params = rule.getTemplateParams();
             if (params != null) {
                 int i = 1;

@@ -64,7 +64,8 @@ export default function NotificationsTab({ pool }: { pool: CounselorPoolDTO }) {
     const whatsappUnchanged =
         value.whatsapp === saved.whatsapp &&
         value.whatsapp_template_name === saved.whatsapp_template_name &&
-        value.whatsapp_template_variables === saved.whatsapp_template_variables;
+        value.whatsapp_template_variables === saved.whatsapp_template_variables &&
+        (value.whatsapp_sender ?? '') === (saved.whatsapp_sender ?? '');
     const canSave = value !== saved && (whatsappReady || whatsappUnchanged);
 
     const patch = (change: Partial<PoolNotificationSettings>) =>
@@ -138,7 +139,10 @@ export default function NotificationsTab({ pool }: { pool: CounselorPoolDTO }) {
 
                         {value.whatsapp && (
                             <>
-                                <WhatsAppSenderLine />
+                                <WhatsAppSenderLine
+                                    value={value.whatsapp_sender ?? ''}
+                                    onChange={(sender) => patch({ whatsapp_sender: sender || null })}
+                                />
                                 <div className="space-y-2">
                                     <Label htmlFor="pool-whatsapp-template">Template</Label>
                                     <TemplateSearchableSelect

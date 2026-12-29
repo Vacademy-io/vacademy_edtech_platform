@@ -842,6 +842,10 @@ public class AuthManager {
                 .templateName(templateName)
                 .languageCode(languageCode)
                 .settingJson(settingJson)
+                // The number the screen chose (a live class or a form field), else the default.
+                .senderChannelId(authRequestDTO.getWhatsappSender() != null
+                        && !authRequestDTO.getWhatsappSender().isBlank()
+                                ? authRequestDTO.getWhatsappSender().trim() : null)
                 .build();
 
         assertWhatsAppOtpSent(notificationService.sendWhatsAppOtp(whatsAppOTPRequest),

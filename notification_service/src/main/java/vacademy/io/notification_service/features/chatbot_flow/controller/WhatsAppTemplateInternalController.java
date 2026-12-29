@@ -69,8 +69,10 @@ public class WhatsAppTemplateInternalController {
     @GetMapping("/by-name")
     public ResponseEntity<Object> getByName(@RequestParam String instituteId,
                                             @RequestParam String name,
-                                            @RequestParam(required = false, defaultValue = "en") String language) {
-        WhatsAppTemplateDTO dto = templateManager.getByNameOrNull(instituteId, name, language);
+                                            @RequestParam(required = false, defaultValue = "en") String language,
+                                            // A further WhatsApp number's copy; none = the default number's.
+                                            @RequestParam(required = false) String sender) {
+        WhatsAppTemplateDTO dto = templateManager.getByNameOrNull(instituteId, name, language, sender);
         return ResponseEntity.ok(dto != null ? dto : java.util.Map.of());
     }
 

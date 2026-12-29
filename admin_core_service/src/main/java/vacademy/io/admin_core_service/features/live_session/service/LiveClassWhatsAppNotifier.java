@@ -59,7 +59,8 @@ public class LiveClassWhatsAppNotifier {
     }
 
     /** The template picked for one message kind. */
-    record TemplateChoice(String name, String language, List<String> params) {
+    /** {@code sender}: channel id of the WhatsApp number to send from, null for the default number. */
+    record TemplateChoice(String name, String language, List<String> params, String sender) {
     }
 
     /**
@@ -145,6 +146,7 @@ public class LiveClassWhatsAppNotifier {
                     .options(UnifiedSendRequest.SendOptions.builder()
                             .source("LIVE_CLASS_" + message.name())
                             .sourceId(session.getId())
+                            .whatsappSender(choice.get().sender())
                             .build())
                     .build());
         } catch (Exception e) {
@@ -179,7 +181,9 @@ public class LiveClassWhatsAppNotifier {
                     params.add(param == null ? "" : String.valueOf(param));
                 }
             }
-            return Optional.of(new TemplateChoice(name, StringUtils.hasText(language) ? language : "en", params));
+            String sender = template.get("sender") == null ? null : String.valueOf(template.get("sender")).trim();
+            return Optional.of(new TemplateChoice(name, StringUtils.hasText(language) ? language : "en", params,
+                    StringUtils.hasText(sender) ? sender : null));
         } catch (Exception e) {
             log.warn("Unreadable live-class WhatsApp template setting for institute {}: {}",
                     institute.getId(), e.getMessage());

@@ -13,6 +13,7 @@ import vacademy.io.notification_service.features.combot.entity.ChannelToInstitut
 import vacademy.io.notification_service.features.combot.repository.ChannelToInstituteMappingRepository;
 import vacademy.io.notification_service.institute.InstituteInfoDTO;
 import vacademy.io.notification_service.institute.InstituteInternalService;
+import vacademy.io.notification_service.service.WhatsAppSenderAccounts;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -344,7 +345,7 @@ public class WebhookSignatureVerifier {
                 // Could be a passing failure: do not remember it.
                 return new ChannelSecrets(channelType, null, null, null);
             }
-            ChannelSecrets secrets = fromSettings(channelType, institute.getSetting());
+            ChannelSecrets secrets = fromSettings(channelType, institute.getSetting(), channelId);
             secretsCache.put(channelId, secrets);
             return secrets;
         } catch (Exception e) {
@@ -354,21 +355,36 @@ public class WebhookSignatureVerifier {
     }
 
     ChannelSecrets fromSettings(String channelType, String settingJson) throws Exception {
+        return fromSettings(channelType, settingJson, null);
+    }
+
+    /**
+     * The secrets of the institute's WhatsApp settings. A channel that is one of its further
+     * numbers ({@link WhatsAppSenderAccounts}) is checked against that number's own secret:
+     * a second Meta app signs with its own app secret.
+     */
+    ChannelSecrets fromSettings(String channelType, String settingJson, String channelId) throws Exception {
         if (settingJson == null || settingJson.isBlank()) {
             return new ChannelSecrets(channelType, null, null, null);
         }
-        JsonNode root = objectMapper.readTree(settingJson);
-        JsonNode whatsapp = root.path("setting").path(NotificationConstants.WHATSAPP_SETTING)
-                .path(NotificationConstants.DATA).path(NotificationConstants.UTILITY_WHATSAPP);
-        if (whatsapp.isMissingNode()) {
-            whatsapp = root.path(NotificationConstants.WHATSAPP_SETTING)
-                    .path(NotificationConstants.DATA).path(NotificationConstants.UTILITY_WHATSAPP);
-        }
+        JsonNode whatsapp = WhatsAppSenderAccounts.utilityNode(objectMapper.readTree(settingJson));
         JsonNode meta = whatsapp.path("meta");
+        JsonNode wati = whatsapp.path("wati");
+        JsonNode combot = whatsapp.path("combot");
+        Optional<WhatsAppSenderAccounts.Account> number = WhatsAppSenderAccounts.byChannelId(whatsapp, channelId)
+                .filter(a -> !a.primary());
+        if (number.isPresent()) {
+            switch (number.get().provider()) {
+                case "META" -> meta = number.get().node();
+                case "WATI" -> wati = number.get().node();
+                case "COMBOT" -> combot = number.get().node();
+                default -> { }
+            }
+        }
         return new ChannelSecrets(channelType,
                 text(meta, "app_secret", "appSecret"),
-                text(whatsapp.path("wati"), "webhook_secret", "webhookSecret"),
-                text(whatsapp.path("combot"), "webhook_secret", "webhookSecret"));
+                text(wati, "webhook_secret", "webhookSecret"),
+                text(combot, "webhook_secret", "webhookSecret"));
     }
 
     public void evict(String channelId) {

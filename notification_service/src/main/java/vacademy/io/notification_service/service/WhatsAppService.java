@@ -259,6 +259,25 @@ public class WhatsAppService {
             Map<String, String> buttonIndexParams,
             String languageCode, String headerType, String instituteId,
             String source, String correlationId, Integer declaredBodyParams) {
+        return sendWhatsappMessagesDetailed(templateName, bodyParams, headerParams, headerVideoParams,
+                buttonUrlParams, buttonIndexParams, languageCode, headerType, instituteId,
+                source, correlationId, declaredBodyParams, null);
+    }
+
+    /**
+     * @param senderChannelIdChosen the channel id of the number to send from (see
+     *        {@link WhatsAppSenderAccounts}), or null for the active one. An id the institute
+     *        does not have sends from the active number.
+     */
+    public List<WhatsAppSendResult> sendWhatsappMessagesDetailed(String templateName,
+            List<Map<String, Map<String, String>>> bodyParams,
+            Map<String, Map<String, String>> headerParams,
+            Map<String, String> headerVideoParams,
+            Map<String, String> buttonUrlParams,
+            Map<String, String> buttonIndexParams,
+            String languageCode, String headerType, String instituteId,
+            String source, String correlationId, Integer declaredBodyParams,
+            String senderChannelIdChosen) {
 
         if (instituteId == null) {
             log.error("Missing instituteId for WhatsApp message sending");
@@ -307,17 +326,30 @@ public class WhatsAppService {
                 buttonUrlParams = stamped.buttonUrlParams();
             }
 
-            // Route to provider
+            // Route to provider: the chosen number's, else the active one.
             String provider = whatsappSetting.path(NotificationConstants.PROVIDER).asText("META").toUpperCase();
+            java.util.Optional<WhatsAppSenderAccounts.Account> chosen =
+                    WhatsAppSenderAccounts.byChannelId(whatsappSetting, senderChannelIdChosen);
+            if (senderChannelIdChosen != null && !senderChannelIdChosen.isBlank() && chosen.isEmpty()) {
+                log.warn("WhatsApp number {} is not one of institute {}'s; sending from the active number",
+                        senderChannelIdChosen, instituteId);
+            }
+            if (chosen.isPresent()) {
+                provider = chosen.get().provider();
+            }
             log.info("WhatsApp provider for institute {}: {}, recipients={}", instituteId, provider, bodyParams.size());
 
             List<WhatsAppSendResult> results;
             String senderChannelId = null;
 
             if ("WATI".equals(provider)) {
-                senderChannelId = resolveWatiChannelId(whatsappSetting);
+                // A chosen WATI number carries its own keys; the first one keeps them under "wati".
+                JsonNode watiSetting = chosen.isPresent() && !chosen.get().primary()
+                        ? objectMapper.createObjectNode().set(NotificationConstants.WATI, chosen.get().node())
+                        : whatsappSetting;
+                senderChannelId = resolveWatiChannelId(watiSetting);
                 // WATI bulk responses carry no per-message ids; status joins stay phone-based
-                results = sendViaWati(templateName, bodyParams, languageCode, whatsappSetting).stream()
+                results = sendViaWati(templateName, bodyParams, languageCode, watiSetting).stream()
                         // Defensive: an entry-less map carries no recipient, so skip it rather
                         // than let iterator().next() throw and collapse the whole batch to null.
                         .filter(m -> m != null && !m.isEmpty())
@@ -334,10 +366,13 @@ public class WhatsAppService {
                 // the approved template — audience sends always carry name + email. WATI ignores
                 // extras, so only this path is trimmed.
                 bodyParams = trimToDeclaredBodyParams(bodyParams, declaredBodyParams);
-                senderChannelId = resolveSenderChannelId(whatsappSetting, provider);
+                senderChannelId = chosen.isPresent()
+                        ? chosen.get().channelId()
+                        : resolveSenderChannelId(whatsappSetting, provider);
                 results = sendViaCombotProvider(templateName, bodyParams, headerParams,
                         headerVideoParams, buttonUrlParams, buttonIndexParams,
-                        languageCode, headerType, instituteId);
+                        languageCode, headerType, instituteId,
+                        chosen.map(WhatsAppSenderAccounts.Account::channelId).orElse(null));
             }
 
             // Log to notification_log
@@ -379,7 +414,8 @@ public class WhatsAppService {
             Map<String, String> headerVideoParams,
             Map<String, String> buttonUrlParams,
             Map<String, String> buttonIndexParams,
-            String languageCode, String headerType, String instituteId) {
+            String languageCode, String headerType, String instituteId,
+            String senderChannelId) {
 
         List<WhatsAppSendResult> results = new ArrayList<>();
 
@@ -423,7 +459,8 @@ public class WhatsAppService {
                 }
 
                 // Delegate to CombotMessageProvider
-                String messageId = combotMessageProvider.sendTemplate(phoneNumber, templatePayload, instituteId, null);
+                String messageId = combotMessageProvider.sendTemplate(phoneNumber, templatePayload, instituteId,
+                        senderChannelId);
                 results.add(new WhatsAppSendResult(phoneNumber, true, null, messageId));
 
             } catch (Exception e) {

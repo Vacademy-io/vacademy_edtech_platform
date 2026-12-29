@@ -121,6 +121,8 @@ export function ConfigureAudienceWorkflowDialog({
     const [templateName, setTemplateName] = useState('');
     const [delivery, setDelivery] = useState(DEFAULT_EMAIL_DELIVERY);
     const [waTemplateName, setWaTemplateName] = useState('');
+    // The WhatsApp number the step sends from; '' = the default number.
+    const [waSender, setWaSender] = useState('');
     const [waVarChoices, setWaVarChoices] = useState<Record<string, LeadVarChoice | undefined>>({});
     const [nameTouched, setNameTouched] = useState(false);
 
@@ -137,6 +139,7 @@ export function ConfigureAudienceWorkflowDialog({
             setTemplateName('');
             setDelivery(DEFAULT_EMAIL_DELIVERY);
             setWaTemplateName('');
+            setWaSender('');
             setWaVarChoices({});
             setNameTouched(false);
         }
@@ -179,7 +182,7 @@ export function ConfigureAudienceWorkflowDialog({
     // workflow-service query rather than getMessageTemplates(). Same query the
     // workflow builder uses, so both offer an identical list.
     const { data: waTemplates, isLoading: waTemplatesLoading } = useQuery({
-        ...getTemplatesByTypeQuery(instituteId, 'WHATSAPP'),
+        ...getTemplatesByTypeQuery(instituteId, 'WHATSAPP', waSender || undefined),
         enabled: !!instituteId && usesWhatsapp,
     });
     const waTemplateOptions = useMemo(() => {
@@ -265,6 +268,7 @@ export function ConfigureAudienceWorkflowDialog({
                 channel,
                 templateName,
                 waTemplateName,
+                waSender,
                 waTemplateVars: hasWaVars
                     ? Object.fromEntries(
                           waParamKeys.map((key) => {
@@ -320,6 +324,7 @@ export function ConfigureAudienceWorkflowDialog({
         name,
         templateName,
         waTemplateName,
+        waSender,
         waVarsIncomplete,
         usesEmail,
         usesWhatsapp,
@@ -470,7 +475,7 @@ export function ConfigureAudienceWorkflowDialog({
                     {/* WhatsApp template */}
                     {usesWhatsapp && (
                         <div className="space-y-1.5">
-                            <WhatsAppSenderLine />
+                            <WhatsAppSenderLine value={waSender} onChange={setWaSender} />
                             <Label className="text-sm font-medium text-gray-700">
                                 {t('fields.whatsappTemplate.label')} <span className="text-red-400">*</span>
                             </Label>
@@ -584,6 +589,8 @@ interface ConfirmationOpts {
     channel: Channel;
     templateName: string;
     waTemplateName: string;
+    /** Channel id of the WhatsApp number to send from; '' = the default number. */
+    waSender?: string;
     /** Admin's pick for every placeholder the WhatsApp template declares. */
     waTemplateVars?: Record<string, string>;
     /** The WhatsApp template's placeholders and labels, stored as _templateParams. */
@@ -614,6 +621,7 @@ function buildSendNodes(
         channel: Channel;
         templateName: string;
         waTemplateName: string;
+        waSender?: string;
         on: string;
         waOn?: string;
         x: number;
@@ -653,6 +661,7 @@ function buildSendNodes(
             node_type: 'SEND_WHATSAPP',
             config: {
                 templateName: opts.waTemplateName,
+                ...(opts.waSender ? { whatsappSender: opts.waSender } : {}),
                 ...(opts.waTemplateLanguage ? { languageCode: opts.waTemplateLanguage } : {}),
                 on: opts.waOn ?? opts.on,
                 forEach: { operation: 'SEND_WHATSAPP', eval: "#ctx['item']" },
@@ -694,6 +703,7 @@ function buildConfirmationDTO(t: TFunction, opts: ConfirmationOpts): WorkflowBui
         channel: opts.channel,
         templateName: opts.templateName,
         waTemplateName: opts.waTemplateName,
+        waSender: opts.waSender,
         on: "#ctx['respondentEmailRequests']",
         waOn: "{#ctx['user']}",
         x: 250,
@@ -755,6 +765,7 @@ function buildFollowupDTO(t: TFunction, opts: FollowupOpts): WorkflowBuilderDTO 
         channel: opts.channel,
         templateName: opts.templateName,
         waTemplateName: opts.waTemplateName,
+        waSender: opts.waSender,
         on: "#ctx['leads']",
         x: 250,
         y: 230,

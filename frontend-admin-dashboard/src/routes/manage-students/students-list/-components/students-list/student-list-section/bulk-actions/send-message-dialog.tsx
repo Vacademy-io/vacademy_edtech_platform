@@ -222,6 +222,8 @@ export const SendWhatsAppDialog = ({
 
     // Send state
     const [isSending, setIsSending] = useState(false);
+    // The WhatsApp number to send from; empty sends from the default.
+    const [waSender, setWaSender] = useState('');
     const [sendResult, setSendResult] = useState<UnifiedSendResponse | null>(null);
 
     // -----------------------------------------------------------------------
@@ -259,7 +261,7 @@ export const SendWhatsAppDialog = ({
         if (!isSendMessageOpen || !instituteId) return;
         let cancelled = false;
         setLoadingTemplates(true);
-        listTemplates(instituteId)
+        listTemplates(instituteId, undefined, waSender || undefined)
             .then((data) => {
                 if (!cancelled) setTemplates(data);
             })
@@ -272,7 +274,7 @@ export const SendWhatsAppDialog = ({
         return () => {
             cancelled = true;
         };
-    }, [isSendMessageOpen, instituteId, t]);
+    }, [isSendMessageOpen, instituteId, t, waSender]);
 
     // Load custom field setup once per open (non-fatal if it fails)
     useEffect(() => {
@@ -530,6 +532,7 @@ export const SendWhatsAppDialog = ({
                 forceAsync: sendableRecipients.length > 1,
                 options: {
                     source: 'STUDENT_MANAGEMENT_BULK_WHATSAPP',
+                    ...(waSender ? { whatsappSender: waSender } : {}),
                     sourceId: uuidv4(),
                     // Meta rejects the whole send if a media-header template arrives
                     // without its header component, so always thread it through.
@@ -634,7 +637,7 @@ export const SendWhatsAppDialog = ({
     // -----------------------------------------------------------------------
     const renderTemplateStep = () => (
         <div className="space-y-4">
-            <WhatsAppSenderLine />
+            <WhatsAppSenderLine value={waSender} onChange={setWaSender} />
             <div className="space-y-2">
                 <Label>{t('templateStep.templateLabel')}</Label>
                 {loadingTemplates ? (

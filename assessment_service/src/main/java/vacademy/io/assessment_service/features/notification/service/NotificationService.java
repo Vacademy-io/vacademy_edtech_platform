@@ -145,6 +145,14 @@ public class NotificationService {
     public boolean sendWhatsAppTemplate(String instituteId, String templateName, String languageCode,
                                         List<UnifiedSendRequest.Recipient> recipients, String headerType,
                                         String source, String sourceId) {
+        return sendWhatsAppTemplate(instituteId, templateName, languageCode, recipients, headerType, source,
+                sourceId, null);
+    }
+
+    /** As above, from the WhatsApp number with this channel id; null sends from the default number. */
+    public boolean sendWhatsAppTemplate(String instituteId, String templateName, String languageCode,
+                                        List<UnifiedSendRequest.Recipient> recipients, String headerType,
+                                        String source, String sourceId, String whatsappSender) {
         UnifiedSendRequest request = UnifiedSendRequest.builder()
                 .instituteId(instituteId != null ? instituteId : "")
                 .channel("WHATSAPP")
@@ -155,6 +163,7 @@ public class NotificationService {
                         .headerType(headerType)
                         .source(source)
                         .sourceId(sourceId)
+                        .whatsappSender(whatsappSender)
                         .build())
                 .build();
         try {

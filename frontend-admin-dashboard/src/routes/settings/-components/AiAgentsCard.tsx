@@ -141,6 +141,8 @@ export interface AiCallActionRule {
      * template with 132012, "expected IMAGE, received DOCUMENT".
      */
     templateHeaderType?: 'image' | 'document';
+    /** WhatsApp only: channel id of the number to send from. Absent = the default number. */
+    whatsappSender?: string;
     /**
      * EMAIL only: the message the person receives. Email has no template layer — it is
      * sent verbatim and its FIRST LINE becomes the subject. Supports {{name}}.

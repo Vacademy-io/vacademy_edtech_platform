@@ -566,7 +566,7 @@ class LearnerCredentialSendRouteTest {
         // off: every request is answered, nothing written.
         LearnerCredentialController off = controller("off");
         assertSame(inUse, off.getTemplateConfig(learnerCaller, INSTITUTE, EMAIL).getBody());
-        off.setTemplateConfig(learnerCaller, INSTITUTE, EMAIL, OWN_TEMPLATE);
+        off.setTemplateConfig(learnerCaller, INSTITUTE, EMAIL, OWN_TEMPLATE, null);
         off.clearTemplateConfig(learnerCaller, INSTITUTE, EMAIL);
         verify(bindings).set(EVENT, INSTITUTE, EMAIL, OWN_TEMPLATE);
         verify(bindings).clear(EVENT, INSTITUTE, EMAIL);
@@ -576,7 +576,7 @@ class LearnerCredentialSendRouteTest {
         startAgain();
         LearnerCredentialController log = controller("log");
         assertSame(inUse, log.getTemplateConfig(learnerCaller, INSTITUTE, EMAIL).getBody());
-        log.setTemplateConfig(learnerCaller, INSTITUTE, EMAIL, OWN_TEMPLATE);
+        log.setTemplateConfig(learnerCaller, INSTITUTE, EMAIL, OWN_TEMPLATE, null);
         log.clearTemplateConfig(learnerCaller, INSTITUTE, EMAIL);
         verify(bindings).set(EVENT, INSTITUTE, EMAIL, OWN_TEMPLATE);
         verify(bindings).clear(EVENT, INSTITUTE, EMAIL);
@@ -591,7 +591,7 @@ class LearnerCredentialSendRouteTest {
         LearnerCredentialController enforce = controller("enforce");
         assertThrows(ForbiddenException.class, () -> enforce.getTemplateConfig(learnerCaller, INSTITUTE, EMAIL));
         assertThrows(ForbiddenException.class,
-                () -> enforce.setTemplateConfig(learnerCaller, INSTITUTE, EMAIL, OWN_TEMPLATE));
+                () -> enforce.setTemplateConfig(learnerCaller, INSTITUTE, EMAIL, OWN_TEMPLATE, null));
         assertThrows(ForbiddenException.class, () -> enforce.clearTemplateConfig(learnerCaller, INSTITUTE, EMAIL));
         verifyNoInteractions(bindings);
         assertEquals(List.of(
@@ -605,7 +605,7 @@ class LearnerCredentialSendRouteTest {
         for (String mode : MODES) {
             LearnerCredentialController forStaff = controller(mode);
             assertSame(inUse, forStaff.getTemplateConfig(teacher, INSTITUTE, EMAIL).getBody(), mode);
-            forStaff.setTemplateConfig(teacher, INSTITUTE, EMAIL, OWN_TEMPLATE);
+            forStaff.setTemplateConfig(teacher, INSTITUTE, EMAIL, OWN_TEMPLATE, null);
             forStaff.clearTemplateConfig(teacher, INSTITUTE, EMAIL);
         }
         verify(bindings, times(3)).set(EVENT, INSTITUTE, EMAIL, OWN_TEMPLATE);
@@ -617,18 +617,18 @@ class LearnerCredentialSendRouteTest {
     @DisplayName("choosing a template of another institute: off and log store it, enforce answers 403 and stores nothing")
     void choosingATemplateOfAnotherInstitute() {
         String route = CredentialSendGuard.LEARNER_CREDENTIALS_SET_TEMPLATE;
-        controller("off").setTemplateConfig(teacher, INSTITUTE, EMAIL, OTHER_TEMPLATE);
+        controller("off").setTemplateConfig(teacher, INSTITUTE, EMAIL, OTHER_TEMPLATE, null);
         verify(bindings).set(EVENT, INSTITUTE, EMAIL, OTHER_TEMPLATE);
         assertEquals(List.of(), fx.written());
 
         startAgain();
-        controller("log").setTemplateConfig(teacher, INSTITUTE, EMAIL, OTHER_TEMPLATE);
+        controller("log").setTemplateConfig(teacher, INSTITUTE, EMAIL, OTHER_TEMPLATE, null);
         verify(bindings).set(EVENT, INSTITUTE, EMAIL, OTHER_TEMPLATE);
         assertEquals(List.of(refusedLine(route, STAFF, "-", "other_institute_template", "log")), fx.written());
 
         startAgain();
         ForbiddenException refused = assertThrows(ForbiddenException.class,
-                () -> controller("enforce").setTemplateConfig(teacher, INSTITUTE, EMAIL, OTHER_TEMPLATE));
+                () -> controller("enforce").setTemplateConfig(teacher, INSTITUTE, EMAIL, OTHER_TEMPLATE, null));
         assertEquals("This template does not belong to this institute", refused.getMessage());
         assertEquals(List.of(refusedLine(route, STAFF, "-", "other_institute_template", "enforce")), fx.written());
         verifyNoInteractions(bindings);
@@ -637,7 +637,7 @@ class LearnerCredentialSendRouteTest {
         for (String template : List.of(OWN_TEMPLATE, PLATFORM_TEMPLATE, "template-gone")) {
             startAgain();
             for (String mode : MODES) {
-                controller(mode).setTemplateConfig(teacher, INSTITUTE, WHATSAPP, template);
+                controller(mode).setTemplateConfig(teacher, INSTITUTE, WHATSAPP, template, null);
             }
             verify(bindings, times(3)).set(EVENT, INSTITUTE, WHATSAPP, template);
             assertEquals(List.of(), fx.written());

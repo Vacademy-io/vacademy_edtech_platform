@@ -71,12 +71,18 @@ public class LearnerCredentialController {
             @RequestAttribute("user") CustomUserDetails userDetails,
             @RequestParam String instituteId,
             @RequestParam NotificationTemplateType channel,
-            @RequestParam String templateId) {
+            @RequestParam String templateId,
+            // WhatsApp: the number it goes from (blank = the default). Not sent: the number stays as it was.
+            @RequestParam(required = false) String whatsappSender) {
         credentialSendGuard.requireStaff(CredentialSendGuard.LEARNER_CREDENTIALS_SET_TEMPLATE, userDetails,
                 instituteId, null);
         credentialSendGuard.requireOwnTemplates(CredentialSendGuard.LEARNER_CREDENTIALS_SET_TEMPLATE, userDetails,
                 instituteId, null, () -> List.of(templateId));
-        learnerCredentialShareService.setTemplate(instituteId, channel, templateId);
+        if (whatsappSender == null) {
+            learnerCredentialShareService.setTemplate(instituteId, channel, templateId);
+        } else {
+            learnerCredentialShareService.setTemplate(instituteId, channel, templateId, whatsappSender);
+        }
         return ResponseEntity.ok().build();
     }
 

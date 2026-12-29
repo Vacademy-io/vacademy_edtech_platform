@@ -19,4 +19,6 @@ public class CredentialTemplateConfigDTO {
     private String templateId;
     private String templateName;
     private String templateSubject;
+    /** WhatsApp only: channel id of the number it goes from; null = the default number. */
+    private String whatsappSender;
 }

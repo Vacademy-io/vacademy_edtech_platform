@@ -62,6 +62,7 @@ export function normalizeTrigger(data: unknown): NotificationTrigger {
         whatsapp: {
             template_name: str(whatsapp.template_name),
             default_template_name: str(whatsapp.default_template_name),
+            sender: str(whatsapp.sender),
             status: localeText(whatsapp.status),
             text: localeText(whatsapp.text),
         },

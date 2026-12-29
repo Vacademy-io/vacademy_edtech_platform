@@ -145,6 +145,45 @@ public class WhatsAppProviderFactory {
     }
 
     /**
+     * The institute's WhatsApp number with this channel id (see {@link WhatsAppSenderAccounts}),
+     * as a provider with that number's keys. Empty for a blank or unknown id, and for a Com.bot
+     * number: OTPs have no Com.bot path, they go through the active account as before.
+     */
+    public java.util.Optional<WhatsAppProviderContext> resolveForChannel(JsonNode settingsRoot, String channelId) {
+        JsonNode utility = WhatsAppSenderAccounts.utilityNode(settingsRoot);
+        return WhatsAppSenderAccounts.byChannelId(utility, channelId).map(account -> {
+            JsonNode node = account.node();
+            ObjectNode creds = objectMapper.createObjectNode();
+            switch (account.provider()) {
+                case "META" -> {
+                    creds.put("accessToken", node.path("access_token").asText(node.path("accessToken").asText("")));
+                    creds.put("phoneNumberId", account.channelId());
+                    log.info("Resolved WhatsApp provider: META (number {})", account.channelId());
+                    return WhatsAppProviderContext.builder()
+                            .provider(new MetaWhatsAppServiceProvider(objectMapper, restTemplate, metaApiBaseUrl))
+                            .credentials(creds)
+                            .providerType("META")
+                            .build();
+                }
+                case "WATI" -> {
+                    creds.put("apiKey", node.path("apiKey").asText(node.path("api_key").asText("")));
+                    creds.put("apiUrl", node.path("apiUrl").asText(node.path("api_url").asText("https://live-server.wati.io")));
+                    creds.put("whatsappNumber", account.channelId());
+                    log.info("Resolved WhatsApp provider: WATI (number {})", account.channelId());
+                    return WhatsAppProviderContext.builder()
+                            .provider(new WatiWhatsAppServiceProvider(objectMapper, restTemplate))
+                            .credentials(creds)
+                            .providerType("WATI")
+                            .build();
+                }
+                default -> {
+                    return null;
+                }
+            }
+        });
+    }
+
+    /**
      * Normalize the root node to handle different JSON structures.
      * Some institutes have { setting: { WHATSAPP_SETTING: ... } }
      * Others have { WHATSAPP_SETTING: ... } directly

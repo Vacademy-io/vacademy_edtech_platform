@@ -85,6 +85,8 @@ public final class NotificationSettingsDtos {
     public static class WhatsAppView {
         private String templateName;
         private String defaultTemplateName;
+        /** Channel id of the WhatsApp number it goes from; null = the default number. */
+        private String sender;
         /** Per language: APPROVED, PENDING, REJECTED, DRAFT, MISSING or UNKNOWN. */
         private Map<String, String> status;
         /** Per language: the default text (WhatsApp texts are approved by Meta and not edited here). */
@@ -125,6 +127,8 @@ public final class NotificationSettingsDtos {
         private Boolean whatsappEnabled;
         /** Another approved template of the institute; it gets the same named variables. */
         private String whatsappTemplateName;
+        /** Channel id of the WhatsApp number to send from; null or blank = the default number. */
+        private String whatsappSender;
         /**
          * Per language ({@code hi}, {@code en}): plain text, placeholders only from {@code variables}.
          * These messages are about one order: no offers or advertising.

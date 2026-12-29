@@ -432,6 +432,7 @@ public class ChatbotEscalationService {
                 .options(UnifiedSendRequest.SendOptions.builder()
                         .source(NOTIFY_SOURCE)
                         .sourceId(escalation.getId())
+                        .whatsappSender(settings.whatsappSender)
                         .build())
                 .build();
 
@@ -579,6 +580,8 @@ public class ChatbotEscalationService {
         /** notification_template name (channel WHATSAPP). Required to alert phones at all. */
         String whatsappTemplate;
         String whatsappTemplateLanguage;
+        /** Channel id of the WhatsApp number the alert goes from; null = the default number. */
+        String whatsappSender;
         boolean notifyOnEscalation = true;
         int renotifyMinutes;
 
@@ -631,6 +634,8 @@ public class ChatbotEscalationService {
                 if (resolved.whatsappTemplate == null) {
                     resolved.whatsappTemplate = each.whatsappTemplate;
                     resolved.whatsappTemplateLanguage = each.whatsappTemplateLanguage;
+                    // The template is on this flow's number, so the alert goes from it too.
+                    resolved.whatsappSender = each.whatsappSender;
                 }
             }
         } catch (Exception e) {
@@ -656,6 +661,7 @@ public class ChatbotEscalationService {
         target.whatsappTemplate = asText(settings.get("escalationWhatsappTemplate"));
         String language = asText(settings.get("escalationWhatsappTemplateLanguage"));
         if (language != null) target.whatsappTemplateLanguage = language;
+        target.whatsappSender = asText(settings.get("escalationWhatsappSender"));
 
         Object notify = settings.get("notifyOnEscalation");
         if (notify instanceof Boolean b) target.notifyOnEscalation = b;

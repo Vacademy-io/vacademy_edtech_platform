@@ -38,6 +38,8 @@ export interface ResendCommunicationRequest {
     headerType?: string;
     /** WhatsApp only. */
     headerUrl?: string;
+    /** WhatsApp only: channel id of the number to send from; omitted = the default number. */
+    whatsappSender?: string;
 }
 
 export async function resendCommunication(

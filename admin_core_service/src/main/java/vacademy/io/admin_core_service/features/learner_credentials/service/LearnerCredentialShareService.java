@@ -177,6 +177,13 @@ public class LearnerCredentialShareService {
         templateBindingService.set(NotificationEventType.LEARNER_CREDENTIALS_SHARED, instituteId, channel, templateId);
     }
 
+    /** As above, and the WhatsApp number it goes from (channel id); blank = the default number. */
+    public void setTemplate(String instituteId, NotificationTemplateType channel, String templateId,
+                            String whatsappSender) {
+        templateBindingService.set(NotificationEventType.LEARNER_CREDENTIALS_SHARED, instituteId, channel, templateId,
+                whatsappSender);
+    }
+
     /** Clears a binding so the channel stops sending. */
     public void clearTemplate(String instituteId, NotificationTemplateType channel) {
         templateBindingService.clear(NotificationEventType.LEARNER_CREDENTIALS_SHARED, instituteId, channel);

@@ -24,6 +24,7 @@ final class PoolNotificationSettings {
                 .whatsappTemplateName(pool.getWhatsappTemplateName())
                 .whatsappTemplateLanguage(pool.getWhatsappTemplateLanguage())
                 .whatsappTemplateVariables(variables(pool))
+                .whatsappSender(pool.getWhatsappSender())
                 .build();
     }
 
@@ -44,6 +45,8 @@ final class PoolNotificationSettings {
         pool.setNotifyWhatsapp(in.isWhatsapp());
         pool.setWhatsappTemplateName(template);
         pool.setWhatsappTemplateLanguage(template == null ? null : in.getWhatsappTemplateLanguage());
+        pool.setWhatsappSender(template == null || in.getWhatsappSender() == null || in.getWhatsappSender().isBlank()
+                ? null : in.getWhatsappSender().trim());
         try {
             pool.setWhatsappTemplateVariables(template == null || variables.isEmpty()
                     ? null : JSON.writeValueAsString(variables));
