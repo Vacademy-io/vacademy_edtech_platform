@@ -1,6 +1,6 @@
 import { createFileRoute, useBlocker, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Capacitor } from "@capacitor/core";
 import { CircleNotch, MicrophoneSlash, SignOut, WarningCircle } from "@phosphor-icons/react";
@@ -25,9 +25,12 @@ import {
   prepareNativeClass,
 } from "@/lib/live-class/native-live-class";
 import {
+  type DeviceProblem,
   type MediaDevice,
   blockedMediaDevices,
   detectBrowser,
+  detectOs,
+  probeMediaDevices,
   watchMediaPermissions,
 } from "@/lib/live-class/media-preflight";
 
@@ -53,6 +56,9 @@ type State =
   | { kind: "ready"; url: string; title?: string }
   // The browser blocks the camera/mic for this site: show the fix first.
   | { kind: "blocked"; url: string; title?: string; devices: MediaDevice[] }
+  // The site is allowed, but the camera/mic still does not open (computer
+  // privacy setting, another app holding it, no device): show that fix first.
+  | { kind: "device"; url: string; title?: string; problem: DeviceProblem }
   | { kind: "error" };
 
 function ClassroomPage() {
@@ -72,6 +78,28 @@ function ClassroomPage() {
       navigate({ to: to as never });
     },
     [navigate]
+  );
+
+  // Every check before the class frame opens, in order. `skipChecks` = the
+  // learner chose to join without camera and mic.
+  const openWhenReady = useCallback(
+    async (url: string, title: string | undefined, skipChecks = false) => {
+      if (!skipChecks) {
+        const blocked = await blockedMediaDevices();
+        if (blocked.length > 0) {
+          setState({ kind: "blocked", url, title, devices: blocked });
+          return;
+        }
+        const problem = await probeMediaDevices();
+        if (problem) {
+          setState({ kind: "device", url, title, problem });
+          return;
+        }
+      }
+      await prepareNativeClass();
+      setState({ kind: "ready", url, title });
+    },
+    []
   );
 
   // Get the join URL: handed over in memory by the join helper, or (after a
@@ -103,27 +131,18 @@ function ClassroomPage() {
       setState({ kind: "error" });
       return;
     }
-    const blocked = await blockedMediaDevices();
-    if (blocked.length > 0) {
-      setState({ kind: "blocked", url: joinUrl, title, devices: blocked });
-      return;
-    }
-    await prepareNativeClass();
-    setState({ kind: "ready", url: joinUrl, title });
-  }, [scheduleId, leaveTo]);
+    await openWhenReady(joinUrl, title);
+  }, [scheduleId, leaveTo, openWhenReady]);
 
-  // Blocked camera/mic: open the class as soon as the learner allows them, or
-  // when they choose to join without. The join URL is still the one fetched above.
-  const continueToClass = useCallback(async (force: boolean) => {
-    if (state.kind !== "blocked") return;
-    const blocked = force ? [] : await blockedMediaDevices();
-    if (blocked.length > 0) {
-      setState({ ...state, devices: blocked });
-      return;
-    }
-    await prepareNativeClass();
-    setState({ kind: "ready", url: state.url, title: state.title });
-  }, [state]);
+  // Blocked or failing camera/mic: open the class as soon as the learner fixes
+  // it, or when they choose to join without. The join URL is still the one fetched above.
+  const continueToClass = useCallback(
+    async (force: boolean) => {
+      if (state.kind !== "blocked" && state.kind !== "device") return;
+      await openWhenReady(state.url, state.title, force);
+    },
+    [state, openWhenReady]
+  );
 
   useEffect(() => {
     if (state.kind !== "blocked") return;
@@ -269,6 +288,14 @@ function ClassroomPage() {
           />
         )}
 
+        {state.kind === "device" && (
+          <DeviceProblemPanel
+            problem={state.problem}
+            onRetry={() => void continueToClass(false)}
+            onJoinAnyway={() => void continueToClass(true)}
+          />
+        )}
+
         {state.kind === "error" && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-neutral-900 p-6 text-center">
             <WarningCircle size={32} className="text-danger-400" />
@@ -307,27 +334,97 @@ function BlockedMediaPanel({
   const stepList = Array.isArray(steps) ? (steps as string[]) : [];
 
   return (
+    <ClassHelpCard
+      title={t(titleKey)}
+      body={t("liveClass.classroom.blocked.body")}
+      steps={stepList}
+      note={t("liveClass.classroom.blocked.auto")}
+      primaryLabel={t("liveClass.classroom.blocked.recheck")}
+      onPrimary={onRecheck}
+      secondaryLabel={t("liveClass.classroom.blocked.joinAnyway")}
+      onSecondary={onJoinAnyway}
+    />
+  );
+}
+
+/** Shown instead of the class while an allowed camera or mic still does not open. */
+function DeviceProblemPanel({
+  problem,
+  onRetry,
+  onJoinAnyway,
+}: {
+  problem: DeviceProblem;
+  onRetry: () => void;
+  onJoinAnyway: () => void;
+}) {
+  const { t } = useTranslation("study");
+  const key = "liveClass.classroom.device";
+  const browser = t(`${key}.browser.${detectBrowser()}`);
+  const devices = t(
+    `${key}.devices.${problem.devices.length > 1 ? "both" : problem.devices[0]}`
+  );
+  const os = detectOs();
+  const stepsKey =
+    problem.reason === "osBlocked"
+      ? `${key}.steps.osBlocked.${os}`
+      : `${key}.steps.inUse.${os === "windows" ? "windows" : "other"}`;
+  const steps = t(stepsKey, { returnObjects: true, browser, devices });
+
+  return (
+    <ClassHelpCard
+      title={t(`${key}.title.${problem.reason}`, { devices })}
+      body={t(`${key}.body.${problem.reason}`, { browser, devices })}
+      steps={Array.isArray(steps) ? (steps as string[]) : []}
+      primaryLabel={t(`${key}.retry`)}
+      onPrimary={onRetry}
+      secondaryLabel={t(`${key}.joinAnyway`)}
+      onSecondary={onJoinAnyway}
+    />
+  );
+}
+
+/** The card the camera/mic help panels share: what is wrong, the steps, and two ways on. */
+function ClassHelpCard({
+  title,
+  body,
+  steps,
+  note,
+  primaryLabel,
+  onPrimary,
+  secondaryLabel,
+  onSecondary,
+}: {
+  title: string;
+  body: string;
+  steps: string[];
+  note?: ReactNode;
+  primaryLabel: string;
+  onPrimary: () => void;
+  secondaryLabel: string;
+  onSecondary: () => void;
+}) {
+  return (
     <div className="absolute inset-0 flex items-center justify-center overflow-y-auto bg-neutral-900 p-6">
       <div className="flex w-full max-w-md flex-col gap-4 rounded-xl bg-white p-6">
         <div className="flex items-start gap-3">
           <MicrophoneSlash size={28} className="shrink-0 text-danger-500" />
           <div className="flex flex-col gap-1">
-            <p className="text-subtitle font-semibold text-neutral-700">{t(titleKey)}</p>
-            <p className="text-body text-neutral-500">{t("liveClass.classroom.blocked.body")}</p>
+            <p className="text-subtitle font-semibold text-neutral-700">{title}</p>
+            <p className="text-body text-neutral-500">{body}</p>
           </div>
         </div>
         <ol className="flex list-decimal flex-col gap-2 pl-5 text-body text-neutral-700">
-          {stepList.map((step) => (
+          {steps.map((step) => (
             <li key={step}>{step}</li>
           ))}
         </ol>
-        <p className="text-caption text-neutral-500">{t("liveClass.classroom.blocked.auto")}</p>
+        {note && <p className="text-caption text-neutral-500">{note}</p>}
         <div className="flex flex-col gap-2 sm:flex-row-reverse">
-          <MyButton buttonType="primary" scale="medium" layoutVariant="default" onClick={onRecheck}>
-            {t("liveClass.classroom.blocked.recheck")}
+          <MyButton buttonType="primary" scale="medium" layoutVariant="default" onClick={onPrimary}>
+            {primaryLabel}
           </MyButton>
-          <MyButton buttonType="secondary" scale="medium" layoutVariant="default" onClick={onJoinAnyway}>
-            {t("liveClass.classroom.blocked.joinAnyway")}
+          <MyButton buttonType="secondary" scale="medium" layoutVariant="default" onClick={onSecondary}>
+            {secondaryLabel}
           </MyButton>
         </div>
       </div>

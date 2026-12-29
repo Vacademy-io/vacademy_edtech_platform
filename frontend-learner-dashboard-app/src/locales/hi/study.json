@@ -461,6 +461,62 @@
                 "auto": "अनुमति देते ही क्लास अपने-आप खुल जाएगी।",
                 "recheck": "मैंने अनुमति दे दी",
                 "joinAnyway": "कैमरा और माइक के बिना जुड़ें"
+            },
+            "device": {
+                "devices": {
+                    "camera": "कैमरा",
+                    "microphone": "माइक्रोफ़ोन",
+                    "both": "कैमरा और माइक्रोफ़ोन"
+                },
+                "browser": {
+                    "edge": "Edge",
+                    "chrome": "Chrome",
+                    "safari": "Safari",
+                    "firefox": "Firefox",
+                    "other": "आपका ब्राउज़र"
+                },
+                "title": {
+                    "osBlocked": "आपका कंप्यूटर {{devices}} को रोक रहा है",
+                    "inUse": "आपका {{devices}} चालू नहीं हो पाया"
+                },
+                "body": {
+                    "osBlocked": "इस वेबसाइट को अनुमति है, लेकिन आपके कंप्यूटर की प्राइवेसी सेटिंग {{browser}} को {{devices}} इस्तेमाल करने से रोक रही है।",
+                    "inUse": "आमतौर पर कोई दूसरा ऐप इसे इस्तेमाल कर रहा होता है, या कंप्यूटर की प्राइवेसी सेटिंग इसे रोक रही है।"
+                },
+                "steps": {
+                    "osBlocked": {
+                        "mac": [
+                            "Apple मेन्यू → System Settings → Privacy & Security खोलें।",
+                            "Camera खोलें और {{browser}} चालू करें। Microphone में भी यही करें।",
+                            "{{browser}} को पूरी तरह बंद करें (⌘Q), फिर से खोलें और क्लास से जुड़ें।"
+                        ],
+                        "windows": [
+                            "Start → Settings → Privacy & security → Camera खोलें।",
+                            "“Camera access” और “Let desktop apps access your camera” चालू करें।",
+                            "Microphone में भी यही करें, फिर “फिर से कोशिश करें” दबाएँ।"
+                        ],
+                        "other": [
+                            "अपने डिवाइस की प्राइवेसी सेटिंग खोलें।",
+                            "{{browser}} को कैमरा और माइक्रोफ़ोन इस्तेमाल करने की अनुमति दें।",
+                            "वापस आकर “फिर से कोशिश करें” दबाएँ।"
+                        ]
+                    },
+                    "inUse": {
+                        "windows": [
+                            "दूसरे ऐप बंद करें जो इसे इस्तेमाल कर रहे हों: Zoom, Microsoft Teams, Google Meet, WhatsApp, Skype या Camera ऐप।",
+                            "ब्राउज़र के दूसरे टैब बंद करें जिनमें कोई क्लास या वीडियो कॉल खुली हो।",
+                            "Start → Settings → Privacy & security → Camera और Microphone देखें: access चालू होना चाहिए, “Let desktop apps access your camera” भी।",
+                            "“फिर से कोशिश करें” दबाएँ। फिर भी न चले तो कंप्यूटर रीस्टार्ट करें।"
+                        ],
+                        "other": [
+                            "दूसरे ऐप बंद करें जो इसे इस्तेमाल कर रहे हों: Zoom, Microsoft Teams, Google Meet, WhatsApp, Skype या Camera ऐप।",
+                            "ब्राउज़र के दूसरे टैब बंद करें जिनमें कोई क्लास या वीडियो कॉल खुली हो।",
+                            "“फिर से कोशिश करें” दबाएँ। फिर भी न चले तो कंप्यूटर रीस्टार्ट करें।"
+                        ]
+                    }
+                },
+                "retry": "फिर से कोशिश करें",
+                "joinAnyway": "फिर भी जुड़ें"
             }
         }
     },
