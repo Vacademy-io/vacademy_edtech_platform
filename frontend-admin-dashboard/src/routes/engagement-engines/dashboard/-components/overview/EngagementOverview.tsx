@@ -31,6 +31,7 @@ import {
 } from '@/services/group-dashboard';
 import { cn } from '@/lib/utils';
 import { buildEngineStatusMeta } from '@/routes/engagement-engines/-constants';
+import { ActionCenterPanel } from '../action-center/ActionCenter';
 import type { EngineStatus } from '@/routes/engagement-engines/-types';
 
 type EngineRow = EngagementSections['engines'][number];
@@ -224,6 +225,7 @@ export function EngagementOverview({ viewSwitch }: { viewSwitch: ReactNode }) {
                 </>
             }
         >
+            <ActionCenterPanel />
             {tot && (
                 <>
                     <GroupHero
