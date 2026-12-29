@@ -1,0 +1,41 @@
+{
+    "opening": "Opening the class…",
+    "title": "Your browser blocked the class window",
+    "body": "The class is ready. Click “Open class now” to go in.",
+    "openNow": "Open class now",
+    "stepsTitle": "So it opens by itself next time:",
+    "steps": {
+        "edge": [
+            "At the right end of the address bar, click the blocked pop-up icon.",
+            "Choose “Always allow pop-ups and redirects from {{site}}”, then click Done."
+        ],
+        "chrome": [
+            "At the right end of the address bar, click the pop-up blocked icon.",
+            "Choose “Always allow pop-ups and redirects from {{site}}”, then click Done."
+        ],
+        "safariMac": [
+            "In the menu bar, click Safari → Settings for {{site}}.",
+            "Set “Pop-up Windows” to Allow."
+        ],
+        "safariIos": [
+            "Open the Settings app → Apps → Safari (on older versions: Settings → Safari).",
+            "Turn off “Block Pop-ups”, then come back and tap Start again."
+        ],
+        "chromeIos": [
+            "In Chrome, tap ⋯ → Settings → Content Settings → Block Pop-ups.",
+            "Turn it off, then come back and tap Start again."
+        ],
+        "chromeAndroid": [
+            "In Chrome, tap ⋮ → Settings → Site settings → Pop-ups and redirects.",
+            "Turn it on (Allowed), then come back and tap Start again."
+        ],
+        "firefox": [
+            "Click Options (or Preferences) in the yellow bar below the address bar.",
+            "Choose “Allow pop-ups for {{site}}”."
+        ],
+        "other": [
+            "Open your browser's settings for {{site}}.",
+            "Allow pop-ups and redirects for this site."
+        ]
+    }
+}
