@@ -217,6 +217,24 @@ class BbbHostViewTest {
     }
 
     @Test
+    @DisplayName("resolveStored reads the class's stored JSON; broken or missing JSON = no class values")
+    void resolveStoredFromJson() {
+        assertFalse(BbbHostView.resolveStored("{\"host_show_participant_list\":false}", null).showParticipantList());
+        assertEquals(BbbHostView.ALL_VISIBLE, BbbHostView.resolveStored("{broken", null));
+        assertEquals(BbbHostView.ALL_VISIBLE, BbbHostView.resolveStored(null, null));
+        assertFalse(BbbHostView.resolveStored(null,
+                settingJson("{\"defaultBbbHostShowParticipantCount\":false}")).showParticipantCount());
+    }
+
+    @Test
+    @DisplayName("hidesAnything only when names or count are hidden")
+    void hidesAnything() {
+        assertFalse(BbbHostView.ALL_VISIBLE.hidesAnything());
+        assertTrue(new BbbHostView(false, true).hidesAnything());
+        assertTrue(new BbbHostView(true, false).hidesAnything());
+    }
+
+    @Test
     @DisplayName("keepStoredChoice: request values replaced by the stored ones (unset when none)")
     void keepStoredChoice() {
         vacademy.io.admin_core_service.features.live_session.dto.LiveSessionStep1RequestDTO.BbbConfigDTO cfg =

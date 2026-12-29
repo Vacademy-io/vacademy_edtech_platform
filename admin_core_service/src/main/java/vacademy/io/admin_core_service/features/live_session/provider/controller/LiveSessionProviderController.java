@@ -78,6 +78,11 @@ public class LiveSessionProviderController {
     private final vacademy.io.admin_core_service.core.security.ReadRule readRule;
     private final vacademy.io.admin_core_service.core.security.ReadTestsB2 readTests;
 
+    // Leaves the generic Vacademy Meet host link out for a class that hides students from its host.
+    // Optional: without it every stored link is returned, as before.
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.live_session.provider.manager.BbbStoredHostLink bbbStoredHostLink;
+
     /** Largest activeness report accepted — the real payload is ~200 bytes. */
     private static final int ACTIVENESS_MAX_BODY_CHARS = 4096;
     /** Longest class an activeness report may claim (12h). */
@@ -193,7 +198,19 @@ public class LiveSessionProviderController {
     @PostMapping("/meeting/create")
     public ResponseEntity<CreateMeetingResponseDTO> createMeeting(
             @RequestBody ProviderMeetingCreateRequestDTO request) {
-        return ResponseEntity.ok(providerService.createMeeting(request));
+        CreateMeetingResponseDTO created = providerService.createMeeting(request);
+        // A Vacademy Meet answer carries the generic moderator link (stored, or just made): left out
+        // for a class that hides students from its host. Other providers are unchanged.
+        if (created != null && created.getHostUrl() != null && bbbStoredHostLink != null) {
+            String provider = created.getProvider() != null ? created.getProvider().name() : request.getProvider();
+            if (vacademy.io.admin_core_service.features.live_session.util.SharedClassRoom.isBbb(provider, null)) {
+                String visible = request.getScheduleId() != null
+                        ? bbbStoredHostLink.visibleOrNullForSchedule(created.getHostUrl(), request.getScheduleId(), "bbb")
+                        : bbbStoredHostLink.forSession(request.getSessionId()).visibleOrNull(created.getHostUrl(), "bbb");
+                created.setHostUrl(visible);
+            }
+        }
+        return ResponseEntity.ok(created);
     }
 
     /**
@@ -343,7 +360,14 @@ public class LiveSessionProviderController {
         // The host link starts the class: it is for the staff of the class's institute.
         readRule.require("liveSession.sessionLinks", "not_staff", user,
                 () -> readTests.isStaffOfLiveClass(user, null, scheduleId));
-        return ResponseEntity.ok(providerService.getSessionLinks(scheduleId));
+        Map<String, String> links = providerService.getSessionLinks(scheduleId);
+        String hostUrl = links.get("hostUrl");
+        if (hostUrl != null && bbbStoredHostLink != null
+                && bbbStoredHostLink.visibleOrNullForSchedule(hostUrl, scheduleId, null) == null) {
+            links = new java.util.HashMap<>(links);
+            links.remove("hostUrl");
+        }
+        return ResponseEntity.ok(links);
     }
 
     /**

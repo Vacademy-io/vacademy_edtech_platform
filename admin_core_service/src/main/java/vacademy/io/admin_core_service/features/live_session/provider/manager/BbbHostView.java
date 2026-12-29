@@ -69,6 +69,11 @@ public record BbbHostView(boolean showParticipantList, boolean showParticipantCo
                 pick(classConfig, CLASS_COUNT, settings, SETTING_COUNT));
     }
 
+    /** As {@link #resolve}, from the session's stored {@code bbb_config} JSON (null or broken = none). */
+    public static BbbHostView resolveStored(String sessionBbbConfigJson, String instituteSettingJson) {
+        return resolve(storedConfig(sessionBbbConfigJson), instituteSettingJson, MAPPER);
+    }
+
     /**
      * For a save by someone who may not choose what the host sees: the class keeps the values it
      * already had (none on a new class, which then follows the institute setting), whatever the
@@ -79,6 +84,11 @@ public record BbbHostView(boolean showParticipantList, boolean showParticipantCo
         Map<String, Object> stored = storedConfig(storedBbbConfigJson);
         incoming.setHostShowParticipantList(stored.get(CLASS_LIST) instanceof Boolean list ? list : null);
         incoming.setHostShowParticipantCount(stored.get(CLASS_COUNT) instanceof Boolean count ? count : null);
+    }
+
+    /** True when the host is kept from seeing the students' names or their count. */
+    public boolean hidesAnything() {
+        return !showParticipantList || !showParticipantCount;
     }
 
     /** Custom CSS for the host's join link; empty when the host sees everything. */
