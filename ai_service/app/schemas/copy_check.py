@@ -432,6 +432,9 @@ class ReRenderRequest(BaseModel):
     # copy's own (no choice groups / an older caller).
     counted: Optional[dict[str, bool]] = None
     total_marks_awarded: Optional[float] = None
+    # What the paper is out of now ("attempt any N" set or changed after the check).
+    # Absent = the maximum the copy was first drawn with.
+    paper_max: Optional[float] = Field(None, gt=0)
 
 
 class ReRenderResponse(BaseModel):

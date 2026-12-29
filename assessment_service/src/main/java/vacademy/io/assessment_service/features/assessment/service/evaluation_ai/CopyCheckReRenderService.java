@@ -58,13 +58,17 @@ public class CopyCheckReRenderService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private vacademy.io.assessment_service.features.open_evaluation.submission.ApiSubmissionFeed submissionFeed;
 
+    /** "Attempt any N": what the paper is out of now. Optional; null in unit tests. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private DashboardChoiceGroups choiceGroups;
+
     public record Result(String evaluatedFileId, Double totalMarksAwarded, Double totalMaxMarks,
                          int questionsChanged) {
     }
 
     /** What the re-draw needs, read in one short transaction. */
     private record Inputs(String attemptId, String pdfUrl, List<Map<String, Object>> overrides,
-                          Map<String, Boolean> counted, double total) {
+                          Map<String, Boolean> counted, double total, Double paperMax) {
     }
 
     /**
@@ -98,6 +102,11 @@ public class CopyCheckReRenderService {
         // "any N of M" group counts after the teacher's changes, and the attempt total.
         body.put("counted", in.counted());
         body.put("total_marks_awarded", in.total());
+        // A dashboard test whose "attempt any N" was set or changed after the check is out
+        // of its new maximum; without a choice the copy keeps the maximum it was drawn with.
+        if (in.paperMax() != null && in.paperMax() > 0) {
+            body.put("paper_max", in.paperMax());
+        }
         if (penStyle != null) {
             // A choice equal to the usual pen is sent as {} ("the usual pen"), not
             // omitted, which would mean "the pen the copy was drawn with".
@@ -174,7 +183,13 @@ public class CopyCheckReRenderService {
             }
         }
         double total = typedAnswerEvaluation.attemptTotal(process.getStudentAttempt(), rows);
-        return new Inputs(process.getStudentAttempt().getId(), pdfUrl, overrides, counted, total);
+        Double paperMax = null;
+        if (choiceGroups != null && process.getAssessment() != null
+                && !vacademy.io.assessment_service.features.open_evaluation.policy.ApiCandidatePolicy
+                        .isApiExam(process.getAssessment())) {
+            paperMax = choiceGroups.paperMax(process.getAssessment().getId());
+        }
+        return new Inputs(process.getStudentAttempt().getId(), pdfUrl, overrides, counted, total, paperMax);
     }
 
     private List<Object> annotationEdits(String resultJson) {

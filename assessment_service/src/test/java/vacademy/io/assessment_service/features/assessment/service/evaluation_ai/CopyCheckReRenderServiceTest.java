@@ -244,4 +244,30 @@ class CopyCheckReRenderServiceTest {
         assertThat(json.readTree(AiEvaluationReviewService.withAnnotationEdits("not json", List.of()))
                 .has(AiEvaluationReviewService.ANNOTATION_EDITS_KEY)).isTrue();
     }
+
+    @Test
+    void sends_the_papers_current_maximum_only_when_it_has_a_choice() throws Exception {
+        vacademy.io.assessment_service.features.assessment.entity.Assessment assessment =
+                new vacademy.io.assessment_service.features.assessment.entity.Assessment();
+        assessment.setId("A1");
+        process.setAssessment(assessment);
+        when(rows.findByEvaluationProcessIdOrderByQuestionNumberAsc("p1")).thenReturn(List.of(row("q1", 3, false, "{}")));
+        Map<String, Object> reply = new HashMap<>();
+        reply.put("evaluated_file_id", "new-copy");
+        when(ai.reRender(any())).thenReturn(reply);
+        DashboardChoiceGroups groups = mock(DashboardChoiceGroups.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "choiceGroups", groups);
+
+        when(groups.paperMax("A1")).thenReturn(null);
+        service.reRender("p1", "inst-1", null, null, "teacher-1");
+        when(groups.paperMax("A1")).thenReturn(80.0);
+        service.reRender("p1", "inst-1", null, null, "teacher-1");
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> sent = ArgumentCaptor.forClass(Map.class);
+        verify(ai, org.mockito.Mockito.times(2)).reRender(sent.capture());
+        assertThat(sent.getAllValues().get(0)).doesNotContainKey("paper_max");
+        assertThat(sent.getAllValues().get(1)).containsEntry("paper_max", 80.0);
+    }
 }
+

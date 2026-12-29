@@ -472,6 +472,7 @@ async def re_render_copy(req: ReRenderRequest, db: Session = Depends(db_dependen
             comment_placement=req.comment_placement,
             counted=req.counted,
             total_marks_awarded=req.total_marks_awarded,
+            paper_max=req.paper_max,
         )
     except re_render.SnapshotMissing:
         raise HTTPException(status_code=404, detail="No saved render for this copy; run the AI check again")

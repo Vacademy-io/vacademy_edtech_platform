@@ -170,3 +170,13 @@ def test_redraw_drops_a_cross_on_a_row_the_grader_could_not_read(monkeypatch):
                                     attempt_id=None, overrides=[]))
     assert seen["targets"] == [("cross", "p5_r30")]
     assert len(snap.verdicts[0]["annotations"]) == 2  # the snapshot itself is untouched
+
+
+def test_a_paper_max_from_the_system_replaces_the_one_the_copy_was_drawn_with():
+    """'Attempt any N' set after the check: the circled total takes the paper's new
+    maximum. Without one the copy keeps its own (test above: "2/3")."""
+    _pdf, _layout, verdicts = _scan()
+    total, out_of = re_render.apply_overrides(
+        verdicts, [], None, counted={"q1": True, "q2": True}, system_total=4.5, paper_max=80)
+    assert (total, out_of) == (4.5, 80.0)
+    assert next(a for a in verdicts[0]["annotations"] if a["style"] == "total")["text"] == "4.5/80"
