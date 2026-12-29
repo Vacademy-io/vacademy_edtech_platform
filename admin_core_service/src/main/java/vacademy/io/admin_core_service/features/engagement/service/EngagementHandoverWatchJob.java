@@ -87,6 +87,10 @@ public class EngagementHandoverWatchJob {
     @Autowired(required = false)
     private EngagementTeamAlertService teamAlertService;
 
+    /** S12 reassignment at escalation: OFF unless engagement.handover-watch.reassign-enabled=true. */
+    @Value("${engagement.handover-watch.reassign-enabled:false}")
+    private boolean reassignEnabled;
+
     @Value("${engagement.handover-watch.enabled:true}")
     private boolean enabled = true;
 
@@ -247,7 +251,7 @@ public class EngagementHandoverWatchJob {
      * fails (the escalation alert still goes out).
      */
     String reassign(String instituteId, String leadRowId, String currentId, String who, Instant handedAt, Instant now) {
-        if (counselorAssignment == null || userLeadProfileService == null) return null;
+        if (!reassignEnabled || counselorAssignment == null || userLeadProfileService == null) return null;
         try {
             @SuppressWarnings("unchecked")
             List<Object[]> rows = em.createNativeQuery(

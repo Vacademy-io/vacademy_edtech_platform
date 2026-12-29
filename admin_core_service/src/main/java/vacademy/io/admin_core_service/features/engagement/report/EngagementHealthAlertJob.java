@@ -49,7 +49,7 @@ public class EngagementHealthAlertJob {
     private final InstituteTimezoneService timezoneService;
     private final ObjectMapper objectMapper;
 
-    @Value("${engagement.health-alerts.enabled:true}")
+    @Value("${engagement.health-alerts.enabled:false}")
     private boolean enabled;
 
     /** Whether something that started at {@code start} reached its limit {@code after} during this run's window. */

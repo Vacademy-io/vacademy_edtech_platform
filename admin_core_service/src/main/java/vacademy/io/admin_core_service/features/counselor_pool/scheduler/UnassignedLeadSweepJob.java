@@ -32,9 +32,14 @@ public class UnassignedLeadSweepJob {
     @PersistenceContext
     private EntityManager em;
 
+    /** OFF unless counselor-pool.unassigned-sweep.enabled=true. */
+    @org.springframework.beans.factory.annotation.Value("${counselor-pool.unassigned-sweep.enabled:false}")
+    private boolean enabled;
+
     @Scheduled(fixedDelayString = "${counselor-pool.unassigned-sweep.delay-ms:900000}")
     @SchedulerLock(name = "UnassignedLeadSweep", lockAtMostFor = "PT10M", lockAtLeastFor = "PT1M")
     public void sweep() {
+        if (!enabled) return;
         List<Object[]> leads;
         try {
             leads = unassigned(Instant.now().minus(LOOK_BACK));

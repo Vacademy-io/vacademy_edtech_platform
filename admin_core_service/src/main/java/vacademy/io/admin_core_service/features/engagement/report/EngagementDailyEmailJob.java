@@ -23,7 +23,8 @@ import java.util.Set;
 /**
  * Stage 7, plan H3 / M7: at 09:00 in each institute's time zone, its admins and the people chosen on
  * its engines get the Action Center of the last 24 hours by email (and on the bell). Nothing is sent
- * on a day with no activity and nothing waiting. Switch off with engagement.daily-email.enabled=false.
+ * on a day with no activity and nothing waiting. OFF unless engagement.daily-email.enabled=true: who gets it
+ * must become an engagement setting before it is switched on.
  */
 @Service
 @Slf4j
@@ -38,7 +39,7 @@ public class EngagementDailyEmailJob {
     private final InstituteTimezoneService timezoneService;
     private final ObjectMapper objectMapper;
 
-    @Value("${engagement.daily-email.enabled:true}")
+    @Value("${engagement.daily-email.enabled:false}")
     private boolean enabled;
 
     @Value("${engagement.daily-email.hour:9}")

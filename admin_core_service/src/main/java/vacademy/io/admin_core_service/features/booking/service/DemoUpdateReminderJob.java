@@ -64,9 +64,14 @@ public class DemoUpdateReminderJob {
     /** A post-demo lead with no next step: [institute, host, lead row, lead name, demo start]. */
     record NoNextStep(String instituteId, String hostId, String leadRowId, String leadName, Instant demoAt) {}
 
+    /** OFF unless booking.demo-update.enabled=true: who is reminded must become a setting first. */
+    @org.springframework.beans.factory.annotation.Value("${booking.demo-update.enabled:false}")
+    private boolean enabled;
+
     @Scheduled(cron = "${booking.demo-update.hourly-cron:0 10 * * * *}")
     @SchedulerLock(name = "DemoUpdateFirstReminder", lockAtMostFor = "PT10M", lockAtLeastFor = "PT1M")
     public void firstReminders() {
+        if (!enabled) return;
         Instant now = Instant.now();
         for (Pending p : pending(now.minus(FIRST_AFTER).minus(Duration.ofHours(1)), now.minus(FIRST_AFTER))) {
             tell(p.instituteId(), List.of(p.hostId()), "Update the demo result: " + p.leadName(),
@@ -79,6 +84,7 @@ public class DemoUpdateReminderJob {
     @Scheduled(cron = "${booking.demo-update.daily-cron:0 0 9 * * *}", zone = "Asia/Kolkata")
     @SchedulerLock(name = "DemoUpdateDailyList", lockAtMostFor = "PT30M", lockAtLeastFor = "PT1M")
     public void dailyLists() {
+        if (!enabled) return;
         Instant now = Instant.now();
         List<Pending> waiting = pending(now.minus(LOOK_BACK), now.minus(FIRST_AFTER));
         List<NoNextStep> noNext = withoutNextStep(now.minus(POST_DEMO_WINDOW));
