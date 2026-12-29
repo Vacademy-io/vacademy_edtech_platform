@@ -35,6 +35,16 @@
     },
     "privateLinkWarning": "Este enlace solo funciona para los alumnos ya inscritos en este lote. Para compartirlo con más personas, edita la sesión y establece su acceso como Público.",
     "reschedule": {
+        "clash": {
+            "title": "Ya hay una clase a esta hora",
+            "line": "{{title}}, {{time}} ({{shared}})",
+            "useRoom": "Unirse a «{{title}}» y usar su sala",
+            "useRoomHint": "Los alumnos de esta clase entran en la sala de esa clase, así el profesor da una sola clase. Conservan su clase, asistencia y recordatorios.",
+            "separate": "Mantener una sala aparte",
+            "separateHint": "Dos clases a la misma hora. El profesor solo puede dar una de ellas.",
+            "reason": "¿Por qué mantener ambas? Tu institución impide las reservas dobles, así que se necesita el motivo de un administrador.",
+            "back": "Cambiar la hora"
+        },
         "title": "Mover esta clase",
         "onlyThisDate": "Solo cambia esta fecha. El resto de la serie queda igual.",
         "date": "Nueva fecha",

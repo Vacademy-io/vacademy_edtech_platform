@@ -35,6 +35,16 @@
     },
     "privateLinkWarning": "This link only works for learners already enrolled in this batch. To share it more widely, edit the session and set its access to Public.",
     "reschedule": {
+        "clash": {
+            "title": "Already at this time",
+            "line": "{{title}}, {{time}} ({{shared}})",
+            "useRoom": "Join “{{title}}” and use its room",
+            "useRoomHint": "This class's learners join that class's room, so the teacher runs one class. They keep their own class, attendance and reminders.",
+            "separate": "Keep a separate room",
+            "separateHint": "Two classes at the same time. The teacher can run only one of them.",
+            "reason": "Why keep both? Your institute stops double bookings, so an admin's reason is needed.",
+            "back": "Change time"
+        },
         "title": "Move this class",
         "onlyThisDate": "Only this date moves. The rest of the series stays as it is.",
         "date": "New date",

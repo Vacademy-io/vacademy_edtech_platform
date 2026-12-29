@@ -35,6 +35,16 @@
     },
     "privateLinkWarning": "Ce lien ne fonctionne que pour les apprenants déjà inscrits à ce groupe. Pour le partager plus largement, modifiez la session et passez son accès à Public.",
     "reschedule": {
+        "clash": {
+            "title": "Un cours a déjà lieu à cette heure",
+            "line": "{{title}}, {{time}} ({{shared}})",
+            "useRoom": "Rejoindre « {{title}} » et utiliser sa salle",
+            "useRoomHint": "Les apprenants de ce cours rejoignent la salle de l'autre cours : l'enseignant n'anime qu'un cours. Ils gardent leur cours, leur présence et leurs rappels.",
+            "separate": "Garder une salle séparée",
+            "separateHint": "Deux cours en même temps. L'enseignant ne peut en animer qu'un.",
+            "reason": "Pourquoi garder les deux ? Votre établissement bloque les doubles réservations : la raison d'un administrateur est requise.",
+            "back": "Changer l'heure"
+        },
         "title": "Déplacer ce cours",
         "onlyThisDate": "Seule cette date change. Le reste de la série reste inchangé.",
         "date": "Nouvelle date",
