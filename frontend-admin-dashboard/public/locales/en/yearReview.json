@@ -23,23 +23,15 @@
         "month": "Month"
     },
     "stories": {
-        "title": "Show students their own 2026",
-        "text": "Each student sees their own year on their home page, in the colours and name of {{school}}. No marks, ranks, missed classes or fees are shown.",
+        "title": "What your students see",
+        "text": "Each student sees their own 2026 on their home page, in the colours and name of {{school}}. No marks, ranks, missed classes or fees are shown.",
         "count_one": "{{stories}} student has a story.",
         "count_other": "{{stories}} students have a story.",
-        "off": "It is off, so nobody can see it.",
-        "noDates": "The dates are not set yet, so nobody can see it.",
         "willShow": "They can see it from {{from}} to {{until}}.",
         "showing": "They can see it until {{until}}.",
         "over": "It ended on {{until}}.",
         "opened_one": "{{opened}} has opened it.",
-        "opened_other": "{{opened}} have opened it.",
-        "message": "Your closing message",
-        "saveMessage": "Save message",
-        "messageSaved": "Message saved",
-        "turnedOn": "Student stories are on",
-        "turnedOff": "Student stories are off",
-        "saveFailed": "That was not saved. Try again."
+        "opened_other": "{{opened}} have opened it."
     },
     "preview": {
         "opening": "Asha, this was your {{year}}",

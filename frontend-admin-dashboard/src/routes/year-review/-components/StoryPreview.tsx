@@ -3,16 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { getPublicUrl } from '@/services/upload_file';
 import type { LearnerStoriesInfo } from '../-services/year-review';
 
-/** Three of the story's screens in the institute's look, with the closing message as typed. */
-export function StoryPreview({
-    learners,
-    year,
-    message,
-}: {
-    learners: LearnerStoriesInfo;
-    year: number;
-    message: string;
-}) {
+/** Three of the story's screens in the institute's look. */
+export function StoryPreview({ learners, year }: { learners: LearnerStoriesInfo; year: number }) {
     const { t } = useTranslation('yearReview');
     const { theme, sample } = learners;
     const [logo, setLogo] = useState('');
@@ -63,7 +55,8 @@ export function StoryPreview({
                         {t('preview.closing', { year: String(year + 1) })}
                     </p>
                     <p className="mt-2 whitespace-pre-line break-words text-body">
-                        {message.trim() || t('preview.defaultMessage', { year: String(year) })}
+                        {learners.closing_message ||
+                            t('preview.defaultMessage', { year: String(year) })}
                     </p>
                     <p className="mt-2 text-body font-semibold">
                         {t('preview.signature', { school: theme.name })}

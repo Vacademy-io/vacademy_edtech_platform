@@ -71,7 +71,7 @@ function YearReviewContent() {
                     theme={review.learners.theme}
                     year={review.year}
                 />
-                {review.learners.stories > 0 && <LearnerStories review={review} />}
+                <LearnerStories review={review} />
             </div>
         </>
     );

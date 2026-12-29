@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { BASE_URL } from '@/constants/urls';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
@@ -61,25 +61,12 @@ export interface LearnerStoriesInfo {
     theme: ReviewTheme;
 }
 
-interface YearReviewResponse {
+export interface YearReview {
     available: boolean;
     year: number;
     review: InstituteReview;
     learners: LearnerStoriesInfo;
 }
-
-export interface YearReview extends YearReviewResponse {
-    /** Whose review it is: changes go to this institute, whatever is chosen by then. */
-    instituteId: string;
-}
-
-/** Only what is sent is changed; an empty message goes back to the app's own. */
-export interface LearnerStoriesChanges {
-    on?: boolean;
-    closing_message?: string;
-}
-
-export const CLOSING_MESSAGE_MAX = 240;
 
 const url = (instituteId: string) =>
     `${BASE_URL}/admin-core-service/year-review/v1/institutes/${instituteId}`;
@@ -96,11 +83,11 @@ export function useYearReview(enabled = true) {
         queryFn: async (): Promise<YearReview | null> => {
             if (!instituteId) return null;
             try {
-                const { data } = await authenticatedAxiosInstance.get<YearReviewResponse>(
+                const { data } = await authenticatedAxiosInstance.get<YearReview>(
                     url(instituteId),
                     asInstitute(instituteId)
                 );
-                return data?.available ? { ...data, instituteId } : null;
+                return data?.available ? data : null;
             } catch (error) {
                 // Not theirs to see, or a server that does not know reviews yet.
                 const status = isAxiosError(error) ? error.response?.status : undefined;
@@ -110,23 +97,6 @@ export function useYearReview(enabled = true) {
         },
         staleTime: 5 * 60_000,
         retry: false,
-    });
-}
-
-export function useSaveLearnerStories(instituteId: string) {
-    const queryClient = useQueryClient();
-    return useMutation({
-        mutationFn: async (changes: LearnerStoriesChanges): Promise<YearReview> => {
-            const { data } = await authenticatedAxiosInstance.put<YearReviewResponse>(
-                `${url(instituteId)}/learners`,
-                changes,
-                asInstitute(instituteId)
-            );
-            if (!data?.available) throw new Error('The review was withdrawn, nothing was saved');
-            return { ...data, instituteId };
-        },
-        onSuccess: (saved) => queryClient.setQueryData(queryKey(instituteId), saved),
-        onError: () => queryClient.invalidateQueries({ queryKey: queryKey(instituteId) }),
     });
 }
 
