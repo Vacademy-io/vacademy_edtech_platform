@@ -46,7 +46,8 @@ def test_grade_request_accepts_the_api_fields():
     dumped = req.model_dump()
     assert dumped["billing_actor"] == "apikey:k1"
     assert dumped["rate_snapshot"]["params"]["fixed_price"] is True
-    assert dumped["choice_groups"][0] == {"question_ids": ["33", "33-OR"], "attempt": 1, "policy": "first"}
+    assert dumped["choice_groups"][0] == {"question_ids": ["33", "33-OR"], "attempt": 1, "policy": "first",
+                                           "units": None}
     assert dumped["page_count"] == 7 and dumped["paper_max"] == 80
 
 

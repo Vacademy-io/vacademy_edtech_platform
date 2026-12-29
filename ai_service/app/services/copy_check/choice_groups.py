@@ -22,6 +22,13 @@ recomputes the counted set when a teacher grades it.
 
 Groups referring to questions absent from the request (e.g. typed objective
 questions marked in Java) only use the members that are present.
+
+A group may carry `units`: its questions split into whole questions whose
+parts were read as separate questions ("Section B: attempt any FOUR of Q3-Q8",
+each with parts (i)-(iii)). `attempt` then counts units: a unit is attempted
+when any of its parts is, its marks are its parts' marks added up, its place
+on the copy is that of its first attempted part, and it counts or not with all
+its parts. Without `units` every question is a unit of its own, as before.
 """
 from __future__ import annotations
 
@@ -63,6 +70,37 @@ def _answer_position(v: dict[str, Any], positions: dict[str, tuple[int, int]]) -
     return None
 
 
+def group_units(group: Any, present: Iterable[str]) -> list[list[str]]:
+    """The group's units, each the ids of its parts present in `present`, in
+    the order given. Without `units`, each member is a unit of its own. A
+    member left out of every unit is a unit of its own; a part listed twice,
+    or in two units, keeps its first place; a unit with no part present is
+    dropped."""
+    present = {str(i) for i in present}
+    members: list[str] = []
+    for qid in _get(group, "question_ids") or []:
+        qid = str(qid)
+        if qid in present and qid not in members:
+            members.append(qid)
+    raw_units = _get(group, "units")
+    if not raw_units:
+        return [[qid] for qid in members]
+    member_set = set(members)
+    placed: set[str] = set()
+    units: list[list[str]] = []
+    for unit in raw_units:
+        ids = [str(i) for i in (unit or [])]
+        kept = []
+        for qid in ids:
+            if qid in member_set and qid not in placed:
+                placed.add(qid)
+                kept.append(qid)
+        if kept:
+            units.append(kept)
+    units += [[qid] for qid in members if qid not in placed]
+    return units
+
+
 def counted_flags(
     verdicts: list[dict[str, Any]],
     groups: Optional[Iterable[Any]],
@@ -83,44 +121,48 @@ def counted_flags(
         except (TypeError, ValueError):
             continue
         policy = str(_get(group, "policy") or "first").lower()
-        members = []
-        seen: set[str] = set()
-        for qid in _get(group, "question_ids") or []:
-            qid = str(qid)
-            if qid in by_id and qid not in seen:
-                seen.add(qid)
-                members.append(by_id[qid])
-        if limit <= 0 or len(members) <= limit:
+        # Each unit: (paper index of its first part, its parts as (index, verdict)).
+        units = []
+        for ids in group_units(group, by_id):
+            parts = sorted((by_id[qid] for qid in ids), key=lambda item: item[0])
+            units.append((parts[0][0], parts))
+        if limit <= 0 or len(units) <= limit:
             continue
 
-        attempted = [(i, v) for i, v in members if _attempted(v)]
-        unattempted = [(i, v) for i, v in members if not _attempted(v)]
-        # Answer order only when every attempted member has a known position;
+        attempted = [u for u in units if any(_attempted(v) for _, v in u[1])]
+        unattempted = [u for u in units if not any(_attempted(v) for _, v in u[1])]
+        # Answer order only when every attempted unit has a known position;
         # otherwise paper order for all of them (see the module docstring).
-        known = {i: _answer_position(v, positions) for i, v in attempted}
+        known = {}
+        for u in attempted:
+            spots = [_answer_position(v, positions) for _, v in u[1] if _attempted(v)]
+            spots = [s for s in spots if s is not None]
+            known[u[0]] = min(spots) if spots else None
         if all(pos is not None for pos in known.values()):
-            def order(item: tuple[int, dict[str, Any]]) -> tuple:
-                return (known[item[0]], item[0])
+            def order(unit: tuple) -> tuple:
+                return (known[unit[0]], unit[0])
         else:
-            def order(item: tuple[int, dict[str, Any]]) -> tuple:
-                return ((item[0], 0), item[0])
+            def order(unit: tuple) -> tuple:
+                return ((unit[0], 0), unit[0])
         if policy == "best":
-            def rank(item: tuple[int, dict[str, Any]]) -> tuple:
-                i, v = item
-                failed = str(v.get("status") or "").upper() == "FAILED"
-                marks = float(v.get("max_marks") or 0) if failed else float(v.get("marks_awarded") or 0)
-                return (-marks, order(item))
+            def rank(unit: tuple) -> tuple:
+                marks = 0.0
+                for _, v in unit[1]:
+                    failed = str(v.get("status") or "").upper() == "FAILED"
+                    marks += float(v.get("max_marks") or 0) if failed else float(v.get("marks_awarded") or 0)
+                return (-marks, order(unit))
             attempted.sort(key=rank)
         else:
             attempted.sort(key=order)
         chosen = attempted[:limit]
         if len(chosen) < limit:
             chosen += unattempted[: limit - len(chosen)]
-        chosen_ids = {str(v.get("question_id")) for _, v in chosen}
-        for _, v in members:
-            qid = str(v.get("question_id"))
-            if qid not in chosen_ids:
-                flags[qid] = False
+        chosen_ids = {str(v.get("question_id")) for u in chosen for _, v in u[1]}
+        for _, parts in units:
+            for _, v in parts:
+                qid = str(v.get("question_id"))
+                if qid not in chosen_ids:
+                    flags[qid] = False
     return flags
 
 
@@ -131,7 +173,8 @@ def resolve_paper_max(
 ) -> Optional[float]:
     """The paper's maximum: the caller's paper_max when given; else, with
     choice groups, ungrouped max + per group the top `attempt` maxima of its
-    members present here; else None (callers keep summing every question)."""
+    units present here (a unit's maximum is its parts' added up); else None
+    (callers keep summing every question)."""
     if paper_max is not None:
         return float(paper_max)
     groups = list(groups or [])
@@ -141,13 +184,15 @@ def resolve_paper_max(
     grouped: set[str] = set()
     total = 0.0
     for group in groups:
-        ids = [str(i) for i in (_get(group, "question_ids") or []) if str(i) in max_of and str(i) not in grouped]
-        grouped.update(ids)
+        units = [[i for i in unit if i not in grouped]
+                 for unit in group_units(group, [i for i in max_of if i not in grouped])]
+        units = [u for u in units if u]
+        grouped.update(i for u in units for i in u)
         try:
             limit = int(_get(group, "attempt") or 0)
         except (TypeError, ValueError):
-            limit = len(ids)
-        top = sorted((max_of[i] for i in ids), reverse=True)[: max(limit, 0) or len(ids)]
+            limit = len(units)
+        top = sorted((sum(max_of[i] for i in u) for u in units), reverse=True)[: max(limit, 0) or len(units)]
         total += sum(top)
     total += sum(m for qid, m in max_of.items() if qid not in grouped)
     return total
