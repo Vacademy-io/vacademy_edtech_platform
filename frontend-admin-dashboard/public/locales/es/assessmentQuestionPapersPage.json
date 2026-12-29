@@ -114,7 +114,7 @@
             "options": "Opciones",
             "optionsRule": "(a.) (b.) (c.) (d.): una por línea",
             "answer": "Respuesta",
-            "answerRule": "Ans: B: requiere los dos puntos",
+            "answerRule": "Ans: B: requiere los dos puntos. Varias correctas: Ans: A, C",
             "explanation": "Explicación",
             "explanationRule": "Exp: — opcional",
             "tags": "Etiquetas",

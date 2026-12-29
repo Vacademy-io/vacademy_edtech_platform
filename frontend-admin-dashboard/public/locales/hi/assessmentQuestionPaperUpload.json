@@ -5,7 +5,7 @@
         "questionLabel": "प्रश्न:",
         "optionsLabel": "विकल्प:",
         "answerLabel": "उत्तर:",
-        "answerHint": "— सही विकल्प का अक्षर (Ans: (A) भी काम करता है)",
+        "answerHint": "— सही विकल्प का अक्षर (Ans: (A) भी काम करता है; एक से ज़्यादा सही हों तो Ans: A, C)",
         "explanationLabel": "स्पष्टीकरण:",
         "tagsLabel": "टैग:",
         "tagsHint": "— वैकल्पिक, कॉमा से अलग किए गए",

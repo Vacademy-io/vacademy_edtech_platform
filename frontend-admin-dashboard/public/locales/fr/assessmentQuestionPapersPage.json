@@ -112,7 +112,7 @@
             "options": "Options",
             "optionsRule": "(a.) (b.) (c.) (d.) — one per line",
             "answer": "Answer",
-            "answerRule": "Ans: B — needs the colon",
+            "answerRule": "Ans: B — needs the colon. More than one correct: Ans: A, C",
             "explanation": "Explanation",
             "explanationRule": "Exp: — optional",
             "tags": "Tags",
