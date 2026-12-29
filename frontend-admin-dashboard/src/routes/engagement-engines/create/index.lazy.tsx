@@ -83,6 +83,7 @@ import {
 import { useUpdateEngine } from '../-hooks/engine-edit';
 import { useGenerateBrief, useLeadAgentBriefs } from '../-hooks/brief';
 import { ReplyModeChoice } from '../-components/ReplyHandling';
+import { AutomationsSettings, type Automations } from '../-components/AutomationsSettings';
 import {
     AutopilotChoice,
     isAutopilot,
@@ -429,6 +430,8 @@ function CreateEnginePage() {
     const [sendDays, setSendDays] = useState<number[]>(DEFAULT_SEND_DAYS);
     const [firstTouch, setFirstTouch] = useState<'IMMEDIATE' | 'SCHEDULED'>('IMMEDIATE');
     const [stopOnMeeting, setStopOnMeeting] = useState(true);
+    // Automations (daily email, alerts, demo reminders, reassignment, sweep): all off until switched on.
+    const [automations, setAutomations] = useState<Automations>({});
     // Booking page the engine books on when a lead asks for a meeting; '' = the engine doesn't book.
     const [bookingPageId, setBookingPageId] = useState('');
     // Lead list an interested lead moves to, so its counsellors take over; '' = interested replies stay in the inbox.
@@ -473,10 +476,12 @@ function CreateEnginePage() {
             interestedListId: savedInterestedList,
             interestedContactMinutes: savedContactMinutes,
             actions: savedActions,
+            automations: savedAutomations,
             ...savedChannels
         } = safeParse<ChannelsConfig & ChannelsExtras>(e.channels, {});
         setChannels(savedChannels);
         setStopOnMeeting(exitOnMeetingBooked === true);
+        setAutomations(savedAutomations ?? {});
         setBookingPageId(savedPage ?? '');
         setInterestedListId(savedInterestedList ?? '');
         setContactMinutes(String(savedContactMinutes ?? DEFAULT_CONTACT_MINUTES));
@@ -783,6 +788,7 @@ function CreateEnginePage() {
             // On Autopilot every enabled channel is saved as sending on its own.
             ...(autopilot ? withAutopilot(channels) : channels),
             exitOnMeetingBooked: stopOnMeeting,
+            automations,
             ...(bookingPageId ? { bookingPageId } : {}),
             ...(interestedListId
                 ? {
@@ -1302,6 +1308,9 @@ function CreateEnginePage() {
                     selected={notifyUserIds}
                     onChange={setNotifyUserIds}
                 />
+            </StepSection>
+            <StepSection icon={Robot} title={t('automations.title')} hint={t('automations.hint')}>
+                <AutomationsSettings value={automations} onChange={setAutomations} />
             </StepSection>
         </div>
     );

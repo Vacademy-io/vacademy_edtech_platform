@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import vacademy.io.admin_core_service.features.engagement.entity.EngagementEngine;
 import vacademy.io.admin_core_service.features.engagement.repository.EngagementEngineRepository;
 import vacademy.io.admin_core_service.features.engagement.repository.EngagementMemberRepository;
+import vacademy.io.admin_core_service.features.engagement.service.EngagementAutomationSettings;
 import vacademy.io.admin_core_service.features.engagement.service.EngagementPointsOfContact;
 import vacademy.io.admin_core_service.features.institute.service.InstituteTimezoneService;
 
@@ -48,7 +49,9 @@ public class EngagementHealthAlertJob {
     private final EngagementPointsOfContact pointsOfContact;
     private final InstituteTimezoneService timezoneService;
     private final ObjectMapper objectMapper;
+    private final EngagementAutomationSettings automationSettings;
 
+    /** Master switch for the platform. Each engine still has to switch its own alerts on. */
     @Value("${engagement.health-alerts.enabled:true}")
     private boolean enabled;
 
@@ -76,29 +79,40 @@ public class EngagementHealthAlertJob {
     void check(String instituteId, Instant now) {
         int hour = now.atZone(timezoneService.getZone(instituteId)).getHour();
         int minute = now.atZone(timezoneService.getZone(instituteId)).getMinute();
+        Map<String, EngagementEngine> engines = new java.util.LinkedHashMap<>();
+        for (EngagementEngine e : EngagementAutomationSettings.withOn(
+                engineRepository.findByInstituteIdOrderByCreatedAtDesc(instituteId), EngagementAutomationSettings.ALERTS)) {
+            engines.put(e.getId(), e);
+        }
+        // Per engine: only an engine that switched alerts on, for the kinds it ticked, to the people it chose.
+        if (engines.isEmpty()) return;
         for (Object[] r : dao.enginePulse(instituteId, now)) {
-            String engineId = (String) r[0];
+            EngagementEngine engine = engines.get((String) r[0]);
+            if (engine == null) continue;
             String name = (String) r[1];
             long due = num(r[4]);
             Instant lastDecision = EngagementActionCenterService.instant(r[5]);
             Instant oldestOverdue = EngagementActionCenterService.instant(r[6]);
             long waSends = num(r[8]);
             long waFailed = num(r[9]);
-            if (due > 0 && crossed(lastDecision, EngagementActionCenterService.STALL, now)) {
-                tellTeam(instituteId, engineId, "\"" + name + "\" has stopped deciding",
+            if (due > 0 && crossed(lastDecision, EngagementActionCenterService.STALL, now)
+                    && EngagementAutomationSettings.alertKindOn(engine, "DECIDING")) {
+                tell(engine, "\"" + name + "\" has stopped deciding",
                         "<p>" + due + " people are due on <b>" + esc(name) + "</b>, but it has decided nothing for 6 hours.</p>"
                                 + "<p>Usual causes: AI credits used up, a data source failing, or no active brief. "
                                 + "Open the engine to see its last error.</p>", "ENGINE_STALLED_DECIDING");
             }
             // The oldest send still waiting 6 hours after its time: alert in the run where it got there.
-            if (crossed(oldestOverdue, EngagementActionCenterService.STALL, now)) {
-                tellTeam(instituteId, engineId, "\"" + name + "\" is not sending",
+            if (crossed(oldestOverdue, EngagementActionCenterService.STALL, now)
+                    && EngagementAutomationSettings.alertKindOn(engine, "SENDING")) {
+                tell(engine, "\"" + name + "\" is not sending",
                         "<p>Messages on <b>" + esc(name) + "</b> that should have gone out on their own are 6 hours late.</p>"
                                 + "<p>Usual causes: automatic sending paused, no approved WhatsApp template, a usage "
                                 + "limit, or sends being refused. Check the engine's failed actions.</p>", "ENGINE_STALLED_SENDING");
             }
-            if (hour == 10 && minute < 15 && waSends >= 20 && waFailed * 5 > waSends) {
-                tellTeam(instituteId, engineId, "WhatsApp messages failing on \"" + name + "\"",
+            if (hour == 10 && minute < 15 && waSends >= 20 && waFailed * 5 > waSends
+                    && EngagementAutomationSettings.alertKindOn(engine, "WHATSAPP_FAILING")) {
+                tell(engine, "WhatsApp messages failing on \"" + name + "\"",
                         "<p>" + waFailed + " of " + waSends + " WhatsApp messages on <b>" + esc(name)
                                 + "</b> failed in the last day.</p><p>Check whether Meta paused or rejected a template, "
                                 + "and the number's quality rating.</p>", "ENGINE_WHATSAPP_FAILING");
@@ -106,65 +120,79 @@ public class EngagementHealthAlertJob {
         }
 
         if (hour >= 10 && hour < 19) {
-            Object[] calls = dao.stuckCalls(instituteId, now);
+            java.util.Set<String> callPeople = new java.util.LinkedHashSet<>();
+            for (EngagementEngine e : engines.values()) {
+                if (EngagementAutomationSettings.alertKindOn(e, "AI_CALLS")) {
+                    callPeople.addAll(automationSettings.recipients(e, EngagementAutomationSettings.ALERTS));
+                }
+            }
+            Object[] calls = callPeople.isEmpty() ? null : dao.stuckCalls(instituteId, now);
             Instant oldest = calls == null ? null : EngagementActionCenterService.instant(calls[0]);
             // stuckCalls already keeps only calls waiting 2 hours or more: alert when the oldest just got there.
             if (oldest != null && crossed(oldest, Duration.ofHours(2), now)) {
                 String error = calls[2] == null ? "" : "<p>Last error: " + esc(String.valueOf(calls[2])) + "</p>";
-                pointsOfContact.alertTeam(instituteId, List.of(), "AI calls are not being placed",
+                pointsOfContact.alertUsers(instituteId, callPeople, "AI calls are not being placed",
                         "<p>" + num(calls[1]) + " AI calls have waited more than 2 hours to be dialled.</p>" + error
                                 + "<p>Usual causes: the calling account is out of balance, no calling line is set up, "
                                 + "or the number is refused.</p>", "ENGINE_AI_CALLS_STUCK", instituteId + ":" + oldest);
             }
         }
 
-        // H5: an interested reply waiting 2 hours goes to the lead's owner (and the admins), once: the
-        // replies that arrived in the 15 minutes that are now 2 hours old.
-        List<String> engines = dao.engineIds(instituteId);
+        // H5: an interested reply waiting 2 hours, for engines that ticked it: the replies that arrived in the
+        // 15 minutes that are now 2 hours old, to the engine's chosen people (and the lead's counsellor if chosen).
+        List<String> replyEngines = engines.values().stream()
+                .filter(e -> EngagementAutomationSettings.alertKindOn(e, "REPLY_WAITING")).map(EngagementEngine::getId).toList();
+        if (replyEngines.isEmpty()) return;
         Instant arrivedTo = now.minus(EngagementActionCenterService.ANSWER_WITHIN);
-        List<Object[]> late = dao.interestedRepliesArrived(engines, arrivedTo.minus(WINDOW), arrivedTo);
+        List<Object[]> late = dao.interestedRepliesArrived(replyEngines, arrivedTo.minus(WINDOW), arrivedTo);
+        if (late.isEmpty()) return;
         Set<String> members = new HashSet<>();
         for (Object[] r : late) members.add((String) r[2]);
-        if (late.isEmpty()) return;
         Map<String, Object[]> leads = dao.leadsOfMembers(members);
-        if (late.size() > 3) {
-            // A burst: one note to the team with the names, not one email per reply.
-            StringBuilder names = new StringBuilder("<ul>");
-            for (Object[] r : late.subList(0, Math.min(late.size(), 15))) {
-                Object[] lead = leads.get((String) r[2]);
-                names.append("<li>").append(esc(lead != null && lead[2] != null ? (String) lead[2] : "A lead"))
-                        .append(" (").append(esc(String.valueOf(r[3]).toLowerCase())).append(")</li>");
+        Map<String, List<Object[]>> byEngine = new java.util.LinkedHashMap<>();
+        for (Object[] r : late) byEngine.computeIfAbsent((String) r[1], k -> new java.util.ArrayList<>()).add(r);
+        for (Map.Entry<String, List<Object[]>> en : byEngine.entrySet()) {
+            EngagementEngine engine = engines.get(en.getKey());
+            if (engine == null) continue;
+            boolean toCounsellor = EngagementAutomationSettings.setting(engine, EngagementAutomationSettings.ALERTS)
+                    .path("counsellor").asBoolean(false);
+            List<String> chosen = automationSettings.recipients(engine, EngagementAutomationSettings.ALERTS);
+            List<Object[]> rows = en.getValue();
+            if (rows.size() > 3) {
+                // A burst: one note with the names, not one email per reply.
+                StringBuilder names = new StringBuilder("<ul>");
+                Set<String> people = new java.util.LinkedHashSet<>(chosen);
+                for (Object[] r : rows.subList(0, Math.min(rows.size(), 15))) {
+                    Object[] lead = leads.get((String) r[2]);
+                    names.append("<li>").append(esc(lead != null && lead[2] != null ? (String) lead[2] : "A lead"))
+                            .append(" (").append(esc(String.valueOf(r[3]).toLowerCase())).append(")</li>");
+                    if (toCounsellor && lead != null) people.add(pointsOfContact.counsellorOf(instituteId, (String) lead[1]));
+                }
+                names.append("</ul>");
+                pointsOfContact.alertUsers(instituteId, people, rows.size() + " interested replies waiting 2 hours",
+                        "<p>These people replied to <b>" + esc(engine.getName()) + "</b> showing interest and nobody has"
+                                + " answered for 2 hours:</p>" + names + "<p>Answer them from the engagement inbox.</p>",
+                        "ENGAGEMENT_REPLY_WAITING", engine.getId() + ":" + now);
+                continue;
             }
-            names.append("</ul>");
-            pointsOfContact.alertTeam(instituteId, List.of(), late.size() + " interested replies waiting 2 hours",
-                    "<p>These people replied showing interest and nobody has answered for 2 hours:</p>" + names
-                            + "<p>Answer them from the engagement inbox.</p>",
-                    "ENGAGEMENT_REPLY_WAITING", instituteId + ":" + now);
-            return;
-        }
-        for (Object[] r : late) {
-            Object[] lead = leads.get((String) r[2]);
-            String leadUserId = lead == null ? null : (String) lead[1];
-            String who = lead != null && lead[2] != null ? (String) lead[2] : "A lead";
-            pointsOfContact.alert(instituteId, leadUserId, "Interested reply waiting 2 hours: " + who,
-                    "<p><b>" + esc(who) + "</b> replied on " + esc(String.valueOf(r[3]).toLowerCase())
-                            + " showing interest (" + esc(String.valueOf(r[4]).replace('_', ' '))
-                            + ") and nobody has answered yet.</p><p>Answer from the engagement inbox.</p>",
-                    "ENGAGEMENT_REPLY_WAITING", (String) r[0]);
+            for (Object[] r : rows) {
+                Object[] lead = leads.get((String) r[2]);
+                String leadUserId = lead == null ? null : (String) lead[1];
+                String who = lead != null && lead[2] != null ? (String) lead[2] : "A lead";
+                Set<String> people = new java.util.LinkedHashSet<>(chosen);
+                if (toCounsellor) people.add(pointsOfContact.counsellorOf(instituteId, leadUserId));
+                pointsOfContact.alertUsers(instituteId, people, "Interested reply waiting 2 hours: " + who,
+                        "<p><b>" + esc(who) + "</b> replied on " + esc(String.valueOf(r[3]).toLowerCase())
+                                + " showing interest (" + esc(String.valueOf(r[4]).replace('_', ' '))
+                                + ") and nobody has answered yet.</p><p>Answer from the engagement inbox.</p>",
+                        "ENGAGEMENT_REPLY_WAITING", (String) r[0]);
+            }
         }
     }
 
-    private void tellTeam(String instituteId, String engineId, String title, String html, String kind) {
-        EngagementEngine engine = engineRepository.findById(engineId).orElse(null);
-        List<String> contacts = List.of();
-        if (engine != null && engine.getNotifyUserIds() != null) {
-            try {
-                contacts = objectMapper.readValue(engine.getNotifyUserIds(), new TypeReference<List<String>>() {});
-            } catch (Exception ignored) {
-                // no extra contacts
-            }
-        }
-        pointsOfContact.alertTeam(instituteId, contacts, title, html, kind, engineId);
+    private void tell(EngagementEngine engine, String title, String html, String kind) {
+        pointsOfContact.alertUsers(engine.getInstituteId(),
+                automationSettings.recipients(engine, EngagementAutomationSettings.ALERTS), title, html, kind, engine.getId());
     }
 
     private static long num(Object o) {

@@ -12,6 +12,8 @@ import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.admin_core_service.features.notification_service.service.NotificationService;
 import vacademy.io.common.auth.dto.UserDTO;
 
+import vacademy.io.admin_core_service.features.engagement.entity.EngagementEngine;
+import vacademy.io.admin_core_service.features.engagement.service.EngagementAutomationSettings;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
@@ -59,17 +61,37 @@ public class DemoUpdateReminderJob {
 
     /** One demo waiting for a result: [booking id, institute, host, lead row, lead name, start, end]. */
     record Pending(String bookingId, String instituteId, String hostId, String leadRowId, String leadName,
-                   Instant start, Instant end) {}
+                   Instant start, Instant end, String engineId, String leadUserId) {}
 
     /** A post-demo lead with no next step: [institute, host, lead row, lead name, demo start]. */
-    record NoNextStep(String instituteId, String hostId, String leadRowId, String leadName, Instant demoAt) {}
+    record NoNextStep(String instituteId, String hostId, String leadRowId, String leadName, Instant demoAt,
+                      String engineId, String leadUserId) {}
+
+    /** Master switch for the platform. A lead is reminded about only if its engine switched demo reminders on. */
+    @org.springframework.beans.factory.annotation.Value("${booking.demo-update.enabled:true}")
+    private boolean enabled;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private vacademy.io.admin_core_service.features.engagement.repository.EngagementEngineRepository engineRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private EngagementAutomationSettings automationSettings;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private vacademy.io.admin_core_service.features.engagement.service.EngagementPointsOfContact pointsOfContact;
 
     @Scheduled(cron = "${booking.demo-update.hourly-cron:0 10 * * * *}")
     @SchedulerLock(name = "DemoUpdateFirstReminder", lockAtMostFor = "PT10M", lockAtLeastFor = "PT1M")
     public void firstReminders() {
+        if (!enabled) return;
         Instant now = Instant.now();
         for (Pending p : pending(now.minus(FIRST_AFTER).minus(Duration.ofHours(1)), now.minus(FIRST_AFTER))) {
-            tell(p.instituteId(), List.of(p.hostId()), "Update the demo result: " + p.leadName(),
+            String who = remindee(p.engineId(), p.instituteId(), p.hostId(), p.leadUserId());
+            if (who == null) continue;
+            tell(p.instituteId(), List.of(who), "Update the demo result: " + p.leadName(),
                     "Your demo with " + p.leadName() + " (" + WHEN.format(p.start().atZone(IST)) + ") has ended. "
                             + "Record how it went, the lead's status and the next step: open the lead, then "
                             + "Meetings, then \"Record result\".", p.leadRowId());
@@ -79,17 +101,22 @@ public class DemoUpdateReminderJob {
     @Scheduled(cron = "${booking.demo-update.daily-cron:0 0 9 * * *}", zone = "Asia/Kolkata")
     @SchedulerLock(name = "DemoUpdateDailyList", lockAtMostFor = "PT30M", lockAtLeastFor = "PT1M")
     public void dailyLists() {
+        if (!enabled) return;
         Instant now = Instant.now();
         List<Pending> waiting = pending(now.minus(LOOK_BACK), now.minus(FIRST_AFTER));
         List<NoNextStep> noNext = withoutNextStep(now.minus(POST_DEMO_WINDOW));
         Map<String, Map<String, List<String>>> perHost = new LinkedHashMap<>(); // institute|host -> section -> lines
         for (Pending p : waiting) {
-            perHost.computeIfAbsent(p.instituteId() + "|" + p.hostId(), k -> new LinkedHashMap<>())
+            String who = remindee(p.engineId(), p.instituteId(), p.hostId(), p.leadUserId());
+            if (who == null) continue;
+            perHost.computeIfAbsent(p.instituteId() + "|" + who, k -> new LinkedHashMap<>())
                     .computeIfAbsent("waiting", k -> new ArrayList<>())
                     .add(p.leadName() + ": demo on " + WHEN.format(p.start().atZone(IST)));
         }
         for (NoNextStep n : noNext) {
-            perHost.computeIfAbsent(n.instituteId() + "|" + n.hostId(), k -> new LinkedHashMap<>())
+            String who = remindee(n.engineId(), n.instituteId(), n.hostId(), n.leadUserId());
+            if (who == null) continue;
+            perHost.computeIfAbsent(n.instituteId() + "|" + who, k -> new LinkedHashMap<>())
                     .computeIfAbsent("noNext", k -> new ArrayList<>())
                     .add(n.leadName() + ": demo on " + WHEN.format(n.demoAt().atZone(IST)) + ", no next step set");
         }
@@ -97,28 +124,49 @@ public class DemoUpdateReminderJob {
             String[] k = key.split("\\|", 2);
             tell(k[0], List.of(k[1]), "Your demo updates for today", digest(sections), null);
         });
-        // N2.3: a demo still without a result after 3 days goes to the institute's admins as well.
+        // N2.3: a demo still without a result after the engine's chosen days goes to the people it chose
+        // (admins and/or its contacts); 0 days or nobody chosen means no escalation.
         Map<String, List<String>> late = new LinkedHashMap<>();
+        Map<String, EngagementEngine> engineOf = new LinkedHashMap<>();
         for (Pending p : waiting) {
-            if (p.end().isAfter(now.minus(ESCALATE_AFTER))) continue;
-            late.computeIfAbsent(p.instituteId(), k -> new ArrayList<>())
+            EngagementEngine engine = engine(p.engineId());
+            if (engine == null) continue;
+            int days = EngagementAutomationSettings.setting(engine, EngagementAutomationSettings.DEMO_REMINDERS)
+                    .path("escalateDays").asInt(3);
+            if (days <= 0 || p.end().isAfter(now.minus(Duration.ofDays(days)))) continue;
+            engineOf.put(engine.getId(), engine);
+            late.computeIfAbsent(engine.getId(), k -> new ArrayList<>())
                     .add(p.leadName() + ": demo on " + WHEN.format(p.start().atZone(IST)) + ", host "
                             + nameOf(p.hostId()));
         }
-        late.forEach((instituteId, lines) -> {
-            List<String> admins;
-            try {
-                admins = authService.getActiveUserIdsByRoles(instituteId, List.of("ADMIN"));
-            } catch (RuntimeException e) {
-                log.warn("Demo updates: admins of {} not read: {}", instituteId, e.getMessage());
-                return;
-            }
-            if (admins.isEmpty()) return;
-            tell(instituteId, admins, "Demos with no result for 3+ days (" + lines.size() + ")",
-                    "These demos ended more than 3 days ago and nobody has recorded how they went:\n- "
+        late.forEach((engineId, lines) -> {
+            EngagementEngine engine = engineOf.get(engineId);
+            List<String> to = automationSettings.recipients(engine, EngagementAutomationSettings.DEMO_REMINDERS,
+                    "escalateAdmins", "escalateContacts");
+            if (to.isEmpty()) return;
+            tell(engine.getInstituteId(), to, "Demos with no result (" + lines.size() + ")",
+                    "These demos ended a while ago and nobody has recorded how they went:\n- "
                             + String.join("\n- ", lines.subList(0, Math.min(lines.size(), MAX_LINES)))
                             + (lines.size() > MAX_LINES ? "\n…and " + (lines.size() - MAX_LINES) + " more" : ""), null);
         });
+    }
+
+    /** Who is reminded, as the engine chose: the meeting host (default) or the lead's counsellor. */
+    private String remindee(String engineId, String instituteId, String hostId, String leadUserId) {
+        EngagementEngine engine = engine(engineId);
+        if (engine == null) return null;
+        String notify = EngagementAutomationSettings.setting(engine, EngagementAutomationSettings.DEMO_REMINDERS)
+                .path("notify").asText("HOST");
+        if ("COUNSELLOR".equalsIgnoreCase(notify) && pointsOfContact != null) {
+            String counsellor = pointsOfContact.counsellorOf(instituteId, leadUserId);
+            return counsellor != null ? counsellor : hostId;
+        }
+        return hostId;
+    }
+
+    private EngagementEngine engine(String engineId) {
+        if (engineId == null || engineRepository == null) return null;
+        return engineRepository.findById(engineId).orElse(null);
     }
 
     static String digest(Map<String, List<String>> sections) {
@@ -143,9 +191,17 @@ public class DemoUpdateReminderJob {
         List<Object[]> rows = em.createNativeQuery("""
                 SELECT b.id, b.institute_id, b.host_user_id, b.audience_response_id,
                        COALESCE(NULLIF(ar.parent_name, ''), b.invitee_name, 'A lead'),
-                       b.scheduled_start_utc, b.scheduled_end_utc
+                       b.scheduled_start_utc, b.scheduled_end_utc, eng.engine_id, ar.user_id
                 FROM booking_instance b
                 LEFT JOIN audience_response ar ON ar.id = b.audience_response_id
+                JOIN LATERAL (SELECT m.engine_id
+                                FROM engagement_member m
+                                JOIN engagement_engine e ON e.id = m.engine_id
+                               WHERE m.audience_response_id = b.audience_response_id
+                                 AND e.status <> 'ARCHIVED'
+                                 AND e.channels -> 'automations' -> 'demoReminders' ->> 'on' = 'true'
+                               ORDER BY m.updated_at DESC NULLS LAST
+                               LIMIT 1) eng ON true
                 WHERE b.status IN ('CONFIRMED', 'PENDING')
                   AND b.audience_response_id IS NOT NULL
                   AND b.scheduled_end_utc >= :fromTs AND b.scheduled_end_utc < :toTs
@@ -160,9 +216,8 @@ public class DemoUpdateReminderJob {
                 .getResultList();
         List<Pending> out = new ArrayList<>();
         for (Object[] r : rows) {
-            if (r[2] == null) continue;
             out.add(new Pending((String) r[0], (String) r[1], (String) r[2], (String) r[3], r[4].toString(),
-                    ((Timestamp) r[5]).toInstant(), ((Timestamp) r[6]).toInstant()));
+                    ((Timestamp) r[5]).toInstant(), ((Timestamp) r[6]).toInstant(), (String) r[7], (String) r[8]));
         }
         return out;
     }
@@ -172,9 +227,18 @@ public class DemoUpdateReminderJob {
     List<NoNextStep> withoutNextStep(Instant heldSince) {
         List<Object[]> rows = em.createNativeQuery("""
                 SELECT DISTINCT ON (b.audience_response_id) b.institute_id, b.host_user_id, b.audience_response_id,
-                       COALESCE(NULLIF(ar.parent_name, ''), b.invitee_name, 'A lead'), b.scheduled_start_utc
+                       COALESCE(NULLIF(ar.parent_name, ''), b.invitee_name, 'A lead'), b.scheduled_start_utc,
+                       eng.engine_id, ar.user_id
                 FROM booking_instance b
                 JOIN audience_response ar ON ar.id = b.audience_response_id
+                JOIN LATERAL (SELECT m.engine_id
+                                FROM engagement_member m
+                                JOIN engagement_engine e ON e.id = m.engine_id
+                               WHERE m.audience_response_id = b.audience_response_id
+                                 AND e.status <> 'ARCHIVED'
+                                 AND e.channels -> 'automations' -> 'demoReminders' ->> 'on' = 'true'
+                               ORDER BY m.updated_at DESC NULLS LAST
+                               LIMIT 1) eng ON true
                 LEFT JOIN lead_status ls ON ls.id = ar.lead_status_id
                 WHERE b.status = 'COMPLETED'
                   AND b.scheduled_start_utc >= :since
@@ -197,9 +261,8 @@ public class DemoUpdateReminderJob {
                 .getResultList();
         List<NoNextStep> out = new ArrayList<>();
         for (Object[] r : rows) {
-            if (r[1] == null) continue;
             out.add(new NoNextStep((String) r[0], (String) r[1], (String) r[2], r[3].toString(),
-                    ((Timestamp) r[4]).toInstant()));
+                    ((Timestamp) r[4]).toInstant(), (String) r[5], (String) r[6]));
         }
         return out;
     }

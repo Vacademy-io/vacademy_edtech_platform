@@ -87,6 +87,22 @@ public class EngagementHandoverWatchJob {
     @Autowired(required = false)
     private EngagementTeamAlertService teamAlertService;
 
+    /** Master switch for S12 reassignment. Each engine still has to switch its own reassignment on. */
+    @Value("${engagement.handover-watch.reassign-enabled:true}")
+    private boolean reassignEnabled;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private vacademy.io.admin_core_service.features.engagement.repository.EngagementEngineRepository automationEngines;
+
+    /** S12: the engine chose to give unworked interested leads to the next counsellor. Off by default. */
+    boolean reassignOn(String engineId) {
+        if (engineId == null || automationEngines == null) return false;
+        return automationEngines.findById(engineId)
+                .map(e -> EngagementAutomationSettings.on(e, EngagementAutomationSettings.REASSIGN))
+                .orElse(false);
+    }
+
     @Value("${engagement.handover-watch.enabled:true}")
     private boolean enabled = true;
 
@@ -206,7 +222,9 @@ public class EngagementHandoverWatchJob {
         if (!vars.hasNonNull("escalatedAt") && !now.isBefore(handedAt.plus(ESCALATE_AFTER))) {
             // S12: a day with no contact, and the list's pool has another counsellor: the lead goes to them,
             // with a fresh contact deadline. Once per hand-over, so a lead never bounces back and forth.
-            String reassignedTo = reassign(note.getInstituteId(), leadRowId, counsellorId, leadName + contact, handedAt, now);
+            // S12: only when the engine that handed the lead over switched reassignment on.
+            String reassignedTo = reassignOn(note.getEngineId())
+                    ? reassign(note.getInstituteId(), leadRowId, counsellorId, leadName + contact, handedAt, now) : null;
             if (reassignedTo != null) {
                 vars.put("reassignedTo", reassignedTo);
                 vars.put("reassignedFrom", counsellorId == null ? "" : counsellorId);
@@ -247,7 +265,7 @@ public class EngagementHandoverWatchJob {
      * fails (the escalation alert still goes out).
      */
     String reassign(String instituteId, String leadRowId, String currentId, String who, Instant handedAt, Instant now) {
-        if (counselorAssignment == null || userLeadProfileService == null) return null;
+        if (!reassignEnabled || counselorAssignment == null || userLeadProfileService == null) return null;
         try {
             @SuppressWarnings("unchecked")
             List<Object[]> rows = em.createNativeQuery(

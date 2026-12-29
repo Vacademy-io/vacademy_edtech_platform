@@ -69,9 +69,17 @@ public class EngagementActionCenterService {
     }
 
     EngagementActionCenter build(String instituteId, int days, Instant now) {
+        return build(instituteId, days, now, dao.engineIds(instituteId));
+    }
+
+    /** One engine's view (its own daily email); the demo and won numbers stay the institute's. */
+    public EngagementActionCenter buildForEngine(String instituteId, String engineId, int days) {
+        return build(instituteId, days, Instant.now(), List.of(engineId));
+    }
+
+    EngagementActionCenter build(String instituteId, int days, Instant now, List<String> engines) {
         Instant from = now.minus(Duration.ofDays(days));
         Instant prevFrom = from.minus(Duration.ofDays(days));
-        List<String> engines = dao.engineIds(instituteId);
         Map<String, Long> cur = dao.counts(instituteId, engines, from, now, now);
         Map<String, Long> prev = dao.counts(instituteId, engines, prevFrom, from, from);
 

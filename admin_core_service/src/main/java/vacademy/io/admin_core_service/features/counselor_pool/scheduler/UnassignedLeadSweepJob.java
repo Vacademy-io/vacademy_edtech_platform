@@ -32,9 +32,14 @@ public class UnassignedLeadSweepJob {
     @PersistenceContext
     private EntityManager em;
 
+    /** Master switch. Only lists an engine reads, with "pick up leads with no counsellor" on, are swept. */
+    @org.springframework.beans.factory.annotation.Value("${counselor-pool.unassigned-sweep.enabled:true}")
+    private boolean enabled;
+
     @Scheduled(fixedDelayString = "${counselor-pool.unassigned-sweep.delay-ms:900000}")
     @SchedulerLock(name = "UnassignedLeadSweep", lockAtMostFor = "PT10M", lockAtLeastFor = "PT1M")
     public void sweep() {
+        if (!enabled) return;
         List<Object[]> leads;
         try {
             leads = unassigned(Instant.now().minus(LOOK_BACK));
@@ -69,6 +74,11 @@ public class UnassignedLeadSweepJob {
                     JOIN audience a ON a.id = ar.audience_id
                     LEFT JOIN lead_status ls ON ls.id = ar.lead_status_id
                     WHERE ar.user_id IS NOT NULL
+                  AND EXISTS (SELECT 1 FROM engagement_engine e
+                               WHERE e.institute_id = a.institute_id AND e.status NOT IN ('ARCHIVED', 'DRAFT')
+                                 AND e.channels -> 'automations' -> 'sweep' ->> 'on' = 'true'
+                                 AND CAST(e.audience AS jsonb) @> jsonb_build_array(
+                                         jsonb_build_object('type', 'AUDIENCE', 'id', ar.audience_id)))
                       AND ar.created_at >= :since
                       AND ar.audience_status = 'ACTIVE'
                       AND COALESCE(ls.group_key, '') NOT IN ('CONVERTED', 'LOST', 'NOT_INTERESTED')
