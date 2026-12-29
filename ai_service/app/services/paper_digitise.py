@@ -27,7 +27,7 @@ import json
 import logging
 import re
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 from urllib.parse import unquote, urlparse
 
 import httpx
@@ -388,7 +388,8 @@ DEFAULT_CHOICE_POLICY = "best"
 
 def choice_groups_for(raw_questions: List[Dict[str, Any]],
                       sections: List[Dict[str, Any]],
-                      blocks: Sequence[Dict[str, Any]] = ()) -> List[Dict[str, Any]]:
+                      blocks: Sequence[Dict[str, Any]] = (),
+                      unit_sections: Optional[Set[str]] = None) -> List[Dict[str, Any]]:
     """The paper's internal choices: per section with an "attempt", the positions
     (in `raw_questions` order) of its questions and how many of them count.
 
@@ -400,6 +401,10 @@ def choice_groups_for(raw_questions: List[Dict[str, Any]],
     any FIVE of the following six"), as `_resolve_blocks` returns them. They
     follow the section groups; a block that shares a question with an earlier
     group, or no longer offers a choice among the questions here, is left out.
+
+    A section group gets "units" (whole questions read as parts, see
+    `_section_units`) only when its name is in `unit_sections` (lowercase);
+    None = wherever the parts allow it.
     """
     groups: List[Dict[str, Any]] = []
     for section in sections:
@@ -411,9 +416,13 @@ def choice_groups_for(raw_questions: List[Dict[str, Any]],
                    if str(q.get("section") or "").strip().lower() == name.lower()]
         if attempt >= len(members):
             continue
-        groups.append({"label": name, "question_indexes": members,
-                       "question_numbers": [str(raw_questions[i].get("question_number") or "") for i in members],
-                       "attempt": attempt, "policy": DEFAULT_CHOICE_POLICY})
+        group = {"label": name, "question_indexes": members,
+                 "question_numbers": [str(raw_questions[i].get("question_number") or "") for i in members],
+                 "attempt": attempt, "policy": DEFAULT_CHOICE_POLICY}
+        units = _section_units(raw_questions, members, attempt)
+        if units and (unit_sections is None or name.lower() in unit_sections):
+            group["units"] = units
+        groups.append(group)
     taken = {i for g in groups for i in g["question_indexes"]}
     position = {id(q): i for i, q in enumerate(raw_questions)}
     for block in blocks:
@@ -426,6 +435,58 @@ def choice_groups_for(raw_questions: List[Dict[str, Any]],
                        "question_numbers": [str(raw_questions[i].get("question_number") or "") for i in members],
                        "attempt": block["attempt"], "policy": DEFAULT_CHOICE_POLICY})
     return groups
+
+
+def _section_units(raw_questions: List[Dict[str, Any]], members: List[int],
+                   attempt: int) -> Optional[List[List[int]]]:
+    """A section's "attempt any N" counts whole questions. When its questions
+    were read as parts ("3(i)", "3(ii)", "3(iii)", "4(i)" ...), the parts of one
+    printed question form one unit, so "attempt any FOUR" of Q3-Q8 keeps four
+    questions with all their parts, not the four best parts (56 on an 80-mark
+    ICSE paper). Positions grouped by question, in paper order; None when every
+    question stands alone, a part has no question number, or the section has
+    no more questions than it lets the student answer (then the parts are
+    what the student picks from)."""
+    parents: List[str] = []
+    by_parent: Dict[str, List[int]] = {}
+    for i in members:
+        parent = _parent_number(raw_questions[i].get("question_number"))
+        if parent is None:
+            return None
+        if parent not in by_parent:
+            parents.append(parent)
+            by_parent[parent] = []
+        by_parent[parent].append(i)
+    if len(parents) == len(members) or attempt >= len(parents):
+        return None
+    # "4" beside "4b" is two questions (a misread number, an OR alternative), not
+    # one question in parts: real parts all carry their part ("4(a)", "4(b)").
+    for parent, indexes in by_parent.items():
+        if len(indexes) > 1 and any(_number_key(raw_questions[i].get("question_number")) == parent
+                                    for i in indexes):
+            return None
+    return [by_parent[p] for p in parents]
+
+
+def _unit_sections_that_fit(raw_questions: List[Dict[str, Any]], sections: List[Dict[str, Any]],
+                            blocks: Sequence[Dict[str, Any]], target: Optional[float]) -> Set[str]:
+    """The sections (lowercase names) whose "attempt any N" is read as whole
+    questions. With the paper's maximum known, a section keeps its units unless
+    counting its parts one by one comes strictly closer to that maximum: parts
+    that are really alternatives ("36(a) OR 36(b)") would otherwise be added up."""
+    names = {str(g["label"]).lower() for g in choice_groups_for(raw_questions, sections, blocks) if g.get("units")}
+    if not names or not target:
+        return names
+    filled = copy.deepcopy(raw_questions)
+    reconcile_marks(filled, sections, target, None)
+    with_units = paper_total(filled, choice_groups_for(raw_questions, sections, blocks, names))
+    keep: Set[str] = set()
+    for name in names:
+        without = paper_total(filled, choice_groups_for(raw_questions, sections, blocks, names - {name}))
+        if abs(without - target) < abs(with_units - target):
+            continue
+        keep.add(name)
+    return keep
 
 
 def _number_key(value: Any) -> str:
@@ -555,11 +616,13 @@ def _choice_blocks(raw_questions: List[Dict[str, Any]], sections: List[Dict[str,
 
 def paper_total(raw_questions: List[Dict[str, Any]], groups: Sequence[Dict[str, Any]]) -> float:
     """The paper's maximum: every compulsory question, plus, per choice group,
-    the `attempt` highest-marked of its questions (equal marks in practice)."""
+    the `attempt` highest-marked of its units (a question, or with "units" a
+    question's parts added up; equal marks in practice)."""
     grouped = {i for g in groups for i in g["question_indexes"]}
     total = sum(float(q.get("marks") or 0) for i, q in enumerate(raw_questions) if i not in grouped)
     for g in groups:
-        marks = sorted((float(raw_questions[i].get("marks") or 0) for i in g["question_indexes"]), reverse=True)
+        units = g.get("units") or [[i] for i in g["question_indexes"]]
+        marks = sorted((sum(float(raw_questions[i].get("marks") or 0) for i in u) for u in units), reverse=True)
         total += sum(marks[: g["attempt"]])
     return round(total, 2)
 
@@ -1253,8 +1316,9 @@ def build_paper(
     notes = [n for n in notes if not any(name in n for name in held["stale_sections"])]
 
     blocks = _choice_blocks(raw_questions, sections, rounds, declared_choices, total_marks or expected_total)
+    unit_sections = _unit_sections_that_fit(raw_questions, sections, blocks, total_marks or expected_total)
     warnings = held["warnings"] + reconcile_marks(raw_questions, sections, total_marks, expected_total,
-                                                  choice_groups_for(raw_questions, sections, blocks))
+                                                  choice_groups_for(raw_questions, sections, blocks, unit_sections))
 
     formatted: List[Dict[str, Any]] = []
     kept: List[Dict[str, Any]] = []
@@ -1311,7 +1375,7 @@ def build_paper(
         questions=formatted,
         warnings=warnings,
         # Positions in the questions that were kept: a dropped question leaves its group.
-        choice_groups=choice_groups_for(kept, sections, blocks),
+        choice_groups=choice_groups_for(kept, sections, blocks, unit_sections),
     )
 
 
