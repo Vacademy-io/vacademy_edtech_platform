@@ -48,7 +48,23 @@ const answeredCount = (row: ScormPageResponseRow) => row.answers.filter((a) => a
  * Visitors type these answers without signing in; a cell starting with = + - @
  * would run as a formula in a spreadsheet, so it is kept as text.
  */
-const csvSafe = (value: string): string => (/^[=+\-@\t\r]/.test(value) ? `'${value}` : value);
+const csvSafe = (value: string): string => {
+    const text = value.replace(/\r\n?/g, '\n');
+    return /^[=+\-@\t]/.test(text) ? `'${text}` : text;
+};
+
+/**
+ * A header cell, ready to be joined with commas: the export writes the header
+ * as given (its own labels never need quoting), but a question here is the
+ * package's text, often two lines (Hindi, then English) with commas. It goes on
+ * one line and is quoted when it holds a comma or a quote.
+ */
+const csvHeaderCell = (value: string): string => {
+    const oneLine = csvSafe(value)
+        .replace(/\s*\n+\s*/g, ' / ')
+        .trim();
+    return /[",]/.test(oneLine) ? `"${oneLine.replace(/"/g, '""')}"` : oneLine;
+};
 
 /** Last time the visit saved an answer. */
 const when = (row: ScormPageResponseRow): string => {
@@ -155,8 +171,8 @@ export const ScormResponsesDialog = ({
                 t('scormViewer.colWhen'),
                 t('scormViewer.colStatus'),
                 t('scormViewer.colScore'),
-                ...questions.map((q) => csvSafe(q.question)),
-            ],
+                ...questions.map((q) => q.question),
+            ].map(csvHeaderCell),
             fetchPage: async (p, size) => {
                 const res = await fetchScormPageResponses(instituteId, launchUrl, p, size);
                 return {
