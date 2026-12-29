@@ -5,7 +5,7 @@
         "questionLabel": "Question:",
         "optionsLabel": "Options:",
         "answerLabel": "Answer:",
-        "answerHint": "— буква правильного варианта (Ans: (A) тоже подходит)",
+        "answerHint": "— буква правильного варианта (Ans: (A) тоже подходит; если правильных несколько, Ans: A, C)",
         "explanationLabel": "Explanation:",
         "tagsLabel": "Tags:",
         "tagsHint": "— необязательно, через запятую",

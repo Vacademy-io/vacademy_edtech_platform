@@ -5,7 +5,7 @@
         "questionLabel": "Сұрақ:",
         "optionsLabel": "Нұсқалар:",
         "answerLabel": "Жауап:",
-        "answerHint": "— дұрыс нұсқаның әрпі (Ans: (A) да жұмыс істейді)",
+        "answerHint": "— дұрыс нұсқаның әрпі (Ans: (A) да жұмыс істейді; бірнеше дұрыс жауап болса, Ans: A, C)",
         "explanationLabel": "Түсініктеме:",
         "tagsLabel": "Тегтер:",
         "tagsHint": "— міндетті емес, үтірмен бөлінген",

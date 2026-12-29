@@ -24,7 +24,9 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -52,6 +54,9 @@ public class UploadDocxService {
 
     // Tag marker: "Tag:" or "Tags:" (case-insensitive).
     private static final Pattern TAG_PATTERN = Pattern.compile("(?i)^\\s*tags?:.*");
+
+    // One option letter in a comma-separated "Ans:" list, bracket and dot optional: "A", "(a)", "c.", "(C.)".
+    private static final Pattern LISTED_ANSWER_PATTERN = Pattern.compile("^\\(?\\s*([a-zA-Z])\\s*\\.?\\s*\\)?$");
 
     private boolean isQuestionLine(String text) {
         return QUESTION_PATTERN.matcher(text).matches();
@@ -159,19 +164,21 @@ public class UploadDocxService {
                 }
             }
 
-            // Extract answer (accepts "Ans: a", "Ans: A", "Ans: (B)").
+            // Extract answer (accepts "Ans: a", "Ans: A", "Ans: (B)"); option letters separated by
+            // commas ("Ans: A, C") make it a multiple-correct question.
             if (i + 1 < paragraphs.size() && isAnswerLine(paragraphs.get(i + 1).text().trim())) {
                 i++;
                 String contentAfterAns = paragraphs.get(i).text().trim().substring("Ans:".length()).trim();
+                List<Integer> answerIds = getAnswerIds(contentAfterAns);
+                String questionType = answerIds.size() > 1 ? QuestionTypes.MCQM.name() : QuestionTypes.MCQS.name();
                 MCQEvaluationDTO mcqEvaluation = new MCQEvaluationDTO();
-                mcqEvaluation.setType(QuestionTypes.MCQS.name());
-                question.setQuestionType(QuestionTypes.MCQS.name());
+                mcqEvaluation.setType(questionType);
+                question.setQuestionType(questionType);
                 MCQEvaluationDTO.MCQData mcqData = new MCQEvaluationDTO.MCQData();
 
-                Integer answerId = getAnswerId(contentAfterAns);
-                if (answerId != null) {
+                if (!answerIds.isEmpty()) {
                     try {
-                        mcqData.setCorrectOptionIds(List.of(answerId.toString()));
+                        mcqData.setCorrectOptionIds(answerIds.stream().map(String::valueOf).toList());
                         mcqEvaluation.setData(mcqData);
                         question.setAutoEvaluationJson(questionEvaluationService.setEvaluationJson(mcqEvaluation));
                         question.setParsedEvaluationObject(EvaluationJsonToMapConverter.convertJsonToMap(question.getAutoEvaluationJson()));
@@ -269,6 +276,33 @@ public class UploadDocxService {
     private String cleanHtmlTags(String input, String regex) {
         if (input == null) return null;
         return input.replaceAll("(?i)</?(p|strong)>", "").replaceAll(regex, "");
+    }
+
+    // A comma-separated list of option letters ("A, C", "(a), (c)") names every correct option.
+    // Any other answer line is read exactly as before, by getAnswerId.
+    private List<Integer> getAnswerIds(String text) {
+        List<Integer> listed = getListedAnswerIds(text);
+        if (listed != null) {
+            return listed;
+        }
+        Integer answerId = getAnswerId(text);
+        return answerId == null ? List.of() : List.of(answerId);
+    }
+
+    // Zero-based indexes of a comma-separated list of option letters, or null when the text is not such a list.
+    private List<Integer> getListedAnswerIds(String text) {
+        if (text == null || !text.contains(",")) {
+            return null;
+        }
+        Set<Integer> ids = new LinkedHashSet<>();
+        for (String part : text.replace('\u00A0', ' ').split(",")) {
+            Matcher letter = LISTED_ANSWER_PATTERN.matcher(part.trim());
+            if (!letter.matches()) {
+                return null;
+            }
+            ids.add(Character.toLowerCase(letter.group(1).charAt(0)) - 'a');
+        }
+        return new ArrayList<>(ids);
     }
 
     private Integer getAnswerId(String text) {

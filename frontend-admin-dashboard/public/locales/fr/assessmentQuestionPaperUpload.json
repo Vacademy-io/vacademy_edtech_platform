@@ -5,7 +5,7 @@
         "questionLabel": "Question :",
         "optionsLabel": "Options :",
         "answerLabel": "Réponse :",
-        "answerHint": "— la lettre de la bonne option (Ans : (A) fonctionne aussi)",
+        "answerHint": "— la lettre de la bonne option (Ans: (A) fonctionne aussi ; plusieurs bonnes réponses : Ans: A, C)",
         "explanationLabel": "Explication :",
         "tagsLabel": "Tags :",
         "tagsHint": "— facultatif, séparés par des virgules",

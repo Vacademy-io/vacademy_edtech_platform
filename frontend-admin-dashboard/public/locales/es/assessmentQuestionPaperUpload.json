@@ -5,7 +5,7 @@
         "questionLabel": "Question:",
         "optionsLabel": "Options:",
         "answerLabel": "Answer:",
-        "answerHint": "— la letra de la opción correcta (Ans: (A) también funciona)",
+        "answerHint": "— la letra de la opción correcta (Ans: (A) también funciona; si hay varias correctas, Ans: A, C)",
         "explanationLabel": "Explanation:",
         "tagsLabel": "Tags:",
         "tagsHint": "— opcional, separadas por comas",

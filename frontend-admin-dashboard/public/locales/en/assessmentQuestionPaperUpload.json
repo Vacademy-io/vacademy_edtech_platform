@@ -5,7 +5,7 @@
         "questionLabel": "Question:",
         "optionsLabel": "Options:",
         "answerLabel": "Answer:",
-        "answerHint": "— the correct option's letter (Ans: (A) also works)",
+        "answerHint": "— the correct option's letter (Ans: (A) also works; for more than one correct, Ans: A, C)",
         "explanationLabel": "Explanation:",
         "tagsLabel": "Tags:",
         "tagsHint": "— optional, comma-separated",

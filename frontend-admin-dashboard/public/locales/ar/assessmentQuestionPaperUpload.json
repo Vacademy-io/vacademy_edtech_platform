@@ -5,7 +5,7 @@
         "questionLabel": "السؤال:",
         "optionsLabel": "الخيارات:",
         "answerLabel": "الإجابة:",
-        "answerHint": "— حرف الخيار الصحيح (تعمل أيضًا Ans: (A))",
+        "answerHint": "— حرف الخيار الصحيح (تعمل أيضًا Ans: (A)؛ ولأكثر من إجابة صحيحة Ans: A, C)",
         "explanationLabel": "الشرح:",
         "tagsLabel": "الوسوم:",
         "tagsHint": "— اختياري، مفصول بفواصل",

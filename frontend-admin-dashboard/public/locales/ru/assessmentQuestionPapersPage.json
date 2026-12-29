@@ -116,7 +116,7 @@
             "options": "Варианты",
             "optionsRule": "(a.) (b.) (c.) (d.) — по одному на строке",
             "answer": "Ответ",
-            "answerRule": "Ans: B — двоеточие обязательно",
+            "answerRule": "Ans: B — двоеточие обязательно. Несколько правильных: Ans: A, C",
             "explanation": "Объяснение",
             "explanationRule": "Exp: — необязательно",
             "tags": "Теги",
