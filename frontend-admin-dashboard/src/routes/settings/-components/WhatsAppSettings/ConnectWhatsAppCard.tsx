@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -47,6 +47,8 @@ function ConnectNumber({ status, onChanged }: Props) {
     const [sdkFailed, setSdkFailed] = useState(false);
     const [attempt, setAttempt] = useState(0);
     const [busy, setBusy] = useState(false);
+    const [windowOpen, setWindowOpen] = useState(false);
+    const clicks = useRef(0);
     const [problem, setProblem] = useState<string | null>(null);
     const [pinSession, setPinSession] = useState<string | null>(null);
     const [pin, setPin] = useState('');
@@ -94,7 +96,12 @@ function ConnectNumber({ status, onChanged }: Props) {
         setProblem(null);
         setPinSession(null);
         setBusy(true);
+        setWindowOpen(true);
+        const click = ++clicks.current;
         openEmbeddedSignup(sdk, status.config_id, phoneApp).then((outcome) => {
+            // Given up on with "Try again": only a finished sign-up still counts.
+            if (click !== clicks.current && outcome.kind !== 'granted') return;
+            setWindowOpen(false);
             if (outcome.kind === 'granted') {
                 void settle(() =>
                     completeWhatsAppConnect({
@@ -114,6 +121,13 @@ function ConnectNumber({ status, onChanged }: Props) {
                     : t('connect.cancelled')
             );
         });
+    };
+
+    // Facebook never answers when the browser blocked its window.
+    const giveUpOnWindow = () => {
+        clicks.current++;
+        setWindowOpen(false);
+        setBusy(false);
     };
 
     const sendPin = () => {
@@ -178,6 +192,15 @@ function ConnectNumber({ status, onChanged }: Props) {
                             disabled={!sdk || busy}
                             onClick={() => start(false)}
                         />
+                    </div>
+                )}
+
+                {windowOpen && (
+                    <div className="flex flex-wrap items-center gap-3">
+                        <p className="text-sm text-muted-foreground">{t('connect.windowHint')}</p>
+                        <MyButton buttonType="secondary" scale="small" onClick={giveUpOnWindow}>
+                            {t('connect.retry')}
+                        </MyButton>
                     </div>
                 )}
 

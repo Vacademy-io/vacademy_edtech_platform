@@ -2,6 +2,8 @@
 
 const SDK_URL = 'https://connect.facebook.net/en_US/sdk.js';
 const SDK_VERSION = 'v25.0';
+/** The script fetches a second one; without an answer by then it counts as blocked. */
+const SDK_WAIT_MS = 20000;
 /** The window's closing message can arrive just after the login callback. */
 const SESSION_INFO_WAIT_MS = 1500;
 
@@ -20,6 +22,7 @@ interface FacebookSdk {
 declare global {
     interface Window {
         FB?: FacebookSdk;
+        fbAsyncInit?: () => void;
     }
 }
 
@@ -52,18 +55,21 @@ export function loadFacebookSdk(appId: string): Promise<FacebookSdk> {
         script.src = SDK_URL;
         script.async = true;
         script.crossOrigin = 'anonymous';
-        script.onload = () => {
-            if (!window.FB) {
-                reject(new Error('Facebook script loaded without its API'));
-                return;
-            }
-            window.FB.init({ appId, version: SDK_VERSION, xfbml: false, autoLogAppEvents: false });
-            resolve(window.FB);
-        };
-        script.onerror = () => {
+        const fail = () => {
+            window.clearTimeout(timer);
             script.remove();
             reject(new Error('Facebook script could not be loaded'));
         };
+        const timer = window.setTimeout(fail, SDK_WAIT_MS);
+        // Not on the script's own load event: window.FB is then a stand-in whose login does nothing,
+        // and Facebook replaces it with the real one before calling this.
+        window.fbAsyncInit = () => {
+            if (!window.FB) return fail();
+            window.clearTimeout(timer);
+            window.FB.init({ appId, version: SDK_VERSION, xfbml: false, autoLogAppEvents: false });
+            resolve(window.FB);
+        };
+        script.onerror = fail;
         document.head.appendChild(script);
     });
     // A blocked or failed load must not stay remembered: the next try loads it again.

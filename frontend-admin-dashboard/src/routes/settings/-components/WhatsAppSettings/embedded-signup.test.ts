@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isFacebookOrigin, openEmbeddedSignup, parseSignupMessage } from './embedded-signup';
+import {
+    isFacebookOrigin,
+    loadFacebookSdk,
+    openEmbeddedSignup,
+    parseSignupMessage,
+} from './embedded-signup';
 
 const FB = 'https://www.facebook.com';
 const message = (event: string, data: Record<string, unknown> = {}) =>
@@ -55,6 +60,29 @@ describe('parseSignupMessage', () => {
     it('ignores everything else', () => {
         for (const raw of ['cb=1&x=2', '', null, 5, '{"type":"other"}'])
             expect(parseSignupMessage(FB, raw)).toBeNull();
+    });
+});
+
+describe('loadFacebookSdk', () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    it('loads again after a block, and hands out the real API, not the stand-in', async () => {
+        // Kept out of the page: the test browser refuses to load scripts.
+        const added = vi.spyOn(document.head, 'appendChild').mockImplementation((node) => node);
+        const blocked = loadFacebookSdk('1');
+        added.mock.lastCall?.[0].dispatchEvent(new Event('error'));
+        await expect(blocked).rejects.toThrow();
+
+        const standIn = { init: vi.fn(), login: vi.fn() };
+        const real = { init: vi.fn(), login: vi.fn() };
+        const loading = loadFacebookSdk('1');
+        window.FB = standIn;
+        added.mock.lastCall?.[0].dispatchEvent(new Event('load'));
+        window.FB = real;
+        window.fbAsyncInit?.();
+        expect(await loading).toBe(real);
+        expect(real.init).toHaveBeenCalledOnce();
+        expect(standIn.init).not.toHaveBeenCalled();
     });
 });
 

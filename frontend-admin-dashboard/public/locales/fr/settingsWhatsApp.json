@@ -125,6 +125,7 @@
         "connectedToast": "WhatsApp est connecté",
         "failed": "WhatsApp n’a pas pu être connecté. Veuillez réessayer.",
         "cancelled": "La fenêtre Facebook a été fermée avant la dernière étape. Rien n’a été modifié.",
+        "windowHint": "Continuez dans la fenêtre Facebook. Si aucune fenêtre ne s’est ouverte, autorisez les fenêtres pop-up pour ce site et réessayez.",
         "otherAddress": "Pour vous connecter, ouvrez cette page sur {{address}}.",
         "scriptBlocked": "Facebook n’a pas pu être chargé. Un bloqueur de publicités l’empêche peut-être.",
         "retry": "Réessayer",

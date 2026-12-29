@@ -97,6 +97,18 @@ describe('ConnectWhatsAppCard', () => {
         });
     });
 
+    it('can be tried again when the browser blocked the window', async () => {
+        signup.openEmbeddedSignup.mockReturnValueOnce(new Promise(() => {}));
+        api.completeWhatsAppConnect.mockResolvedValue({ state: 'CONNECTED' });
+        show(offered());
+        await clickConnect();
+        expect(await screen.findByText('connect.windowHint')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'connect.retry' }));
+        expect(screen.queryByText('connect.windowHint')).toBeNull();
+        await clickConnect();
+        await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    });
+
     it("shows the server's reason", async () => {
         api.completeWhatsAppConnect.mockRejectedValue({ response: { data: { ex: 'In use' } } });
         show(offered());
