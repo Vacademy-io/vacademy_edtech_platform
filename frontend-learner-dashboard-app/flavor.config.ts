@@ -395,4 +395,11 @@ export const flavorConfig: FlavorConfigs = {
     domain: "vacademy.io",
     subdomain: "fassoacademy",
   },
+
+  // The EduMall Android app (pro.theedumall.com), existing Play listing
+  "co.tarly.glzkf": {
+    appName: "The EduMall",
+    domain: "theedumall.com",
+    subdomain: "pro",
+  },
 };
