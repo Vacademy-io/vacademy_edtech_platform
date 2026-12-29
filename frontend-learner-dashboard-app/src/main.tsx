@@ -9,6 +9,7 @@ import RootNotFoundComponent from "./components/core/default-not-found";
 import RootPendingComponent from "./components/core/default-pending";
 import "./index.css";
 import { installScrollReset } from "./lib/scroll-reset";
+import { installStaticPageLinks } from "./lib/static-site";
 import { ThemeProvider as ColorThemeProvider } from "./providers/theme/theme-provider";
 import { ThemeProvider as ModeThemeProvider } from "./providers/theme-provider";
 import { SidebarProvider } from "./components/ui/sidebar";
@@ -280,6 +281,7 @@ const router = createRouter({
 registerAppRoutePaths(Object.keys(router.routesByPath));
 
 installScrollReset(router);
+installStaticPageLinks(router.history);
 
 // Real-user speed numbers, from a sampled fraction of sessions. First-party only and
 // no identifiers: see the header of learner-rum.ts.

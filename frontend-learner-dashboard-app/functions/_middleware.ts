@@ -53,6 +53,7 @@ import {
 import { isMissingPage, type Lookup, type SitePage } from "../src/routes/$tagName/-utils/edge-missing-page";
 import { IMAGE_SIZES } from "../src/routes/$tagName/-components/commerce/logic/media";
 import { isCommerceReservedSegment } from "../src/routes/$tagName/-components/commerce/routes";
+import { isHiddenFromSearch, staticSiteOf, staticTarget, type StaticTarget } from "../src/lib/static-site";
 import type { Category, ProductDetail, ProductList } from "../src/routes/$tagName/-components/commerce/api/types";
 
 // Search Console's URL-inspection and site-verification fetchers do not call
@@ -592,6 +593,17 @@ async function serveSitemap(
   // on the site's own root: the API reports them under the site's address.
   if (catalogue.shop && rootMounted) {
     entries.push(...(await shopSitemapEntries(backendBase, branding.instituteId, catalogue.shop, url.origin)));
+  }
+  // Pages served as the institute's own files (see src/lib/static-site.ts); the builder may
+  // hold a page of the same address, which is then listed once.
+  const files = rootMounted ? staticSiteOf(hostname) : null;
+  if (files) {
+    const same = (loc: string) => loc.replace(/\/+$/, "").toLowerCase();
+    const listed = new Set(entries.map((e) => same(e.loc)));
+    for (const page of files.pages) {
+      const loc = `${url.origin}${page}`;
+      if (!listed.has(same(loc))) entries.push({ loc, freq: "weekly", priority: "0.7" });
+    }
   }
   const body =
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
@@ -1665,7 +1677,46 @@ function fileOrNotFound(response: Response): Response {
   });
 }
 
+// ── Websites served as the institute's own files (src/lib/static-site.ts) ───
+
+/** Past this a page is answered by the app instead. */
+const STATIC_FILE_DEADLINE_MS = 5000;
+
+/** The file, or null when the app should answer (the files are down, or have no such page). */
+async function serveStaticFile(request: Request, target: StaticTarget): Promise<Response | null> {
+  const headersIn = new Headers();
+  for (const name of ["accept", "range", "if-none-match", "if-modified-since"]) {
+    const value = request.headers.get(name);
+    if (value) headersIn.set(name, value);
+  }
+  // The deadline is for the answer to start: a video may take longer than that to arrive.
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), STATIC_FILE_DEADLINE_MS);
+  let file: Response;
+  try {
+    file = await fetch(target.url, { method: request.method, headers: headersIn, redirect: "manual", signal: abort.signal });
+  } catch {
+    return target.kind === "asset" ? new Response("Not available\n", { status: 502, headers: { "cache-control": "no-store" } }) : null;
+  } finally {
+    clearTimeout(timer);
+  }
+  if (target.kind === "page" && !file.ok && file.status !== 304) return null;
+  const headers = new Headers(file.headers);
+  // The project's own address is hidden from search engines; the institute's domain is not.
+  headers.delete("x-robots-tag");
+  return new Response(file.body, { status: file.status, statusText: file.statusText, headers });
+}
+
 export const onRequest: PagesFunction = async (context) => {
+  const response = await answer(context);
+  const { hostname, pathname } = new URL(context.request.url);
+  if (!isHiddenFromSearch(hostname, pathname)) return response;
+  const hidden = new Response(response.body, response);
+  hidden.headers.set("x-robots-tag", "noindex");
+  return hidden;
+};
+
+const answer: PagesFunction = async (context) => {
   // An uncaught fault or a CPU-limit kill in this worker serves the static asset instead of
   // an error page. (Absent in tests and in older runtimes, hence the guard.)
   try {
@@ -1706,6 +1757,13 @@ export const onRequest: PagesFunction = async (context) => {
   }
   if (url.pathname === "/llms.txt" || url.pathname.startsWith("/.well-known/")) {
     return fileOrNotFound(await context.next());
+  }
+
+  // Before anything of the app's: these addresses are files for every visitor and crawler.
+  if (request.method === "GET" || request.method === "HEAD") {
+    const target = staticTarget(url);
+    const file = target && (await serveStaticFile(request, target));
+    if (file) return file;
   }
 
   // A shop's product and collection pages (head tags for every visitor) and
