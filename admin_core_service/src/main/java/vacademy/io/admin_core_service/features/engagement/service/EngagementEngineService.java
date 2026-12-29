@@ -63,6 +63,10 @@ public class EngagementEngineService {
     @Autowired(required = false)
     private EngagementAssetService assetService;
 
+    /** Field-injected for the same reason; counsellors picked for interested leads (their list and pool). */
+    @Autowired(required = false)
+    private EngagementInterestedCounsellors interestedCounsellors;
+
     @Transactional
     public EngagementEngine create(CreateEngineRequest req, String instituteId, String createdBy) {
         if (req.getName() == null || req.getName().isBlank()) {
@@ -98,6 +102,8 @@ public class EngagementEngineService {
         }
         engine.setCreatedBy(createdBy);
         engine = engineRepository.save(engine);
+        // The list and pool for picked counsellors are keyed by the engine's id, so they follow the first save.
+        if (applyInterestedCounsellors(engine, instituteId, createdBy)) engine = engineRepository.save(engine);
 
         EngagementPromptVersion v1 = new EngagementPromptVersion();
         v1.setEngineId(engine.getId());
@@ -504,6 +510,7 @@ public class EngagementEngineService {
             audienceChanged = !sameJson(audience, engine.getAudience());
             engine.setAudience(audience);
         }
+        if (req.getChannels() != null) applyInterestedCounsellors(engine, instituteId, editedBy);
         engine = engineRepository.save(engine);
         if (audienceChanged && memberRepository.countByEngineIdAndStatus(engine.getId(), "ACTIVE") > 0) {
             enrollAndReconcile(engine.getId(), instituteId);
@@ -602,6 +609,22 @@ public class EngagementEngineService {
      * carries a lead's name, phone and message, so an id from another institute (or a learner) is
      * refused rather than trusted. If the auth service can't answer, nothing is accepted.
      */
+    /**
+     * "Give interested leads to: these counsellors": checks they are the institute's staff, then sets up
+     * the engine's own interested list and round-robin pool and points the channels at the list.
+     *
+     * @return true when the channels changed
+     */
+    private boolean applyInterestedCounsellors(EngagementEngine engine, String instituteId, String byUserId) {
+        List<String> counsellors = EngagementInterestedCounsellors.ids(engine.getChannels());
+        if (counsellors.isEmpty() || interestedCounsellors == null) return false;
+        validNotifyUsersJson(counsellors, instituteId);
+        String channels = interestedCounsellors.apply(engine, engine.getChannels(), byUserId);
+        if (sameJson(channels, engine.getChannels())) return false;
+        engine.setChannels(channels);
+        return true;
+    }
+
     private String validNotifyUsersJson(List<String> ids, String instituteId) {
         List<String> clean = ids.stream().filter(i -> i != null && !i.isBlank()).map(String::trim).distinct().toList();
         if (clean.size() > MAX_NOTIFY_USERS) {
