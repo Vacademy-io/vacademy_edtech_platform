@@ -15,6 +15,13 @@
         "text": "Check your internet connection and try again.",
         "retry": "Try again"
     },
+    "detail": {
+        "attention": "Needs attention now",
+        "good": "What went well",
+        "chapters": "Chapters",
+        "showAll": "Show all {{total}}",
+        "tooFew": "Too few to say"
+    },
     "opportunity": "Your biggest opportunity",
     "next_one": "One thing to do in {{year}}",
     "next_other": "{{count}} things to do in {{year}}",

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { LearnerStories } from './-components/LearnerStories';
 import { ReviewPage } from './-components/ReviewPage';
@@ -16,7 +17,8 @@ export const Route = createLazyFileRoute('/year-review/')({
 
 function YearReviewPage() {
     return (
-        <LayoutContainer>
+        // Clipped, not hidden: a hidden overflow would keep the list of chapters from sticking.
+        <LayoutContainer className="overflow-x-clip">
             <YearReviewContent />
         </LayoutContainer>
     );
@@ -65,7 +67,12 @@ function YearReviewContent() {
             <Helmet>
                 <title>{t('pageTitle')}</title>
             </Helmet>
-            <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 pb-16">
+            <div
+                className={cn(
+                    'mx-auto flex w-full flex-col gap-10 pb-16',
+                    review.review.detail ? 'max-w-6xl' : 'max-w-5xl'
+                )}
+            >
                 <ReviewPage
                     review={review.review}
                     theme={review.learners.theme}

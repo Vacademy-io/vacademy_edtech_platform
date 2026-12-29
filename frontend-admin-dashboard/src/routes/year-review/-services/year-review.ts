@@ -12,15 +12,80 @@ import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
  */
 export type DataPoint = [label: string, value: number];
 
+/** Null: too few to say. The third is what is inside a column, or a remark beside a bar. */
+export type ChartPoint = [label: string, value: number | null, extra?: number | string];
+
 export interface ReviewChart {
     kind: 'columns' | 'bars';
     title: string;
     note?: string;
     /** What is counted, for the tooltip: "students". */
     unit?: string;
-    data: DataPoint[];
+    data: ChartPoint[];
     /** Labels whose value is written on the chart, besides the highest. */
     mark?: string[];
+    /** Names of the rest and of the part, for columns that show a part of each value. */
+    legend?: [rest: string, part: string];
+    /** The part is something to worry about: missed calls. */
+    warn?: boolean;
+    percent?: boolean;
+    decimals?: number;
+    suffix?: string;
+}
+
+export interface ReviewTable {
+    kind: 'table';
+    title: string;
+    note?: string;
+    head: string[];
+    rows: (string | number)[][];
+    /** Cells that stand out, as [row, column]. */
+    hot?: [row: number, column: number][];
+    /** Only this many rows until the reader asks for all. */
+    first?: number;
+}
+
+export type DetailBlock =
+    | ReviewChart
+    | ReviewTable
+    | { kind: 'pair'; blocks: DetailBlock[] }
+    | { kind: 'note'; text: string }
+    | { kind: 'alert'; title: string; text: string }
+    | { kind: 'list'; items: string[] }
+    | {
+          kind: 'timeline';
+          items: {
+              date: string;
+              title: string;
+              text: string;
+              link?: { label: string; url: string };
+          }[];
+      }
+    | { kind: 'plan'; items: { title: string; text: string; value: string; unit: string }[] };
+
+export interface Finding {
+    /** The id of the chapter that tells more. */
+    chapter: string;
+    value: string;
+    text: string;
+}
+
+export interface Chapter {
+    id: string;
+    /** The short name, for the list of chapters. */
+    nav: string;
+    title: string;
+    text?: string;
+    blocks: DetailBlock[];
+}
+
+/** The long version of the review, for the institutes that have one. */
+export interface ReviewDetail {
+    title: string;
+    lead: string;
+    attention: Finding[];
+    good: Finding[];
+    chapters: Chapter[];
 }
 
 export interface InstituteReview {
@@ -34,6 +99,8 @@ export interface InstituteReview {
     /** The monthly numbers: every series has the same months. */
     table: { title: string; data: DataPoint[] }[];
     note: string;
+    /** When present it is shown in place of everything above but the period. */
+    detail?: ReviewDetail;
 }
 
 /** The institute's own look, the same one its learners see. */

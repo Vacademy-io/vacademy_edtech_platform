@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/table';
 import { formatCount, type InstituteReview, type ReviewTheme } from '../-services/year-review';
 import { Chart } from './Charts';
+import { DetailedReview } from './DetailedReview';
 
 const HEADING = 'text-h3 font-semibold text-neutral-700';
 
@@ -23,6 +24,9 @@ export function ReviewPage({
     year: number;
 }) {
     const { t } = useTranslation('yearReview');
+    if (review.detail) {
+        return <DetailedReview detail={review.detail} period={review.period} theme={theme} />;
+    }
     return (
         <>
             <header className="flex flex-col gap-6">
