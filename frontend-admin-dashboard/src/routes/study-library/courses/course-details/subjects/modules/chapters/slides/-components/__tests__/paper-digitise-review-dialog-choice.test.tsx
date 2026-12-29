@@ -10,6 +10,11 @@ vi.mock('react-i18next', () => ({
     }),
 }));
 
+// The per-page price comes from the server; no institute (or network) in a unit test.
+vi.mock('@/components/common/ai-credits/useToolCostPreview', () => ({
+    useToolCostPreview: () => ({ rate: null }),
+}));
+
 /** One 6-mark question plus "answer any TWO of these three" 3-mark questions: out of 12, not 15. */
 const paper = (over: Partial<DigitisedPaper> = {}): DigitisedPaper => ({
     title: 'Literature',
