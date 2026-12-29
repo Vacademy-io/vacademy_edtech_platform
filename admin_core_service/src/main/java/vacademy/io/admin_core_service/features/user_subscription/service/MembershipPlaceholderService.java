@@ -41,7 +41,7 @@ public class MembershipPlaceholderService {
     /** Every key this service fills; the notification service asks for these by name. */
     public static final List<String> KEYS = List.of(
             "learner_name", "first_name", "last_name", "practice_name",
-            "expiry_date", "expiry_date_long", "subscription_link");
+            "expiry_date", "expiry_date_long", "subscription_link", "subscription_cancel_link");
 
     /** Plans a member can still see on the subscriptions page; ACTIVE wins when there are several. */
     private static final List<String> CANDIDATE_STATUSES = List.of(
@@ -100,7 +100,10 @@ public class MembershipPlaceholderService {
         // Human-readable form for learner-facing copy, e.g. "14 November 2026".
         values.put("expiry_date_long", formatEndDate(endDate, "d MMMM yyyy", zone));
         values.put("practice_name", resolveSubOrgName(plan != null ? plan.getSubOrgId() : null));
-        values.put("subscription_link", buildSubscriptionLink(user, instituteId));
+        values.put("subscription_link", buildSubscriptionLink(user, instituteId, ""));
+        // The cancel page. Templates used to write {{subscription_link}}/cancel, which breaks
+        // once the link carries a login code: /cancel lands inside the ?lc= value.
+        values.put("subscription_cancel_link", buildSubscriptionLink(user, instituteId, "/cancel"));
         return values;
     }
 
@@ -186,16 +189,17 @@ public class MembershipPlaceholderService {
     /**
      * The learner portal page where a member manages (and can cancel) their subscription:
      * {@code <portal>/subscriptions/<username>}, on the same host the learner's other portal
-     * links use.
+     * links use. {@code pathSuffix} (e.g. {@code /cancel}) goes before the login code.
      */
-    private String buildSubscriptionLink(UserDTO user, String instituteId) {
+    private String buildSubscriptionLink(UserDTO user, String instituteId, String pathSuffix) {
         if (user == null || !StringUtils.hasText(user.getUsername())) {
             return "";
         }
         try {
             return loginLinkCodes.onLink(learnerPortalAccessService.resolvePortalBaseUrl(instituteId, user.getId())
                     + "/subscriptions/"
-                    + URLEncoder.encode(user.getUsername(), StandardCharsets.UTF_8), instituteId, user.getId());
+                    + URLEncoder.encode(user.getUsername(), StandardCharsets.UTF_8)
+                    + pathSuffix, instituteId, user.getId());
         } catch (Exception e) {
             log.warn("Could not build subscription link for user {}: {}", user.getId(), e.getMessage());
             return "";

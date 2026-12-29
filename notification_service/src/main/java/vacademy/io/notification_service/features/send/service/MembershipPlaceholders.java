@@ -19,7 +19,7 @@ public final class MembershipPlaceholders {
     /** Every key admin-core returns, mirrored from MembershipPlaceholderService.KEYS. */
     public static final List<String> KEYS = List.of(
             "learner_name", "first_name", "last_name", "practice_name",
-            "expiry_date", "expiry_date_long", "subscription_link");
+            "expiry_date", "expiry_date_long", "subscription_link", "subscription_cancel_link");
 
     /**
      * Keys whose presence in a message is worth a call to admin-core. first_name / last_name
@@ -27,7 +27,8 @@ public final class MembershipPlaceholders {
      * so on their own they must not cost a lookup on every send.
      */
     private static final List<String> LOOKUP_KEYS = List.of(
-            "learner_name", "practice_name", "expiry_date", "expiry_date_long", "subscription_link");
+            "learner_name", "practice_name", "expiry_date", "expiry_date_long", "subscription_link",
+            "subscription_cancel_link");
 
     /** True when any of the texts carries a membership token that needs admin-core. */
     public static boolean usedIn(String... texts) {

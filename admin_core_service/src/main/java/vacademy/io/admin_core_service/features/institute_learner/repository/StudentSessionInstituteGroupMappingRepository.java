@@ -233,6 +233,10 @@ public interface StudentSessionInstituteGroupMappingRepository
    * single workflow greeted both with one wording — SuchBliss was telling paying members
    * their free trial was ending. Filtered by the {@code trialOnly} param in
    * {@code QueryServiceImpl.getUpcomingAutopayCharges}, which defaults to returning both.
+   *
+   * <p>{@code email} is the member address. A username is not always an email address, so
+   * a send node that only had the username reached nobody. It is the last column so the
+   * earlier positions stay fixed.
    */
   @Query(value = """
       SELECT DISTINCT ON (up.id)
@@ -244,7 +248,8 @@ public interface StudentSessionInstituteGroupMappingRepository
           up.next_charge_at AS next_charge_at,
           up.end_date AS end_date,
           to_char(up.next_charge_at, 'DD Mon YYYY') AS charge_date_label,
-          up.is_trial AS is_trial
+          up.is_trial AS is_trial,
+          s.email AS email
       FROM user_plan up
       JOIN student_session_institute_group_mapping ssigm
         ON ssigm.user_plan_id = up.id AND ssigm.status = 'ACTIVE'

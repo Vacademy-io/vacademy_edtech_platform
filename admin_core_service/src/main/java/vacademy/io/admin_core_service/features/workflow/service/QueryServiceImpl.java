@@ -295,6 +295,8 @@ public class QueryServiceImpl implements QueryNodeHandler.QueryService {
                 item.put("endDate", row[6]);
                 item.put("chargeDate", row[7] != null ? String.valueOf(row[7]) : "");
                 item.put("isTrial", isTrial);
+                // The member address. SEND_EMAIL reads 'email'; a username is not always one.
+                item.put("email", row.length > 9 && row[9] != null ? String.valueOf(row[9]) : "");
                 autopayDueList.add(item);
             }
             autopayDueList = withoutFeeHeld(autopayDueList, params.get("instituteId"));

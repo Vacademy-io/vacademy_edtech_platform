@@ -99,6 +99,18 @@ class UnifiedSendMembershipPlaceholdersTest {
     }
 
     @Test
+    @DisplayName("the cancel link is its own tag, so the login code stays at the end of it")
+    void fillsCancelLinkAlone() {
+        when(adminCore.getMembershipPlaceholders(eq(INSTITUTE), anyList())).thenReturn(Map.of(USER, Map.of(
+                "subscription_cancel_link", "https://learner.example.com/subscriptions/member%40example.com/cancel?lc=CODE")));
+
+        String body = sentBody("<a href=\"{{subscription_cancel_link}}\">cancel</a>", Map.of());
+
+        assertThat(body).isEqualTo(
+                "<a href=\"https://learner.example.com/subscriptions/member%40example.com/cancel?lc=CODE\">cancel</a>");
+    }
+
+    @Test
     @DisplayName("a value the caller supplied wins; a blank one is filled")
     void callerValueWinsUnlessBlank() {
         when(adminCore.getMembershipPlaceholders(eq(INSTITUTE), anyList())).thenReturn(Map.of(USER, Map.of(

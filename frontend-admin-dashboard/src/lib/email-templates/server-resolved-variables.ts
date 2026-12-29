@@ -11,6 +11,7 @@ export const SERVER_RESOLVED_EMAIL_VARIABLES = [
     'expiry_date',
     'expiry_date_long',
     'subscription_link',
+    'subscription_cancel_link',
 ] as const;
 
 export function isServerResolvedEmailVariable(key: string): boolean {
