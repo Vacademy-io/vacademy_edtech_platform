@@ -16,12 +16,15 @@ import vacademy.io.admin_core_service.features.live_session.enums.NotificationTy
 import vacademy.io.admin_core_service.features.live_session.enums.LinkType;
 import vacademy.io.admin_core_service.features.live_session.enums.LiveSessionStatus;
 import vacademy.io.admin_core_service.features.live_session.util.TimezoneNormalizer;
+import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.features.live_session.provider.manager.BbbHostView;
 import vacademy.io.admin_core_service.features.live_session.repository.LiveSessionRepository;
 import vacademy.io.admin_core_service.features.live_session.repository.SessionScheduleRepository;
 import vacademy.io.admin_core_service.features.live_session.repository.ScheduleNotificationRepository;
 import vacademy.io.admin_core_service.features.workflow.enums.WorkflowTriggerEvent;
 import vacademy.io.admin_core_service.features.workflow.service.WorkflowTriggerService;
 import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 
 import java.sql.Date;
 import java.sql.Time;
@@ -600,6 +603,22 @@ public class Step1Service {
         }
     }
 
+    /**
+     * Who may set a class's own "what the host can see" values: an ADMIN of the class's institute
+     * or Vacademy support, the same people who may write its LIVE_SESSION_SETTING default.
+     */
+    static boolean mayChooseHostView(CustomUserDetails user, String instituteId) {
+        if (InstituteAccessValidator.isAdminPrincipalOf(user, instituteId)) {
+            return true;
+        }
+        try {
+            SuperAdminAuthUtil.requireSuperAdmin(user);
+            return true;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     private void updateSessionFields(LiveSession session, LiveSessionStep1RequestDTO request, CustomUserDetails user) {
         if (request.getTitle() != null)
             session.setTitle(request.getTitle());
@@ -663,6 +682,11 @@ public class Step1Service {
 
         // Save BBB meeting config as JSON
         if (request.getBbbConfig() != null) {
+            // What the host may see about the students is the institute admin's choice, as is its
+            // Live Class default: from anyone else the class keeps what it already had.
+            if (!mayChooseHostView(user, session.getInstituteId())) {
+                BbbHostView.keepStoredChoice(request.getBbbConfig(), session.getBbbConfigJson());
+            }
             try {
                 session.setBbbConfigJson(new com.fasterxml.jackson.databind.ObjectMapper()
                         .writeValueAsString(request.getBbbConfig()));

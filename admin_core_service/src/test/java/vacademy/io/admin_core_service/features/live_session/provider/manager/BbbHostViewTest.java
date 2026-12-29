@@ -215,4 +215,27 @@ class BbbHostViewTest {
         assertFalse(url.contains("data-test"));
         assertTrue(url.contains("userdata-bbb_custom_style=" + BbbMeetingManager.bbbThemeStyle("#1A73E8") + "&"));
     }
+
+    @Test
+    @DisplayName("keepStoredChoice: request values replaced by the stored ones (unset when none)")
+    void keepStoredChoice() {
+        vacademy.io.admin_core_service.features.live_session.dto.LiveSessionStep1RequestDTO.BbbConfigDTO cfg =
+                new vacademy.io.admin_core_service.features.live_session.dto.LiveSessionStep1RequestDTO.BbbConfigDTO();
+        cfg.setHostShowParticipantList(true);
+        cfg.setHostShowParticipantCount(true);
+        cfg.setDisableCam(true);
+        BbbHostView.keepStoredChoice(cfg,
+                "{\"host_show_participant_list\":false,\"host_show_participant_count\":true}");
+        assertEquals(Boolean.FALSE, cfg.getHostShowParticipantList());
+        assertEquals(Boolean.TRUE, cfg.getHostShowParticipantCount());
+        assertEquals(Boolean.TRUE, cfg.getDisableCam());
+
+        BbbHostView.keepStoredChoice(cfg, "{\"record\":true}");
+        assertEquals(null, cfg.getHostShowParticipantList());
+        assertEquals(null, cfg.getHostShowParticipantCount());
+
+        cfg.setHostShowParticipantList(true);
+        BbbHostView.keepStoredChoice(cfg, "{\"host_show_participant_list\":\"true\"}");
+        assertEquals(null, cfg.getHostShowParticipantList());
+    }
 }
