@@ -1421,6 +1421,32 @@ html, body {
 .dark [data-catalogue-theme] button[role="combobox"].border-input[data-placeholder] {
   color: hsl(var(--catalogue-text-muted));
 }
+/* The rules above need `dark` on, or above, the theme element. A lead form that
+   opts into appearance="dark" puts the class on its own section, inside the
+   theme element, so the same re-point is repeated for that case: the select's
+   text and placeholder, and the phone field, which bootstrap.css paints white. */
+[data-catalogue-theme] .dark button[role="combobox"].border-input {
+  border-color: hsl(var(--catalogue-border));
+  color: hsl(var(--catalogue-text-primary));
+}
+[data-catalogue-theme] .dark button[role="combobox"].border-input[data-placeholder] {
+  color: hsl(var(--catalogue-text-muted));
+}
+[data-catalogue-theme] .dark .react-tel-input.react-tel-input .form-control {
+  background-color: transparent;
+  border-color: hsl(var(--catalogue-border));
+  color: hsl(var(--catalogue-text-primary));
+}
+[data-catalogue-theme] .dark .react-tel-input.react-tel-input .form-control::placeholder {
+  color: hsl(var(--catalogue-text-muted));
+}
+[data-catalogue-theme] .dark .react-tel-input.react-tel-input .flag-dropdown {
+  background-color: transparent;
+  border-color: hsl(var(--catalogue-border));
+}
+[data-catalogue-theme] .dark .react-tel-input.react-tel-input .selected-flag {
+  background-color: transparent;
+}
 /* Native select popups inherit the page background on most platforms; give the
    options an explicit surface so they are not white-on-white. */
 [data-catalogue-theme].dark select option,
