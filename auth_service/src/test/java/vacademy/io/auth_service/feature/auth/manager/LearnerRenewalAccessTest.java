@@ -17,6 +17,8 @@ import vacademy.io.common.auth.entity.Role;
 import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.entity.UserRole;
 import vacademy.io.common.auth.repository.UserPermissionRepository;
+import vacademy.io.common.auth.repository.UserRoleRepository;
+import vacademy.io.common.auth.service.UserRoleService;
 import vacademy.io.common.auth.service.JwtService;
 import vacademy.io.common.auth.service.RefreshTokenService;
 import vacademy.io.common.exceptions.ExpiredTokenException;
@@ -42,6 +44,7 @@ class LearnerRenewalAccessTest {
     @Mock RefreshTokenService refreshTokenService;
     @Mock UserPermissionRepository userPermissionRepository;
     @Mock UserSessionService userSessionService;
+    @Mock UserRoleRepository userRoleRepository;
     @Mock JwtService jwtService;
 
     @InjectMocks LearnerAuthManager manager;
@@ -75,7 +78,9 @@ class LearnerRenewalAccessTest {
     }
 
     private RefreshTokenRequestDTO requestOf(UserRole... rows) {
-        user.setRoles(new HashSet<>(List.of(rows)));
+        when(userRoleRepository.findByUser(user)).thenReturn(List.of(rows));
+        // The entity's own set holds only the rows that still grant access.
+        user.setRoles(new HashSet<>(List.of(rows).stream().filter(UserRoleService::grantsAccess).toList()));
         RefreshTokenRequestDTO request = new RefreshTokenRequestDTO();
         request.setToken("rt");
         return request;

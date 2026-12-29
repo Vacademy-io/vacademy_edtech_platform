@@ -719,7 +719,10 @@ public class LearnerAuthManager {
                                         List<UserRole> roles = user.getRoles().stream().toList();
                                         // As in AuthManager#refreshToken: no role that still grants access in any
                                         // institute, no renewal. An account without role rows keeps renewing.
-                                        if (!roles.isEmpty() && roles.stream().noneMatch(UserRoleService::grantsAccess)) {
+                                        // Read here, because User#getRoles leaves the ended rows out.
+                                        List<UserRole> everyRole = userRoleRepository.findByUser(user);
+                                        if (!everyRole.isEmpty()
+                                                        && everyRole.stream().noneMatch(UserRoleService::grantsAccess)) {
                                                 throw new ExpiredTokenException(
                                                                 "Your access has been removed. Please contact your institute.");
                                         }
