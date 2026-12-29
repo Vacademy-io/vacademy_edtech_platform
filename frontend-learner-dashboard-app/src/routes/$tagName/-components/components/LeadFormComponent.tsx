@@ -91,6 +91,11 @@ interface LeadFormProps {
    * Only fills an empty field, so anything the visitor already chose stays.
    */
   defaultValues?: Record<string, string>;
+  /**
+   * 'dark' draws the form with the dark colour tokens, for a page whose own
+   * look is dark. Off by default, so existing forms are unchanged.
+   */
+  appearance?: "light" | "dark";
 }
 
 interface FormFieldDef {
@@ -120,6 +125,7 @@ export const LeadFormComponent: React.FC<LeadFormProps> = ({
   onSubmitted,
   initialMessage,
   defaultValues,
+  appearance = "light",
 }) => {
   const { t } = useTranslation("coursePlayerB");
   // Field labels come live from the CRM campaign, so they are translated at
@@ -277,10 +283,10 @@ export const LeadFormComponent: React.FC<LeadFormProps> = ({
 
   const section = (children: React.ReactNode) =>
     variant === "embedded" ? (
-      <div>{children}</div>
+      <div className={appearance === "dark" ? "dark" : undefined}>{children}</div>
     ) : (
       <section
-        className="catalogue-section bg-catalogue-bg"
+        className={`catalogue-section bg-catalogue-bg${appearance === "dark" ? " dark" : ""}`}
         style={backgroundColor ? { backgroundColor } : undefined}
       >
         <div className="catalogue-shell-narrow">
