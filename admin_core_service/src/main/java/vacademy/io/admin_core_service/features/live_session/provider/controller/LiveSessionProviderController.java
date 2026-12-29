@@ -617,7 +617,8 @@ public class LiveSessionProviderController {
                 Boolean.TRUE.equals(sessionBbbConfig.get("disable_mic")), activenessToken,
                 Boolean.TRUE.equals(sessionBbbConfig.get("hide_whiteboard_on_join")),
                 hostFeedbackScheduleId,
-                BbbMeetingManager.cameraBackgroundNotOptedOut(sessionBbbConfig));
+                BbbMeetingManager.cameraBackgroundNotOptedOut(sessionBbbConfig),
+                sessionBbbConfig);
 
         // Mark attendance with join timestamp.
         // Note: LIVE_SESSION_START is NOT emitted from here. It's dispatched

@@ -132,6 +132,10 @@ public class LiveSessionStep1RequestDTO {
         // Layout the meeting starts in (see BbbMeetingLayout); "DEFAULT" or missing
         // follows the institute setting. Persisted as default_layout; read at create time.
         private String defaultLayout;
+        // Whether the host (moderator) sees students' names / count (see BbbHostView).
+        // Missing = the institute's Live Class setting, else visible. Read at join time.
+        private Boolean hostShowParticipantList;
+        private Boolean hostShowParticipantCount;
     }
 
     @Data
