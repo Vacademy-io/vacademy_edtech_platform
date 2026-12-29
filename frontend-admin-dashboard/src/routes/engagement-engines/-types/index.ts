@@ -70,6 +70,11 @@ export interface ChannelsExtras {
      * pool assigns the lead and the engine stops contacting it (backend EngagementInterestHandover).
      */
     interestedListId?: string;
+    /**
+     * Counsellors interested leads go to, in turn. The backend keeps the engine's own list and a
+     * round-robin pool of these people and sets interestedListId to it (EngagementInterestedCounsellors).
+     */
+    interestedCounsellorIds?: string[];
     /** Minutes a counsellor has to contact a handed-over lead before reminders, from the next opening (O6). */
     interestedContactMinutes?: number;
     /** CRM actions the engine may propose: a type, or {type, auto} once set to run on its own. */

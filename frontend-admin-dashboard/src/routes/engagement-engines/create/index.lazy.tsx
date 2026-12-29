@@ -434,8 +434,15 @@ function CreateEnginePage() {
     const [automations, setAutomations] = useState<Automations>({});
     // Booking page the engine books on when a lead asks for a meeting; '' = the engine doesn't book.
     const [bookingPageId, setBookingPageId] = useState('');
+    // Who an interested lead goes to: counsellors picked here (taken in turn), a lead list's pool, or nobody.
+    const [handoverTo, setHandoverTo] = useState<'COUNSELLORS' | 'LIST' | 'NONE'>('COUNSELLORS');
+    // Counsellors interested leads go to, in turn (the backend keeps their list and round-robin pool).
+    const [interestedCounsellorIds, setInterestedCounsellorIds] = useState<string[]>([]);
     // Lead list an interested lead moves to, so its counsellors take over; '' = interested replies stay in the inbox.
     const [interestedListId, setInterestedListId] = useState('');
+    const handsOverOn =
+        (handoverTo === 'COUNSELLORS' && interestedCounsellorIds.length > 0) ||
+        (handoverTo === 'LIST' && !!interestedListId);
     // Minutes a counsellor has to contact a handed-over lead before reminders start (from the next opening).
     const [contactMinutes, setContactMinutes] = useState(String(DEFAULT_CONTACT_MINUTES));
     const [crmActions, setCrmActions] = useState<CrmActionEntry[]>([]);
@@ -474,6 +481,7 @@ function CreateEnginePage() {
             exitOnMeetingBooked,
             bookingPageId: savedPage,
             interestedListId: savedInterestedList,
+            interestedCounsellorIds: savedCounsellors,
             interestedContactMinutes: savedContactMinutes,
             actions: savedActions,
             automations: savedAutomations,
@@ -484,6 +492,10 @@ function CreateEnginePage() {
         setAutomations(savedAutomations ?? {});
         setBookingPageId(savedPage ?? '');
         setInterestedListId(savedInterestedList ?? '');
+        setInterestedCounsellorIds(savedCounsellors ?? []);
+        setHandoverTo(
+            savedCounsellors?.length ? 'COUNSELLORS' : savedInterestedList ? 'LIST' : 'COUNSELLORS'
+        );
         setContactMinutes(String(savedContactMinutes ?? DEFAULT_CONTACT_MINUTES));
         setCrmActions(savedActions ?? []);
         const sel = safeParse<AudienceSelector[]>(e.audience, []);
@@ -790,12 +802,18 @@ function CreateEnginePage() {
             exitOnMeetingBooked: stopOnMeeting,
             automations,
             ...(bookingPageId ? { bookingPageId } : {}),
-            ...(interestedListId
+            // Counsellors: the backend sets interestedListId to the engine's own list for them.
+            ...(handoverTo === 'COUNSELLORS' && interestedCounsellorIds.length
                 ? {
-                      interestedListId,
+                      interestedCounsellorIds,
                       interestedContactMinutes: Number(contactMinutes) || DEFAULT_CONTACT_MINUTES,
                   }
-                : {}),
+                : handoverTo === 'LIST' && interestedListId
+                  ? {
+                        interestedListId,
+                        interestedContactMinutes: Number(contactMinutes) || DEFAULT_CONTACT_MINUTES,
+                    }
+                  : {}),
             actions: crmActions,
         };
         return {
@@ -1252,7 +1270,7 @@ function CreateEnginePage() {
                                 <ReplyModeChoice
                                     channel={c}
                                     value={cfg}
-                                    handsOver={!!interestedListId}
+                                    handsOver={handsOverOn}
                                     onChange={(patch) => toggleChannel(c, patch)}
                                 />
                             )}
@@ -1612,32 +1630,69 @@ function CreateEnginePage() {
                     <label className="mb-1 block text-subtitle font-regular">
                         {t('cadence.interestedList')}
                     </label>
-                    <SearchableSelect
-                        options={[
-                            { label: t('cadence.interestedListNone'), value: 'none' },
-                            ...(handoverListsPage?.content ?? [])
-                                // A list the engine itself works would keep the lead in the engine.
-                                .filter((c) => c.id && !audienceIds.includes(c.id as string))
-                                .map((c) => ({ label: c.campaign_name, value: c.id as string })),
-                            ...(interestedListId &&
-                            !(handoverListsPage?.content ?? []).some(
-                                (c) => c.id === interestedListId
-                            )
-                                ? [
-                                      {
-                                          label: listNames[interestedListId] ?? interestedListId,
-                                          value: interestedListId,
-                                      },
-                                  ]
-                                : []),
-                        ]}
-                        value={interestedListId || 'none'}
-                        onChange={(v) => setInterestedListId(v === 'none' ? '' : v)}
-                    />
-                    <p className="text-neutral-500">
-                        <span className="text-caption">{t('cadence.interestedListHint')}</span>
-                    </p>
-                    {interestedListId && (
+                    <Select
+                        value={handoverTo}
+                        onValueChange={(v) => setHandoverTo(v as 'COUNSELLORS' | 'LIST' | 'NONE')}
+                    >
+                        <SelectTrigger aria-label={t('cadence.interestedList')}>
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="COUNSELLORS">
+                                {t('cadence.handoverCounsellors')}
+                            </SelectItem>
+                            <SelectItem value="LIST">{t('cadence.handoverList')}</SelectItem>
+                            <SelectItem value="NONE">{t('cadence.interestedListNone')}</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    {handoverTo === 'COUNSELLORS' && (
+                        <div className="mt-2">
+                            <TeamContactsPicker
+                                instituteId={instituteId}
+                                selected={interestedCounsellorIds}
+                                onChange={setInterestedCounsellorIds}
+                                note={t('cadence.counsellorsNote')}
+                            />
+                        </div>
+                    )}
+                    {handoverTo === 'LIST' && (
+                        <SearchableSelect
+                            options={[
+                                { label: t('cadence.interestedListNone'), value: 'none' },
+                                ...(handoverListsPage?.content ?? [])
+                                    // A list the engine itself works would keep the lead in the engine.
+                                    .filter((c) => c.id && !audienceIds.includes(c.id as string))
+                                    .map((c) => ({
+                                        label: c.campaign_name,
+                                        value: c.id as string,
+                                    })),
+                                ...(interestedListId &&
+                                !(handoverListsPage?.content ?? []).some(
+                                    (c) => c.id === interestedListId
+                                )
+                                    ? [
+                                          {
+                                              label:
+                                                  listNames[interestedListId] ?? interestedListId,
+                                              value: interestedListId,
+                                          },
+                                      ]
+                                    : []),
+                            ]}
+                            value={interestedListId || 'none'}
+                            onChange={(v) => setInterestedListId(v === 'none' ? '' : v)}
+                        />
+                    )}
+                    {handoverTo !== 'COUNSELLORS' && (
+                        <p className="text-neutral-500">
+                            <span className="text-caption">
+                                {handoverTo === 'NONE'
+                                    ? t('cadence.handoverNoneHint')
+                                    : t('cadence.interestedListHint')}
+                            </span>
+                        </p>
+                    )}
+                    {handsOverOn && (
                         <div className="mt-2 flex flex-col gap-1 md:w-1/2">
                             <label className="mb-1 block text-subtitle font-regular">
                                 {t('cadence.contactWithin')}

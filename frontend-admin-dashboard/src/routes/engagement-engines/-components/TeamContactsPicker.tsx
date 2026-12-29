@@ -13,10 +13,13 @@ export function TeamContactsPicker({
     instituteId,
     selected,
     onChange,
+    note,
 }: {
     instituteId: string;
     selected: string[];
     onChange: (next: string[]) => void;
+    /** The line under the list; defaults to how team contacts are alerted. */
+    note?: string;
 }) {
     const { t } = useTranslation('engagementEnginesCreateIndex');
     const {
@@ -45,7 +48,7 @@ export function TeamContactsPicker({
                 searchPlaceholder={t('team.searchPlaceholder')}
                 emptyText={t('team.empty')}
                 loading={isLoading}
-                note={t('team.note')}
+                note={note ?? t('team.note')}
             />
             {isError && (
                 <p className="text-caption text-danger-600" role="alert">

@@ -126,7 +126,11 @@
         "to": "To",
         "timezone": "Timezone",
         "legendQuiet": "Quiet (no messages)",
-        "legendOpen": "Can send"
+        "legendOpen": "Can send",
+        "handoverCounsellors": "Counsellors I pick (in turn)",
+        "handoverList": "A lead list (its counsellor pool assigns)",
+        "counsellorsNote": "Interested leads are given to these people in turn (round robin). The engine keeps them in its own list, \"Interested - engine name\", so you can find them later.",
+        "handoverNoneHint": "Interested replies wait in the inbox for whoever answers them."
     },
     "autonomy": {
         "title": "Advanced settings",
