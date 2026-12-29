@@ -424,7 +424,16 @@ export const JsonRenderer: React.FC<JsonRendererProps> = ({
         return <DocumentViewerComponent key={id} {...props} />;
       case "scormViewer":
         // A SCORM package (flip-book, interactive sample) in our player wrapper.
-        return <ScormViewerComponent key={id} {...props} />;
+        // The ids let it save visitors' answers when props.saveResponses is on.
+        return (
+          <ScormViewerComponent
+            key={id}
+            {...props}
+            instituteId={instituteId}
+            catalogueTag={tagName}
+            isPreviewMode={isPreviewMode}
+          />
+        );
       case "ctaBanner":
         // variant "band" (opt-in): eyebrow, two styled buttons, phone mockup.
         return props?.variant === "band" ? <CtaBand key={id} {...props} /> : <CtaBannerRenderer key={id} {...props} />;

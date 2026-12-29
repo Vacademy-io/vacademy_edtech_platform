@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowSquareOut, ArrowsOut, BookOpenText, CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { useScormPageResponses } from "./scorm-page-responses";
 
 /**
  * Catalogue `scormViewer` section — a SCORM package (a flip-book, an
@@ -11,7 +12,9 @@ import { useMediaQuery } from "@/hooks/use-media-query";
  * The launch URL is the `launch_url` admin-core returns for an uploaded
  * package (scorm/v1/upload). That wrapper starts its content once the host
  * sends `vacademy_scorm_init` (or by itself after a few seconds), so a public
- * page with no learner simply sends an empty init: nothing is tracked here.
+ * page with no learner simply sends an empty init: no progress is tracked here.
+ * Only when the admin turns on saveResponses are the visitor's answers saved,
+ * anonymously, per visit (scorm-page-responses.ts).
  */
 export interface ScormViewerProps {
   heading?: string;
@@ -34,6 +37,16 @@ export interface ScormViewerProps {
   appearance?: "framed" | "book";
   backgroundColor?: string;
   textColor?: string;
+  /**
+   * Save what visitors answer in the package (a quiz or a survey); off unless
+   * the admin turns it on. See scorm-page-responses.ts.
+   */
+  saveResponses?: boolean;
+  /** Set by JsonRenderer, not stored in the page. */
+  instituteId?: string;
+  catalogueTag?: string;
+  /** The page editor's preview never saves. */
+  isPreviewMode?: boolean;
 }
 
 /** Props come from stored JSON, so nothing here may throw (see DocumentViewerComponent). */
@@ -103,10 +116,21 @@ export const ScormViewerComponent: React.FC<ScormViewerProps> = ({
   appearance = "framed",
   backgroundColor,
   textColor,
+  saveResponses,
+  instituteId,
+  catalogueTag,
+  isPreviewMode = false,
 }) => {
   const { t } = useTranslation("coursePlayerA");
   const frameBoxRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  useScormPageResponses({
+    enabled: saveResponses === true && !isPreviewMode,
+    iframeRef,
+    instituteId,
+    catalogueTag,
+    launchUrl: asString(launchUrl),
+  });
   const [loaded, setLoaded] = useState(false);
   const isTablet = useMediaQuery("(min-width: 640px)");
   const isBook = appearance === "book";
