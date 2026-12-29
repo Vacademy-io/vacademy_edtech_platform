@@ -8,8 +8,8 @@ import {
 } from '../dashboard-search';
 
 describe('?view', () => {
-    it('keeps action, daily, weekly and overview, and drops anything else', () => {
-        expect(normalizeDashboardSearch({ view: 'action' }).view).toBe('action');
+    it('keeps daily, weekly and overview, reads the old action as overview, drops the rest', () => {
+        expect(normalizeDashboardSearch({ view: 'action' }).view).toBe('overview');
         expect(normalizeDashboardSearch({ view: 'weekly' }).view).toBe('weekly');
         expect(normalizeDashboardSearch({ view: 'overview' }).view).toBe('overview');
         expect(normalizeDashboardSearch({ view: 'daily' }).view).toBe('daily');
@@ -18,20 +18,21 @@ describe('?view', () => {
         expect(normalizeDashboardSearch({}).view).toBeUndefined();
     });
 
-    it('reads the view of a search, the Action Center by default', () => {
-        expect(viewOfSearch({})).toBe('action');
+    it('reads the view of a search, the overview by default', () => {
+        expect(viewOfSearch({})).toBe('overview');
         expect(viewOfSearch({ view: 'daily' })).toBe('daily');
         expect(viewOfSearch({ view: 'weekly' })).toBe('weekly');
         expect(viewOfSearch({ view: 'overview' })).toBe('overview');
-        expect(viewOfSearch({ view: 'whatever' })).toBe('action');
-        // An explicit Action Center wins over an engine or period kept in the URL.
-        expect(viewOfSearch({ view: 'action', engine: 'eng-1', date: '2026-11-04' })).toBe(
-            'action'
+        expect(viewOfSearch({ view: 'whatever' })).toBe('overview');
+        // An explicit view wins over an engine or period kept in the URL; the retired
+        // Action Center view opens the overview, where it is now a folded panel.
+        expect(viewOfSearch({ view: 'overview', engine: 'eng-1', date: '2026-11-04' })).toBe(
+            'overview'
         );
+        expect(viewOfSearch({ view: 'action', engine: 'eng-1' })).toBe('overview');
     });
 
     it('always writes the view', () => {
-        expect(viewPatch('action')).toEqual({ view: 'action' });
         expect(viewPatch('daily')).toEqual({ view: 'daily' });
         expect(viewPatch('weekly')).toEqual({ view: 'weekly' });
         expect(viewPatch('overview')).toEqual({ view: 'overview' });

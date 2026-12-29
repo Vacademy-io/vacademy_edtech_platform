@@ -17,7 +17,6 @@ import {
     useEngagementDiagnosis,
     useRefreshEngagementDiagnosis,
 } from '@/services/engagement-diagnosis';
-import { ActionCenterView } from './-components/action-center/ActionCenter';
 import { DashboardActions } from './-components/DashboardActions';
 import { DashboardViewSwitch, type DashboardView } from './-components/DashboardViewSwitch';
 import { DailyReport } from './-components/daily-report/DailyReport';
@@ -53,9 +52,9 @@ export const Route = createLazyFileRoute('/engagement-engines/dashboard/')({
 });
 
 /**
- * Engagement Dashboard, four views behind a switch in the header: the Action Center (default),
- * the daily report, the weekly report and the 7/30/90-day overview. Only the active view mounts, so only its data
- * is fetched.
+ * Engagement Dashboard, three views behind a switch in the header: the 7/30/90-day overview
+ * (default, with the Action Center folded on top of it), the daily report and the weekly report.
+ * Only the active view mounts, so only its data is fetched.
  */
 function EngagementDashboardPage() {
     const navigate = useNavigate();
@@ -74,7 +73,6 @@ function EngagementDashboardPage() {
             }
         />
     );
-    if (view === 'action') return <ActionCenterView viewSwitch={viewSwitch} />;
     if (view === 'overview') return <EngagementOverview viewSwitch={viewSwitch} />;
     if (view === 'weekly') return <WeeklyPage viewSwitch={viewSwitch} />;
     return <DailyReportView viewSwitch={viewSwitch} />;
@@ -156,7 +154,7 @@ function DailyReportView({ viewSwitch }: { viewSwitch: ReactNode }) {
     const go = (next: Omit<DashboardSearch, 'view' | 'numbers'>) =>
         navigate({
             to: '/engagement-engines/dashboard',
-            // view=daily: with no engine or day the URL would otherwise open the Action Center.
+            // view=daily: with no engine or day the URL would otherwise open the overview.
             search: { ...next, view: 'daily' as const, ...numbersPatch(numbersOpen) },
             replace: true,
         });

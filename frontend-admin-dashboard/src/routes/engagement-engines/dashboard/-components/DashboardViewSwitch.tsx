@@ -4,12 +4,11 @@ import type { DashboardView } from '../-utils/dashboard-search';
 
 export type { DashboardView };
 
-const VIEWS: DashboardView[] = ['action', 'daily', 'weekly', 'overview'];
+const VIEWS: DashboardView[] = ['overview', 'daily', 'weekly'];
 
 /**
- * Action Center | Daily | Weekly | Overview switch in the Engagement Dashboard header. The choice
- * lives in the URL (?view=daily, weekly or overview; no param = the Action Center), so any view
- * can be shared.
+ * Overview | Daily | Weekly switch in the Engagement Dashboard header. The choice lives in the URL
+ * (?view=daily, weekly or overview; no param = the overview), so any view can be shared.
  */
 export function DashboardViewSwitch({
     value,
@@ -22,7 +21,7 @@ export function DashboardViewSwitch({
     return (
         <Tabs
             value={value}
-            onValueChange={(next) => onChange(VIEWS.find((v) => v === next) ?? 'action')}
+            onValueChange={(next) => onChange(VIEWS.find((v) => v === next) ?? 'overview')}
         >
             <TabsList aria-label={t('viewSwitch.label')}>
                 {VIEWS.map((view) => (

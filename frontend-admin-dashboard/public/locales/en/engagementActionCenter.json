@@ -224,5 +224,9 @@
         "notInterested": "Not interested",
         "resultPending": "Result not entered",
         "noNextStep": "No next step"
+    },
+    "panel": {
+        "show": "Open to see what needs you: interested leads, replies waiting, demos without a result",
+        "hide": "Hide"
     }
 }

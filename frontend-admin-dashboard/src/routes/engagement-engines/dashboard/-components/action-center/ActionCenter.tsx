@@ -1,9 +1,10 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
     ArrowClockwise,
     CalendarCheck,
+    CaretDown,
     ChatCircleText,
     ChatsCircle,
     CheckCircle,
@@ -22,10 +23,8 @@ import {
     type Insight,
     type StatItem,
 } from '@/components/shared/crm-enhance';
-import {
-    GroupDashboardShell,
-    useIsInstituteAdmin,
-} from '@/components/shared/crm-enhance/group-dashboard-shell';
+import { useIsInstituteAdmin } from '@/components/shared/crm-enhance/group-dashboard-shell';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
@@ -69,21 +68,50 @@ const TASK_TONE: Record<string, string> = {
 };
 
 /**
- * Stage 7: the Engagement Dashboard's first page. What a person has to do (each row opens the lead),
- * the headline numbers against the period before, the demo pipeline, why AI calls end, what has
- * stopped and what to change. The 09:00 email carries the same sections.
+ * The Action Center, folded on top of the Engagement Dashboard's overview: closed by default, and
+ * opened when someone wants to see it. What a person has to do (each row opens the lead), the
+ * headline numbers against the period before, the demo pipeline, why AI calls end, what has
+ * stopped and what to change. Its data is fetched only once it is opened.
  */
-export function ActionCenterView({ viewSwitch }: { viewSwitch: ReactNode }) {
-    // The lead side sheet's context: the dashboard is not inside the layout that provides it, so the
-    // page brings its own (as the Follow-ups page does). Without it opening the page crashes.
+export function ActionCenterPanel() {
+    const { t } = useTranslation('engagementActionCenter');
+    const [open, setOpen] = useState(false);
     return (
-        <StudentSidebarProvider>
-            <ActionCenterBody viewSwitch={viewSwitch} />
-        </StudentSidebarProvider>
+        <Collapsible open={open} onOpenChange={setOpen} className="mb-4">
+            <CollapsibleTrigger asChild>
+                <MyButton
+                    type="button"
+                    buttonType="secondary"
+                    scale="large"
+                    className="h-auto w-full justify-between gap-2 py-2"
+                >
+                    <span className="flex flex-col items-start text-start">
+                        <span className="font-semibold">{t('title')}</span>
+                        <span className="text-caption font-normal text-neutral-500">
+                            {open ? t('panel.hide') : t('panel.show')}
+                        </span>
+                    </span>
+                    <CaretDown
+                        size={16}
+                        aria-hidden="true"
+                        className={cn('shrink-0 transition-transform', open && 'rotate-180')}
+                    />
+                </MyButton>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="pt-4">
+                {/* Mounted only when open, so a closed panel costs no request. The lead side
+                    sheet's context: the dashboard is not inside the layout that provides it. */}
+                {open && (
+                    <StudentSidebarProvider>
+                        <ActionCenterBody />
+                    </StudentSidebarProvider>
+                )}
+            </CollapsibleContent>
+        </Collapsible>
     );
 }
 
-function ActionCenterBody({ viewSwitch }: { viewSwitch: ReactNode }) {
+function ActionCenterBody() {
     const { t } = useTranslation('engagementActionCenter');
     const isAdmin = useIsInstituteAdmin();
     const instituteId = getCurrentInstituteId() ?? '';
@@ -148,14 +176,7 @@ function ActionCenterBody({ viewSwitch }: { viewSwitch: ReactNode }) {
     };
 
     return (
-        <GroupDashboardShell
-            title={t('title')}
-            subtitle={t('subtitle')}
-            isAdmin={isAdmin}
-            isLoading={false}
-            isError={false}
-            actions={viewSwitch}
-        >
+        <>
             <SidebarProvider
                 style={LEAD_SHEET_STYLE}
                 defaultOpen={false}
@@ -308,7 +329,7 @@ function ActionCenterBody({ viewSwitch }: { viewSwitch: ReactNode }) {
                 </div>
                 <StudentSidebar defaultLeadProfile />
             </SidebarProvider>
-        </GroupDashboardShell>
+        </>
     );
 }
 
