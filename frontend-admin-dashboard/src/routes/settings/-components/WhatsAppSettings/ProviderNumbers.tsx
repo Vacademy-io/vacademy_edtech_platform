@@ -17,6 +17,7 @@ import {
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { noAutofillProps } from '@/lib/no-autofill';
+import { useWhatsAppSenderAccounts } from '@/hooks/use-message-senders';
 import {
     addWhatsAppNumber,
     channelIdFromCredentials,
@@ -163,6 +164,26 @@ export function ProviderNumbers({
 
     const editingCurrent = numbers.find((n) => n.id === editing?.id);
 
+    // The phone number and business name people see, read from the number itself: the
+    // channel id alone (a Meta phone number ID) means nothing to an admin.
+    const { data: senderAccounts = [] } = useWhatsAppSenderAccounts();
+    const shownAs = (channelId?: string | null) => {
+        if (!channelId) return '';
+        const account = senderAccounts.find((a) => a.channelId === channelId);
+        return [account?.number, account?.businessName].filter(Boolean).join(' · ');
+    };
+    const numberText = (channelId?: string | null) => {
+        const shown = shownAs(channelId);
+        return (
+            <>
+                {shown && <span className="truncate text-sm text-neutral-700">{shown}</span>}
+                {channelId && channelId !== shown && (
+                    <span className="truncate font-mono text-xs text-neutral-400">{channelId}</span>
+                )}
+            </>
+        );
+    };
+
     return (
         <div className="space-y-3 border-t pt-4">
             <p className="text-xs font-medium text-muted-foreground">{t('numbers.title')}</p>
@@ -173,11 +194,7 @@ export function ProviderNumbers({
                         <span className="text-sm font-medium text-neutral-800">
                             {t('numbers.firstNumber')}
                         </span>
-                        {firstChannelId && (
-                            <span className="truncate font-mono text-xs text-neutral-500">
-                                {firstChannelId}
-                            </span>
-                        )}
+                        {numberText(firstChannelId)}
                         {firstIsDefault && (
                             <Badge className="bg-green-100 text-green-700 hover:bg-green-100">
                                 {t('numbers.default')}
@@ -195,11 +212,7 @@ export function ProviderNumbers({
                                 <span className="truncate text-sm font-medium text-neutral-800">
                                     {n.label || providerLabel}
                                 </span>
-                                {n.channelId && (
-                                    <span className="truncate font-mono text-xs text-neutral-500">
-                                        {n.channelId}
-                                    </span>
-                                )}
+                                {numberText(n.channelId)}
                             </div>
                             {providerName === 'WATI' && n.channelId && (
                                 <p className="break-all text-xs text-neutral-500">
