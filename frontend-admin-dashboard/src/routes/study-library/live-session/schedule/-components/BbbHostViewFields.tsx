@@ -1,9 +1,11 @@
+import { useMemo } from 'react';
 import { type Control } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Eye } from '@phosphor-icons/react';
 import { FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import { Switch } from '@/components/ui/switch';
 import { type LiveSessionSettings } from '@/services/live-session-settings';
+import { isUserAdmin } from '@/utils/userDetails';
 
 type HostViewField = 'bbbHostShowParticipantList' | 'bbbHostShowParticipantCount';
 
@@ -39,10 +41,15 @@ interface BbbHostViewFieldsProps {
 /**
  * Vacademy Meet: whether the host (teacher) sees students' names and count in this class. An untouched
  * switch shows and follows the Live Class setting (the value stays undefined and is not saved);
- * toggling it stores this class's own choice.
+ * toggling it stores this class's own choice. Shown to institute admins only: the backend keeps the stored
+ * values when anyone else saves the class.
  */
 export function BbbHostViewFields({ control, liveSessionSettings }: BbbHostViewFieldsProps) {
     const { t } = useTranslation('studyLibraryScheduleStep1');
+    const isAdmin = useMemo(() => isUserAdmin(), []);
+
+    if (!isAdmin) return null;
+
     return (
         <div className="rounded-lg border border-primary-200 bg-primary-50/30 p-4">
             <div className="flex items-center gap-2">
