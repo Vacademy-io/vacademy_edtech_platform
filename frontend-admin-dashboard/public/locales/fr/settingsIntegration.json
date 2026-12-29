@@ -671,5 +671,19 @@
             "setUp": "Configurer",
             "manage": "Gérer"
         }
+    },
+    "recordingsApi": {
+        "title": "API des enregistrements",
+        "description": "Votre application ou votre site peut lister et lire les enregistrements de vos cours en direct.",
+        "example": "Exemple de requête",
+        "keys": {
+            "title": "Clés de l'API des enregistrements",
+            "description": "Votre serveur utilise une clé pour lire vos enregistrements.",
+            "empty": "Aucune clé pour l'instant. Créez-en une quand votre développeur est prêt à utiliser l'API.",
+            "formHeading": "Créer une clé d'enregistrements",
+            "namePlaceholder": "ex. Serveur de l'application de l'école",
+            "issuedNote": "Gardez cette clé sur votre serveur. Toute personne qui la possède peut ouvrir tous les enregistrements de votre établissement : ne la mettez jamais dans le code d'un site ou d'une application.",
+            "revokeDescription": "Les systèmes qui utilisent « {{name}} » ne peuvent plus lire vos enregistrements tant qu'ils ne passent pas à une nouvelle clé. Les liens déjà donnés fonctionnent encore jusqu'à un jour. Action irréversible."
+        }
     }
 }

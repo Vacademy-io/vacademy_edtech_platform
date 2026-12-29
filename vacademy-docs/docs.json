@@ -101,6 +101,25 @@
         ]
       },
       {
+        "product": "Recordings API",
+        "description": "Live class recordings in your own app",
+        "icon": "video",
+        "tabs": [
+          {
+            "tab": "Documentation",
+            "icon": "book-open",
+            "groups": [
+              {
+                "group": "Recordings API",
+                "pages": [
+                  "recordings/introduction"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
         "product": "MCP server",
         "description": "Use Claude, ChatGPT or Cursor with your institute",
         "icon": "robot",

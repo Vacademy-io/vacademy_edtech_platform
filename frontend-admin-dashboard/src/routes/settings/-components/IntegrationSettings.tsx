@@ -75,6 +75,7 @@ import {
 import { useLeadTerminology } from '@/hooks/use-lead-terminology';
 import { EvaluationApiKeysCard } from './EvaluationApiKeysCard';
 import { CatalogApiCard } from './catalog-api/CatalogApiCard';
+import { RecordingsApiCard } from './catalog-api/RecordingsApiCard';
 import {
     MetaConversionTrackingDialog,
     MetaConversionTrackingPanel,
@@ -2300,6 +2301,9 @@ export default function IntegrationSettings() {
 
             {/* ── Catalogue API: own-website course listing + enquiries ── */}
             <CatalogApiCard />
+
+            {/* ── Recordings API: live class recordings in the institute's own systems ── */}
+            <RecordingsApiCard />
 
             <ConnectorEditDialog
                 connector={editingConnector}

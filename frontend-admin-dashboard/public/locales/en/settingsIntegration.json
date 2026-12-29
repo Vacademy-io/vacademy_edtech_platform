@@ -691,5 +691,19 @@
             "setUp": "Set up",
             "manage": "Manage"
         }
+    },
+    "recordingsApi": {
+        "title": "Recordings API",
+        "description": "Let your own app or website list and play the recordings of your live classes.",
+        "example": "Example request",
+        "keys": {
+            "title": "Recordings API keys",
+            "description": "Your server uses a key to read your recordings.",
+            "empty": "No keys yet. Create one when your developer is ready to use the API.",
+            "formHeading": "Create a recordings key",
+            "namePlaceholder": "e.g. School app server",
+            "issuedNote": "Keep this key on your server. Anyone who has it can open every recording of your institute, so never put it in a website's or an app's code.",
+            "revokeDescription": "Systems using \"{{name}}\" can no longer read your recordings until they switch to a new key. Links already given out work for up to a day. This cannot be undone."
+        }
     }
 }

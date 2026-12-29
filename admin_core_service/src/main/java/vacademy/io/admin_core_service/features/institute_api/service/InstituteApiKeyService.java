@@ -104,8 +104,16 @@ public class InstituteApiKeyService {
     public static final String SCOPE_CATALOG_READ = "catalog:read";
     public static final String SCOPE_LEADS_WRITE = "leads:write";
     public static final List<String> CATALOG_SCOPES = List.of(SCOPE_CATALOG_READ, SCOPE_LEADS_WRITE);
-    public static final Set<String> PRODUCTS =
-            Set.of(PRODUCT_EVALUATION, PRODUCT_LOGIN_LINKS, PRODUCT_AI_CALLING, PRODUCT_CATALOG);
+    /**
+     * Keys an institute's own server uses to read its live class recordings
+     * ({@code /admin-core-service/open/live-classes/v1}). Self-serve like ai_calling. A product
+     * of its own because such a key opens every recording of the institute, which no other key does.
+     */
+    public static final String PRODUCT_LIVE_CLASSES = "live_classes";
+    public static final String SCOPE_RECORDINGS_READ = "recordings:read";
+    public static final List<String> LIVE_CLASSES_SCOPES = List.of(SCOPE_RECORDINGS_READ);
+    public static final Set<String> PRODUCTS = Set.of(PRODUCT_EVALUATION, PRODUCT_LOGIN_LINKS,
+            PRODUCT_AI_CALLING, PRODUCT_CATALOG, PRODUCT_LIVE_CLASSES);
     public static final int MAX_ACTIVE_KEYS_PER_INSTITUTE = 50;
     public static final int MAX_NAME_LENGTH = 120;
     static final long LAST_USED_WRITE_INTERVAL_MS = 60_000L;
@@ -150,11 +158,13 @@ public class InstituteApiKeyService {
         boolean loginLinks = PRODUCT_LOGIN_LINKS.equals(product);
         boolean aiCalling = PRODUCT_AI_CALLING.equals(product);
         boolean catalog = PRODUCT_CATALOG.equals(product);
-        boolean selfServe = loginLinks || aiCalling || catalog;
+        boolean liveClasses = PRODUCT_LIVE_CLASSES.equals(product);
+        boolean selfServe = loginLinks || aiCalling || catalog || liveClasses;
         String name = normalizeName(body.getName());
         List<String> scopes = loginLinks ? List.of(SCOPE_LOGIN_LINKS_CREATE)
                 : aiCalling ? normalizeAiCallingScopes(body.getScopes())
                 : catalog ? normalizeProductScopes(body.getScopes(), CATALOG_SCOPES)
+                : liveClasses ? normalizeProductScopes(body.getScopes(), LIVE_CLASSES_SCOPES)
                 : normalizeScopes(body.getScopes());
         Instant now = clock.instant();
         Instant expiresAt = parseExpiry(body.getExpiresAt(), now);
@@ -181,6 +191,7 @@ public class InstituteApiKeyService {
         String plaintext = loginLinks ? ApiKeySecrets.newLoginLinksKey()
                 : aiCalling ? ApiKeySecrets.newAiCallingKey()
                 : catalog ? ApiKeySecrets.newCatalogKey()
+                : liveClasses ? ApiKeySecrets.newLiveClassesKey()
                 : ApiKeySecrets.newEvaluationKey();
         InstituteApiKey key = InstituteApiKey.builder()
                 .id(UUID.randomUUID().toString())
@@ -306,7 +317,8 @@ public class InstituteApiKeyService {
         stampLastUsed(key.getId(), now, clientIp);
         if (asList(key.getProducts()).contains(PRODUCT_LOGIN_LINKS)
                 || asList(key.getProducts()).contains(PRODUCT_AI_CALLING)
-                || asList(key.getProducts()).contains(PRODUCT_CATALOG)) {
+                || asList(key.getProducts()).contains(PRODUCT_CATALOG)
+                || asList(key.getProducts()).contains(PRODUCT_LIVE_CLASSES)) {
             // Self-serve product: no institute_api_access row; a usable key is all it takes.
             return Optional.of(toVerifyResponse(key, null, true));
         }

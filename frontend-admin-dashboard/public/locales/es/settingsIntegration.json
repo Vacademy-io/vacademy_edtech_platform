@@ -583,5 +583,19 @@
             "groupsClaimRequired": "Introduce el claim de grupos para usar grupos.",
             "allowedGroupsRequired": "Indica al menos un grupo permitido."
         }
+    },
+    "recordingsApi": {
+        "title": "API de grabaciones",
+        "description": "Permite que tu propia app o sitio web muestre y reproduzca las grabaciones de tus clases en vivo.",
+        "example": "Solicitud de ejemplo",
+        "keys": {
+            "title": "Claves de la API de grabaciones",
+            "description": "Tu servidor usa una clave para leer tus grabaciones.",
+            "empty": "Aún no hay claves. Crea una cuando tu desarrollador esté listo para usar la API.",
+            "formHeading": "Crear una clave de grabaciones",
+            "namePlaceholder": "p. ej. Servidor de la app del colegio",
+            "issuedNote": "Guarda esta clave en tu servidor. Quien la tenga puede abrir todas las grabaciones de tu instituto, así que nunca la pongas en el código de un sitio web o una app.",
+            "revokeDescription": "Los sistemas que usan \"{{name}}\" no podrán leer tus grabaciones hasta que cambien a una clave nueva. Los enlaces ya entregados funcionan hasta un día. Esta acción no se puede deshacer."
+        }
     }
 }
