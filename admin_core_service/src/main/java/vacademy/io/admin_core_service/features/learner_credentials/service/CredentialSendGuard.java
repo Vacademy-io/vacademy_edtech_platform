@@ -278,7 +278,7 @@ public class CredentialSendGuard {
         UserCredentials seen;
         boolean lead;
         try {
-            seen = seenLogins(asked.user(), Set.of(asked.owner())).get(asked.owner());
+            seen = seenLogins(asked.user(), Set.of(asked.owner()), false).get(asked.owner());
             lead = seen == null && ownerIsNamed && authService.getRoleMembershipsStrict(asked.owner()).isEmpty();
         } catch (RuntimeException e) {
             couldNotCheck(asked, e);
@@ -318,7 +318,7 @@ public class CredentialSendGuard {
         }
         Map<String, UserCredentials> seen;
         try {
-            seen = seenLogins(asked.user(), owners);
+            seen = seenLogins(asked.user(), owners, true);
         } catch (RuntimeException e) {
             couldNotCheck(asked, e);
             return List.of();
@@ -330,13 +330,18 @@ public class CredentialSendGuard {
         return new ArrayList<>(seen.values());
     }
 
-    /** By owner, the logins auth-service gives {@code viewerId}; a person it leaves out is not in the map. */
-    private Map<String, UserCredentials> seenLogins(String viewerId, Set<String> ownerIds) {
+    /**
+     * By owner, the logins auth-service gives {@code viewerId}; a person it leaves out is not in the map.
+     *
+     * @param shown the viewer reads them, rather than having them sent to their owners
+     */
+    private Map<String, UserCredentials> seenLogins(String viewerId, Set<String> ownerIds, boolean shown) {
         Map<String, UserCredentials> seen = new LinkedHashMap<>();
         if (!StringUtils.hasText(viewerId) || ownerIds.isEmpty()) {
             return seen;
         }
-        for (UserCredentials login : authService.getUsersCredentialsForViewer(List.copyOf(ownerIds), viewerId)) {
+        for (UserCredentials login : shown ? authService.getUsersCredentialsShownTo(List.copyOf(ownerIds), viewerId)
+                : authService.getUsersCredentialsForViewer(List.copyOf(ownerIds), viewerId)) {
             if (login != null && login.getUserId() != null && ownerIds.contains(login.getUserId())) {
                 seen.putIfAbsent(login.getUserId(), login);
             }

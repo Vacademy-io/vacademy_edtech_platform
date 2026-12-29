@@ -514,7 +514,7 @@ class GuardianCredentialRouteTest {
         // off fetches the logins without naming anyone, enforce for the staff member only, log both
         // ways; each time in one call for the whole file.
         verify(fx.authService, times(2)).getUsersCredentials(guardians);
-        verify(fx.authService, times(2)).getUsersCredentialsForViewer(anyList(), eq(STAFF));
+        verify(fx.authService, times(2)).getUsersCredentialsShownTo(anyList(), eq(STAFF));
         assertEquals(List.of(), fx.written());
     }
 
@@ -555,7 +555,7 @@ class GuardianCredentialRouteTest {
 
             startAgain();
             assertEquals(whole, export("off", caller));
-            verify(fx.authService, never()).getUsersCredentialsForViewer(anyList(), anyString());
+            verify(fx.authService, never()).getUsersCredentialsShownTo(anyList(), anyString());
             assertEquals(List.of(), fx.written());
 
             startAgain();
@@ -576,7 +576,7 @@ class GuardianCredentialRouteTest {
     void theFileCannotBeChecked() {
         fiveGuardians();
         doThrow(new IllegalStateException("no answer")).when(fx.authService)
-                .getUsersCredentialsForViewer(anyList(), anyString());
+                .getUsersCredentialsShownTo(anyList(), anyString());
 
         assertEquals(fileOfFive("pw-2", "pw-3", "pw-4"), export("log", teacher));
         assertEquals(List.of(failedLine(EXPORT, STAFF, "-", "-", "IllegalStateException", "log")), fx.written());

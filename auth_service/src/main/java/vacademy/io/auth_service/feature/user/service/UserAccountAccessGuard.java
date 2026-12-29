@@ -15,6 +15,7 @@ import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleReposit
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository.InstituteRoleRow;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository.RoleRowTime;
 import vacademy.io.auth_service.feature.user.repository.UserInstituteRoleRepository.UserRoleRow;
+import vacademy.io.auth_service.feature.user.service.LearnerLoginRights.Right;
 import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.GrantRoute;
 import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.LoginUse;
 import vacademy.io.auth_service.feature.user.service.MembershipRuleModes.Mode;
@@ -120,6 +121,7 @@ public class UserAccountAccessGuard {
     private static final String END_LOGINS = "endLogins";
     private static final String SEND_LOGINS = "sendPasswords";
     private static final String OTHER_ROUTE = "other";
+    private static final String OPEN_PORTAL = "openPortal";
 
     /** The status of an organization team until it is deleted. */
     private static final String TEAM_IN_USE = "ACTIVE";
@@ -151,6 +153,10 @@ public class UserAccountAccessGuard {
     private final InstitutePolicyService institutePolicyService;
 
     private final MembershipRuleModes modes;
+
+    /** Which roles may work with learners' logins. Optional: a guard built by hand is without the rule. */
+    @Autowired(required = false)
+    private LearnerLoginRights loginRights;
 
     @Autowired
     public UserAccountAccessGuard(UserInstituteRoleRepository userInstituteRoleRepository,
@@ -234,18 +240,20 @@ public class UserAccountAccessGuard {
      * GET /user/user-credentials/{userId} (returns the stored password). Besides self /
      * super-admin: staff of an institute the target belongs to (the admin dashboard shows
      * learner and guardian logins to teachers and custom roles too), who is ADMIN wherever the
-     * target is staff.
+     * target is staff. The institute also allows their role to see learners' logins
+     * ({@link LearnerLoginRights}).
      */
     public void requireCanViewCredentials(CustomUserDetails caller, String targetUserId) {
-        requireCanManageLogin(VIEW_LOGIN, caller, targetUserId, "You cannot view this user's login details");
+        requireCanManageLogin(VIEW_LOGIN, Right.VIEW, caller, targetUserId, "You cannot view this user's login details");
     }
 
     /**
      * POST /user-operation/update-password (sets username / password and mails them to the
-     * user). Same rule as viewing them.
+     * user). Same rule as viewing them, with the right to change learners' logins.
      */
     public void requireCanChangeCredentials(CustomUserDetails caller, String targetUserId) {
-        requireCanManageLogin(CHANGE_LOGIN, caller, targetUserId, "You cannot change this user's login details");
+        requireCanManageLogin(CHANGE_LOGIN, Right.EDIT, caller, targetUserId,
+                "You cannot change this user's login details");
     }
 
     /**
@@ -277,7 +285,8 @@ public class UserAccountAccessGuard {
         }
     }
 
-    private void requireCanManageLogin(String route, CustomUserDetails caller, String targetUserId, String message) {
+    private void requireCanManageLogin(String route, Right right, CustomUserDetails caller, String targetUserId,
+                                       String message) {
         if (isSelfOrSuperAdmin(caller, targetUserId)) {
             return;
         }
@@ -291,6 +300,100 @@ public class UserAccountAccessGuard {
                 callerRoles::isStaff, false).isEmpty()) {
             throw forbidden(message);
         }
+        if (!withheldByLoginRights(right, route, caller.getUserId(), callerRoles, Map.of(targetUserId, target))
+                .isEmpty()) {
+            throw forbidden(right.refusal());
+        }
+    }
+
+    /**
+     * A member of staff opens a learner's portal in the name of {@code instituteId}: an admin of it,
+     * or staff of it whose role was allowed that ({@link LearnerLoginRights}).
+     */
+    public void requireCanOpenPortal(String instituteId, String staffUserId, String learnerId) {
+        if (loginRights == null || loginRights.mode() == Mode.OFF || SuperAdminAuthUtil.isSuperAdminUserId(staffUserId)) {
+            return;
+        }
+        boolean enforce = loginRights.mode() == Mode.ENFORCE;
+        try {
+            if (mayUseLogins(callerMemberships(staffUserId), loginRights.allowedTo(staffUserId, Right.PORTAL))
+                    .test(instituteId)) {
+                return;
+            }
+        } catch (RuntimeException e) {
+            if (enforce) {
+                throw e;
+            }
+            loginRights.checkFailed(Right.PORTAL, OPEN_PORTAL, staffUserId, e);
+            return;
+        }
+        loginRights.refused(Right.PORTAL, OPEN_PORTAL, staffUserId, instituteId, learnerId, 1, 1);
+        if (enforce) {
+            throw forbidden(Right.PORTAL.refusal());
+        }
+    }
+
+    /**
+     * What the caller may do with learners' logins of an institute, for the screens to follow.
+     *
+     * @param enforced whether the rule is on; when it is not, the screens keep to their own settings
+     */
+    public record LoginRightsOfCaller(boolean enforced, boolean view, boolean edit, boolean portal) {
+    }
+
+    public LoginRightsOfCaller loginRightsOf(CustomUserDetails caller, String instituteId) {
+        boolean enforced = loginRights != null && loginRights.mode() == Mode.ENFORCE;
+        if (!enforced || isSuperAdmin(caller)) {
+            return new LoginRightsOfCaller(enforced, true, true, true);
+        }
+        Memberships callerRoles = callerMemberships(caller);
+        Predicate<Right> may = right -> mayUseLogins(callerRoles, loginRights.allowedTo(caller.getUserId(), right))
+                .test(instituteId);
+        return new LoginRightsOfCaller(true, may.test(Right.VIEW), may.test(Right.EDIT), may.test(Right.PORTAL));
+    }
+
+    /** The institutes whose learners' logins this member of staff may use: as an admin, or by their role. */
+    private static Predicate<String> mayUseLogins(Memberships callerRoles, Predicate<String> allowedByRole) {
+        return institute -> callerRoles.isAdmin(institute)
+                || callerRoles.isStaff(institute) && allowedByRole.test(institute);
+    }
+
+    /**
+     * {@link LearnerLoginRights}, for the logins every rule before it gives the viewer ({@code given},
+     * never the viewer's own). Writes its line and returns the people it takes away again: nobody
+     * unless it is enforced. A person counts in the institutes where they hold a live row, or, holding
+     * none, where a row is not DELETED, as in {@link #belongsElsewhere}.
+     */
+    private Set<String> withheldByLoginRights(Right right, String route, String viewerUserId, Memberships callerRoles,
+                                              Map<String, Memberships> given) {
+        if (loginRights == null || loginRights.mode() == Mode.OFF || given.isEmpty()) {
+            return Set.of();
+        }
+        boolean enforce = loginRights.mode() == Mode.ENFORCE;
+        Set<String> withheld = new LinkedHashSet<>();
+        try {
+            Predicate<String> opens = mayUseLogins(callerRoles, loginRights.allowedTo(viewerUserId, right));
+            given.forEach((id, person) -> {
+                // An admin of an institute the person belongs to is not asked: the rules before decided.
+                if (person.belongs.stream().noneMatch(callerRoles::isAdmin) && belongsElsewhere(person, opens)) {
+                    withheld.add(id);
+                }
+            });
+        } catch (RuntimeException e) {
+            if (enforce) {
+                throw e;
+            }
+            loginRights.checkFailed(right, route, viewerUserId, e);
+            return Set.of();
+        }
+        if (withheld.isEmpty()) {
+            return Set.of();
+        }
+        Set<String> workedIn = new java.util.TreeSet<>();
+        withheld.forEach(id -> given.get(id).belongs.stream().filter(callerRoles::isStaff).forEach(workedIn::add));
+        loginRights.refused(right, route, viewerUserId, workedIn.stream().findFirst().orElse(null),
+                given.size() == 1 ? withheld.iterator().next() : null, withheld.size(), given.size());
+        return enforce ? withheld : Set.of();
     }
 
     /**
@@ -301,7 +404,7 @@ public class UserAccountAccessGuard {
      */
     public Set<String> loginsCallerMayView(CustomUserDetails caller, Collection<String> targetUserIds) {
         return loginsViewerMayView(OTHER_ROUTE, caller == null ? null : caller.getUserId(), () -> isSuperAdmin(caller),
-                targetUserIds);
+                targetUserIds, true);
     }
 
     /**
@@ -310,7 +413,7 @@ public class UserAccountAccessGuard {
      */
     public Set<String> loginsCallerMayList(CustomUserDetails caller, Collection<String> targetUserIds) {
         return loginsViewerMayView(LIST_LOGINS, caller == null ? null : caller.getUserId(), () -> isSuperAdmin(caller),
-                targetUserIds);
+                targetUserIds, true);
     }
 
     /**
@@ -318,13 +421,22 @@ public class UserAccountAccessGuard {
      * the signed-in person who will see the answer (the learner list and its exports). A
      * platform super-admin is recognised by id.
      */
+    public Set<String> loginsShownTo(String viewerUserId, Collection<String> targetUserIds) {
+        return loginsViewerMayView(OTHER_ROUTE, viewerUserId, () -> SuperAdminAuthUtil.isSuperAdminUserId(viewerUserId),
+                targetUserIds, true);
+    }
+
+    /**
+     * {@link #loginsShownTo} for a message this person has sent to the logins' owners: they do not read
+     * the logins themselves, so {@link LearnerLoginRights} is not asked.
+     */
     public Set<String> loginsUserMayView(String viewerUserId, Collection<String> targetUserIds) {
         return loginsViewerMayView(OTHER_ROUTE, viewerUserId, () -> SuperAdminAuthUtil.isSuperAdminUserId(viewerUserId),
-                targetUserIds);
+                targetUserIds, false);
     }
 
     private Set<String> loginsViewerMayView(String route, String viewerUserId, BooleanSupplier viewerIsSuperAdmin,
-                                            Collection<String> targetUserIds) {
+                                            Collection<String> targetUserIds, boolean shown) {
         if (targetUserIds == null || targetUserIds.isEmpty() || viewerUserId == null) {
             return Set.of();
         }
@@ -354,7 +466,12 @@ public class UserAccountAccessGuard {
                 given.put(id, target);
             }
         }
-        allowed.removeAll(withheldByLoginSwitches(route, viewerUserId, callerRoles, given, callerRoles::isStaff, true));
+        Set<String> withheld = withheldByLoginSwitches(route, viewerUserId, callerRoles, given, callerRoles::isStaff, true);
+        allowed.removeAll(withheld);
+        if (shown) {
+            given.keySet().removeAll(withheld);
+            allowed.removeAll(withheldByLoginRights(Right.VIEW, route, viewerUserId, callerRoles, given));
+        }
         return allowed;
     }
 

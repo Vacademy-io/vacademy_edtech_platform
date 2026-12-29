@@ -79,6 +79,10 @@ public final class CredentialSendFixture implements AutoCloseable {
             String viewer = inv.getArgument(1);
             return loginsOf(inv.getArgument(0), owner -> maySeeLogin(viewer, owner));
         });
+        when(authService.getUsersCredentialsShownTo(anyList(), anyString())).thenAnswer(inv -> {
+            String viewer = inv.getArgument(1);
+            return loginsOf(inv.getArgument(0), owner -> maySeeLogin(viewer, owner));
+        });
         when(records.ofPerson(anyString())).thenReturn(List.of());
         when(records.ofLearnerOrLead(anyString())).thenReturn(List.of());
         when(records.ofTemplate(anyString())).thenReturn(List.of());

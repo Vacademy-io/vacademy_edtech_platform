@@ -299,7 +299,7 @@ class ListLoginsForViewerTest {
     /** The answer of that route, as user id -> password, in the order sent. */
     private Map<String, String> toSend(String sender, String... recipients) {
         Map<String, String> byUser = new java.util.LinkedHashMap<>();
-        for (UserCredentials login : controller.getUsersCredentialsForViewer(List.of(recipients), sender).getBody()) {
+        for (UserCredentials login : controller.getUsersCredentialsForViewer(List.of(recipients), sender, false).getBody()) {
             byUser.put(login.getUserId(), login.getPassword());
         }
         return byUser;
@@ -366,7 +366,8 @@ class ListLoginsForViewerTest {
     @Test
     void theRouteOfASendNeedsAViewerAndIsForOurServicesOnly() throws Exception {
         java.lang.reflect.Method route =
-                UserController.class.getMethod("getUsersCredentialsForViewer", List.class, String.class);
+                UserController.class.getMethod("getUsersCredentialsForViewer", List.class, String.class,
+                        boolean.class);
         assertEquals(List.of("/internal/users-credential/for-viewer"), List.of(route.getAnnotation(
                 org.springframework.web.bind.annotation.PostMapping.class).value()));
         org.springframework.web.bind.annotation.RequestParam viewer = route.getParameters()[1]

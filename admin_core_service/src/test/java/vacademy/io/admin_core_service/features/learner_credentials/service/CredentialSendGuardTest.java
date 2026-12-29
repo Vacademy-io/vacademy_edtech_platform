@@ -696,7 +696,7 @@ class CredentialSendGuardTest {
         }
         assertEquals(List.of(), fx.written());
         verify(fx.authService, times(2)).getUsersCredentials(owners);
-        verify(fx.authService, times(2)).getUsersCredentialsForViewer(anyList(), anyString());
+        verify(fx.authService, times(2)).getUsersCredentialsShownTo(anyList(), anyString());
     }
 
     @Test
@@ -733,7 +733,7 @@ class CredentialSendGuardTest {
         verifyNoInteractions(fx.authService);
         assertEquals(List.of(), fx.written());
 
-        when(fx.authService.getUsersCredentialsForViewer(anyList(), anyString())).thenReturn(
+        when(fx.authService.getUsersCredentialsShownTo(anyList(), anyString())).thenReturn(
                 Arrays.asList(login("g-1", "pw-1"), login("someone-else", "their-pw"), null, login(null, "pw")));
         assertEquals(List.of("g-1=pw-1"), passwords("enforce", List.of("g-1", "g-2")));
         assertEquals(List.of(withheldLine("enforce", 1, 2)), fx.written());
@@ -743,7 +743,7 @@ class CredentialSendGuardTest {
     @DisplayName("a file that could not be checked: log gives the logins of off, enforce answers 503")
     void aFileThatCouldNotBeChecked() {
         person("g-1", "PARENT");
-        when(fx.authService.getUsersCredentialsForViewer(anyList(), anyString()))
+        when(fx.authService.getUsersCredentialsShownTo(anyList(), anyString()))
                 .thenThrow(new IllegalStateException("no answer"));
 
         assertEquals(List.of("g-1=stored-pw"), passwords("log", List.of("g-1")));

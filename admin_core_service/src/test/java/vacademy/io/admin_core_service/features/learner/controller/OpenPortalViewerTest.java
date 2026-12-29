@@ -54,14 +54,14 @@ class OpenPortalViewerTest {
     @Test
     @DisplayName("a learner's portal is opened in the name of the signed-in member of staff")
     void theMemberOfStaffIsNamed() {
-        when(authService.generateJwtTokensForViewer(LEARNER, INSTITUTE, "staff-1")).thenThrow(notStarted());
+        when(authService.generateJwtTokensForStaff(LEARNER, INSTITUTE, "staff-1")).thenThrow(notStarted());
 
         VacademyException refused = assertThrows(VacademyException.class,
                 () -> portal().getLearnerPortalAccess(staff, INSTITUTE, "package-1", LEARNER));
 
         assertEquals(HttpStatus.FORBIDDEN, refused.getStatus());
         assertEquals("They sign in themselves", refused.getMessage());
-        verify(authService).generateJwtTokensForViewer(LEARNER, INSTITUTE, "staff-1");
+        verify(authService).generateJwtTokensForStaff(LEARNER, INSTITUTE, "staff-1");
         verifyNoMoreInteractions(authService);
         // Nothing of the institute's own set-up runs for a session that was not started.
         verifyNoInteractions(workflows);

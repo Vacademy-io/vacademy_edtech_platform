@@ -150,7 +150,7 @@ class LoginKeptFromInstituteTest {
     private String portal(String userId, String instituteId, String viewer) {
         AuthInternalController route = new AuthInternalController();
         set(route, "learnerAuthManager", manager);
-        return route.generateTokenForLearner(userId, instituteId, viewer).getBody().getAccessToken();
+        return route.generateTokenForLearner(userId, instituteId, viewer, false).getBody().getAccessToken();
     }
 
     @Test

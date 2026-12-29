@@ -405,11 +405,27 @@ public class AuthService {
      * 403 for the screen to show.
      */
     public UserWithJwtDTO generateJwtTokensForViewer(String userId, String instituteId, String viewerUserId) {
+        return generateJwtTokens(userId, instituteId, viewerUserId, false);
+    }
+
+    /**
+     * {@link #generateJwtTokensForViewer} for a member of staff: auth-service also asks whether their
+     * role may open a learner's portal.
+     */
+    public UserWithJwtDTO generateJwtTokensForStaff(String userId, String instituteId, String staffUserId) {
+        return generateJwtTokens(userId, instituteId, staffUserId, true);
+    }
+
+    private UserWithJwtDTO generateJwtTokens(String userId, String instituteId, String viewerUserId,
+            boolean openedByStaff) {
         try {
             String endpoint = AuthServiceRoutes.GENERATE_TOKEN_FOR_LEARNER + "?userId=" + userId + "&instituteId="
                     + instituteId;
             if (StringUtils.hasText(viewerUserId)) {
                 endpoint += "&viewerUserId=" + viewerUserId;
+            }
+            if (openedByStaff) {
+                endpoint += "&openedByStaff=true";
             }
             ResponseEntity<String> response = hmacClientUtils.makeHmacRequest(
                     clientName,
@@ -1038,6 +1054,21 @@ public class AuthService {
      */
     public List<vacademy.io.common.auth.dto.UserCredentials> getUsersCredentialsForViewer(List<String> userIds,
             String viewerUserId) {
+        return credentialsForViewer(userIds, viewerUserId, false);
+    }
+
+    /**
+     * {@link #getUsersCredentialsForViewer} for a screen or a file {@code viewerUserId} reads
+     * themselves, rather than a message to the logins' owners: auth-service also asks whether their
+     * role may see learners' logins.
+     */
+    public List<vacademy.io.common.auth.dto.UserCredentials> getUsersCredentialsShownTo(List<String> userIds,
+            String viewerUserId) {
+        return credentialsForViewer(userIds, viewerUserId, true);
+    }
+
+    private List<vacademy.io.common.auth.dto.UserCredentials> credentialsForViewer(List<String> userIds,
+            String viewerUserId, boolean shown) {
         if (userIds == null || userIds.isEmpty()) {
             return List.of();
         }
@@ -1046,7 +1077,8 @@ public class AuthService {
                     clientName,
                     HttpMethod.POST.name(),
                     authServerBaseUrl,
-                    AuthServiceRoutes.USERS_CREDENTIALS_FOR_VIEWER + "?viewerUserId="
+                    AuthServiceRoutes.USERS_CREDENTIALS_FOR_VIEWER
+                            + (shown ? "?shown=true&viewerUserId=" : "?viewerUserId=")
                             + java.net.URLEncoder.encode(viewerUserId, java.nio.charset.StandardCharsets.UTF_8),
                     userIds);
             List<vacademy.io.common.auth.dto.UserCredentials> logins = new ObjectMapper().readValue(response.getBody(),

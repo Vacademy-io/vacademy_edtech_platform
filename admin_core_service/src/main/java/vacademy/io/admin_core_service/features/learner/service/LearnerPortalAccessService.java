@@ -49,7 +49,7 @@ public class LearnerPortalAccessService {
     /** {@code viewerUserId}: the member of staff who opens the portal. */
     public LearnerPortalAccessResponse generateLearnerPortalAccessUrl(String instituteId,String packageId, String userId,
             String viewerUserId) {
-        UserWithJwtDTO userWithJwtDTO = authService.generateJwtTokensForViewer(userId, instituteId, viewerUserId);
+        UserWithJwtDTO userWithJwtDTO = authService.generateJwtTokensForStaff(userId, instituteId, viewerUserId);
        if(StringUtils.hasText(packageId)){
            Optional<WorkflowTrigger>optionalWorkflowTrigger = workflowTriggerService.findByInstituteIdEventNameAndEventId(instituteId,WorkflowTriggerEvent.GENERATE_ADMIN_LOGIN_URL_FOR_LEARNER_PORTAL.name(),instituteId);
            if (optionalWorkflowTrigger.isPresent()) {

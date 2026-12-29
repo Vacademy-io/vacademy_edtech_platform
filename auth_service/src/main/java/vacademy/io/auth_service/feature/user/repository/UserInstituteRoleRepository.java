@@ -33,6 +33,26 @@ public interface UserInstituteRoleRepository extends Repository<UserRole, String
             """)
     List<InstituteRoleRow> findInstituteRolesByUserId(@Param("userId") String userId);
 
+    /** A role a person holds, with its id: a custom role is told apart by it, not by its name. */
+    interface HeldRole {
+        String getInstituteId();
+
+        String getRoleId();
+
+        String getRoleName();
+    }
+
+    /** The roles of this person, in every institute, whose row has one of these statuses. */
+    @Query("""
+                SELECT ur.instituteId AS instituteId, r.id AS roleId, r.name AS roleName
+                FROM UserRole ur
+                JOIN ur.role r
+                WHERE ur.user.id = :userId
+                  AND ur.status IN :statuses
+                  AND ur.instituteId IS NOT NULL
+            """)
+    List<HeldRole> findHeldRoles(@Param("userId") String userId, @Param("statuses") Collection<String> statuses);
+
     /** One user_role row, with whose it is: for batch lookups and for validating row ids from a request. */
     interface UserRoleRow extends InstituteRoleRow {
         String getId();

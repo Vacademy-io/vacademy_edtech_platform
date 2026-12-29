@@ -142,6 +142,14 @@ public class UserController {
         return ResponseEntity.ok(users);
     }
 
+    /** What the caller may do with learners' logins of this institute; the screens follow it. */
+    @GetMapping("/learner-login-rights")
+    public ResponseEntity<UserAccountAccessGuard.LoginRightsOfCaller> learnerLoginRights(
+            @RequestParam("instituteId") String instituteId,
+            @RequestAttribute("user") CustomUserDetails customUserDetails) {
+        return ResponseEntity.ok(userAccountAccessGuard.loginRightsOf(customUserDetails, instituteId));
+    }
+
     @GetMapping("/user-credentials/{userId}")
     public ResponseEntity<UserCredentials> getUserCredentials(@PathVariable String userId,
             @RequestAttribute("user") CustomUserDetails customUserDetails) {
@@ -162,7 +170,7 @@ public class UserController {
 
     /**
      * @param viewerUserId optional: the signed-in person who will see the answer. Each password is
-     *                     then given only as {@link UserAccountAccessGuard#loginsUserMayView} allows
+     *                     then given only as {@link UserAccountAccessGuard#loginsShownTo} allows
      *                     for that person; every entry stays, so callers still find each row.
      *                     Left out when the calling service uses the logins itself.
      */
@@ -184,11 +192,16 @@ public class UserController {
      * whose login that person may not see ({@link UserAccountAccessGuard#loginsUserMayView}) is left
      * out of the answer, whatever {@code security.list-logins.mode} says. A person who may be seen
      * but has no stored password keeps their entry, so the caller can tell the two apart.
+     *
+     * @param shown the viewer reads the answer themselves, as in a file they download, instead of
+     *              having the logins sent to their owners
      */
     @PostMapping("/internal/users-credential/for-viewer")
     public ResponseEntity<List<UserCredentials>> getUsersCredentialsForViewer(@RequestBody List<String> userIds,
-            @RequestParam(name = "viewerUserId") String viewerUserId) {
-        Set<String> visible = userAccountAccessGuard.loginsUserMayView(viewerUserId, userIds);
+            @RequestParam(name = "viewerUserId") String viewerUserId,
+            @RequestParam(name = "shown", defaultValue = "false") boolean shown) {
+        Set<String> visible = shown ? userAccountAccessGuard.loginsShownTo(viewerUserId, userIds)
+                : userAccountAccessGuard.loginsUserMayView(viewerUserId, userIds);
         List<String> readable = userIds.stream()
                 .filter(id -> id != null && visible.contains(id) && !SuperAdminAuthUtil.isSuperAdminUserId(id))
                 .distinct().toList();
@@ -205,7 +218,7 @@ public class UserController {
         }
         Set<String> visible;
         try {
-            visible = userAccountAccessGuard.loginsUserMayView(viewerUserId,
+            visible = userAccountAccessGuard.loginsShownTo(viewerUserId,
                     withPassword.stream().map(UserCredentials::getUserId).toList());
         } catch (RuntimeException e) {
             if (enforce) {
