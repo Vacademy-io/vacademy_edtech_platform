@@ -135,7 +135,8 @@ export const LeadFormComponent: React.FC<LeadFormProps> = ({
     }),
   });
 
-  const [values, setValues] = useState<Record<string, string>>({});
+  // What the visitor typed or picked. `values` below adds the page's defaults.
+  const [typedValues, setValues] = useState<Record<string, string>>({});
   const [honeypot, setHoneypot] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
@@ -191,23 +192,22 @@ export const LeadFormComponent: React.FC<LeadFormProps> = ({
     if (box) setValues((prev) => (prev[box.key] ? prev : { ...prev, [box.key]: initialMessage }));
   }, [fields, initialMessage]);
 
-  // Keyed on the JSON text: the prop is usually a fresh object on every render.
+  // Page defaults, by field label. Kept out of state on purpose: a dropdown that
+  // is given a value before its options are registered reports "" back, which
+  // would wipe a default written into state. An empty answer falls back to the
+  // default; anything the visitor chose wins. Keyed on the JSON text because
+  // the prop is usually a fresh object on every render.
   const defaultsKey = defaultValues ? JSON.stringify(defaultValues) : "";
-  useEffect(() => {
-    if (!defaultsKey) return;
+  const values = useMemo(() => {
+    if (!defaultsKey) return typedValues;
     const wanted = JSON.parse(defaultsKey) as Record<string, string>;
-    setValues((prev) => {
-      let next = prev;
-      for (const f of fields) {
-        const v = wanted[f.name];
-        if (v && !prev[f.key]) {
-          if (next === prev) next = { ...prev };
-          next[f.key] = v;
-        }
-      }
-      return next;
-    });
-  }, [fields, defaultsKey]);
+    const merged = { ...typedValues };
+    for (const f of fields) {
+      const v = wanted[f.name];
+      if (v && !merged[f.key]) merged[f.key] = v;
+    }
+    return merged;
+  }, [fields, defaultsKey, typedValues]);
 
   // The list's own OTP setting (setting_json.contactVerification) on its first
   // Email / Phone field. A field that already carries its own per-field
