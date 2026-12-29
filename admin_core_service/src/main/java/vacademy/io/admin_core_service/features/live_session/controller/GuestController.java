@@ -12,6 +12,7 @@ import vacademy.io.admin_core_service.features.live_session.dto.MarkAttendanceRe
 import vacademy.io.admin_core_service.features.live_session.entity.LiveSession;
 import vacademy.io.admin_core_service.features.live_session.entity.SessionGuestRegistration;
 import vacademy.io.admin_core_service.features.live_session.entity.SessionSchedule;
+import vacademy.io.admin_core_service.features.live_session.util.SharedClassRoom;
 import vacademy.io.admin_core_service.features.live_session.provider.manager.BbbMeetingManager;
 import vacademy.io.admin_core_service.features.live_session.repository.LiveSessionLogsRepository;
 import vacademy.io.admin_core_service.features.live_session.repository.LiveSessionRepository;
@@ -172,7 +173,10 @@ public class GuestController {
         ensurePaidAccess(schedule.getSessionId(), registrationId);
         ensureGuestsAllowed(GUEST_BBB_JOIN_ROUTE, schedule.getSessionId());
 
-        String providerMeetingId = schedule.getProviderMeetingId();
+        // A date moved into another class's slot can use that class's meeting room; the guest's
+        // attendance stays on this date. Without such a link `room` is `schedule` itself.
+        SessionSchedule room = SharedClassRoom.roomOf(schedule, scheduleRepository, liveSessionRepository);
+        String providerMeetingId = room.getProviderMeetingId();
 
         // Guest cannot create meetings — moderator (admin) must start the meeting first
         if (providerMeetingId == null || providerMeetingId.isBlank()) {
@@ -183,7 +187,7 @@ public class GuestController {
         // Check if meeting is running — guests can only join running meetings. Ask the server the
         // class was created on, as the signed-in join does: the platform-level config holds its own
         // copy of the BBB secret, and a stale copy makes every running class look ended.
-        String bbbServerId = schedule.getBbbServerId();
+        String bbbServerId = room.getBbbServerId();
         boolean isRunning = bbbMeetingManager.isMeetingRunning(providerMeetingId, null, bbbServerId);
         if (!isRunning) {
             return ResponseEntity.badRequest().body(Map.of(
@@ -203,7 +207,7 @@ public class GuestController {
 
         String joinUrl = bbbMeetingManager.buildJoinUrlForUser(
                 providerMeetingId, displayName, guestId, "VIEWER", null, bbbServerId, null, null,
-                hidesWhiteboardOnJoin(schedule.getSessionId()));
+                hidesWhiteboardOnJoin(room.getSessionId()));
 
         markGuestBbbAttendance(schedule.getSessionId(), scheduleId, userSourceType, guestId,
                 displayName, providerMeetingId);

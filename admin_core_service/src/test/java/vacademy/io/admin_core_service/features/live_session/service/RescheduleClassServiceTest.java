@@ -9,6 +9,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.http.HttpStatus;
+import vacademy.io.admin_core_service.features.class_timetable.dto.ClassTimetableDtos.DeliveryMode;
+import vacademy.io.admin_core_service.features.class_timetable.repository.ClassTimetableRepository;
+import vacademy.io.admin_core_service.features.class_timetable.repository.ClassTimetableRepository.ClassDate;
+import vacademy.io.admin_core_service.features.class_timetable.service.ClassClashService;
+import vacademy.io.admin_core_service.features.class_timetable.dto.ClassTimetableDtos.ClashResult;
+import vacademy.io.admin_core_service.features.live_session.dto.RescheduleClashPreviewDTO;
 import vacademy.io.admin_core_service.features.live_session.dto.RescheduleClassRequestDTO;
 import vacademy.io.admin_core_service.features.live_session.entity.LiveSession;
 import vacademy.io.admin_core_service.features.live_session.entity.ScheduleNotification;
@@ -31,7 +38,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -45,6 +55,8 @@ class RescheduleClassServiceTest {
     @Mock private ScheduleNotificationRepository scheduleNotificationRepository;
     @Mock private LiveSessionNotificationProcessor notificationProcessor;
     @Mock private LiveSessionVisibilityService visibilityService;
+    @Mock private ClassClashService clashService;
+    @Mock private ClassTimetableRepository timetableRepository;
     @InjectMocks private RescheduleClassService service;
 
     private final LocalDate in3Days = LocalDate.now().plusDays(3);
@@ -67,6 +79,177 @@ class RescheduleClassServiceTest {
         schedule.setProviderMeetingId("room-1");
         when(scheduleRepository.findById("sch")).thenReturn(Optional.of(schedule));
         when(sessionRepository.findById("sess")).thenReturn(Optional.of(session));
+    }
+
+    /** The date as the timetable reads it: teacher t1, batch b1, at its saved slot. */
+    private ClassDate savedDate() {
+        return new ClassDate("sch", "sess", "inst", "Class", null, in3Days, LocalTime.of(9, 0), LocalTime.of(9, 15),
+                null, DeliveryMode.ONLINE, null, List.of("t1"), false, false, List.of("b1"));
+    }
+
+    @Test
+    @DisplayName("an institute that blocks double bookings is asked first, with the new date and time")
+    void blockedInstituteIsCheckedWithTheNewSlot() {
+        when(clashService.isEnforced(any())).thenReturn(true);
+        when(timetableRepository.findScheduleForMove("sch")).thenReturn(Optional.of(savedDate()));
+
+        RescheduleClassRequestDTO r = request(in5Days, "15:30", false);
+        r.setClashOverrideReason("combined class");
+        service.reschedule(r, new CustomUserDetails());
+
+        verify(clashService).enforceMove(any(), argThat(d -> d.date().equals(in5Days)
+                && d.start().equals(LocalTime.of(15, 30)) && d.end().equals(LocalTime.of(15, 45))
+                && d.teacherIds().equals(List.of("t1")) && d.batchIds().equals(List.of("b1"))),
+                isNull(), eq("combined class"), any());
+    }
+
+    @Test
+    @DisplayName("a refused clash leaves the date where it was")
+    void refusedClashKeepsTheDate() {
+        when(clashService.isEnforced(any())).thenReturn(true);
+        when(timetableRepository.findScheduleForMove("sch")).thenReturn(Optional.of(savedDate()));
+        doThrow(new VacademyException(HttpStatus.CONFLICT, "This clashes with another class"))
+                .when(clashService).enforceMove(any(), any(), any(), any(), any());
+
+        assertThatThrownBy(() -> service.reschedule(request(in5Days, "15:30", false), new CustomUserDetails()))
+                .isInstanceOf(VacademyException.class);
+        assertThat(schedule.getMeetingDate().toString()).isEqualTo(in3Days.toString());
+        assertThat(schedule.getRescheduledAt()).isNull();
+        verify(scheduleRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("an institute that blocks nothing moves the date exactly as before, without any clash lookup")
+    void noBlockingMeansNoLookup() {
+        service.reschedule(request(in5Days, "15:30", false), new CustomUserDetails());
+        verify(timetableRepository, never()).findScheduleForMove(any());
+        verify(clashService, never()).enforceMove(any(), any(), any(), any(), any());
+        verify(scheduleRepository).save(schedule);
+    }
+
+    @Test
+    @DisplayName("bringing back a cancelled date is checked the same way")
+    void cancelledDateIsCheckedToo() {
+        schedule.setStatus("DELETED");
+        LiveSession live = new LiveSession();
+        live.setId("sess");
+        live.setStatus("LIVE");
+        when(sessionRepository.findById("sess")).thenReturn(Optional.of(live));
+        when(clashService.isEnforced(any())).thenReturn(true);
+        when(timetableRepository.findScheduleForMove("sch")).thenReturn(Optional.of(savedDate()));
+
+        service.rescheduleCancelled(request(in5Days, "15:30", false), new CustomUserDetails());
+
+        verify(clashService).enforceMove(any(), argThat(d -> d.date().equals(in5Days)), isNull(), isNull(), any());
+    }
+
+    @Test
+    @DisplayName("the preview shows what the new slot runs into and saves nothing")
+    void previewShowsClashes() {
+        when(timetableRepository.findScheduleForMove("sch")).thenReturn(Optional.of(savedDate()));
+        when(clashService.checkMove(any(), any())).thenReturn(new ClashResult(List.of(), true));
+
+        RescheduleClashPreviewDTO preview = service.previewClashes(request(in5Days, "15:30", false),
+                new CustomUserDetails());
+
+        assertThat(preview.blocked()).isTrue();
+        verify(clashService).checkMove(any(), argThat(d -> d.date().equals(in5Days)
+                && d.start().equals(LocalTime.of(15, 30))));
+        verify(scheduleRepository, never()).save(any());
+        assertThat(schedule.getMeetingDate().toString()).isEqualTo(in3Days.toString());
+    }
+
+    /** Another class's date at 15:30–16:30 on in5Days, a live Vacademy Meet class of the same institute. */
+    private SessionSchedule otherClassAt1530() {
+        SessionSchedule host = new SessionSchedule();
+        host.setId("host");
+        host.setSessionId("host-class");
+        host.setStatus("LIVE");
+        host.setLinkType("bbb");
+        host.setMeetingDate(java.sql.Date.valueOf(in5Days));
+        host.setStartTime(Time.valueOf("15:30:00"));
+        host.setLastEntryTime(Time.valueOf("16:30:00"));
+        LiveSession hostClass = new LiveSession();
+        hostClass.setId("host-class");
+        hostClass.setStatus("LIVE");
+        when(scheduleRepository.findById("host")).thenReturn(Optional.of(host));
+        when(sessionRepository.findById("host-class")).thenReturn(Optional.of(hostClass));
+        schedule.setLinkType("bbb");
+        return host;
+    }
+
+    @Test
+    @DisplayName("moved into the slot of another class, the date uses that class's room")
+    void joinsTheOtherClassRoom() {
+        otherClassAt1530();
+        RescheduleClassRequestDTO r = request(in5Days, "15:30", false);
+        r.setJoinScheduleId("host");
+
+        service.reschedule(r, new CustomUserDetails());
+
+        assertThat(schedule.getSharedRoomScheduleId()).isEqualTo("host");
+        assertThat(schedule.getProviderMeetingId()).isEqualTo("room-1");
+        verify(scheduleRepository).save(schedule);
+    }
+
+    @Test
+    @DisplayName("a move without that choice gives the date its own room again")
+    void plainMoveClearsTheSharedRoom() {
+        schedule.setSharedRoomScheduleId("host");
+        service.reschedule(request(in5Days, "10:00", false), new CustomUserDetails());
+        assertThat(schedule.getSharedRoomScheduleId()).isNull();
+    }
+
+    @Test
+    @DisplayName("refuses a room that is not at the new time, or not a Vacademy Meet class, and changes nothing")
+    void refusesARoomThatCannotTakeIt() {
+        otherClassAt1530();
+        RescheduleClassRequestDTO other = request(in5Days, "18:00", false);
+        other.setJoinScheduleId("host");
+        assertThatThrownBy(() -> service.reschedule(other, new CustomUserDetails()))
+                .isInstanceOf(VacademyException.class);
+
+        schedule.setLinkType("zoom");
+        RescheduleClassRequestDTO zoom = request(in5Days, "15:30", false);
+        zoom.setJoinScheduleId("host");
+        assertThatThrownBy(() -> service.reschedule(zoom, new CustomUserDetails()))
+                .isInstanceOf(VacademyException.class);
+
+        assertThat(schedule.getMeetingDate().toString()).isEqualTo(in3Days.toString());
+        assertThat(schedule.getSharedRoomScheduleId()).isNull();
+        verify(scheduleRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("the class whose room it uses is passed to the clash check, so it does not count as a clash")
+    void sharedRoomIsNotAClash() {
+        otherClassAt1530();
+        when(clashService.isEnforced(any())).thenReturn(true);
+        when(timetableRepository.findScheduleForMove("sch")).thenReturn(Optional.of(savedDate()));
+        RescheduleClassRequestDTO r = request(in5Days, "15:30", false);
+        r.setJoinScheduleId("host");
+
+        service.reschedule(r, new CustomUserDetails());
+
+        verify(clashService).enforceMove(any(), any(), eq("host"), isNull(), any());
+    }
+
+    @Test
+    @DisplayName("the preview names the clashing dates whose room can be used")
+    void previewListsShareableRooms() {
+        otherClassAt1530();
+        when(timetableRepository.findScheduleForMove("sch")).thenReturn(Optional.of(savedDate()));
+        vacademy.io.admin_core_service.features.class_timetable.dto.ClassTimetableDtos.Clash clash =
+                new vacademy.io.admin_core_service.features.class_timetable.dto.ClassTimetableDtos.Clash(
+                        vacademy.io.admin_core_service.features.class_timetable.dto.ClassTimetableDtos.ClashKind.TEACHER,
+                        new vacademy.io.admin_core_service.features.class_timetable.dto.ClassTimetableDtos.Named("t1", "T"),
+                        in5Days, "15:30", "15:45", "host-class", "host", "Other class", "15:30", "16:30");
+        when(clashService.checkMove(any(), any())).thenReturn(new ClashResult(List.of(clash), false));
+
+        RescheduleClashPreviewDTO preview = service.previewClashes(request(in5Days, "15:30", false),
+                new CustomUserDetails());
+
+        assertThat(preview.shareableScheduleIds()).containsExactly("host");
     }
 
     private RescheduleClassRequestDTO request(LocalDate date, String time, boolean notify) {

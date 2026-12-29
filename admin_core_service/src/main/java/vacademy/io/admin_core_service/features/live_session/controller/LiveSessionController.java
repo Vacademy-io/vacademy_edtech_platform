@@ -10,6 +10,7 @@ import vacademy.io.admin_core_service.features.live_session.dto.LiveSessionReque
 import vacademy.io.admin_core_service.features.live_session.dto.LiveSessionStep1RequestDTO;
 import vacademy.io.admin_core_service.features.live_session.dto.LiveSessionStep2RequestDTO;
 import vacademy.io.admin_core_service.features.live_session.dto.RescheduleClassRequestDTO;
+import vacademy.io.admin_core_service.features.live_session.dto.RescheduleClashPreviewDTO;
 import vacademy.io.admin_core_service.features.live_session.entity.SessionSchedule;
 import vacademy.io.admin_core_service.features.live_session.service.RescheduleClassService;
 import vacademy.io.admin_core_service.features.live_session.entity.LiveSession;
@@ -58,6 +59,13 @@ public class LiveSessionController {
                                           @RequestAttribute("user") CustomUserDetails user) {
         SessionSchedule moved = rescheduleClassService.reschedule(request, user);
         return ResponseEntity.ok(moved.getId());
+    }
+
+    /** What moving one date (or bringing a cancelled one back) to a new time would clash with; nothing is saved. */
+    @PostMapping("reschedule-clashes")
+    ResponseEntity<RescheduleClashPreviewDTO> rescheduleClashes(@RequestBody RescheduleClassRequestDTO request,
+                                                                @RequestAttribute("user") CustomUserDetails user) {
+        return ResponseEntity.ok(rescheduleClassService.previewClashes(request, user));
     }
 
     /** Brings back a cancelled date of a recurring class at a new date and time. */

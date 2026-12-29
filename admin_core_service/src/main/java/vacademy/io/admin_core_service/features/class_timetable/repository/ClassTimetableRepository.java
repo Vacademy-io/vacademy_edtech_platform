@@ -86,6 +86,10 @@ public class ClassTimetableRepository {
               AND ss.status IS DISTINCT FROM 'DELETED' AND ss.status IS DISTINCT FROM 'CANCELLED'
             """;
 
+    /** CLASS_DATES for a date whatever its status: a cancelled date being brought back is checked as it will be. */
+    private static final String ANY_STATUS_CLASS_DATES = CLASS_DATES.replace(
+            "AND ss.status IS DISTINCT FROM 'DELETED' AND ss.status IS DISTINCT FROM 'CANCELLED'", "");
+
     private static final RowMapper<ClassDate> CLASS_DATE = (rs, n) -> {
         DeliveryMode mode = DeliveryMode.of(rs.getString("mode"));
         String end = rs.getString("end_time");
@@ -115,6 +119,12 @@ public class ClassTimetableRepository {
     public Optional<ClassDate> findBySchedule(String scheduleId) {
         return jdbc.query(CLASS_DATES + " AND ss.id = :scheduleId AND ls.status IS DISTINCT FROM 'DELETED'",
                 Map.of("scheduleId", scheduleId), CLASS_DATE).stream().findFirst();
+    }
+
+    /** One date with its teachers and batches, also when it is cancelled (moving or bringing it back). */
+    public Optional<ClassDate> findScheduleForMove(String scheduleId) {
+        return jdbc.query(ANY_STATUS_CLASS_DATES + " AND ss.id = :scheduleId", Map.of("scheduleId", scheduleId),
+                CLASS_DATE).stream().findFirst();
     }
 
     /** Of these dates, the ones that are not plain online classes with their regular teacher. */

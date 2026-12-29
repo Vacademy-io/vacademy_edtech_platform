@@ -23,6 +23,12 @@ import java.util.Optional;
 public interface SessionScheduleRepository extends JpaRepository<SessionSchedule, String> {
     List<SessionSchedule> findBySessionId(String sessionId);
 
+    /** Another date uses this date's meeting room (SharedClassRoom). */
+    boolean existsBySharedRoomScheduleIdAndStatusNot(String sharedRoomScheduleId, String status);
+
+    /** The dates that use this date's meeting room (SharedClassRoom). */
+    List<SessionSchedule> findBySharedRoomScheduleIdAndStatusNot(String sharedRoomScheduleId, String status);
+
     List<SessionSchedule> findByProviderMeetingId(String providerMeetingId);
 
     /**

@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.features.live_session.entity.LiveSessionLogs;
 import vacademy.io.admin_core_service.features.live_session.entity.SessionSchedule;
+import vacademy.io.admin_core_service.features.live_session.util.SharedClassRoom;
 import vacademy.io.admin_core_service.features.live_session.enums.SessionLog;
 import vacademy.io.admin_core_service.features.live_session.provider.dto.ProviderMeetingCreateRequestDTO;
 import vacademy.io.admin_core_service.features.live_session.provider.dto.ProviderConnectRequestDTO;
@@ -437,6 +438,13 @@ public class LiveSessionProviderController {
             classStartService.assertStarted(scheduleId, user.getUserId());
         }
 
+        // A date moved into another class's slot can use that class's meeting room (Move this date →
+        // "use that class's room"). Everything about the room (meeting id, BBB server, the class's BBB
+        // options) comes from `room`; attendance and check-in stay on the date the user opened. For every
+        // date without such a link `room` is `schedule` itself, so nothing below changes for them.
+        SessionSchedule room = SharedClassRoom.roomOf(schedule, scheduleRepository, liveSessionRepository);
+        final String roomScheduleId = room.getId();
+
         // Only the host starts the class. A viewer arriving before the meeting
         // exists is told to wait rather than creating one — mirroring the rule
         // GuestController has always enforced ("Guest cannot create meetings").
@@ -453,7 +461,7 @@ public class LiveSessionProviderController {
         // correctness guard against the accidental stampede, not an authorisation
         // control. Server-derived roles are tracked with the wider BBB hardening.
         if (!"MODERATOR".equalsIgnoreCase(role)
-                && (schedule.getProviderMeetingId() == null || schedule.getProviderMeetingId().isBlank())) {
+                && (room.getProviderMeetingId() == null || room.getProviderMeetingId().isBlank())) {
             log.info("[BBB] Viewer join before host started; scheduleId={}, userId={}",
                     scheduleId, user != null ? user.getUserId() : null);
             return ResponseEntity.ok(Map.of(
@@ -478,15 +486,15 @@ public class LiveSessionProviderController {
         // fails, the recreate proceeds. A class that really has ended must always
         // be restartable — blocking that would be worse than the bug.
         if (recreate && "MODERATOR".equalsIgnoreCase(role)
-                && schedule.getProviderMeetingId() != null && !schedule.getProviderMeetingId().isBlank()) {
+                && room.getProviderMeetingId() != null && !room.getProviderMeetingId().isBlank()) {
             var liveState = bbbMeetingManager.getMeetingLiveState(
-                    schedule.getProviderMeetingId(), schedule.getBbbServerId());
+                    room.getProviderMeetingId(), room.getBbbServerId());
             if (liveState.isPresent()) {
                 int participants = liveState.get().participantCount();
                 long ageMs = System.currentTimeMillis() - liveState.get().createTimeMillis();
                 if (participants > 0) {
                     log.info("[BBB] Blocked recreate: {} participant(s) still in meeting {} (scheduleId={})",
-                            participants, schedule.getProviderMeetingId(), scheduleId);
+                            participants, room.getProviderMeetingId(), scheduleId);
                     return ResponseEntity.ok(Map.of(
                             "status", "RECREATE_BLOCKED",
                             "message", participants + (participants == 1 ? " person is" : " people are")
@@ -495,7 +503,7 @@ public class LiveSessionProviderController {
                 }
                 if (liveState.get().createTimeMillis() > 0 && ageMs >= 0 && ageMs < RECREATE_GRACE_MS) {
                     log.info("[BBB] Blocked recreate: meeting {} is only {}ms old (scheduleId={})",
-                            schedule.getProviderMeetingId(), ageMs, scheduleId);
+                            room.getProviderMeetingId(), ageMs, scheduleId);
                     return ResponseEntity.ok(Map.of(
                             "status", "RECREATE_BLOCKED",
                             "message", "This class was started moments ago and has not ended. A new room always"
@@ -527,19 +535,19 @@ public class LiveSessionProviderController {
         // today, because BBB reports a freshly recreated meeting as not-running
         // until its first participant joins.
         CreateMeetingResponseDTO ensured;
-        if (!recreate && schedule.getProviderMeetingId() != null
-                && !schedule.getProviderMeetingId().isBlank()) {
+        if (!recreate && room.getProviderMeetingId() != null
+                && !room.getProviderMeetingId().isBlank()) {
             ensured = CreateMeetingResponseDTO.builder()
-                    .providerMeetingId(schedule.getProviderMeetingId())
-                    .joinUrl(schedule.getCustomMeetingLink())
-                    .hostUrl(schedule.getProviderHostUrl())
+                    .providerMeetingId(room.getProviderMeetingId())
+                    .joinUrl(room.getCustomMeetingLink())
+                    .hostUrl(room.getProviderHostUrl())
                     .justCreated(false)
                     .build();
         } else {
             try {
                 ensured = providerService.ensureMeetingForSchedule(
-                        scheduleId,
-                        () -> buildBbbCreateRequest(scheduleId),
+                        roomScheduleId,
+                        () -> buildBbbCreateRequest(roomScheduleId),
                         recreate, role);
             } catch (org.springframework.dao.PessimisticLockingFailureException e) {
                 log.warn("[BBB] Lock timeout waiting for in-flight meeting creation on scheduleId={}: {}",
@@ -554,13 +562,14 @@ public class LiveSessionProviderController {
         // Re-fetch to pick up any fields the service mutated (linkType,
         // bbbServerId), then resolve the institute for per-institute branding.
         schedule = scheduleRepository.findById(scheduleId).orElse(schedule);
+        room = roomScheduleId.equals(scheduleId) ? schedule : scheduleRepository.findById(roomScheduleId).orElse(room);
         String instituteId = resolveInstituteId(schedule);
 
         // Check if the meeting is still running (prevents joining ended meetings).
         // Skip this check if we just created the meeting — BBB reports it as "not running"
         // until the first participant joins, which would cause an infinite recreate loop.
         if (!justCreated) {
-            boolean isRunning = bbbMeetingManager.isMeetingRunning(providerMeetingId, null, schedule.getBbbServerId());
+            boolean isRunning = bbbMeetingManager.isMeetingRunning(providerMeetingId, null, room.getBbbServerId());
             if (!isRunning && "MODERATOR".equalsIgnoreCase(role)) {
                 // Meeting ended — tell the moderator so they can choose to recreate
                 return ResponseEntity.ok(Map.of(
@@ -592,7 +601,7 @@ public class LiveSessionProviderController {
             fullName = user.getUsername();
         }
         // The session's admin-set BBB options, parsed once for all join-time decisions.
-        Map<String, Object> sessionBbbConfig = resolveSessionBbbConfig(schedule);
+        Map<String, Object> sessionBbbConfig = resolveSessionBbbConfig(room);
         // Activeness plugin token: learners (VIEWER) only, and only when the session
         // opted in. A moderator never gets one, so teachers are never scored. Null when
         // no token secret is configured — the plugin then has nothing to report with.
@@ -604,7 +613,7 @@ public class LiveSessionProviderController {
         String hostFeedbackScheduleId = "MODERATOR".equalsIgnoreCase(role) && hostFeedbackApplies(schedule, instituteId)
                 ? scheduleId : null;
         String joinUrl = bbbMeetingManager.buildJoinUrlForUser(
-                providerMeetingId, fullName, user.getUserId(), role, instituteId, schedule.getBbbServerId(),
+                providerMeetingId, fullName, user.getUserId(), role, instituteId, room.getBbbServerId(),
                 Boolean.TRUE.equals(sessionBbbConfig.get("disable_mic")), activenessToken,
                 Boolean.TRUE.equals(sessionBbbConfig.get("hide_whiteboard_on_join")),
                 hostFeedbackScheduleId,
@@ -626,7 +635,7 @@ public class LiveSessionProviderController {
         // Only spend the extra BBB lookup when the app asked (client given).
         String openMode = client == null || client.isBlank()
                 ? "EXTERNAL"
-                : bbbMeetingManager.resolveOpenMode(instituteId, client, providerMeetingId, schedule.getBbbServerId());
+                : bbbMeetingManager.resolveOpenMode(instituteId, client, providerMeetingId, room.getBbbServerId());
 
         return ResponseEntity.ok(Map.of(
                 "joinUrl", joinUrl,
@@ -752,6 +761,11 @@ public class LiveSessionProviderController {
             java.util.Set<String> adminMarked = criteriaActive
                     ? attendanceCriteriaEvaluator.snapshotAdminMarked(scheduleId)
                     : null;
+            // Learners of a date that uses this class's room (SharedClassRoom) are counted on their own
+            // date, where they joined, not on this class. Empty for every class without such dates.
+            java.util.Map<String, SessionSchedule> guestDateOf = sharedRoomGuestDates(scheduleId, callback);
+            SharedRoomCriteria guestCriteria = SharedRoomCriteria.snapshot(guestDateOf, liveSessionRepository,
+                    attendanceCriteriaEvaluator);
 
             if (callback.getAttendees() != null) {
                 for (BbbAnalyticsCallbackDTO.Attendee attendee : callback.getAttendees()) {
@@ -760,7 +774,13 @@ public class LiveSessionProviderController {
                     }
 
                     try {
-                        processAnalyticsAttendee(sessionId, scheduleId, callback.getMeetingId(), attendee);
+                        SessionSchedule guestDate = guestDateOf.get(attendee.getExtUserId());
+                        if (guestDate != null) {
+                            processAnalyticsAttendee(guestDate.getSessionId(), guestDate.getId(),
+                                    callback.getMeetingId(), attendee);
+                        } else {
+                            processAnalyticsAttendee(sessionId, scheduleId, callback.getMeetingId(), attendee);
+                        }
                     } catch (Exception e) {
                         log.warn("[BBB Analytics] Failed to process attendee {}: {}",
                                 attendee.getExtUserId(), e.getMessage());
@@ -776,7 +796,8 @@ public class LiveSessionProviderController {
                 java.util.Map<String, Boolean> roster = new java.util.HashMap<>();
                 if (callback.getAttendees() != null) {
                     for (BbbAnalyticsCallbackDTO.Attendee a : callback.getAttendees()) {
-                        if (a.getExtUserId() != null && !a.getExtUserId().isBlank()) {
+                        if (a.getExtUserId() != null && !a.getExtUserId().isBlank()
+                                && !guestDateOf.containsKey(a.getExtUserId())) {
                             roster.merge(a.getExtUserId(), Boolean.TRUE.equals(a.getModerator()),
                                     (x, y) -> x || y);
                         }
@@ -789,10 +810,15 @@ public class LiveSessionProviderController {
                         callback.getDuration());
             }
 
+            guestCriteria.evaluate(callback, attendanceCriteriaEvaluator);
             classCheckinService.recordBbbReport(schedule, callback);
 
             schedule.setLastAttendanceSyncAt(new java.util.Date());
             scheduleRepository.save(schedule);
+            for (SessionSchedule guestDate : new java.util.LinkedHashSet<>(guestDateOf.values())) {
+                guestDate.setLastAttendanceSyncAt(new java.util.Date());
+                scheduleRepository.save(guestDate);
+            }
             log.info("[BBB Analytics] Processed callback for scheduleId={}", scheduleId);
 
         } catch (Exception e) {
@@ -820,6 +846,79 @@ public class LiveSessionProviderController {
      * Process a single attendee from the BBB analytics callback.
      * Merges duration/engagement with any existing log (sums values for retry scenario).
      */
+    /**
+     * For a class whose room other dates use (SharedClassRoom): each attendee who joined through one of
+     * those dates, and not through this class, mapped to that date. One indexed lookup for every other
+     * class, which has no such dates and gets an empty map.
+     */
+    private java.util.Map<String, SessionSchedule> sharedRoomGuestDates(String scheduleId,
+                                                                        BbbAnalyticsCallbackDTO callback) {
+        if (callback.getAttendees() == null || callback.getAttendees().isEmpty()) {
+            return java.util.Map.of();
+        }
+        List<SessionSchedule> guests = scheduleRepository.findBySharedRoomScheduleIdAndStatusNot(scheduleId, "DELETED");
+        if (guests.isEmpty()) {
+            return java.util.Map.of();
+        }
+        java.util.Map<String, SessionSchedule> byUser = new java.util.HashMap<>();
+        for (BbbAnalyticsCallbackDTO.Attendee attendee : callback.getAttendees()) {
+            String userId = attendee.getExtUserId();
+            if (userId == null || userId.isBlank() || byUser.containsKey(userId)
+                    || liveSessionLogsRepository.findExistingAttendanceRecord(scheduleId, userId).isPresent()) {
+                continue;
+            }
+            for (SessionSchedule guest : guests) {
+                if (liveSessionLogsRepository.findExistingAttendanceRecord(guest.getId(), userId).isPresent()) {
+                    byUser.put(userId, guest);
+                    break;
+                }
+            }
+        }
+        return byUser;
+    }
+
+    /**
+     * The attendance rule of each date that shared this class's room, run on that date's own learners.
+     * Snapshots are taken before the attendees are written, as for the class itself.
+     */
+    private record SharedRoomCriteria(java.util.Map<String, SessionSchedule> guestDateOf,
+                                      java.util.Map<String, vacademy.io.admin_core_service.features.live_session.entity.LiveSession> sessions,
+                                      java.util.Map<String, java.util.Set<String>> adminMarked) {
+
+        static SharedRoomCriteria snapshot(java.util.Map<String, SessionSchedule> guestDateOf,
+                                           vacademy.io.admin_core_service.features.live_session.repository.LiveSessionRepository sessionRepo,
+                                           vacademy.io.admin_core_service.features.live_session.service.AttendanceCriteriaEvaluator evaluator) {
+            java.util.Map<String, vacademy.io.admin_core_service.features.live_session.entity.LiveSession> sessions =
+                    new java.util.HashMap<>();
+            java.util.Map<String, java.util.Set<String>> adminMarked = new java.util.HashMap<>();
+            for (SessionSchedule date : new java.util.LinkedHashSet<>(guestDateOf.values())) {
+                var session = sessionRepo.findById(date.getSessionId()).orElse(null);
+                if (evaluator.isActiveFor(session)) {
+                    sessions.put(date.getId(), session);
+                    adminMarked.put(date.getId(), evaluator.snapshotAdminMarked(date.getId()));
+                }
+            }
+            return new SharedRoomCriteria(guestDateOf, sessions, adminMarked);
+        }
+
+        void evaluate(BbbAnalyticsCallbackDTO callback,
+                      vacademy.io.admin_core_service.features.live_session.service.AttendanceCriteriaEvaluator evaluator) {
+            for (SessionSchedule date : new java.util.LinkedHashSet<>(guestDateOf.values())) {
+                if (!sessions.containsKey(date.getId())) {
+                    continue;
+                }
+                java.util.Map<String, Boolean> roster = new java.util.HashMap<>();
+                for (BbbAnalyticsCallbackDTO.Attendee a : callback.getAttendees()) {
+                    if (a.getExtUserId() != null && date.equals(guestDateOf.get(a.getExtUserId()))) {
+                        roster.merge(a.getExtUserId(), Boolean.TRUE.equals(a.getModerator()), (x, y) -> x || y);
+                    }
+                }
+                evaluator.evaluate(sessions.get(date.getId()), date, roster, adminMarked.get(date.getId()),
+                        callback.getDuration());
+            }
+        }
+    }
+
     private void processAnalyticsAttendee(String sessionId, String scheduleId,
                                            String providerMeetingId,
                                            BbbAnalyticsCallbackDTO.Attendee attendee) {

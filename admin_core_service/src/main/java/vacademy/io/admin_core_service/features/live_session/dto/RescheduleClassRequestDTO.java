@@ -21,4 +21,14 @@ public class RescheduleClassRequestDTO {
     private Integer durationMinutes;
     /** Email the enrolled learners about the new time. */
     private boolean notifyLearners;
+    /**
+     * Only for an institute that blocks double bookings: an admin's reason for moving the date into a
+     * slot where its teacher or batch already has a class. Kept with the override, as on create and edit.
+     */
+    private String clashOverrideReason;
+    /**
+     * The date of another class already at the new time whose meeting room this date should use, so its
+     * learners join that class's room (the teacher runs one room). Null = a room of its own, as before.
+     */
+    private String joinScheduleId;
 }

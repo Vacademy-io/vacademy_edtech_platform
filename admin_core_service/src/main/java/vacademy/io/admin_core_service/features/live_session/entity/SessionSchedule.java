@@ -67,6 +67,13 @@ public class SessionSchedule {
     private String providerMeetingId;
 
     /**
+     * Set when this date was moved into the slot of another class and uses that class's meeting room
+     * (the id of that class's date). Null = its own room. See SharedClassRoom.
+     */
+    @Column(name = "shared_room_schedule_id")
+    private String sharedRoomScheduleId;
+
+    /**
      * Presenter-only URL from the provider (keep separate from join URL in
      * customMeetingLink).
      */
