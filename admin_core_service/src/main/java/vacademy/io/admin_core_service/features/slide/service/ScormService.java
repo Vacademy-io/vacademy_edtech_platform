@@ -40,7 +40,8 @@ public class ScormService {
     // immutable for a year, so a changed file at the old key would never reach
     // CloudFront or browsers that already cached it.
     // v3: page turning for hosts that draw their own arrows (vacademy_scorm_nav).
-    private static final String PLAYER_FILE_NAME = "vacademy_player_v3.html";
+    // v4: answers cmi.*._count from the stored data (see playerWrapperHtml).
+    private static final String PLAYER_FILE_NAME = "vacademy_player_v4.html";
     private static final String LEGACY_PLAYER_FILE_NAME = "vacademy_player.html";
 
     private final ScormSlideRepository scormSlideRepository;
@@ -235,7 +236,24 @@ public class ScormService {
      * in the same browser.
      */
     private File generatePlayerWrapper(File tempDir, String launchPath, String scormVersion) throws IOException {
-        String wrapperHtml = """
+        File wrapperFile = new File(tempDir, PLAYER_FILE_NAME);
+        Files.writeString(wrapperFile.toPath(), playerWrapperHtml(launchPath), StandardCharsets.UTF_8);
+        log.info("Generated SCORM player wrapper at: {}", wrapperFile.getAbsolutePath());
+        return wrapperFile;
+    }
+
+    /**
+     * The wrapper page itself (see {@link #generatePlayerWrapper}).
+     *
+     * GetValue answers cmi.interactions._count, cmi.objectives._count and the
+     * other *._count keys by counting the records already stored. Packages that
+     * number their own records (iSpring among them) read the count before
+     * writing the next record; an empty answer made them write every record
+     * at index NaN, so each answer overwrote the one before and only the last
+     * one was saved.
+     */
+    static String playerWrapperHtml(String launchPath) {
+        return """
                 <!DOCTYPE html>
                 <html lang="en">
                 <head>
@@ -357,6 +375,24 @@ public class ScormService {
                             }
                         });
 
+                        // *._count = records stored under that prefix (highest index + 1);
+                        // see playerWrapperHtml. Keys like cmi.interactions.NaN.id from
+                        // an older player are not numbered and are skipped.
+                        function countOf(key) {
+                            var prefix = key.substring(0, key.length - 6);
+                            var next = 0;
+                            for (var k in cmiData) {
+                                if (k.indexOf(prefix) !== 0) continue;
+                                var n = parseInt(k.substring(prefix.length), 10);
+                                if (n >= next) next = n + 1;
+                            }
+                            return String(next);
+                        }
+                        function readValue(key) {
+                            if (typeof key === 'string' && key.slice(-7) === '._count') return countOf(key);
+                            return cmiData[key] || '';
+                        }
+
                         // ===== SCORM 1.2 API =====
                         var API = {
                             LMSInitialize: function(param) {
@@ -365,7 +401,7 @@ public class ScormService {
                                 return 'true';
                             },
                             LMSGetValue: function(key) {
-                                var value = cmiData[key] || '';
+                                var value = readValue(key);
                                 notifyParent('LMSGetValue', key, value);
                                 return value;
                             },
@@ -395,7 +431,7 @@ public class ScormService {
                                 return 'true';
                             },
                             GetValue: function(key) {
-                                var value = cmiData[key] || '';
+                                var value = readValue(key);
                                 notifyParent('GetValue', key, value);
                                 return value;
                             },
@@ -428,11 +464,6 @@ public class ScormService {
                 </body>
                 </html>
                 """.formatted(launchPath);
-
-        File wrapperFile = new File(tempDir, PLAYER_FILE_NAME);
-        Files.writeString(wrapperFile.toPath(), wrapperHtml, StandardCharsets.UTF_8);
-        log.info("Generated SCORM player wrapper at: {}", wrapperFile.getAbsolutePath());
-        return wrapperFile;
     }
 
     private void unzip(InputStream inputStream, File targetDir) throws IOException {
