@@ -3,6 +3,7 @@ package vacademy.io.admin_core_service.features.engagement.service;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.springframework.test.util.ReflectionTestUtils;
 import vacademy.io.admin_core_service.features.engagement.entity.EngagementEngine;
 import vacademy.io.admin_core_service.features.engagement.entity.EngagementMember;
@@ -264,5 +265,62 @@ class EngagementCallOutcomeServiceTest {
 
         verify(queries, never()).findLiveMembersOfLead(any(), any(), any());
         verifyNoInteractions(outcomes);
+    }
+
+    /** Call 99b61c6e (2026-12-30, Voom Sales agent): the caller agreed to a demo, the report said Incomplete. */
+    private static AiCallResult refusedBooking(int callerWords, Integer rating) {
+        AiCallResult r = call("Incomplete", "SKIP");
+        r.setCallerWordCount(callerWords);
+        r.setLeadRating(rating);
+        r.setRawPayload("{\"disposition\":\"Incomplete\",\"dispositionDowngradedFrom\":\"Demo_Booked\","
+                + "\"meetingRequested\":false,\"meetingDatetimeIso\":null,\"meetingDatetimeText\":\"tomorrow, 2 p.m.\"}");
+        return r;
+    }
+
+    @Test
+    @DisplayName("G5: a booking the voice bot refused, from a caller who talked, is interest for a counsellor")
+    void refusedBookingIsInterest() {
+        assertEquals(EngagementCallOutcomeService.Verdict.INTERESTED,
+                EngagementCallOutcomeService.verdictOf(refusedBooking(41, 8)));
+        assertEquals(EngagementCallOutcomeService.Verdict.INTERESTED,
+                EngagementCallOutcomeService.verdictOf(refusedBooking(41, null)));
+    }
+
+    @Test
+    @DisplayName("G5: a hot rating counts only when the caller really talked, and never over a refusal")
+    void ratingNeedsAConversation() {
+        AiCallResult hello = call("Incomplete", null);
+        hello.setCallerWordCount(4);
+        hello.setLeadRating(9);
+        assertEquals(EngagementCallOutcomeService.Verdict.NONE, EngagementCallOutcomeService.verdictOf(hello));
+        AiCallResult talked = call("Incomplete", null);
+        talked.setCallerWordCount(30);
+        talked.setLeadRating(8);
+        assertEquals(EngagementCallOutcomeService.Verdict.INTERESTED, EngagementCallOutcomeService.verdictOf(talked));
+        talked.setLeadRating(5);
+        assertEquals(EngagementCallOutcomeService.Verdict.NONE, EngagementCallOutcomeService.verdictOf(talked));
+        AiCallResult refused = call("Not_Interested", null);
+        refused.setCallerWordCount(40);
+        refused.setLeadRating(9);
+        assertEquals(EngagementCallOutcomeService.Verdict.TURNED_DOWN, EngagementCallOutcomeService.verdictOf(refused));
+    }
+
+    @Test
+    @DisplayName("G5: an interest label the voice bot refused (the caller showed none) stays no decision")
+    void refusedInterestIsNotInterest() {
+        AiCallResult r = call("Incomplete", null);
+        r.setCallerWordCount(20);
+        r.setLeadRating(3);
+        r.setRawPayload("{\"dispositionDowngradedFrom\":\"Interested\"}");
+        assertEquals(EngagementCallOutcomeService.Verdict.NONE, EngagementCallOutcomeService.verdictOf(r));
+    }
+
+    @Test
+    @DisplayName("G5: the refused booking reaches the engine's counsellor hand-over")
+    void refusedBookingIsHandedOver() {
+        EngagementInterestHandover handover = mock(EngagementInterestHandover.class);
+        ReflectionTestUtils.setField(service, "interestHandover", handover);
+        service.onCallEnded(refusedBooking(41, 8), "r1", "u1", "i1");
+        verify(handover).handOver(eq(engine), eq("m1"), eq("AI_CALL"), contains("interest"), any(), eq(false));
     }
 }
