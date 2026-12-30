@@ -44,6 +44,9 @@ module.exports = {
                 // fixed height, not just a cap, so the PDF viewer inside has
                 // something to fill. Mirrors maxHeight.dialog-tall.
                 'dialog-tall': 'min(88vh, 56rem)',
+                // Code editor inside a scrolling dialog (blog post Custom HTML):
+                // sized to the screen so its bottom edge is always reachable.
+                'code-editor': 'min(65vh, 48rem)',
             },
             maxHeight: {
                 // Tall dialogs that scroll their own body (section-variant
