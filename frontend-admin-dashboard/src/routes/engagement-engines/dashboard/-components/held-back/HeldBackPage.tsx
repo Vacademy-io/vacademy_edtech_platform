@@ -89,7 +89,9 @@ function HeldBackBody({ enabled }: { enabled: boolean }) {
     const counts = q.data?.counts ?? {};
     const reasons = useMemo(() => {
         const known = REASON_ORDER.filter((r) => (counts[r] ?? 0) > 0);
-        const other = Object.keys(counts).filter((r) => !REASON_ORDER.includes(r) && (counts[r] ?? 0) > 0);
+        const other = Object.keys(counts).filter(
+            (r) => !REASON_ORDER.includes(r) && (counts[r] ?? 0) > 0
+        );
         return [...known, ...other];
     }, [counts]);
     const total = reasons.reduce((sum, r) => sum + (counts[r] ?? 0), 0);
