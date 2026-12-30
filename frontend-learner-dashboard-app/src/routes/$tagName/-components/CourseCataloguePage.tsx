@@ -9,7 +9,7 @@ import { useBlocker, useLocation, useNavigate } from "@tanstack/react-router";
 import { DashboardLoader } from "@/components/core/dashboard-loader";
 import RootNotFoundComponent from "@/components/core/default-not-found";
 import { LeadCollectionModal } from "./LeadCollectionModal";
-import { leadFormShowOn } from "../-utils/lead-collection-trigger";
+import { leadFormBlocksSitePages, leadFormShowOn } from "../-utils/lead-collection-trigger";
 import { AudienceFormModal } from "./AudienceFormModal";
 import { MobileActionBar } from "./MobileActionBar";
 import { useCatalogueTracking, captureUtmOnce, useCataloguePageView } from "../-utils/catalogue-tracking";
@@ -560,7 +560,7 @@ export const CourseCataloguePage: React.FC<CourseCataloguePageProps> = ({
   // Handle lead collection modal
   const handleLeadCollectionClose = () => {
     console.log("[CourseCataloguePage] Closing lead collection modal");
-    if (catalogueData?.globalSettings.leadCollection.mandatory) {
+    if (leadFormBlocksSitePages(catalogueData?.globalSettings.leadCollection)) {
       // If mandatory, don't allow closing
       console.log("[CourseCataloguePage] Lead collection is mandatory, not allowing close");
       return;
@@ -1000,13 +1000,13 @@ export const CourseCataloguePage: React.FC<CourseCataloguePageProps> = ({
           onSubmit={handleLeadCollectionSubmit}
           settings={{
             enabled: catalogueData.globalSettings.leadCollection.enabled,
-            mandatory: catalogueData.globalSettings.leadCollection.mandatory,
+            mandatory: leadFormBlocksSitePages(catalogueData.globalSettings.leadCollection),
             inviteLink: catalogueData.globalSettings.leadCollection.inviteLink,
             formStyle: catalogueData.globalSettings.leadCollection.formStyle,
             fields: catalogueData.globalSettings.leadCollection.fields || []
           }}
           instituteId={instituteId}
-          mandatory={catalogueData.globalSettings.leadCollection.mandatory}
+          mandatory={leadFormBlocksSitePages(catalogueData.globalSettings.leadCollection)}
         />
       )}
 

@@ -18,7 +18,11 @@
  * `courseButtonLabel` overrides the button's text.
  *
  * One submit is remembered for the site in this browser, so the form is not
- * asked for again.
+ * asked for again. Not covered: a site-cart store (its own Add to cart / Buy
+ * now buttons) and a course that redirects to its own site page.
+ *
+ * `mandatory` blocks closing only for a form that opened by itself: with
+ * "course" or "never", a form the visitor opens from a button can be closed.
  */
 export type LeadFormShowOn = "site" | "course" | "never";
 
@@ -36,6 +40,20 @@ export function leadCourseButton(
 ): LeadCourseButton {
   const v = settings?.courseButton;
   return v === "beforeBuy" || v === "besideBuy" ? v : "none";
+}
+
+/** Whether the catalogue and sub pages may hold a visitor in the form (old "mandatory"). */
+export function leadFormBlocksSitePages(
+  settings: { mandatory?: unknown; showOn?: unknown } | null | undefined,
+): boolean {
+  return settings?.mandatory === true && leadFormShowOn(settings) === "site";
+}
+
+/** Whether the site uses showOn / courseButton, so every submit must be remembered. */
+export function leadFormUsesCourseOptions(
+  settings: { showOn?: unknown; courseButton?: unknown } | null | undefined,
+): boolean {
+  return leadFormShowOn(settings) !== "site" || leadCourseButton(settings) !== "none";
 }
 
 /** The localStorage key every catalogue page reads to skip the form. */

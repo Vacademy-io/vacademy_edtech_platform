@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   hasSubmittedLeadForm,
   leadCourseButton,
+  leadFormBlocksSitePages,
+  leadFormUsesCourseOptions,
   leadFormShowOn,
   leadFormSubmittedKey,
   rememberLeadFormSubmitted,
@@ -46,6 +48,31 @@ describe("leadCourseButton", () => {
     expect(leadCourseButton({})).toBe("none");
     expect(leadCourseButton({ courseButton: "none" })).toBe("none");
     expect(leadCourseButton({ courseButton: "BEFOREBUY" })).toBe("none");
+  });
+});
+
+describe("leadFormBlocksSitePages", () => {
+  it("keeps the old mandatory behaviour on a site without showOn", () => {
+    expect(leadFormBlocksSitePages({ mandatory: true })).toBe(true);
+    expect(leadFormBlocksSitePages({ mandatory: true, showOn: "site" })).toBe(true);
+    expect(leadFormBlocksSitePages({ mandatory: false })).toBe(false);
+  });
+
+  it("never holds a visitor on the site pages with 'course' or 'never'", () => {
+    expect(leadFormBlocksSitePages({ mandatory: true, showOn: "course" })).toBe(false);
+    expect(leadFormBlocksSitePages({ mandatory: true, showOn: "never" })).toBe(false);
+  });
+});
+
+describe("leadFormUsesCourseOptions", () => {
+  it("is off for an old site", () => {
+    expect(leadFormUsesCourseOptions({})).toBe(false);
+    expect(leadFormUsesCourseOptions({ showOn: "site", courseButton: "none" })).toBe(false);
+  });
+
+  it("is on with either new option", () => {
+    expect(leadFormUsesCourseOptions({ showOn: "course" })).toBe(true);
+    expect(leadFormUsesCourseOptions({ courseButton: "beforeBuy" })).toBe(true);
   });
 });
 

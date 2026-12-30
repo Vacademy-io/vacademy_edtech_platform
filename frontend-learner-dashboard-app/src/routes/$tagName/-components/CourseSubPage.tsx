@@ -7,7 +7,12 @@ import { getTerminology, getTerminologyPlural } from "@/components/common/layout
 import { ContentTerms, SystemTerms } from "@/types/naming-settings";
 import { DashboardLoader } from "@/components/core/dashboard-loader";
 import { LeadCollectionModal } from "./LeadCollectionModal";
-import { leadFormShowOn } from "../-utils/lead-collection-trigger";
+import {
+  leadFormBlocksSitePages,
+  leadFormShowOn,
+  leadFormUsesCourseOptions,
+  rememberLeadFormSubmitted,
+} from "../-utils/lead-collection-trigger";
 import { AudienceFormModal } from "./AudienceFormModal";
 import { MobileActionBar } from "./MobileActionBar";
 import { useCatalogueTracking, captureUtmOnce } from "../-utils/catalogue-tracking";
@@ -327,7 +332,7 @@ const CourseSubPageContent: React.FC<CourseSubPageProps> = ({
 
   // Handle lead collection modal
   const handleLeadCollectionClose = () => {
-    if (catalogueData?.globalSettings.leadCollection.mandatory) {
+    if (leadFormBlocksSitePages(catalogueData?.globalSettings.leadCollection)) {
       // If mandatory, don't allow closing
       return;
     }
@@ -335,6 +340,11 @@ const CourseSubPageContent: React.FC<CourseSubPageProps> = ({
   };
 
   const handleLeadCollectionSubmit = () => {
+    // A site using showOn / courseButton asks once per site, so a submit here
+    // must count on its course pages too (old sites keep their behaviour).
+    if (leadFormUsesCourseOptions(catalogueData?.globalSettings.leadCollection)) {
+      rememberLeadFormSubmitted(instituteId, tagName);
+    }
     setShowLeadCollection(false);
   };
 
@@ -605,13 +615,13 @@ const CourseSubPageContent: React.FC<CourseSubPageProps> = ({
           onSubmit={handleLeadCollectionSubmit}
           settings={{
             enabled: catalogueData.globalSettings.leadCollection.enabled,
-            mandatory: catalogueData.globalSettings.leadCollection.mandatory,
+            mandatory: leadFormBlocksSitePages(catalogueData.globalSettings.leadCollection),
             inviteLink: catalogueData.globalSettings.leadCollection.inviteLink,
             formStyle: catalogueData.globalSettings.leadCollection.formStyle,
             fields: catalogueData.globalSettings.leadCollection.fields || []
           }}
           instituteId={instituteId}
-          mandatory={catalogueData.globalSettings.leadCollection.mandatory}
+          mandatory={leadFormBlocksSitePages(catalogueData.globalSettings.leadCollection)}
         />
       )}
 

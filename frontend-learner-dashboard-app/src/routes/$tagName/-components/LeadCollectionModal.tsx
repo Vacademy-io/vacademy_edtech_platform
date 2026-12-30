@@ -61,6 +61,9 @@ interface LeadCollectionModalProps {
    *  context). Used as a fallback for the lead payload when the form itself
    *  doesn't carry one via a Level dropdown. */
   packageSessionId?: string;
+  /** Name of the course this modal was opened from. Sent as the `course` answer,
+   *  so a lead list with a "Course" field shows it (a list without one skips it). */
+  courseName?: string;
   /** The thank-you screen on a course page: its own heading and message, and
    *  a button that goes on to buy (closes the form, then calls onAction).
    *  Without it the screen is the generic "Request Sent" one. */
@@ -84,6 +87,7 @@ export const LeadCollectionModal: React.FC<LeadCollectionModalProps> = ({
   instituteId,
   mandatory,
   packageSessionId,
+  courseName,
   success,
 }) => {
   const { t } = useTranslation("coursePlayerA");
@@ -379,6 +383,10 @@ export const LeadCollectionModal: React.FC<LeadCollectionModalProps> = ({
           customFieldValues[field.name] = String(value);
         }
       });
+      // The course the visitor asked from, unless the form has its own "course" field.
+      if (courseName && courseName.trim() && !customFieldValues.course) {
+        customFieldValues.course = courseName.trim();
+      }
 
       // Public catalogue-lead endpoint: creates an audience_response so the lead
       // shows up in admin Audience Manager → Recent Leads (and triggers lead

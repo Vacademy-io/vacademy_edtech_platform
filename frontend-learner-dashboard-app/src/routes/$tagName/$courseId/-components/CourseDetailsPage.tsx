@@ -1703,22 +1703,30 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
   const leadFormOnCourse =
     !!leadFormSettings?.enabled && leadFormShowOn(leadFormSettings) === "course";
   const leadFormAskedFor = useRef<string | null>(null);
+  // How the open form came up: by itself as the course opened (leadAutoAsk, the
+  // only one "mandatory" may hold on a "course"/"never" site) or from the course
+  // page lead button (always closable). And whether this visitor has given
+  // their details on this site ("beforeBuy" buys after that).
+  const [leadAutoAsk, setLeadAutoAsk] = useState(false);
+  const [leadFromButton, setLeadFromButton] = useState(false);
+  const [leadGiven, setLeadGiven] = useState(() => hasSubmittedLeadForm(instituteId, tagName));
+  const leadFormHolds = leadFromButton
+    ? false
+    : leadFormShowOn(leadFormSettings) === "site"
+      ? !!leadFormSettings?.mandatory
+      : leadAutoAsk && !!leadFormSettings?.mandatory;
   useEffect(() => {
     if (embedded || !leadFormOnCourse || !courseData) return;
     const askedKey = courseId ?? "";
     if (leadFormAskedFor.current === askedKey) return;
     leadFormAskedFor.current = askedKey;
     if (hasSubmittedLeadForm(instituteId, tagName)) return;
+    setLeadAutoAsk(true);
     setShowLeadCollection(true);
   }, [embedded, leadFormOnCourse, courseData, courseId, instituteId, tagName]);
 
-  // The course page lead button (leadCollection.courseButton): whether the
-  // open form came from it (then it can always be closed), and whether this
-  // visitor has given their details on this site ("beforeBuy" buys after that).
-  const [leadFromButton, setLeadFromButton] = useState(false);
-  const [leadGiven, setLeadGiven] = useState(() => hasSubmittedLeadForm(instituteId, tagName));
-
   const handleLeadCollectionClose = () => {
+    setLeadAutoAsk(false);
     setLeadFromButton(false);
     setShowLeadCollection(false);
   };
@@ -1733,6 +1741,7 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
       rememberLeadFormSubmitted(instituteId, tagName);
       setLeadGiven(true);
     }
+    setLeadAutoAsk(false);
     setLeadFromButton(false);
     setShowLeadCollection(false);
   };
@@ -1976,7 +1985,7 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
   // only: with payment off the buy button already opens the form.
   const leadPaymentOn = (catalogueData?.globalSettings as any)?.payment?.enabled === true;
   const leadButtonMode =
-    !!leadFormSettings?.enabled && leadPaymentOn && !comingSoon && !showModes
+    !!leadFormSettings?.enabled && leadPaymentOn && !comingSoon && !showModes && !siteCartMode
       ? leadCourseButton(leadFormSettings)
       : "none";
   const askBeforeBuy = leadButtonMode === "beforeBuy" && !leadGiven;
@@ -3063,8 +3072,7 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
           settings={{
             enabled:
               catalogueData?.globalSettings?.leadCollection?.enabled || false,
-            mandatory:
-              catalogueData?.globalSettings?.leadCollection?.mandatory || false,
+            mandatory: leadFormHolds,
             inviteLink:
               catalogueData?.globalSettings?.leadCollection?.inviteLink || null,
             formStyle: catalogueData?.globalSettings?.leadCollection
@@ -3099,12 +3107,9 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
             ],
           }}
           instituteId={instituteId}
-          mandatory={
-            leadFromButton
-              ? false
-              : catalogueData?.globalSettings?.leadCollection?.mandatory || false
-          }
+          mandatory={leadFormHolds}
           packageSessionId={courseData.packageSessionId}
+          courseName={courseData.title}
           success={leadThanks}
         />
       )}
