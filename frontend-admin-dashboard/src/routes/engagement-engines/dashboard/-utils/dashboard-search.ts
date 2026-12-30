@@ -2,7 +2,7 @@ import { normalizePeriodSearch, type PeriodSearch } from './report-period';
 
 /*
  * The Engagement Dashboard's URL. Everything the page shows lives in it, so a link can be shared:
- *   ?view=daily | weekly | overview   absent = the overview, unless the link carries an engine, a
+ *   ?view=daily | weekly | overview | held   absent = the overview, unless the link carries an engine, a
  *                             period or numbers=1 (an older report link): then the daily report.
  *                             The retired view=action opens the overview (the Action Center is a
  *                             folded panel on it)
@@ -13,7 +13,7 @@ import { normalizePeriodSearch, type PeriodSearch } from './report-period';
  * Light on purpose (no React): the route file imports it eagerly.
  */
 
-export type DashboardView = 'daily' | 'weekly' | 'overview';
+export type DashboardView = 'daily' | 'weekly' | 'overview' | 'held';
 
 export interface DashboardSearch extends PeriodSearch {
     engine?: string;
@@ -32,7 +32,10 @@ export const normalizeDashboardSearch = (search: Record<string, unknown>): Dashb
     view:
         search.view === 'action'
             ? 'overview'
-            : search.view === 'daily' || search.view === 'weekly' || search.view === 'overview'
+            : search.view === 'daily' ||
+                search.view === 'weekly' ||
+                search.view === 'overview' ||
+                search.view === 'held'
               ? search.view
               : undefined,
     numbers: isOn(search.numbers) ? 1 : undefined,
@@ -51,6 +54,7 @@ export const viewOfSearch = (search: {
 }): DashboardView => {
     if (search.view === 'action' || search.view === 'overview') return 'overview';
     if (search.view === 'weekly') return 'weekly';
+    if (search.view === 'held') return 'held';
     if (search.view === 'daily') return 'daily';
     if (search.engine || search.date || search.from || isOn(search.numbers)) return 'daily';
     return 'overview';

@@ -1,0 +1,57 @@
+{
+    "subtitle": "Leads the engines are not contacting right now, why, and when they are next",
+    "intro": "Every lead an engine is holding back: the weekly message limit, the gap between AI calls, another engine already reaching them, a campaign the same day, a draft still waiting, or a finished sequence. Engine AI calls that were skipped in the last 7 days are listed too. Open a lead to act on it.",
+    "refresh": "Refresh",
+    "reasonsLabel": "Why they are held",
+    "enginesLabel": "Engines",
+    "all_one": "All · {{count}}",
+    "all_other": "All · {{count}}",
+    "allEngines": "All engines",
+    "loading": "Loading…",
+    "loadFailed": "Couldn't load the held leads. Try again in a moment.",
+    "empty": "Nothing is held back right now: every lead is being contacted on time.",
+    "truncated": "Showing the first 300 of each kind; the counts above cover everyone.",
+    "unnamed": "Lead without a name",
+    "nothingPlanned": "Nothing planned",
+    "col": {
+        "lead": "Lead",
+        "engine": "Engine",
+        "why": "Why",
+        "next": "Next contact",
+        "since": "Held since"
+    },
+    "nextKind": {
+        "HELD": "The engine looks again",
+        "CALL_WAITING": "The call dials",
+        "CALL_SKIPPED": "The engine looks again"
+    },
+    "reason": {
+        "CONTACT_LIMIT": {
+            "label": "Weekly limit reached"
+        },
+        "ENGINE_LIMIT": {
+            "label": "Engine's own limit"
+        },
+        "OTHER_ENGINE": {
+            "label": "Another engine is reaching them"
+        },
+        "CAMPAIGN_GAP": {
+            "label": "Campaign sent today"
+        },
+        "WAITING_ACTION": {
+            "label": "Draft or call waiting"
+        },
+        "SEQUENCE_DONE": {
+            "label": "Sequence finished"
+        },
+        "NO_CHANNEL": {
+            "label": "No way to reach them"
+        },
+        "CALL_WAITING": {
+            "label": "AI call waiting"
+        },
+        "CALL_SKIPPED": {
+            "label": "AI call skipped"
+        }
+    }
+}

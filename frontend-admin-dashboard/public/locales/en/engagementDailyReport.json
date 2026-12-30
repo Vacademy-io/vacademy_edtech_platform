@@ -6,7 +6,8 @@
         "action": "Action Center",
         "daily": "Daily",
         "weekly": "Weekly",
-        "overview": "Overview"
+        "overview": "Overview",
+        "held": "Held back"
     },
     "noActivity": "No activity on this day",
     "noActivity_range": "No activity in this period",

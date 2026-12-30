@@ -20,6 +20,7 @@ import vacademy.io.common.exceptions.VacademyException;
 public class EngagementActionCenterController {
 
     private final EngagementActionCenterService service;
+    private final EngagementHeldBackService heldBackService;
     private final EngagementAccessGuard accessGuard;
 
     /** @param days 1, 7 or 30: the last day, week or month, compared with the same length before it */
@@ -39,5 +40,26 @@ public class EngagementActionCenterController {
             throw new ForbiddenException(e.getMessage());
         }
         return ResponseEntity.ok(service.build(instituteId, days, fresh));
+    }
+
+    /**
+     * The Held back view: leads the engines are not contacting right now, why, and when they are next.
+     *
+     * @param engineId optional, one engine
+     * @param reason   optional, one reason (CONTACT_LIMIT, OTHER_ENGINE, CALL_WAITING ...)
+     */
+    @GetMapping("/held-back")
+    public ResponseEntity<EngagementHeldBack> heldBack(
+            @RequestAttribute("user") CustomUserDetails user,
+            @RequestParam("instituteId") String instituteId,
+            @RequestParam(value = "engineId", required = false) String engineId,
+            @RequestParam(value = "reason", required = false) String reason) {
+        if (instituteId == null || instituteId.isBlank()) throw new InvalidRequestException("instituteId is required");
+        try {
+            accessGuard.requireAdmin(user, instituteId);
+        } catch (VacademyException e) {
+            throw new ForbiddenException(e.getMessage());
+        }
+        return ResponseEntity.ok(heldBackService.build(instituteId, engineId, reason));
     }
 }

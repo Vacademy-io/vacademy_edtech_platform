@@ -26,6 +26,7 @@ import { DiagnosisPanel } from './-components/diagnosis/DiagnosisPanel';
 import { EngagementOverview } from './-components/overview/EngagementOverview';
 import { ReportFilterBar, type ExportKind } from './-components/daily-report/ReportFilterBar';
 import { WeeklyPage } from './-components/weekly/WeeklyPage';
+import { HeldBackPage } from './-components/held-back/HeldBackPage';
 import {
     isNumbersOpen,
     numbersPatch,
@@ -75,6 +76,7 @@ function EngagementDashboardPage() {
     );
     if (view === 'overview') return <EngagementOverview viewSwitch={viewSwitch} />;
     if (view === 'weekly') return <WeeklyPage viewSwitch={viewSwitch} />;
+    if (view === 'held') return <HeldBackPage viewSwitch={viewSwitch} />;
     return <DailyReportView viewSwitch={viewSwitch} />;
 }
 

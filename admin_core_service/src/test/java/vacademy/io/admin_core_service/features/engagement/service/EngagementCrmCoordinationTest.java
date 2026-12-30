@@ -407,6 +407,18 @@ class EngagementCrmCoordinationTest {
             verify(members).save(argThat(m -> m.getNextActionAt().isAfter(Instant.now().plus(Duration.ofHours(23)))));
             verify(actions).save(argThat(a -> "NO_OP".equals(a.getKind()) && a.getRationale() != null
                     && a.getRationale().startsWith("Waiting: this person already got 4 messages in the last 7 days from all systems")));
+            // Held back view: the reason and the next look are recorded on the member.
+            verify(members).setHold(eq("m1"), argThat(h -> h.contains("\"reason\":\"CONTACT_LIMIT\"")
+                    && h.contains("Already got 4 messages in the last 7 days from all systems")));
+        }
+
+        @Test
+        @DisplayName("Held back: a member decided normally is no longer shown as held")
+        void decidedMemberIsNotHeld() {
+            when(coordination.forCohort(anyString(), anyList(), any(), any())).thenReturn(Map.of());
+            service.decideCohort(engine, List.of(member));
+            verify(members).clearHold("m1");
+            verify(members, never()).setHold(anyString(), anyString());
         }
 
         @Test
