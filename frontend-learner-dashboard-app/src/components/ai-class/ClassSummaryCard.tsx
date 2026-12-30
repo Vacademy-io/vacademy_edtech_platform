@@ -3,7 +3,6 @@ import { ArrowsClockwise, Check, ChatCircleDots, ChatCircleText, Copy, ListNumbe
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
-import { MyButton } from "@/components/design-system/button";
 import { ErrorState } from "@/components/design-system/states";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AiClassController } from "@/lib/ai-class/controller";
@@ -12,6 +11,7 @@ import { cn } from "@/lib/utils";
 
 import { wholeMinutes } from "./format";
 import { AnswerText } from "./OwnQuestions";
+import { PanelButton } from "./PanelButton";
 import { othersMaySee } from "./ScreenStage";
 import { summaryView, type SummaryView } from "./summary";
 import { useNumbers } from "./use-numbers";
@@ -80,10 +80,10 @@ const CopyButton: React.FC<{ text(): string }> = ({ text }) => {
   };
   return (
     <div className="flex flex-col items-end gap-1">
-      <MyButton type="button" buttonType="secondary" onClick={() => void copy()} className="min-h-11 gap-2">
+      <PanelButton type="button" buttonType="secondary" onClick={() => void copy()} className="min-h-11 gap-2">
         {done === "copied" ? <Check size={18} /> : <Copy size={18} />}
         {t(done === "copied" ? "summary.copied" : "summary.copy")}
-      </MyButton>
+      </PanelButton>
       {done === "failed" && <p role="status" className="text-caption text-danger-600">{t("summary.copyFailed")}</p>}
     </div>
   );
@@ -115,7 +115,7 @@ const PrivateMessage: React.FC<{ message: NonNullable<SummaryView["private"]["it
         )}
       </div>
       {!read && (
-        <MyButton
+        <PanelButton
           type="button" buttonType="secondary"
           onClick={() => {
             setRead(true);
@@ -124,7 +124,7 @@ const PrivateMessage: React.FC<{ message: NonNullable<SummaryView["private"]["it
           className="min-h-11 min-w-24 self-start"
         >
           {t("notice.read")}
-        </MyButton>
+        </PanelButton>
       )}
     </li>
   );

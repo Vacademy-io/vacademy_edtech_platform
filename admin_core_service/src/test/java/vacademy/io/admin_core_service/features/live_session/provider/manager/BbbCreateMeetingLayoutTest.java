@@ -36,6 +36,10 @@ class BbbCreateMeetingLayoutTest {
 
     /** Runs createMeeting against a fake BBB and returns the create call's raw query. */
     private String createQuery(String instituteSetting, Map<String, Object> bbbConfig) throws Exception {
+        return createQuery(instituteSetting, bbbConfig, true);
+    }
+
+    private String createQuery(String instituteSetting, Map<String, Object> bbbConfig, boolean aiClassPlugin) throws Exception {
         List<URI> calls = new ArrayList<>();
         WebClient.Builder web = WebClient.builder().exchangeFunction(request -> {
             calls.add(request.url());
@@ -59,6 +63,9 @@ class BbbCreateMeetingLayoutTest {
         var callback = BbbMeetingManager.class.getDeclaredField("bbbCallbackBaseUrl");
         callback.setAccessible(true);
         callback.set(manager, "https://api.example.com");
+        var plugin = BbbMeetingManager.class.getDeclaredField("aiClassPluginEnabled");
+        plugin.setAccessible(true);
+        plugin.set(manager, aiClassPlugin);
 
         manager.createMeeting(CreateMeetingRequestDTO.builder().topic("Class").durationMinutes(60)
                 .bbbConfig(bbbConfig).build(), "inst-1");
@@ -80,6 +87,23 @@ class BbbCreateMeetingLayoutTest {
         assertTrue(createQuery(INSTITUTE_PRESENTATION, null).contains("meetingLayout=PRESENTATION_FOCUS"));
         assertTrue(createQuery(INSTITUTE_PRESENTATION, Map.of("default_layout", "SMART_LAYOUT"))
                 .contains("meetingLayout=SMART_LAYOUT"));
+    }
+
+    @Test
+    @DisplayName("the AI teaches: she always gets a layout with room for her, whatever the class or the institute has")
+    void roomForTheAiTeacher() throws Exception {
+        assertTrue(createQuery(null, Map.of("ai_class", "AI")).contains("meetingLayout=CUSTOM_LAYOUT"));
+        assertTrue(createQuery(INSTITUTE_PRESENTATION, Map.of("ai_class", "AI")).contains("meetingLayout=CUSTOM_LAYOUT"));
+        assertTrue(createQuery(INSTITUTE_PRESENTATION, Map.of("ai_class", "AI", "default_layout", "SMART_LAYOUT"))
+                .contains("meetingLayout=SMART_LAYOUT"));
+    }
+
+    @Test
+    @DisplayName("a person teaches, or the AI teacher is switched off for everyone: the layout is as in any meeting")
+    void otherClassesKeepTheirs() throws Exception {
+        assertFalse(createQuery(null, Map.of("ai_class", "TEACHER")).contains("meetingLayout"));
+        assertTrue(createQuery(INSTITUTE_PRESENTATION, Map.of("ai_class", "TEACHER")).contains("meetingLayout=PRESENTATION_FOCUS"));
+        assertFalse(createQuery(null, Map.of("ai_class", "AI"), false).contains("meetingLayout"));
     }
 
     @Test

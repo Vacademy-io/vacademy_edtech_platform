@@ -35,5 +35,7 @@ function MeetClass({ scheduleId, ticket }: { scheduleId: string; ticket: string 
   useEffect(() => meeting.open(), [meeting]);
   const controller = useAiClass({ scheduleId, api, meeting });
   const loadReplay = useCallback(() => replayOf(api, scheduleId), [api, scheduleId]);
-  return <MeetScreen controller={controller} onNews={meeting.tell} loadReplay={loadReplay} />;
+  return (
+    <MeetScreen controller={controller} onNews={meeting.tell} onClose={meeting.close} onLowerHand={meeting.lowerHand} loadReplay={loadReplay} />
+  );
 }

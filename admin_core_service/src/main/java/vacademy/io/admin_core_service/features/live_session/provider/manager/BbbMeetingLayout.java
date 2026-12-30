@@ -20,7 +20,22 @@ final class BbbMeetingLayout {
     private static final Set<String> LAYOUTS =
             Set.of("PRESENTATION_FOCUS", "SMART_LAYOUT", "VIDEO_FOCUS", "CUSTOM_LAYOUT");
 
+    /**
+     * The ones that give the main part the room and still show cameras, in a row above it. In VIDEO_FOCUS the main
+     * part is a small box under the chat; PRESENTATION_FOCUS has the cameras under the chat, so nobody sees even
+     * their own while that is closed.
+     */
+    private static final Set<String> ROOM_FOR_HER = Set.of("CUSTOM_LAYOUT", "SMART_LAYOUT");
+
     private BbbMeetingLayout() {
+    }
+
+    /**
+     * For a class the AI teacher gives: she is shown in the meeting's main part, and the chat beside her is closed.
+     * A choice that does not suit that, or none (the server's own default does not either), gives way.
+     */
+    static String forAiTeacher(Optional<String> resolved) {
+        return resolved.filter(ROOM_FOR_HER::contains).orElse("CUSTOM_LAYOUT");
     }
 
     static Optional<String> resolve(Object classChoice, String instituteSettingJson, ObjectMapper mapper) {

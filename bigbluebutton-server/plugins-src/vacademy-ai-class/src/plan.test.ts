@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { badge, follow, newsFrom, NOTHING_YET, passFrom, silence, wording, type Mode, type News, type Story } from "./plan.ts";
+import { badge, closes, fit, folds, follow, lowers, newsFrom, NOTHING_YET, passFrom, silence, theirs, wording, type Mode, type News, type Story } from "./plan.ts";
 
 const rows = (over: Record<string, string> = {}) =>
   Object.entries({
@@ -25,8 +25,10 @@ test("nobody without a ticket, a known mode and a safe address gets the page", (
 
 test("only the page's own messages are read, and odd values do no harm", () => {
   const said = (over: object) => newsFrom({ from: "vacademy-ai-class", stage: "in", ...over });
-  assert.deepEqual(said({ aside: true, wanted: "question r1", waiting: 2.7 }), { stage: "in", aside: true, wanted: "question r1", waiting: 2 });
-  assert.deepEqual(said({ aside: "yes", wanted: true, waiting: -3 }), { stage: "in", aside: false, wanted: null, waiting: 0 });
+  assert.deepEqual(said({ aside: true, wanted: "question r1", waiting: 2.7, done: true }), {
+    stage: "in", aside: true, wanted: "question r1", waiting: 2, done: true,
+  });
+  assert.deepEqual(said({ aside: "yes", wanted: true, waiting: -3, done: 1 }), { stage: "in", aside: false, wanted: null, waiting: 0, done: false });
   assert.equal(said({ wanted: "" })?.wanted, null);
   assert.equal(said({ wanted: "x".repeat(500) })?.wanted?.length, 80);
   assert.equal(said({ waiting: Number.NaN })?.waiting, 0);
@@ -40,11 +42,19 @@ function meeting(mode: Mode, phone = false) {
     /** They look at the page. Closing it, or folding the meeting's main part away = false. */
     visible: false,
     hear(over: Partial<News> = {}) {
-      const does = follow(story, { stage: "in", aside: false, wanted: null, waiting: 0, ...over }, { mode, visible: it.visible, phone });
+      const does = follow(story, { stage: "in", aside: false, wanted: null, waiting: 0, done: false, ...over }, { mode, visible: it.visible, phone });
       if (does.story.where !== story.where) it.visible = does.story.where === "main"; // BBB shows what comes over its main part
       story = does.story;
       if (does.open) it.visible = true;
+      if (does.close) it.visible = false;
       return [story.where, does.open] as const;
+    },
+    /** The meeting put it over a phone's whole screen, and will take it away again. */
+    lent: () => story.lent,
+    /** They close it, or go to another panel. */
+    leave() {
+      it.visible = false;
+      story = theirs(story);
     },
   };
   return it;
@@ -111,6 +121,97 @@ test("a learner keeps a question that is open when the class changes hands", () 
   assert.deepEqual(phone.hear({ aside: true, wanted: "question r1" }), ["side", true]);
 });
 
+test("a phone's screen, taken for something that needs them, is given back when that is done", () => {
+  const m = meeting("teacher", true);
+  m.hear();
+  assert.equal(m.lent(), false);
+  m.hear({ done: true });
+  m.hear({ wanted: "question r1" });
+  assert.deepEqual([m.visible, m.lent()], [true, true]);
+  m.hear({ wanted: null }); // answered: the page says when they have seen how it went
+  assert.deepEqual([m.visible, m.lent()], [true, true]);
+  m.hear({ wanted: "teacher" }); // something else in the meantime
+  assert.deepEqual([m.visible, m.lent()], [true, true]);
+  m.hear({ done: true });
+  assert.deepEqual([m.visible, m.lent()], [false, false]);
+  // The next thing brings it once more, and an old "done" does not take that away.
+  assert.equal(m.hear({ wanted: "question r2", done: true })[1], true);
+  assert.deepEqual([m.visible, m.lent()], [true, true]);
+});
+
+test("a page they opened themselves is never taken away from them", () => {
+  const m = meeting("teacher", true);
+  m.hear({ wanted: "question r1" });
+  m.leave();
+  assert.equal(m.lent(), false);
+  m.visible = true; // opened again by hand
+  m.hear({ wanted: "question r2" });
+  m.hear({ done: true });
+  assert.deepEqual([m.visible, m.lent()], [true, false]);
+  // Beside the whiteboard it is in nobody's way.
+  const wide = meeting("teacher");
+  wide.visible = false;
+  wide.hear({ wanted: "question r1" });
+  wide.hear({ done: true });
+  assert.deepEqual([wide.visible, wide.lent()], [true, false]);
+});
+
+test("a phone gets the whiteboard back also when the class changed hands over an open question", () => {
+  const m = meeting("ai", true);
+  m.hear({ wanted: "question r1" });
+  m.hear({ aside: true, wanted: "question r1" });
+  assert.deepEqual([m.visible, m.lent()], [true, true]);
+  m.hear({ aside: true, done: true });
+  assert.deepEqual([m.visible, m.lent()], [false, false]);
+  m.hear({ aside: true, wanted: "question r2" });
+  m.hear({ aside: false, done: true }); // she has the class again: the whole of the middle is hers
+  assert.deepEqual([m.visible, m.lent()], [true, false]);
+});
+
+test("beside the meeting the page is as small as BBB's own text, never too narrow, and it leaves the edges to pull at", () => {
+  const place = { left: 254, top: 68, width: 245, height: 686 };
+  const laptop = { width: 1366, height: 768, phone: false, handheld: false, panel: { left: 240, top: 34, width: 273, height: 734 } };
+  assert.deepEqual(fit(place, "side", laptop), { left: 248, top: 68, width: 257, height: 686, scale: 0.875, closable: false });
+  // A tablet's panel is a fifth of its screen: the rest goes over the whiteboard, on whichever side that is.
+  const narrow = { left: 178, top: 68, width: 136, height: 1_000 };
+  const tablet = { width: 820, height: 1_180, phone: false, handheld: false, panel: { left: 164, top: 34, width: 164, height: 1_146 } };
+  assert.deepEqual(fit(narrow, "side", tablet), { left: 172, top: 68, width: 240, height: 1_000, scale: 0.875, closable: false });
+  const mirrored = { ...narrow, left: 820 - 178 - 136 };
+  assert.equal(fit(mirrored, "side", tablet).left + 240, mirrored.left + mirrored.width + 6);
+  // The middle, and a phone's whole screen, are taken as they are.
+  assert.deepEqual(fit(place, "main", laptop), { ...place, scale: 1, closable: false });
+  assert.deepEqual(fit(place, "side", { ...laptop, width: 412, phone: true, handheld: true }), { ...place, scale: 1, closable: false });
+});
+
+test("on a phone held sideways she has the screen beside the side menu while she is open, with a way back of her own", () => {
+  // BBB's panel there, as measured: a fifth of the screen, and in some layouts the whiteboard takes half of its height.
+  const sliver = { left: 186, top: 68, width: 145, height: 181 };
+  const around = { width: 863, height: 360, phone: false, handheld: true, panel: { left: 172, top: 34, width: 173, height: 229 } };
+  assert.deepEqual(fit(sliver, "side", around), { left: 172, top: 34, width: 691, height: 326, scale: 1, closable: true });
+  // Written from the right, the side menu is there, and stays free as well.
+  const mirrored = { ...around, panel: { ...around.panel, left: 863 - 172 - 173 } };
+  assert.deepEqual(fit({ ...sliver, left: 863 - 186 - 145 }, "side", mirrored), { left: 0, top: 34, width: 691, height: 326, scale: 1, closable: true });
+  // The middle of the meeting is hers as it is.
+  assert.deepEqual(fit(sliver, "main", around), { ...sliver, scale: 1, closable: false });
+});
+
+test("the page's way back is only its own word for it", () => {
+  assert.equal(closes({ from: "vacademy-ai-class", close: true }), true);
+  for (const other of [null, "close", { close: true }, { from: "x", close: true }, { from: "vacademy-ai-class", close: "yes" }, { from: "vacademy-ai-class", stage: "in" }]) {
+    assert.equal(closes(other), false);
+  }
+  assert.equal(newsFrom({ from: "vacademy-ai-class", close: true }), null);
+});
+
+test("a hand goes down only on the page's own word for it", () => {
+  assert.equal(lowers({ from: "vacademy-ai-class", lower: true }), true);
+  for (const other of [null, "lower", { lower: true }, { from: "x", lower: true }, { from: "vacademy-ai-class", lower: 1 }, { from: "vacademy-ai-class", close: true }]) {
+    assert.equal(lowers(other), false);
+  }
+  assert.equal(closes({ from: "vacademy-ai-class", lower: true }), false);
+  assert.equal(newsFrom({ from: "vacademy-ai-class", lower: true }), null);
+});
+
 test("the middle, folded away, is opened for what needs them", () => {
   const m = meeting("ai");
   m.hear();
@@ -132,7 +233,39 @@ test("a page that does not start is tried again, later each time", () => {
 });
 
 test("the panel is named in the meeting's language, else in English", () => {
-  assert.equal(wording("hi-IN").name, "AI शिक्षक");
-  assert.equal(wording("pt_BR").name, "AI teacher");
-  assert.equal(wording(undefined).name, "AI teacher");
+  assert.equal(wording("hi-IN", true, false).name, "AI शिक्षक");
+  assert.equal(wording("pt_BR", true, false).name, "AI teacher");
+  assert.equal(wording(undefined, true, false).name, "AI teacher");
+});
+
+test("for a learner it is a way to ask, as in any class: only staff read there who is behind it", () => {
+  assert.deepEqual(wording("en", false, false), { name: "Ask a question", short: "Ask", section: "Class" });
+  assert.deepEqual(wording("en", true, false), { name: "AI teacher", short: "AI teacher", section: "Class" });
+  for (const locale of ["en", "hi", "ar", "es", "fr", "ru", "kk"]) {
+    for (const over of [false, true]) {
+      const [learner, staff] = [wording(locale, false, over), wording(locale, true, over)];
+      assert.ok(!/AI|IA|ИИ|ЖИ|الاصطناعي/.test(Object.values(learner).join(" ")), locale);
+      assert.ok(learner.short.length <= learner.name.length && learner.section === staff.section, locale);
+    }
+  }
+});
+
+test("once the class is over a learner has nothing to ask there: it holds how it went", () => {
+  assert.deepEqual(wording("en", false, true), { name: "Class summary", short: "Summary", section: "Class" });
+  assert.deepEqual(wording("en", true, true), wording("en", true, false));
+  for (const locale of ["en", "hi", "ar", "es", "fr", "ru", "kk"]) {
+    const [during, after] = [wording(locale, false, false), wording(locale, false, true)];
+    assert.ok(during.name !== after.name && during.short !== after.short, locale);
+  }
+});
+
+test("the side menu goes with her panel only where it came with it, and from over a phone's screen", () => {
+  const goes = (panelOpen: boolean, openedForIt: boolean, phone = false) => folds({ panelOpen, openedForIt, phone });
+  assert.equal(goes(true, true), true); // the middle is as wide again as before
+  assert.equal(goes(true, false), false); // it was open before: whoever runs the class has the list of people there
+  assert.equal(goes(false, true), false); // they closed her panel, or read the chat: the menu is theirs
+  assert.equal(goes(false, false), false);
+  // Held upright a phone has the menu over everything: whoever opened it, she would be under it.
+  assert.equal(goes(true, false, true), true);
+  assert.equal(goes(false, true, true), false);
 });

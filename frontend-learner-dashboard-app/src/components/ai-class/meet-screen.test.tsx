@@ -15,7 +15,7 @@ import en from "@/locales/en/aiClass.json";
 import { MeetScreen, newsOf } from "./MeetScreen";
 
 vi.mock("@/lib/auth/axiosInstance", () => ({ default: {} }));
-vi.mock("@/components/tutor/TeacherAvatar", () => ({ TeacherAvatar: () => null }));
+vi.mock("@/components/tutor/TeacherAvatar", () => ({ TeacherAvatar: () => null, DefaultTeacherFace: () => <i data-face="" />, useTeacherPhotoUrl: () => null }));
 vi.mock("@/components/tutor/Whiteboard", () => ({ Whiteboard: () => <i data-board="" /> }));
 
 const snapshot = (over: Partial<SnapshotEvent> = {}): SnapshotEvent => ({
@@ -41,8 +41,9 @@ const desk = {
   type: "desk", t: 6_000, doubts_open: 1, hands: [], hands_up: 0, people: 12, staff: 1, questions_waiting: 0, step: { can_jump: false },
   doubts: [{ id: "p1", text: "somebody hits me", by: "Bela", votes: 0, state: "held", spoken: false, care: true }],
 };
-const MEETING = { mic: false, sharing: false, visible: true, main: false };
+const MEETING = { mic: false, sharing: false, visible: true, main: false, lent: false, closable: false, hand: null, backdrop: null };
 const HERS = { title: "Speed", teacherName: "Riya", led: false, bare: false, camera: "off" } as never;
+const LED = { ...(HERS as object), led: true } as never;
 const speaker = { identity: "u_1", name: "Meena", camera: false };
 const controller = (state: ClassState, over: Partial<AiClassController> = {}, assist: Partial<ClassAssist> = {}) =>
   ({
@@ -90,6 +91,12 @@ describe("an AI class inside a meeting", () => {
     expect(html).toContain(en.assist.ask.open);
     expect(html).toContain(en.meet.idle);
     for (const never of [en.assist.skip, en.assist.repeat, en.assist.lead.askRest, en.assist.outline.title]) expect(html).not.toContain(never);
+    // Nor is it said there that she answers from one.
+    const unheard = stateOf(staff, desk, { type: "answers", t: 6_000, mode: "auto", able: true, n: 0, drafts: 0, unheard: true, items: [], chat: { n: 0, items: [] } });
+    expect(show(controller(unheard, { details: bare }))).toContain(en.meet.noLesson);
+    expect(show(controller(unheard, { details: bare }))).not.toContain(en.assist.answers.unheard);
+    expect(show(controller(unheard))).toContain(en.assist.answers.unheard);
+    expect(show(controller(unheard))).not.toContain(en.meet.noLesson);
   });
 
   it("keeps a learner's private message shut while they share their screen in the meeting", () => {
@@ -98,6 +105,47 @@ describe("an AI class inside a meeting", () => {
     expect(shut).not.toContain("somebody hits me");
     expect(shut).not.toContain(en.notice.private);
     expect(show(controller(stateOf(staff, desk)))).toContain(en.notice.private);
+  });
+
+  it("shows a learner her class the way a meeting shows any teacher's", () => {
+    // What is there to be seen: not what is only read aloud.
+    const seen = (c: AiClassController) => {
+      const page = document.createElement("div");
+      page.innerHTML = show(c);
+      page.querySelectorAll(".sr-only").forEach((hidden) => hidden.remove());
+      return page;
+    };
+    const taught = stateOf({ led: false, caption: "Force is a push.", leaderboard: [{ rank: 1, name: "Bela", points: 100, streak: 0 }] } as never);
+    const page = seen(controller(taught, { details: HERS }));
+    expect(page.querySelector("[data-face]")).not.toBeNull();
+    expect(page.querySelector("[data-board]")).not.toBeNull();
+    const chip = [...page.querySelectorAll("span")].find((e) => e.textContent === `Riya${en.meet.ai}`);
+    expect(chip).toBeDefined(); // her name, with the one sign of what she is
+    for (const text of ["Force is a push.", en.bar.ask, en.bar.scores]) expect(page.textContent).toContain(text);
+    // The meeting has its own title, reactions and way out; and nothing else says that she is another kind of teacher.
+    for (const never of ["AI teacher", "Speed", "12", en.boardEmpty.replace("{{name}}", "Riya")]) expect(page.textContent).not.toContain(never);
+    for (const never of [`[aria-label="${en.reactions.title}"]`, '[role="progressbar"]', "header", "nav"]) expect(page.querySelector(never)).toBeNull();
+    // Staff keep what they run it with.
+    expect(seen(controller(stateOf({ ...staff, led: false }, desk), { details: HERS })).querySelector('[role="progressbar"]')).not.toBeNull();
+  });
+
+  it("has the colour of the meeting around her class, and only there", () => {
+    const backdrop = "rgb(6, 23, 42)";
+    const colour = (state: ClassState, over: Partial<AiClassController> = {}) => {
+      const page = document.createElement("div");
+      page.innerHTML = show(controller(state, { details: HERS, meeting: { ...MEETING, main: true, backdrop }, ...over }));
+      return (page.firstElementChild as HTMLElement).style.backgroundColor;
+    };
+    const hers = stateOf({ led: false });
+    expect(colour(hers)).toBe(backdrop);
+    expect(colour(initialClassState(), { stage: "waiting" })).toBe(backdrop);
+    expect(colour(hers, { meeting: { ...MEETING, main: true } })).toBe("");
+    for (const [state, over] of [
+      [stateOf({ ...staff, led: false }), {}], [stateOf({}), { details: undefined }], [stateOf({ led: false, speaker } as never), {}],
+      [initialClassState(), { stage: "over" }], [initialClassState(), { stage: "ready", problem: "unreachable" }],
+    ] as [ClassState, Partial<AiClassController>][]) {
+      expect(colour(state, over)).toBe("");
+    }
   });
 
   it("gives the whole class screen where the AI teacher leads, and what a person needs beside the whiteboard when they take over", () => {
@@ -221,7 +269,7 @@ describe("an AI class inside a meeting", () => {
       expect(join).toHaveBeenCalledTimes(1);
       act(() => void vi.advanceTimersByTime(2_000));
       expect(join).toHaveBeenCalledTimes(2);
-      expect(news.mock.calls.at(-1)).toEqual([{ stage: "loading", aside: true, wanted: null, waiting: 0 }]);
+      expect(news.mock.calls.at(-1)).toEqual([{ stage: "loading", aside: true, wanted: null, waiting: 0, done: false }]);
     });
 
     it("keeps what it said on the page while it asks again behind it", () => {
@@ -232,11 +280,11 @@ describe("an AI class inside a meeting", () => {
         draw(at(over));
         expect(document.body.textContent).toContain(en.meet.credits);
       }
-      expect(news.mock.calls).toEqual([[{ stage: "waiting", aside: true, wanted: "notice", waiting: 0 }]]);
+      expect(news.mock.calls).toEqual([[{ stage: "waiting", aside: true, wanted: "notice", waiting: 0, done: false }]]);
       // She can come now.
       draw(at({ stage: "in", state: stateOf({ ...staff, led: false }) }));
       expect(document.body.textContent).not.toContain(en.meet.credits);
-      expect(news.mock.calls.at(-1)).toEqual([{ stage: "in", aside: false, wanted: null, waiting: 0 }]);
+      expect(news.mock.calls.at(-1)).toEqual([{ stage: "in", aside: false, wanted: null, waiting: 0, done: false }]);
     });
   });
 
@@ -247,17 +295,20 @@ describe("an AI class inside a meeting", () => {
       vi.useRealTimers();
     });
     const MAIN = { ...MEETING, main: true };
-    const mount = (loadReplay?: () => Promise<never>) => {
+    const mount = (loadReplay?: () => Promise<never>, lower?: () => void) => {
       vi.useFakeTimers();
       (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
       const root = createRoot(document.body.appendChild(document.createElement("div")));
       undo = () => act(() => root.unmount());
-      const news = vi.fn();
+      const [news, close] = [vi.fn(), vi.fn()];
       const draw = (state: ClassState, over: Partial<AiClassController> = {}, assist: Partial<ClassAssist> = {}) =>
         act(() => root.render(
-          <MeetScreen controller={controller(state, { details: HERS, meeting: MAIN, ...over }, assist)} onNews={news} loadReplay={loadReplay} />,
+          <MeetScreen
+            controller={controller(state, { details: HERS, meeting: MAIN, ...over }, assist)}
+            onNews={news} onClose={close} onLowerHand={lower} loadReplay={loadReplay}
+          />,
         ));
-      return { draw, told: () => news.mock.calls.at(-1)?.[0] as MeetingNews };
+      return { draw, close, told: () => news.mock.calls.at(-1)?.[0] as MeetingNews };
     };
     const page = () => document.body.textContent ?? "";
     const button = (label: string) => [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === label);
@@ -330,7 +381,7 @@ describe("an AI class inside a meeting", () => {
       draw(hers, { connection: "reconnecting" });
       expect(told()).toMatchObject({ aside: false });
       draw(hers, { connection: "lost", problem: "lost", retry });
-      expect(told()).toEqual({ stage: "in", aside: true, wanted: "line", waiting: 0 });
+      expect(told()).toEqual({ stage: "in", aside: true, wanted: "line", waiting: 0, done: false });
       expect(page()).toContain(en.notice.lost);
       press(en.retry);
       expect(retry).toHaveBeenCalledTimes(1);
@@ -355,7 +406,7 @@ describe("an AI class inside a meeting", () => {
         expect(told()).toMatchObject({ stage: "loading" });
         expect(page()).not.toContain(en.notice.lost);
         at("lost");
-        expect(told()).toEqual({ stage: "in", aside: true, wanted: details === HERS ? "line" : null, waiting: 0 });
+        expect(told()).toEqual({ stage: "in", aside: true, wanted: details === HERS ? "line" : null, waiting: 0, done: false });
         expect(page()).toContain(en.notice.lost);
         press(en.retry);
         expect(retry).toHaveBeenCalledTimes(1);
@@ -432,7 +483,7 @@ describe("an AI class inside a meeting", () => {
       const { draw, told } = mount();
       draw(hers);
       draw(over("completed"), { stage: "over" });
-      expect(told()).toEqual({ stage: "over", aside: false, wanted: null, waiting: 0 });
+      expect(told()).toEqual({ stage: "over", aside: false, wanted: null, waiting: 0, done: false });
       expect(page()).toContain(en.meet.goesOn);
       expect(page()).toContain("closes in 1:00");
       wait(59_000);
@@ -440,7 +491,8 @@ describe("an AI class inside a meeting", () => {
       wait(2_000);
       expect(told()).toMatchObject({ stage: "over", aside: true });
       expect(page()).not.toContain(en.meet.goesOn);
-      expect(page()).toContain(en.meet.over); // the report is still there, at the side
+      expect(page()).toContain(en.end.title); // the report is still there, at the side
+      expect(page()).not.toContain("AI teacher"); // a class that is over, like any other
     });
 
     it("is sooner back when she was sent away, and stays for whoever wants to stay", () => {
@@ -495,7 +547,8 @@ describe("an AI class inside a meeting", () => {
       expect(told()).toMatchObject({ aside: false });
       const done = classReducer(stateOf(teacher), { type: "over", reason: "completed", given: true, at: 9_000 } as never);
       draw(done, { stage: "over", role: "assistant" });
-      expect(told()).toEqual({ stage: "over", aside: true, wanted: "report", waiting: 0 });
+      expect(told()).toEqual({ stage: "over", aside: true, wanted: "report", waiting: 0, done: false });
+      expect(page()).toContain(en.meet.over);
       expect(page()).toContain(en.meet.micsOff);
       expect(page()).not.toContain(en.meet.goesOn);
       expect(page()).not.toContain("Lock viewers");
@@ -506,8 +559,328 @@ describe("an AI class inside a meeting", () => {
     it("opens nothing for somebody who comes when it is over already", () => {
       const { draw, told } = mount();
       draw(over("completed"), { stage: "over" });
-      expect(told()).toEqual({ stage: "over", aside: true, wanted: null, waiting: 0 });
+      expect(told()).toEqual({ stage: "over", aside: true, wanted: null, waiting: 0, done: false });
       expect(page()).not.toContain(en.meet.goesOn);
+    });
+
+    it("is there from the first slide on, and nothing jumps as the class begins", () => {
+      const { draw } = mount();
+      const door = { startsAtMs: 126_000 } as never;
+      draw(initialClassState(), { stage: "waiting", door });
+      const face = document.querySelector("[data-face]");
+      expect(face).not.toBeNull();
+      for (const text of ["Speed", "2:00"]) expect(page()).toContain(text);
+      for (const never of [en.bar.ask, en.hand.short, en.lobby.testSound]) expect(page()).not.toContain(never); // nobody is there yet
+      for (const stage of ["ready", "joining"] as const) {
+        draw(initialClassState(), { stage, door });
+        expect(page()).toContain("2:00");
+      }
+      draw(stateOf({ led: false, phase: "lobby", starts_at_ms: 126_000 }), { door });
+      for (const text of ["2:00", en.lobby.testSound, en.bar.ask]) expect(page()).toContain(text);
+      draw(hers, { door });
+      expect(page()).not.toContain("2:00");
+      expect(document.querySelector("[data-face]")).toBe(face);
+    });
+
+    describe("and the meeting's own button for raising a hand", () => {
+      const raised = (hand: boolean | null) => ({ meeting: { ...MAIN, hand } });
+      const up = (position: number) => stateOf({ led: false }, { type: "hand", t: 6_000, up: true, position });
+      const mine = stateOf({ led: false }, { type: "hand", t: 6_000, up: true, position: 1 }, { type: "floor_yours", t: 6_100, seconds: 30 });
+      const handed = () => {
+        const [setHand, lower] = [vi.fn(), vi.fn()];
+        const { draw } = mount(undefined, lower);
+        return { setHand, lower, at: (state: ClassState, hand: boolean | null, over: Partial<AiClassController> = {}) => draw(state, { ...raised(hand), setHand, ...over }) };
+      };
+
+      it("is the one for her: what they do there she knows, and here is only their place in the queue", () => {
+        const { at, setHand, lower } = handed();
+        at(hers, false);
+        expect(page()).not.toContain(en.hand.short);
+        expect(setHand).not.toHaveBeenCalled();
+        at(hers, true);
+        expect(setHand.mock.calls).toEqual([[true]]);
+        at(up(3), true);
+        expect(page()).toContain("Number 3 in line");
+        at(up(1), true);
+        expect(page()).toContain(en.hand.next);
+        at(up(1), false); // taken down there, by them or by a teacher
+        expect(setHand.mock.calls).toEqual([[true], [false]]);
+        expect(lower).not.toHaveBeenCalled();
+      });
+
+      it("goes down there once she has called them, and is not taken for a new one until then", () => {
+        const { at, setHand, lower } = handed();
+        at(up(1), true);
+        at(mine, true);
+        expect(lower).toHaveBeenCalledTimes(1);
+        at(hers, true); // their turn is over, and the meeting has not taken the hand down
+        expect(lower).toHaveBeenCalledTimes(1);
+        expect(setHand).not.toHaveBeenCalled();
+        at(hers, false);
+        at(hers, true); // another question
+        expect(setHand.mock.calls).toEqual([[true]]);
+      });
+
+      it("can be used again while it is their turn, for the next question", () => {
+        const { at, setHand, lower } = handed();
+        at(up(1), true);
+        at(mine, true);
+        at(mine, false);
+        at(mine, true);
+        expect(setHand).not.toHaveBeenCalled();
+        at(hers, true);
+        expect(setHand.mock.calls).toEqual([[true]]);
+        expect(lower).toHaveBeenCalledTimes(1);
+      });
+
+      it("stays up when the class was not there for a moment: she is told again", () => {
+        const { at, setHand, lower } = handed();
+        at(up(2), true);
+        at(hers, true); // back from another server, or a broken line: it does not know of it
+        expect(setHand.mock.calls).toEqual([[true]]);
+        expect(lower).not.toHaveBeenCalled();
+      });
+
+      it("is for the person who teaches, in a class she only helps in; and staff have no hand to raise with her", () => {
+        const { at, setHand, lower } = handed();
+        at(stateOf({}), true, { details: LED });
+        at(stateOf({ ...staff, led: false }), true);
+        at(initialClassState(), true);
+        expect(setHand).not.toHaveBeenCalled();
+        expect(lower).not.toHaveBeenCalled();
+      });
+
+      it("is on this page where the meeting does not tell of it", () => {
+        const { at, setHand } = handed();
+        at(hers, null);
+        expect(setHand).not.toHaveBeenCalled();
+        press(en.hand.short);
+        expect(setHand.mock.calls).toEqual([[true]]);
+        at(up(2), null);
+        press("Number 2 in line");
+        expect(setHand.mock.calls).toEqual([[true], [false]]);
+      });
+    });
+
+    describe("on a phone, whose whole screen the meeting gave up for something that needed them", () => {
+      const LENT = { ...MEETING, lent: true };
+      const quiet = stateOf({});
+      const asked = stateOf({ round });
+      const inClass = (over: Partial<AiClassController> = {}): Partial<AiClassController> => ({ details: LED, meeting: LENT, ...over });
+
+      it("gives the screen back a while after the question, and says so once", () => {
+        const { draw, told } = mount();
+        draw(asked, inClass());
+        expect(page()).not.toContain(en.meet.goesOn);
+        wait(30_000);
+        expect(told()).toMatchObject({ wanted: "question r1", done: false });
+        expect(page()).not.toContain(en.meet.goesOn);
+        draw(quiet, inClass());
+        expect(page()).toContain("closes in 0:12");
+        wait(11_000);
+        expect(told()).toMatchObject({ wanted: null, done: false });
+        wait(2_000);
+        expect(told()).toMatchObject({ wanted: null, done: true });
+        expect(page()).not.toContain(en.meet.goesOn);
+        // The meeting has taken the screen back. The next question begins anew.
+        draw(quiet, inClass({ meeting: { ...MEETING, visible: false } }));
+        expect(told()).toMatchObject({ done: false });
+        draw(asked, inClass());
+        draw(quiet, inClass());
+        expect(page()).toContain("closes in 0:12");
+        press(en.meet.back);
+        expect(told()).toMatchObject({ done: true });
+        // Something new before the meeting has done so: not done with that.
+        draw(asked, inClass());
+        expect(told()).toMatchObject({ wanted: "question r1", done: false });
+      });
+
+      it("stays for somebody who says so, or who has begun to ask", () => {
+        for (const stays of [
+          () => press(en.meet.stay),
+          () => act(() => void document.querySelector("textarea")!.dispatchEvent(new Event("pointerdown", { bubbles: true }))),
+        ]) {
+          const { draw, told } = mount();
+          draw(quiet, inClass());
+          stays();
+          wait(60_000);
+          expect(told()).toMatchObject({ done: false });
+          expect(page()).not.toContain("closes in");
+          expect(button(en.meet.stay)).toBeUndefined();
+          // Also over the next question: they are here because they want to be.
+          draw(asked, inClass());
+          draw(quiet, inClass());
+          wait(60_000);
+          expect(told()).toMatchObject({ done: false });
+          press(en.meet.back);
+          expect(told()).toMatchObject({ done: true });
+          // That was for this time: brought back for the next question, it goes by itself again.
+          draw(quiet, inClass({ meeting: { ...MEETING, visible: false } }));
+          draw(asked, inClass());
+          draw(quiet, inClass());
+          expect(page()).toContain("closes in 0:12");
+          undo();
+        }
+      });
+
+      it("only offers the way back to whoever runs the class, and to a learner with something private", () => {
+        const { draw, told } = mount();
+        draw(stateOf({ ...staff, led: false, speaker } as never), { meeting: LENT }, { floor: "mine" });
+        expect(told()).toMatchObject({ wanted: "class", done: false });
+        wait(60_000);
+        expect(told()).toMatchObject({ done: false });
+        press(en.meet.back);
+        expect(told()).toMatchObject({ wanted: "class", done: true });
+        undo();
+        const care = { type: "my_doubt", t: 6_500, id: "d1", text: "", state: "care", say: "Call 112." };
+        const hurt = mount();
+        hurt.draw(stateOf({}, care), inClass({ readAnswer: vi.fn() }));
+        wait(60_000);
+        expect(hurt.told()).toMatchObject({ done: false });
+        expect(button(en.meet.back)).toBeDefined();
+      });
+
+      it("has nothing to give back where the person opened it, or beside the whiteboard", () => {
+        const { draw, told } = mount();
+        draw(asked, inClass({ meeting: MEETING }));
+        draw(quiet, inClass({ meeting: MEETING }));
+        wait(60_000);
+        expect(page()).not.toContain(en.meet.goesOn);
+        expect(told()).toMatchObject({ done: false });
+      });
+
+      it("gives it back after the class too", () => {
+        const { draw, told } = mount();
+        draw(quiet, inClass());
+        draw(over("ended_by_staff"), inClass({ stage: "over" }));
+        expect(page()).toContain("Riya has left this class");
+        wait(17_000);
+        expect(told()).toMatchObject({ stage: "over", aside: true, done: true });
+      });
+    });
+
+    describe("on a phone held sideways, where it lies over all of the meeting", () => {
+      const OVER = { ...MEETING, closable: true };
+      const LENT = { ...OVER, lent: true };
+      const quiet = stateOf({});
+      const asked = stateOf({ round });
+      const at = (meeting: AiClassController["meeting"], more: Partial<AiClassController> = {}): Partial<AiClassController> => ({ details: LED, meeting, ...more });
+      const ways = () => [...document.querySelectorAll("button")].filter((b) => b.textContent?.trim() === en.meet.back).length;
+
+      it("has one way back on whatever it shows, and the meeting is told each time it is used", () => {
+        const early = { stage: "waiting" as const, door: { startsAtMs: 126_000 } as never };
+        const shown: [ClassState, Partial<AiClassController>][] = [
+          [quiet, {}], [asked, {}], [initialClassState(), {}], [initialClassState(), early], [initialClassState(), { stage: "error" }],
+          [over("ended_by_staff"), { stage: "over" }], [quiet, { connection: "lost", problem: "lost" }],
+          [initialClassState(), { stage: "refused", refusal: { reason: "credits" } as never, role: "assistant" }],
+        ];
+        for (const [state, more] of shown) {
+          const { draw, close } = mount();
+          draw(state, at(OVER, more));
+          expect(ways()).toBe(1);
+          press(en.meet.back);
+          press(en.meet.back);
+          expect(close).toHaveBeenCalledTimes(2);
+          // Elsewhere the meeting has its own.
+          draw(state, at(MEETING, more));
+          expect(ways()).toBe(0);
+          undo();
+        }
+      });
+
+      it("is not in the way of the main part, which the meeting closes itself", () => {
+        const { draw } = mount();
+        draw(hers, { meeting: { ...MAIN, closable: true } });
+        expect(ways()).toBe(0);
+      });
+
+      it("counts down in the same line once what it was opened for is over, anew each time, and never offers two ways", () => {
+        const { draw, close, told } = mount();
+        for (let round = 0; round < 2; round += 1) {
+          draw(asked, at(LENT));
+          expect(page()).not.toContain("closes in");
+          expect(ways()).toBe(1);
+          draw(quiet, at(LENT));
+          expect(page()).toContain("closes in 0:12");
+          expect(page()).not.toContain(en.meet.goesOn);
+          expect(ways()).toBe(1);
+          wait(8_000);
+          expect(told()).toMatchObject({ done: false });
+        }
+        press(en.meet.stay);
+        wait(60_000);
+        expect(told()).toMatchObject({ done: false });
+        expect(page()).not.toContain("closes in");
+        press(en.meet.back);
+        expect(told()).toMatchObject({ done: true });
+        expect(close).not.toHaveBeenCalled();
+      });
+
+      it("can be left in the middle of a question", () => {
+        const { draw, close } = mount();
+        draw(asked, at(LENT));
+        press(en.meet.back);
+        expect(close).toHaveBeenCalledTimes(1);
+      });
+
+      it("gives what is asked the room there is: her words and her picture wait, and her name is said once", () => {
+        const { draw } = mount();
+        const called = stateOf({ round, call, caption: "Speed is distance by time." } as never);
+        const option = () => document.querySelector("button[aria-pressed]")!.className.split(" ");
+        draw(called, at(LENT));
+        expect(option()).toContain("min-h-11");
+        expect(document.querySelector("main")!.textContent).not.toContain("Speed is distance by time.");
+        expect(document.querySelectorAll("h1")).toHaveLength(1);
+        expect(page()).not.toContain(en.meet.helper);
+        draw(called, at({ ...MEETING, lent: true }));
+        expect(option()).toContain("min-h-14");
+        expect(document.querySelector("main")!.textContent).toContain("Speed is distance by time.");
+        expect(page()).toContain(en.meet.helper);
+        // Nothing asked: she is heard and read again.
+        draw(stateOf({ call, caption: "Speed is distance by time." } as never), at(LENT));
+        expect(document.querySelector("main")!.textContent).toContain("Speed is distance by time.");
+      });
+    });
+
+    it("shows beside a person who teaches what is asked now: not a question whose time is up, nor what she was stopped in", () => {
+      const { draw, told } = mount();
+      // (What was read out for somebody who cannot see it is still on the page.)
+      const panel = () => document.querySelector("main")!.textContent;
+      const close = { type: "quiz_close", t: 25_000, seq: 11, round_id: "r1" };
+      const asked = { led: false, round, speaker } as never;
+      draw(stateOf(asked));
+      expect(panel()).toContain("What is force?");
+      expect(told()).toMatchObject({ aside: true, wanted: "question r1" });
+      draw(stateOf(asked, close));
+      expect(panel()).not.toContain("What is force?");
+      expect(told()).toMatchObject({ aside: true, wanted: null });
+      // Whoever leads put the question: she goes on with it at once, and it stays until then.
+      const led = { details: LED };
+      draw(stateOf({ led: true, round }, close), led);
+      expect(panel()).toContain("What is force?");
+      const reveal = (kind: string) => ({
+        type: "quiz_reveal", t: 6_100, seq: 11, round_id: "r0", kind, counts: [], answered: 3, people: 3, percent_correct: null, fastest: null,
+        correct_index: null, correct_text: null,
+      });
+      draw(stateOf({ led: true }, reveal("guess")), led);
+      expect(panel()).toContain(en.thanks);
+      draw(stateOf({ led: false, speaker } as never, reveal("guess")));
+      expect(panel()).not.toContain(en.thanks);
+      // How it went for them is theirs to read.
+      draw(stateOf({ led: false, speaker } as never, reveal("numeric")));
+      expect(panel()).toContain(en.reveal.title);
+      // Called for something, she goes on: what she shows is news again.
+      draw(stateOf({ led: true, call } as never, reveal("guess")), led);
+      expect(panel()).toContain(en.thanks);
+    });
+
+    it("says once that they have the class, with one way to give it back", () => {
+      const { draw } = mount();
+      draw(stateOf({ ...staff, led: false, speaker } as never, desk), {}, { floor: "mine" });
+      expect(page()).toContain(en.meet.yours);
+      expect(page()).not.toContain(en.notice.floorMine);
+      expect(button(en.assist.speak.giveBack)).toBeDefined();
+      expect(button(en.notice.floorGiveBack)).toBeUndefined();
     });
 
     it("has no way back to offer where the meeting put it at the side anyway", () => {

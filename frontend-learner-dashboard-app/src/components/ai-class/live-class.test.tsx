@@ -15,7 +15,9 @@ import { useInHand } from "./use-in-hand";
 import type { OwnCamera } from "./use-own-camera";
 
 // The board draws with a canvas, which this browser stand-in does not have.
-vi.mock("./ClassStage", () => ({ ClassStage: () => <div>the board</div> }));
+vi.mock("./ClassStage", () => ({
+  ClassStage: ({ flat, sheet }: { flat?: boolean; sheet?: boolean }) => <div>{sheet ? "the sheet" : "the board"}{flat && " in a strip"}</div>,
+}));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -68,8 +70,10 @@ describe("the way from the line above the class to what it speaks of", () => {
     act(() => button.click());
     act(() => void vi.advanceTimersByTime(700));
   };
-  const screenIs = (wide: boolean) =>
-    vi.stubGlobal("matchMedia", (media: string) => ({ media, matches: wide, addEventListener: () => undefined, removeEventListener: () => undefined }));
+  const screenIs = (wide: boolean, low = false, strip = false, narrow = false) =>
+    vi.stubGlobal("matchMedia", (media: string) => ({
+      media, matches: media.includes("340") ? strip : media.includes("max-width") ? narrow : media.includes("height") ? low : wide, addEventListener: () => undefined, removeEventListener: () => undefined,
+    }));
 
   beforeAll(async () => {
     await i18n.use(initReactI18next).init({ lng: "en", resources: { en: { aiClass: en } }, interpolation: { escapeValue: false } });
@@ -203,6 +207,190 @@ describe("the way from the line above the class to what it speaks of", () => {
     expect(page()).toContain("Riya answered your question.");
     press(en.notice.read);
     expect(calls.openPrivate).toHaveBeenCalledTimes(1);
+  });
+
+  describe("in a meeting, which has the rest of the window", () => {
+    const meeting = { mic: false, sharing: false, visible: true, main: true, lent: false, closable: false, hand: false, backdrop: null };
+    const says = (text: string) => ({ type: "say", t: 5_100, seq: 11, id: "s1", text });
+    const ranked = { written: true, leaderboard: [{ rank: 1, name: "Bela", points: 100, streak: 0 }] };
+    const asked = state({ ...ranked, phase: "quiz", round: quiz }, says("Now you."));
+    const reactions = () => document.querySelector(`[aria-label="${en.reactions.title}"]`);
+
+    describe("for a learner, who sees it as with any teacher there", () => {
+      const own = state(ranked, says("Force is a push."));
+      const tabs = () => [...document.querySelectorAll<HTMLElement>("aside [role='tab']")];
+      const chosen = () => tabs().find((tab) => tab.getAttribute("aria-selected") === "true")?.textContent;
+      const choose = (label: string) => act(() => tabs().find((tab) => tab.textContent!.startsWith(label))!.focus());
+      const face = () => document.querySelector("aside [role='group'][aria-label='Riya']");
+
+      it("has her picture, the way to ask and the scores beside the whiteboard on a laptop", () => {
+        screenIs(true);
+        show(own, { meeting });
+        for (const text of ["the sheet", "Force is a push."]) expect(page()).toContain(text);
+        expect(face()).not.toBeNull();
+        expect(reactions()).toBeNull();
+        expect(chosen()).toBe(en.bar.ask);
+        expect(document.querySelector("aside textarea")).not.toBeNull();
+        choose(en.bar.scores);
+        expect(document.querySelector("aside")!.textContent).toContain("Bela");
+        // A question has her words in it. What they had open beside it stays.
+        show(asked, { meeting });
+        expect(page()).not.toContain("Now you.");
+        expect(chosen()).toBe(en.bar.scores);
+        expect(sheet()).toBeNull();
+      });
+
+      it("goes to the answer that it tells them of, from the scores too", () => {
+        screenIs(true);
+        show(state(ranked, answered(1)), { meeting });
+        choose(en.bar.scores);
+        expect(tabs()[0]!.textContent).toBe(`${en.bar.ask}1`);
+        press(en.notice.read);
+        expect(chosen()).toBe(en.bar.ask);
+        expect(brought).toHaveLength(1);
+        expect(brought[0]).toContain("Answer 1.");
+        expect(sheet()).toBeNull();
+      });
+
+      it("has the same on a phone, however it is held, and opens it over the class", () => {
+        // There are phones that are as wide as a small laptop when they are held sideways.
+        for (const [wide, strip] of [[false, false], [false, true], [true, true]] as const) {
+          screenIs(wide, true, strip);
+          show(own, { meeting });
+          for (const text of [strip ? "the sheet in a strip" : "the sheet", "Force is a push."]) expect(page()).toContain(text);
+          expect(face()).not.toBeNull();
+          expect(tabs()).toHaveLength(0);
+          press(en.scores.title);
+          expect(sheet()!.textContent).toContain("Bela");
+          press(en.bar.sheetClose);
+          show(state(ranked, answered(1)), { meeting });
+          press(`${en.doubts.title} (1)`);
+          expect(sheet()!.textContent).toContain("Answer 1.");
+          show(asked, { meeting }); // a question does not wait behind it
+          expect(sheet()).toBeNull();
+          expect(page()).not.toContain("Now you.");
+          show(state(ranked, answered(1)), { meeting });
+          press(en.notice.read);
+          expect(sheet()!.textContent).toContain("Answer 1.");
+          press(en.bar.sheetClose);
+        }
+      });
+
+      it("gives the sheet the room of her picture for what has to be in view as a whole", () => {
+        const reveal = { type: "quiz_reveal", t: 6_000, seq: 12, round_id: "q1", kind: "open", answered: 1, people: 1, counts: [], correct_index: null, correct_text: "It pushes.", percent_correct: 100, fastest: null };
+        const spoke = { ...says("Your turn, Priya."), seq: 13 };
+        const [writing, turn, result, scores] = [
+          own,
+          state(ranked, spoke, { type: "floor_yours", t: 6_000, seconds: 30 }),
+          state({ ...ranked, phase: "quiz", round: quiz }, reveal, spoke),
+          state(ranked, spoke, { type: "leaderboard", t: 6_000, seq: 14, top: ranked.leaderboard, people: 2, show: true }),
+        ];
+        const size = () => face()!.className.split(" ").find((name) => name.startsWith("h-"));
+        const column = () => document.querySelector("aside")!.className.split(" ").find((name) => name.startsWith("w-"));
+        const herWords = "Your turn, Priya.";
+        screenIs(false, true);
+        for (const [s, height, heard] of [[writing, "h-screen-28", false], [asked, "h-14", false], [turn, "h-14", false], [result, "h-14", true], [scores, "h-14", true], [writing, "h-screen-28", false]] as const) {
+          show(s, { meeting });
+          expect(size()).toBe(height);
+          expect(face()!.textContent).toContain(en.meet.ai); // however small her picture is, it says what she is
+          expect(page().includes(herWords)).toBe(heard);
+        }
+        // Held sideways it is the column beside the sheet that is narrow then, as soon as her words are not in it.
+        screenIs(false, true, true);
+        for (const [s, width, heard] of [[writing, "w-60", false], [asked, "w-32", false], [turn, "w-32", false], [result, "w-60", true], [scores, "w-60", true]] as const) {
+          show(s, { meeting });
+          expect(column()).toBe(width);
+          expect(face()!.textContent).toContain(en.meet.ai);
+          expect(page().includes(herWords)).toBe(heard);
+        }
+        // With one of the meeting's own panels open beside it there is no room for her words at all.
+        screenIs(false, true, true, true);
+        for (const s of [writing, asked, result, scores]) {
+          show(s, { meeting });
+          expect(column()).toBe("w-32");
+          expect(page()).not.toContain(herWords);
+        }
+      });
+
+      it("leaves all of the card to the tab that is open", () => {
+        screenIs(true);
+        show(own, { meeting });
+        for (const label of [en.bar.ask, en.bar.scores]) {
+          choose(label);
+          const closed = [...document.querySelectorAll("aside [role='tabpanel']")].filter((panel) => panel.hasAttribute("hidden"));
+          expect(closed).toHaveLength(1);
+          // Any display of its own would outdo `hidden`, and take half of the height.
+          expect(closed[0]!.className.split(" ").filter((name) => ["flex", "grid", "block"].includes(name))).toEqual([]);
+        }
+      });
+
+      it("has the class on our own screen as it always was", () => {
+        for (const wide of [false, true]) {
+          screenIs(wide, true, true);
+          show(own, { meeting: null });
+          expect(page()).toContain("the board");
+          expect(page()).not.toContain("in a strip");
+          expect(reactions()).not.toBeNull();
+          expect(document.querySelector('[role="progressbar"]')).not.toBeNull();
+          expect(document.querySelector("h1")!.className.split(" ")).not.toContain("sr-only");
+        }
+      });
+    });
+
+    describe("for whoever runs the class", () => {
+      const runs = { staff: true, assistant: true, you: null };
+      const staff = state({ ...ranked, ...runs }, says("Force is a push."));
+      const panel = () => document.querySelector("aside")!;
+
+      it("leaves the height to their panel", () => {
+        const picture = () => panel().querySelector(".aspect-video");
+        screenIs(true, true);
+        show(staff, { meeting });
+        expect(picture()).toBeNull();
+        expect(reactions()).toBeNull();
+        expect(panel().textContent).toContain("Riya");
+        expect(page()).toContain("Force is a push.");
+        expect(page()).not.toContain(en.header.assistant);
+        // Her words are in the question.
+        show(state({ ...ranked, ...runs, phase: "quiz", round: quiz }, says("Now you.")), { meeting });
+        expect(page()).not.toContain("Now you.");
+        screenIs(true);
+        show(staff, { meeting });
+        expect(picture()).not.toBeNull();
+        expect(reactions()).not.toBeNull();
+        show(staff, { meeting: null });
+        expect(page()).toContain(en.header.assistant);
+        // A narrow window has no height to spare either.
+        screenIs(false, true);
+        show(staff, { meeting });
+        expect(reactions()).toBeNull();
+      });
+
+      it("gives the board all of the height on a phone held sideways, with everything else beside it", () => {
+        for (const wide of [false, true]) {
+          screenIs(wide, true, true);
+          show(staff, { meeting });
+          for (const text of ["the board in a strip", "Force is a push.", en.bar.run, en.bar.scores]) expect(page()).toContain(text);
+          expect(document.querySelector('[role="progressbar"]')).toBeNull();
+          expect(document.querySelector("h1")?.textContent).toBe("Speed");
+          press(en.bar.run);
+          expect(sheet()!.textContent).toContain(en.assist.title);
+          press(en.bar.sheetClose);
+        }
+      });
+
+      it("does not say the name of the class a second time", () => {
+        screenIs(true);
+        const title = () => document.querySelector("h1")!.className.split(" ");
+        show(staff, { meeting });
+        expect(title()).toContain("sr-only");
+        show(staff, { meeting: null });
+        expect(title()).not.toContain("sr-only");
+        // Before it begins there is no topic: the name is all there is to say.
+        show(state({ ...runs, phase: "lobby" }), { meeting });
+        expect(title()).not.toContain("sr-only");
+      });
+    });
   });
 
   it("leaves the keyboard at the lines above the class when the one with the pressed button has gone", async () => {

@@ -2,7 +2,6 @@ import { useState } from "react";
 import { CheckCircle, CircleNotch, Microphone, PaperPlaneRight, Stop } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
-import { MyButton } from "@/components/design-system/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { MyTurn } from "@/lib/ai-class/class-state";
 import type { AiClassController } from "@/lib/ai-class/controller";
@@ -10,6 +9,7 @@ import { MAX_DOUBT_CHARS } from "@/lib/ai-class/protocol";
 import { cn } from "@/lib/utils";
 
 import { CountdownRing } from "./CountdownRing";
+import { PanelButton } from "./PanelButton";
 import { SpeechProblem, VoiceLevel } from "./SpeakButton";
 import { MAX_SPEECH_SECONDS, speechSupported, useSpokenText } from "./use-spoken-text";
 import { useServerClock } from "./use-server-clock";
@@ -21,10 +21,12 @@ interface MyTurnPanelProps {
   controller: AiClassController;
   turn: MyTurn;
   teacherName: string;
+  /** There is little height (a phone held sideways, in a meeting): side by side, so that the button is in view. */
+  flat?: boolean;
 }
 
 /** This learner has the floor: say the question (or type it) before the time is over. */
-export const MyTurnPanel: React.FC<MyTurnPanelProps> = ({ controller, turn, teacherName }) => {
+export const MyTurnPanel: React.FC<MyTurnPanelProps> = ({ controller, turn, teacherName, flat }) => {
   const { t } = useTranslation("aiClass");
   const [typing, setTyping] = useState(() => !speechSupported() || !controller.voiceLeft);
   const [text, setText] = useState("");
@@ -38,6 +40,7 @@ export const MyTurnPanel: React.FC<MyTurnPanelProps> = ({ controller, turn, teac
   const { status } = speech;
   // No voice answers left (said so just now, or earlier in this class): typing is the way.
   const showTyping = typing || speech.problem !== null || !controller.voiceLeft;
+  const speak = cn("gap-3 rounded-full px-6 [&_svg]:size-6", flat ? "min-h-12" : "min-h-16 sm:min-w-60 sm:px-8");
 
   if (turn.said) {
     return (
@@ -58,17 +61,20 @@ export const MyTurnPanel: React.FC<MyTurnPanelProps> = ({ controller, turn, teac
   return (
     <section
       aria-label={t("floor.mine")}
-      className="mx-auto flex w-full max-w-xl flex-col items-center gap-6 rounded-2xl border-2 border-primary-500 bg-card p-6 text-center shadow-md motion-safe:animate-in motion-safe:zoom-in-95 motion-safe:duration-300"
+      className={cn(
+        "mx-auto flex w-full items-center rounded-2xl border-2 border-primary-500 bg-card shadow-md motion-safe:animate-in motion-safe:zoom-in-95 motion-safe:duration-300",
+        flat ? "max-w-3xl gap-3 p-3" : "max-w-xl flex-col gap-6 p-4 text-center sm:p-6",
+      )}
     >
-      <CountdownRing msLeft={msLeft} totalMs={turn.seconds * 1000} />
-      <div className="flex flex-col gap-2">
-        <h2 className="text-balance text-h2 text-foreground sm:text-h1">{t("floor.mine")}</h2>
-        <p className="text-body text-muted-foreground">{t("floor.mineBody")}</p>
+      <CountdownRing msLeft={msLeft} totalMs={turn.seconds * 1000} small={flat} />
+      <div className={cn("flex flex-col", flat ? "min-w-0 flex-1" : "gap-2")}>
+        <h2 className={cn("text-balance text-foreground", flat ? "text-subtitle font-semibold" : "text-h2 sm:text-h1")}>{t("floor.mine")}</h2>
+        <p className={cn("text-muted-foreground", flat ? "text-caption" : "text-body")}>{t("floor.mineBody")}</p>
       </div>
 
       {showTyping ? (
         <form
-          className="flex w-full flex-col gap-3 text-start"
+          className={cn("flex flex-col text-start", flat ? "min-w-0 flex-1 gap-2" : "w-full gap-3")}
           onSubmit={(e) => {
             e.preventDefault();
             controller.sayOnFloor(text);
@@ -82,39 +88,40 @@ export const MyTurnPanel: React.FC<MyTurnPanelProps> = ({ controller, turn, teac
             value={text}
             maxLength={MAX_DOUBT_CHARS}
             onChange={(e) => setText(e.target.value)}
-            className="min-h-20 rounded-xl text-subtitle text-foreground md:text-subtitle"
+            rows={flat ? 1 : undefined}
+            className={cn("rounded-xl text-subtitle text-foreground md:text-subtitle", flat ? "min-h-11" : "min-h-20")}
           />
-          <MyButton type="submit" scale="large" disable={!text.trim()} className="h-12 w-full gap-2">
+          <PanelButton type="submit" scale="large" disable={!text.trim()} className="min-h-12 w-full gap-2">
             <PaperPlaneRight size={18} weight="fill" />
             {t("question.send")}
-          </MyButton>
+          </PanelButton>
         </form>
       ) : (
-        <div className="flex flex-col items-center gap-4">
+        <div className={cn("flex flex-col items-center", flat ? "shrink-0" : "gap-4")}>
           {status === "recording" ? (
-            <MyButton type="button" scale="large" onClick={speech.stop} className="h-16 gap-3 rounded-full px-8 [&_svg]:size-6">
+            <PanelButton type="button" scale="large" onClick={speech.stop} className={speak}>
               <Stop size={26} weight="fill" />
               {t("floor.stop")}
-            </MyButton>
+            </PanelButton>
           ) : (
-            <MyButton
+            <PanelButton
               type="button"
               scale="large"
               disable={status !== "idle"}
               onClick={() => void speech.start()}
-              className="h-16 gap-3 rounded-full px-8 [&_svg]:size-6"
+              className={speak}
             >
               {status === "idle" ? <Microphone size={26} weight="fill" /> : <CircleNotch size={26} className="animate-spin" />}
               {t(status === "reading" ? "speech.reading" : status === "starting" ? "speech.starting" : "floor.start")}
-            </MyButton>
+            </PanelButton>
           )}
           <span className={cn("flex h-6 items-center", status !== "recording" && "invisible")}>
             <VoiceLevel level={speech.level} />
           </span>
           {status === "idle" && (
-            <MyButton type="button" buttonType="text" className="min-h-11" onClick={() => setTyping(true)}>
+            <PanelButton type="button" buttonType="text" className="min-h-11" onClick={() => setTyping(true)}>
               {t("floor.typeInstead")}
-            </MyButton>
+            </PanelButton>
           )}
         </div>
       )}

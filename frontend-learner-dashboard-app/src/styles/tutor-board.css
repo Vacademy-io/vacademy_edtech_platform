@@ -12,6 +12,12 @@
        ~24px at 1920, capped so an ultrawide does not shout. */
     font-size: clamp(17px, 1.05vw + 8px, 26px);
 }
+/* In a meeting: the same kind of whiteboard as the meeting's own, a plain white sheet from edge to edge. */
+.tutor-board-plain .tutor-board-preview .tutor-board { @apply min-h-0 rounded-none border-0 bg-white; background-image: none; }
+/* On a phone held sideways: a few more lines of it. */
+@media (max-height: 340px) { .tutor-board-plain .tutor-board-preview .tutor-board { font-size: 15px; } }
+/* What is said, beside it: as many whole lines as there is room for, never the top half of one more. */
+.tutor-whole-lines { max-height: 100%; max-height: round(down, 100%, 1lh); }
 /* The element the teacher is talking about right now. */
 .tutor-board-preview .tb-focus { outline: 3px solid theme('colors.warning.300'); outline-offset: 3px; border-radius: 6px; transition: outline-color 0.4s ease; }
 /* Side-by-side columns (compare and contrast). */

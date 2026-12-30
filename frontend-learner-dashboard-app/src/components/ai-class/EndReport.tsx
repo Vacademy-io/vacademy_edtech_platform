@@ -3,17 +3,17 @@ import {
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
-import { MyButton } from "@/components/design-system/button";
 import { ErrorState } from "@/components/design-system/states";
 import { Skeleton } from "@/components/ui/skeleton";
 import { sameWords, type ClassEnding, type ClassState } from "@/lib/ai-class/class-state";
-import type { AiClassController } from "@/lib/ai-class/controller";
+import { isStaff, type AiClassController } from "@/lib/ai-class/controller";
 import type { AskedQuestion, ClassReport } from "@/lib/ai-class/protocol";
 import { cn } from "@/lib/utils";
 
 import { ClassSummaryCard } from "./ClassSummaryCard";
 import { endingView, wholeMinutes, type EndingView } from "./format";
 import { AnswerText, PrivateReplies } from "./OwnQuestions";
+import { PanelButton } from "./PanelButton";
 import { useKeepPlace } from "./use-keep-place";
 import { useNumbers } from "./use-numbers";
 
@@ -210,12 +210,12 @@ export const EndReport: React.FC<{ controller: AiClassController; onExit?(): voi
 }) => {
   const { t } = useTranslation("aiClass");
   const page = useKeepPlace<HTMLElement>();
-  const { state, reportStatus, details, door, role, myName } = controller;
+  const { state, reportStatus, details, door, myName } = controller;
   const { ended, report } = state;
   const podium = ended?.podium ?? [];
   const hasResults = podium.length > 0 || (report !== null && report.questions > 0);
   const { title, plain, nobody, early } = endingView(ended?.reason ?? null, door?.state ?? null, ended?.given ?? null, hasResults);
-  const staff = role === "staff" || role === "assistant" || state.staff;
+  const staff = isStaff(controller);
   return (
     <div className="h-full overflow-y-auto bg-canvas pt-safe pb-safe">
       <main ref={page} tabIndex={-1} className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-8 focus:outline-none sm:py-12">
@@ -258,15 +258,15 @@ export const EndReport: React.FC<{ controller: AiClassController; onExit?(): voi
           </div>
         )}
         {onReplay && !plain && !nobody && (
-          <MyButton type="button" buttonType="secondary" scale="large" onClick={onReplay} className="h-12 w-full gap-2 rounded-xl sm:mx-auto sm:w-auto sm:px-10">
+          <PanelButton type="button" buttonType="secondary" scale="large" onClick={onReplay} className="min-h-12 w-full gap-2 rounded-xl sm:mx-auto sm:w-auto sm:min-w-60 sm:px-10">
             <PlayCircle size={22} weight="fill" />
             {t("replay.open")}
-          </MyButton>
+          </PanelButton>
         )}
         {onExit && (
-          <MyButton type="button" scale="large" onClick={onExit} className="h-12 w-full rounded-xl sm:mx-auto sm:w-auto sm:px-10">
+          <PanelButton type="button" scale="large" onClick={onExit} className="min-h-12 w-full rounded-xl sm:mx-auto sm:w-auto sm:min-w-60 sm:px-10">
             {exitLabel ?? t("back")}
-          </MyButton>
+          </PanelButton>
         )}
       </main>
     </div>

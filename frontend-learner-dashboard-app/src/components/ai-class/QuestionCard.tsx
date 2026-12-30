@@ -55,10 +55,12 @@ const AnswerStatus: React.FC<{ question: OpenQuestion; timeIsUp: boolean; staff:
 interface QuestionCardProps {
   controller: AiClassController;
   question: OpenQuestion;
+  /** There is little height (a phone held sideways, in a meeting): all of it is to be seen without scrolling. */
+  flat?: boolean;
 }
 
 /** An open question: it has the stage to itself until the teacher shows the answer. */
-export const QuestionCard: React.FC<QuestionCardProps> = ({ controller, question }) => {
+export const QuestionCard: React.FC<QuestionCardProps> = ({ controller, question, flat }) => {
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
   const { state, serverNow } = controller;
@@ -67,31 +69,44 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({ controller, question
   const msLeft = question.closed ? 0 : Math.max(0, round.closes_at_ms - now);
   // `canAnswer` counts from the device's clock; the class clock is that plus the offset.
   const ready = canAnswer(state, now - state.clockOffset);
-  const guess = round.number === 0;
+  // Not one of the lesson's own: a quick guess before a topic, or what whoever runs the class asks on the spot. Of these
+  // only a question with a right answer to choose counts.
+  const extra = round.number === 0;
+  const label = round.kind === "poll" ? "poll" : !extra ? "number" : round.kind === "mcq" ? "quick" : "guess";
   const taken = answer.status === "locked" || answer.status === "sending";
 
   return (
     <section
       aria-label={round.prompt}
-      className="mx-auto flex w-full max-w-3xl flex-col gap-4 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-4 motion-safe:duration-300 sm:gap-7"
+      className={cn(
+        "mx-auto flex w-full max-w-3xl flex-col motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-4 motion-safe:duration-300",
+        flat ? "gap-1.5" : "gap-4 sm:gap-7",
+      )}
     >
-      <header className="flex items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col items-start gap-2 sm:gap-3">
+      <header className={cn("flex justify-between", flat ? "items-center gap-3" : "items-start gap-4")}>
+        <div className={cn("flex min-w-0 items-start", flat ? "flex-1 gap-2" : "flex-col gap-2 sm:gap-3")}>
           <span
             className={cn(
-              "rounded-full px-3 py-1 text-caption font-semibold",
-              guess || round.kind === "poll" ? "border border-border bg-card text-foreground" : "bg-primary-500 text-primary-foreground",
+              "shrink-0 rounded-full px-3 py-1 text-caption font-semibold",
+              label === "guess" || label === "poll" ? "border border-border bg-card text-foreground" : "bg-primary-500 text-primary-foreground",
             )}
           >
-            {guess ? t("question.guess") : round.kind === "poll" ? t("question.poll") : t("question.number", { number: number(round.number) })}
+            {t(`question.${label}`, { number: number(round.number) })}
           </span>
-          <h2 className={cn("text-balance break-words text-h3 font-semibold text-foreground sm:text-h2", !guess && "lg:text-h1")}>{round.prompt}</h2>
+          <h2
+            className={cn(
+              "min-w-0 text-balance break-words font-semibold text-foreground",
+              flat ? "text-subtitle" : cn("text-subtitle xs:text-h3 sm:text-h2", !extra && "lg:text-h1"),
+            )}
+          >
+            {round.prompt}
+          </h2>
         </div>
-        <CountdownRing msLeft={msLeft} totalMs={round.seconds * 1000} />
+        <CountdownRing msLeft={msLeft} totalMs={round.seconds * 1000} small={flat} />
       </header>
 
       {round.options.length > 0 ? (
-        <div className={cn("grid gap-2 sm:gap-3", round.options.length % 2 === 0 && "sm:grid-cols-2")}>
+        <div className={cn("grid", flat ? "grid-cols-2 gap-1.5" : cn("gap-2 sm:gap-3", round.options.length % 2 === 0 && "sm:grid-cols-2"))}>
           {round.options.map((option, i) => {
             const mine = taken && answer.choice === i;
             const canTap = ready && !taken;
@@ -105,7 +120,8 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({ controller, question
                   if (canTap) controller.answer({ choice: i });
                 }}
                 className={cn(
-                  "flex min-h-14 w-full items-center gap-3 rounded-2xl border-2 px-3 py-2 sm:min-h-16 sm:gap-4 sm:px-4 sm:py-3 text-start shadow-sm transition duration-fast ease-out-soft",
+                  "flex w-full items-center rounded-2xl border-2 text-start shadow-sm transition duration-fast ease-out-soft",
+                  flat ? "min-h-11 gap-2 px-2 py-1" : "min-h-14 gap-3 px-3 py-2 sm:min-h-16 sm:gap-4 sm:px-4 sm:py-3",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2",
                   mine ? "border-primary-500 bg-primary-100" : "border-border bg-card",
                   canTap ? "hover:border-primary-500 active:scale-95" : "cursor-default",
@@ -115,13 +131,21 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({ controller, question
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "grid size-10 shrink-0 place-items-center rounded-xl text-subtitle font-bold",
+                    "grid shrink-0 place-items-center rounded-xl font-bold",
+                    flat ? "size-7 text-body" : "size-10 text-subtitle",
                     mine ? "bg-primary-500 text-primary-foreground" : "bg-muted text-foreground",
                   )}
                 >
                   {optionLetter(i)}
                 </span>
-                <span className="min-w-0 flex-1 break-words text-subtitle font-semibold text-foreground sm:text-title sm:font-semibold">{option}</span>
+                <span
+                  className={cn(
+                    "min-w-0 flex-1 break-words font-semibold text-foreground",
+                    flat ? "text-body font-semibold" : "text-body font-semibold xs:text-subtitle xs:font-semibold sm:text-title sm:font-semibold",
+                  )}
+                >
+                  {option}
+                </span>
                 {mine && (
                   <CheckCircle
                     size={26}
@@ -144,11 +168,12 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({ controller, question
           ready={ready}
           transcribe={controller.transcribe}
           voice={canSpeak(controller)}
+          flat={flat}
           onSend={(text, spoken) => controller.answer({ text, spoken })}
         />
       )}
 
-      <footer className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <footer className={cn("flex flex-wrap items-center justify-between gap-x-4 gap-y-2", !flat && "min-h-9")}>
         <AnswerStatus question={question} timeIsUp={msLeft <= 0} staff={state.staff} />
         {question.answered !== null && question.people !== null && (
           <p className="ms-auto text-body tabular-nums text-muted-foreground">

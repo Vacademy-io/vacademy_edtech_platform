@@ -5,7 +5,6 @@ import {
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
-import { MyButton } from "@/components/design-system/button";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
   AlertDialogHeader, AlertDialogTitle,
@@ -26,6 +25,7 @@ import { LeadCard } from "./LeadCard";
 import { lessonTopics, placeTitle } from "./lesson-topics";
 import { LessonSteps } from "./LessonSteps";
 import type { LookAt } from "./OwnQuestions";
+import { PanelButton } from "./PanelButton";
 import { QuickQuestionDialog } from "./QuickQuestionDialog";
 import { useSpeakerName } from "./SpeakerTile";
 import { hasSuggestions, Suggestions } from "./Suggestions";
@@ -75,14 +75,14 @@ export const LetSpeak: React.FC<{ controller: AiClassController; identity: strin
   if (state.guest?.identity === identity) {
     // The way to end it stands where it was given.
     return (
-      <MyButton type="button" buttonType="secondary" scale="small" onClick={assist.stopSpeak} className="min-h-11 min-w-0 shrink-0 gap-2">
+      <PanelButton type="button" buttonType="secondary" scale="small" onClick={assist.stopSpeak} className="min-h-11 min-w-0 shrink-0 gap-2">
         <MicrophoneSlash size={16} />
         {t("assist.guest.stop")}
-      </MyButton>
+      </PanelButton>
     );
   }
   return (
-    <MyButton
+    <PanelButton
       type="button"
       buttonType="secondary"
       scale="small"
@@ -92,14 +92,14 @@ export const LetSpeak: React.FC<{ controller: AiClassController; identity: strin
     >
       <Microphone size={16} />
       {t("assist.guest.let")}
-    </MyButton>
+    </PanelButton>
   );
 };
 
 const LetIn: React.FC<{ controller: AiClassController; person: RosterPerson }> = ({ controller, person }) => {
   const { t } = useTranslation("aiClass");
   return (
-    <MyButton
+    <PanelButton
       type="button"
       scale="small"
       aria-label={t("assist.roster.letInName", { name: person.name })}
@@ -107,7 +107,7 @@ const LetIn: React.FC<{ controller: AiClassController; person: RosterPerson }> =
       className="min-h-11 min-w-0 shrink-0"
     >
       {t("assist.roster.letIn")}
-    </MyButton>
+    </PanelButton>
   );
 };
 
@@ -235,19 +235,19 @@ const HandBack: React.FC<{ controller: AiClassController }> = ({ controller }) =
   const title = placeTitle(controller);
   return (
     <>
-      <MyButton type="button" scale="large" onClick={assist.giveBack} className="min-h-12 w-full gap-2">
+      <PanelButton type="button" scale="large" onClick={assist.giveBack} className="min-h-12 w-full gap-2">
         <PlayCircle size={20} weight="fill" />
         {t("assist.speak.giveBack")}
-      </MyButton>
+      </PanelButton>
       {title && <p className="break-words text-caption text-foreground">{t("assist.speak.carriesOn", { title })}</p>}
       {lessonTopics(controller).length > 0 && (
-        <MyButton type="button" buttonType="secondary" onClick={() => setPicking(true)} className="min-h-11 w-full gap-2">
+        <PanelButton type="button" buttonType="secondary" onClick={() => setPicking(true)} className="min-h-11 w-full gap-2">
           <ListNumbers size={18} />
           {t("assist.speak.elsewhere")}
-        </MyButton>
+        </PanelButton>
       )}
       <Dialog open={picking} onOpenChange={setPicking}>
-        <DialogContent aria-describedby={undefined} className="max-h-screen-80 overflow-y-auto">
+        <DialogContent aria-describedby={undefined} className="max-h-screen-80 max-w-vw-90 overflow-y-auto rounded-2xl p-4 sm:max-w-lg sm:p-6">
           <DialogHeader>
             <DialogTitle>{t("assist.speak.elsewhereTitle")}</DialogTitle>
           </DialogHeader>
@@ -305,22 +305,22 @@ const Speak: React.FC<{ controller: AiClassController; camera: OwnCamera }> = ({
             <p role="status" className="text-body font-semibold text-foreground">
               {t(state.guest.on ? "assist.guest.speaking" : "assist.guest.waiting", { name: state.guest.name })}
             </p>
-            <MyButton type="button" buttonType="secondary" onClick={assist.stopSpeak} className="min-h-11 w-full gap-2">
+            <PanelButton type="button" buttonType="secondary" onClick={assist.stopSpeak} className="min-h-11 w-full gap-2">
               <MicrophoneSlash size={18} />
               {t("assist.guest.stop")}
-            </MyButton>
+            </PanelButton>
           </div>
         )}
         {publishing.problem === "camera" && <Line tone="problem">{t("assist.speak.noCamera")}</Line>}
         {led ? (
-          <MyButton type="button" buttonType="secondary" onClick={assist.giveBack} className="min-h-11 w-full gap-2">
+          <PanelButton type="button" buttonType="secondary" onClick={assist.giveBack} className="min-h-11 w-full gap-2">
             <MicrophoneSlash size={18} />
             {t("assist.lead.micOff")}
-          </MyButton>
+          </PanelButton>
         ) : (
           <HandBack controller={controller} />
         )}
-        <MyButton
+        <PanelButton
           type="button"
           buttonType="secondary"
           onClick={() => void assist.setCamera(!publishing.camera)}
@@ -328,9 +328,9 @@ const Speak: React.FC<{ controller: AiClassController; camera: OwnCamera }> = ({
         >
           {publishing.camera ? <VideoCameraSlash size={18} /> : <VideoCamera size={18} />}
           {t(publishing.camera ? "assist.speak.cameraOff" : "assist.speak.cameraOn")}
-        </MyButton>
+        </PanelButton>
         {CAN_SHARE_SCREEN && (
-          <MyButton
+          <PanelButton
             type="button"
             buttonType="secondary"
             onClick={() => void assist.setScreen(!publishing.screen)}
@@ -338,7 +338,7 @@ const Speak: React.FC<{ controller: AiClassController; camera: OwnCamera }> = ({
           >
             <Screencast size={18} />
             {t(publishing.screen ? "assist.speak.screenOff" : "assist.speak.screenOn")}
-          </MyButton>
+          </PanelButton>
         )}
         {publishing.problem === "screen" && <Line tone="problem">{t("assist.speak.noScreen")}</Line>}
       </div>
@@ -364,7 +364,7 @@ const Speak: React.FC<{ controller: AiClassController; camera: OwnCamera }> = ({
         </label>
       )}
       {camera.failed && !withCamera && <Line tone="problem">{t("assist.speak.cameraFailed")}</Line>}
-      <MyButton
+      <PanelButton
         type="button"
         scale="large"
         disable={asking || other !== null || state.phase === "ended"}
@@ -376,7 +376,7 @@ const Speak: React.FC<{ controller: AiClassController; camera: OwnCamera }> = ({
       >
         <Microphone size={20} weight="fill" />
         {t(asking ? "assist.speak.asking" : withCamera ? "assist.speak.takeCamera" : "assist.speak.take")}
-      </MyButton>
+      </PanelButton>
       {other !== null && (
         <p role="status" className="text-caption text-muted-foreground">
           {t("speaker.speaking", { name: other })}
@@ -410,13 +410,13 @@ const TakeOver: React.FC<{ controller: AiClassController }> = ({ controller }) =
         <h3 className="text-body font-semibold text-foreground">{t("assist.speak.title")}</h3>
         <p className="text-caption text-muted-foreground">{t("meet.takeBody")}</p>
       </div>
-      <MyButton
+      <PanelButton
         type="button" scale="large" disable={asking || other !== null || state.phase === "ended"}
         onClick={() => void assist.takeFloor(false)} className="min-h-12 w-full gap-2"
       >
         <Microphone size={20} weight="fill" />
         {t(asking ? "meet.taking" : "meet.take")}
-      </MyButton>
+      </PanelButton>
       {other !== null && <p role="status" className="text-caption text-muted-foreground">{t("speaker.speaking", { name: other })}</p>}
       {assist.problem === "no_answer" && <Line tone="problem">{t("assist.speak.noAnswer")}</Line>}
     </div>
@@ -502,7 +502,7 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ controller, came
       <ControlNote controller={controller} work={begun} />
       <AskingIn controller={controller} />
       {assist.wall.available && (
-        <MyButton
+        <PanelButton
           type="button"
           buttonType="secondary"
           aria-pressed={assist.wall.open}
@@ -511,15 +511,15 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ controller, came
         >
           <SquaresFour size={18} weight={assist.wall.open ? "fill" : "regular"} />
           {t("wall.open")}
-        </MyButton>
+        </PanelButton>
       )}
 
       {lobby && (
         <div className="flex flex-col gap-2">
-          <MyButton type="button" scale="large" onClick={() => startClass(controller, camera)} className="min-h-12 w-full gap-2">
+          <PanelButton type="button" scale="large" onClick={() => startClass(controller, camera)} className="min-h-12 w-full gap-2">
             <Play size={18} weight="fill" />
             {t(led && !meeting ? "assist.lead.start" : "assist.start")}
-          </MyButton>
+          </PanelButton>
           <p className="text-caption text-muted-foreground">
             {t(
               alone ? (led ? "meet.startAloneLed" : "meet.startAlone")
@@ -533,10 +533,10 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ controller, came
       {alone && !lobby && !led && (
         <div className="flex flex-col gap-2 rounded-xl border border-border bg-muted p-3">
           <p role="status" className="text-body text-foreground">{t("meet.alone")}</p>
-          <MyButton type="button" buttonType="secondary" onClick={assist.start} className="min-h-11 w-full gap-2">
+          <PanelButton type="button" buttonType="secondary" onClick={assist.start} className="min-h-11 w-full gap-2">
             <Play size={18} weight="fill" />
             {t("meet.goOn")}
-          </MyButton>
+          </PanelButton>
         </div>
       )}
 
@@ -572,33 +572,33 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ controller, came
               {t("assist.paused")}
             </p>
           )}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="flex flex-wrap gap-2">
             {/* Where a person leads there is nothing to pause: she stops when she is told to. */}
             {!led && (
-              <MyButton
+              <PanelButton
                 type="button"
                 buttonType="secondary"
                 onClick={state.paused ? assist.resume : assist.pause}
-                className="min-h-11 min-w-0 gap-2"
+                className="min-h-11 min-w-0 flex-auto gap-2"
               >
                 {state.paused ? <Play size={18} weight="fill" /> : <Pause size={18} weight="fill" />}
                 {t(state.paused ? "assist.resume" : "assist.pause")}
-              </MyButton>
+              </PanelButton>
             )}
-            <MyButton type="button" buttonType="secondary" onClick={() => setAsking(true)} className={cn("min-h-11 min-w-0 gap-2", bare && "col-span-2")}>
+            <PanelButton type="button" buttonType="secondary" onClick={() => setAsking(true)} className="min-h-11 min-w-0 flex-auto gap-2">
               <Question size={18} />
               {t("assist.ask.open")}
-            </MyButton>
+            </PanelButton>
             {!bare && (
               <>
-                <MyButton type="button" buttonType="secondary" disable={!canJump} onClick={assist.skip} className="min-h-11 min-w-0 gap-2">
+                <PanelButton type="button" buttonType="secondary" disable={!canJump} onClick={assist.skip} className="min-h-11 min-w-0 flex-auto gap-2">
                   <SkipForward size={18} />
                   {t("assist.skip")}
-                </MyButton>
-                <MyButton type="button" buttonType="secondary" disable={!canJump} onClick={assist.repeat} className="min-h-11 min-w-0 gap-2">
+                </PanelButton>
+                <PanelButton type="button" buttonType="secondary" disable={!canJump} onClick={assist.repeat} className="min-h-11 min-w-0 flex-auto gap-2">
                   <ArrowCounterClockwise size={18} />
                   {t("assist.repeat")}
-                </MyButton>
+                </PanelButton>
               </>
             )}
           </div>
@@ -611,10 +611,10 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ controller, came
           {/* A server that sends the steps also knows how to be led. */}
           {!led && state.outline && (
             <>
-              <MyButton type="button" buttonType="secondary" disable={over} onClick={assist.lead} className="min-h-11 w-full gap-2">
+              <PanelButton type="button" buttonType="secondary" disable={over} onClick={assist.lead} className="min-h-11 w-full gap-2">
                 <ChalkboardTeacher size={18} />
                 {t("assist.lead.take")}
-              </MyButton>
+              </PanelButton>
               <p className="text-caption text-muted-foreground">{t("assist.lead.takeHint")}</p>
             </>
           )}
@@ -655,23 +655,23 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ controller, came
       </Part>}
 
       <div className="border-t border-border pt-4">
-        <MyButton type="button" buttonType="secondary" onClick={() => setEnding(true)} className="min-h-11 w-full gap-2">
+        <PanelButton type="button" buttonType="secondary" onClick={() => setEnding(true)} className="min-h-11 w-full gap-2">
           <Stop size={18} weight="fill" className="text-danger-500" />
           {t(meeting ? "meet.end" : "assist.end.action")}
-        </MyButton>
+        </PanelButton>
       </div>
 
       <QuickQuestionDialog open={asking} onClose={() => setAsking(false)} onAsk={assist.askNow} />
       <AlertDialog open={ending} onOpenChange={(next) => !next && setEnding(false)}>
-        <AlertDialogContent className="max-w-vw-90 rounded-2xl sm:max-w-md">
+        <AlertDialogContent className="max-w-vw-90 rounded-2xl p-4 sm:max-w-md sm:p-6">
           <AlertDialogHeader>
             <AlertDialogTitle>{t(meeting ? "meet.endTitle" : "assist.end.title")}</AlertDialogTitle>
             <AlertDialogDescription>{t(meeting ? "meet.endBody" : "assist.end.body")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel className="min-h-11">{t("assist.end.keep")}</AlertDialogCancel>
+            <AlertDialogCancel className="h-auto min-h-11 whitespace-normal">{t("assist.end.keep")}</AlertDialogCancel>
             <AlertDialogAction
-              className="min-h-11"
+              className="h-auto min-h-11 whitespace-normal"
               onClick={() => {
                 setEnding(false);
                 assist.end();

@@ -2,16 +2,18 @@ import { useEffect, useState } from "react";
 import { ArrowClockwise, CircleNotch, DeviceMobile, Info, Lock, Microphone, Pause, SpeakerSlash, Warning, WifiLow, WifiSlash } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
-import { MyButton } from "@/components/design-system/button";
 import type { AiClassController } from "@/lib/ai-class/controller";
 import { chooseDevices } from "@/lib/ai-class/devices";
+import { cn } from "@/lib/utils";
 
 import { pauseWaits } from "./moment";
 import { AnswerStrip, STRIP_AFTER_MS } from "./OwnQuestions";
+import { PanelButton } from "./PanelButton";
 import { othersMaySee } from "./ScreenStage";
 import { SeenStrip, Strip } from "./Strip";
 import type { DeskWork } from "./use-desk-work";
 import { useDeviceChoice } from "./use-devices";
+import { useFlat } from "./use-flat";
 
 /** A learner speaking aloud to the class: to that learner their own microphone, to everyone else who it is. */
 const TurnStrip: React.FC<{ controller: AiClassController }> = ({ controller }) => {
@@ -29,13 +31,13 @@ const TurnStrip: React.FC<{ controller: AiClassController }> = ({ controller }) 
       action={
         <span className="flex flex-wrap items-center justify-center gap-2">
           {!live && (
-            <MyButton type="button" disable={ownTurn.status === "opening"} onClick={() => void ownTurn.accept()} className="min-h-11">
+            <PanelButton type="button" disable={ownTurn.status === "opening"} onClick={() => void ownTurn.accept()} className="min-h-11">
               {t(ownTurn.status === "opening" ? "turn.opening" : ownTurn.problem ? "turn.again" : "turn.accept")}
-            </MyButton>
+            </PanelButton>
           )}
-          <MyButton type="button" buttonType="secondary" onClick={ownTurn.finish} className="min-h-11">
+          <PanelButton type="button" buttonType="secondary" onClick={ownTurn.finish} className="min-h-11">
             {t(live ? "turn.done" : "turn.decline")}
-          </MyButton>
+          </PanelButton>
         </span>
       }
     >
@@ -63,9 +65,9 @@ const LineStrip: React.FC<{ controller: AiClassController }> = ({ controller }) 
         icon={icon}
         action={
           camera && (
-            <MyButton type="button" onClick={() => void assist.setCamera(false)} className="min-h-11">
+            <PanelButton type="button" onClick={() => void assist.setCamera(false)} className="min-h-11">
               {t("assist.speak.cameraOff")}
-            </MyButton>
+            </PanelButton>
           )
         }
       >
@@ -79,12 +81,12 @@ const LineStrip: React.FC<{ controller: AiClassController }> = ({ controller }) 
       icon={icon}
       action={
         <span className="flex flex-wrap items-center justify-center gap-2">
-          <MyButton type="button" onClick={() => chooseDevices({ light: true })} className="min-h-11">
+          <PanelButton type="button" onClick={() => chooseDevices({ light: true })} className="min-h-11">
             {t("notice.weakAction")}
-          </MyButton>
-          <MyButton type="button" buttonType="secondary" onClick={() => setNotNow(true)} className="min-h-11">
+          </PanelButton>
+          <PanelButton type="button" buttonType="secondary" onClick={() => setNotNow(true)} className="min-h-11">
             {t("notice.notNow")}
-          </MyButton>
+          </PanelButton>
         </span>
       }
     >
@@ -102,7 +104,7 @@ const PrivateStrip: React.FC<{ controller: AiClassController; work: DeskWork; on
     <Strip
       icon={<Lock size={18} weight="fill" className="shrink-0 text-warning-600" />}
       action={
-        <MyButton
+        <PanelButton
           type="button"
           onClick={() => {
             work.open(next.id);
@@ -111,7 +113,7 @@ const PrivateStrip: React.FC<{ controller: AiClassController; work: DeskWork; on
           className="min-h-11 min-w-24"
         >
           {t("notice.read")}
-        </MyButton>
+        </PanelButton>
       }
     >
       {t("notice.private")}
@@ -133,9 +135,9 @@ const ReplyStrip: React.FC<{ work: DeskWork; onLook(id: string): void }> = ({ wo
     <Strip
       icon={<Warning size={18} weight="fill" className="shrink-0 text-warning-600" />}
       action={
-        <MyButton type="button" onClick={() => onLook(next)} className="min-h-11 min-w-24">
+        <PanelButton type="button" onClick={() => onLook(next)} className="min-h-11 min-w-24">
           {t("notice.show")}
-        </MyButton>
+        </PanelButton>
       }
     >
       {t("notice.replyBack")}
@@ -171,17 +173,18 @@ export const NoticeStrips: React.FC<NoticeStripsProps> = ({ controller, onLook =
           <Strip icon={<CircleNotch size={18} className="animate-spin text-warning-600" />}>{t("notice.moment")}</Strip>
         )
       )}
-      {/* Wherever the panel is, whoever has the room knows it, and can hand it back from here. */}
-      {inClass && controller.assist.floor === "mine" && connection !== "lost" && (
+      {/* Wherever the panel is, whoever has the room knows it, and can hand it back from here. (In a meeting this is the
+          panel, which says so itself.) */}
+      {inClass && controller.assist.floor === "mine" && connection !== "lost" && !controller.meeting && (
         <Strip
           icon={<Microphone size={18} weight="fill" className="text-warning-600" />}
           action={
-            <MyButton type="button" buttonType="secondary" onClick={controller.assist.giveBack} className="min-h-11">
+            <PanelButton type="button" buttonType="secondary" onClick={controller.assist.giveBack} className="min-h-11">
               {t(state.led ? "assist.lead.micOff" : "notice.floorGiveBack")}
-            </MyButton>
+            </PanelButton>
           }
         >
-          {t(controller.meeting ? "meet.waits" : state.led ? "notice.floorMineLed" : "notice.floorMine")}
+          {t(state.led ? "notice.floorMineLed" : "notice.floorMine")}
         </Strip>
       )}
       {controller.seen && <SeenStrip />}
@@ -194,9 +197,9 @@ export const NoticeStrips: React.FC<NoticeStripsProps> = ({ controller, onLook =
         <Strip
           icon={<SpeakerSlash size={18} weight="fill" className="text-warning-600" />}
           action={
-            <MyButton type="button" onClick={() => void controller.unblockSound()} className="min-h-11">
+            <PanelButton type="button" onClick={() => void controller.unblockSound()} className="min-h-11">
               {t("notice.soundAction")}
-            </MyButton>
+            </PanelButton>
           }
         >
           {t("notice.sound")}
@@ -212,16 +215,27 @@ export const NoticeStrips: React.FC<NoticeStripsProps> = ({ controller, onLook =
   );
 };
 
-const Cover: React.FC<{ icon: React.ReactNode; title: string; body: string; action?: React.ReactNode }> = ({ icon, title, body, action }) => (
-  <div className="absolute inset-0 z-30 grid place-items-center bg-background/80 p-4 backdrop-blur-sm motion-safe:animate-in motion-safe:fade-in-0">
-    <div role="status" className="flex max-w-md flex-col items-center gap-3 rounded-2xl border border-border bg-card p-6 text-center shadow-md">
-      <span className="grid size-14 place-items-center rounded-full bg-muted text-foreground">{icon}</span>
-      <h2 className="text-h3 font-semibold text-foreground">{title}</h2>
-      <p className="text-body text-muted-foreground">{body}</p>
-      {action}
+const Cover: React.FC<{ icon: React.ReactNode; title: string; body: string; action?: React.ReactNode }> = ({ icon, title, body, action }) => {
+  const flat = useFlat();
+  return (
+    <div className="absolute inset-0 z-30 flex overflow-y-auto bg-background/80 p-3 backdrop-blur-sm motion-safe:animate-in motion-safe:fade-in-0">
+      <div
+        role="status"
+        className={cn(
+          "m-auto flex items-center rounded-2xl border border-border bg-card shadow-md",
+          flat ? "max-w-xl gap-4 p-3" : "max-w-md flex-col gap-3 p-6 text-center",
+        )}
+      >
+        {!flat && <span className="grid size-14 place-items-center rounded-full bg-muted text-foreground">{icon}</span>}
+        <div className={cn("flex min-w-0 flex-col", flat ? "gap-1" : "gap-3")}>
+          <h2 className={cn("font-semibold text-foreground", flat ? "text-subtitle" : "text-h3")}>{title}</h2>
+          <p className="text-body text-muted-foreground">{body}</p>
+        </div>
+        {action && <div className="shrink-0">{action}</div>}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 /** Things that stop the class for this learner: paused by staff, or no line to it. */
 export const StageCover: React.FC<{ controller: AiClassController }> = ({ controller }) => {
@@ -235,10 +249,10 @@ export const StageCover: React.FC<{ controller: AiClassController }> = ({ contro
         title={t(elsewhere ? "notice.elsewhere" : "notice.lost")}
         body={t(elsewhere ? "notice.elsewhereBody" : "notice.lostBody")}
         action={
-          <MyButton type="button" scale="large" onClick={controller.retry} className="mt-2 gap-2">
+          <PanelButton type="button" scale="large" onClick={controller.retry} className="mt-2 gap-2">
             <ArrowClockwise size={18} />
             {t(elsewhere ? "notice.useHere" : "retry")}
-          </MyButton>
+          </PanelButton>
         }
       />
     );

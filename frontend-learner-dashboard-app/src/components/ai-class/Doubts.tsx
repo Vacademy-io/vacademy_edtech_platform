@@ -2,7 +2,6 @@ import { useState } from "react";
 import { ArrowFatUp, ChatCircleDots, Microphone, PaperPlaneRight, SpeakerHigh } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
-import { MyButton } from "@/components/design-system/button";
 import { Textarea } from "@/components/ui/textarea";
 import { doubtsLeft, type DoubtAnswer } from "@/lib/ai-class/class-state";
 import { canSpeak, inView, type AiClassController } from "@/lib/ai-class/controller";
@@ -11,6 +10,7 @@ import { cn } from "@/lib/utils";
 
 import { waitingDoubts } from "./moment";
 import { OwnQuestions, PrivateReplies, SHOW_LEFT_FROM, useSeen, type Follow, type LookAt, type PrivateDraft } from "./OwnQuestions";
+import { PanelButton } from "./PanelButton";
 import { SpeakButton, SpeechProblem } from "./SpeakButton";
 import { NO_DRAFT, type DoubtDraft } from "./use-doubt-draft";
 import { useKeepPlace } from "./use-keep-place";
@@ -26,7 +26,7 @@ const NotTaken: React.FC<{ controller: AiClassController; onAsk(): void }> = ({ 
   return (
     <div ref={line} role="alert" className="flex flex-wrap items-center gap-x-2 text-body text-foreground">
       {t("doubts.notTaken")}
-      <MyButton
+      <PanelButton
         type="button"
         buttonType="text"
         className="min-h-11 min-w-0 px-1"
@@ -36,7 +36,7 @@ const NotTaken: React.FC<{ controller: AiClassController; onAsk(): void }> = ({ 
         }}
       >
         {t("retry")}
-      </MyButton>
+      </PanelButton>
     </div>
   );
 };
@@ -93,10 +93,10 @@ const Composer: React.FC<{
       <div className="flex flex-wrap items-center justify-between gap-2">
         {/* Kept in the row when there is no microphone to offer, so "Ask" stays where it was. */}
         {canSpeak(controller) ? <SpeakButton speech={speech} /> : <span />}
-        <MyButton type="submit" disable={!draft.text.trim() || outgoing?.status === "sending"} className="min-h-11 min-w-24 gap-2">
+        <PanelButton type="submit" disable={!draft.text.trim() || outgoing?.status === "sending"} className="min-h-11 min-w-24 gap-2">
           <PaperPlaneRight size={16} weight="fill" />
           {t("doubts.send")}
-        </MyButton>
+        </PanelButton>
       </div>
       {outgoing && !draft.text && outgoing.status !== "not_taken" && (
         <p role="status" className="text-caption text-muted-foreground">
@@ -239,8 +239,15 @@ export const DoubtsPanel: React.FC<DoubtsPanelProps> = ({ controller, teacherNam
   );
 };
 
+interface DoubtsOnStageProps {
+  controller: AiClassController;
+  teacherName: string;
+  /** There is little height (a phone held sideways, in a meeting). */
+  flat?: boolean;
+}
+
 /** Question time on the stage: who is asking, what is being answered, or what is waiting. */
-export const DoubtsOnStage: React.FC<{ controller: AiClassController; teacherName: string }> = ({ controller, teacherName }) => {
+export const DoubtsOnStage: React.FC<DoubtsOnStageProps> = ({ controller, teacherName, flat }) => {
   const { t } = useTranslation("aiClass");
   const { doubts, floor } = controller.state;
   const { answering } = doubts;
@@ -250,20 +257,23 @@ export const DoubtsOnStage: React.FC<{ controller: AiClassController; teacherNam
       <section
         key={answering.id}
         aria-label={t("doubts.answering", { name: teacherName })}
-        className="mx-auto flex w-full max-w-3xl flex-col gap-5 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-4 motion-safe:duration-300"
+        className={cn(
+          "mx-auto flex w-full max-w-3xl flex-col motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-4 motion-safe:duration-300",
+          flat ? "gap-2" : "gap-5",
+        )}
       >
-        <div className="flex flex-col gap-2">
-          <p className="text-body font-semibold text-muted-foreground">
+        <div className={cn("flex flex-col", !flat && "gap-2")}>
+          <p className={cn("font-semibold text-muted-foreground", flat ? "text-caption" : "text-body")}>
             {doubts.mine.includes(answering.id) ? t("doubts.byYou") : t("doubts.by", { name: answering.by })}
           </p>
-          <h2 className="text-balance break-words text-h2 text-foreground lg:text-h1">{answering.question}</h2>
+          <h2 className={cn("text-balance break-words text-foreground", flat ? "text-subtitle font-semibold" : "text-h2 lg:text-h1")}>{answering.question}</h2>
         </div>
-        <div className="rounded-2xl border-2 border-primary-500 bg-card p-5 shadow-sm">
+        <div className={cn("rounded-2xl border-2 border-primary-500 bg-card shadow-sm", flat ? "px-3 py-2" : "p-5")}>
           <p className="mb-1 flex items-center gap-2 text-body font-semibold text-foreground">
             <SpeakerHigh size={18} weight="fill" className="text-primary-500" aria-hidden="true" />
             {t("doubts.answering", { name: teacherName })}
           </p>
-          <p className="break-words text-title text-foreground sm:text-h3">{answering.text}</p>
+          <p className={cn("break-words text-foreground", flat ? "text-body" : "text-title sm:text-h3")}>{answering.text}</p>
         </div>
       </section>
     );
@@ -271,29 +281,34 @@ export const DoubtsOnStage: React.FC<{ controller: AiClassController; teacherNam
 
   if (floor.name) {
     return (
-      <section className="mx-auto flex w-full max-w-xl flex-col items-center gap-4 text-center motion-safe:animate-in motion-safe:fade-in-0">
-        <span className="relative grid size-20 place-items-center rounded-full bg-card text-primary-500">
+      <section
+        className={cn(
+          "mx-auto flex w-full max-w-xl flex-col items-center text-center motion-safe:animate-in motion-safe:fade-in-0",
+          flat ? "gap-1" : "gap-4",
+        )}
+      >
+        <span className={cn("relative grid place-items-center rounded-full bg-card text-primary-500", flat ? "size-14" : "size-20")}>
           <span aria-hidden="true" className="absolute inset-0 rounded-full bg-primary-100 motion-safe:animate-launcher-ring motion-reduce:hidden" />
-          <Microphone size={36} weight="fill" className="relative" />
+          <Microphone size={flat ? 26 : 36} weight="fill" className="relative" />
         </span>
-        <h2 className="text-h2 text-foreground">{t("floor.other", { name: floor.name })}</h2>
-        <p className="text-subtitle text-muted-foreground">{t("floor.otherBody")}</p>
+        <h2 className={cn("text-foreground", flat ? "text-subtitle font-semibold" : "text-h2")}>{t("floor.other", { name: floor.name })}</h2>
+        <p className={cn("text-muted-foreground", flat ? "text-body" : "text-subtitle")}>{t("floor.otherBody")}</p>
       </section>
     );
   }
 
   const waiting = waitingDoubts(doubts);
   return (
-    <section className="mx-auto flex w-full max-w-3xl flex-col gap-5 motion-safe:animate-in motion-safe:fade-in-0">
-      <header className="flex flex-col gap-1">
-        <h2 className="text-h2 text-foreground sm:text-h1">{t("doubts.stageTitle")}</h2>
-        <p className="text-subtitle text-muted-foreground">
+    <section className={cn("mx-auto flex w-full max-w-3xl flex-col motion-safe:animate-in motion-safe:fade-in-0", flat ? "gap-2" : "gap-5")}>
+      <header className={cn("flex flex-col", !flat && "gap-1")}>
+        <h2 className={cn("text-foreground", flat ? "text-subtitle font-semibold" : "text-h2 sm:text-h1")}>{t("doubts.stageTitle")}</h2>
+        <p className={cn("text-muted-foreground", flat ? "text-body" : "text-subtitle")}>
           {waiting.length > 0 ? t("doubts.stageBody", { name: teacherName }) : t("doubts.empty")}
         </p>
       </header>
-      <ul className="flex flex-col gap-3">
+      <ul className={cn("flex flex-col", flat ? "gap-1" : "gap-3")}>
         {waiting.slice(0, 3).map((item) => (
-          <DoubtRow key={item.id} controller={controller} item={item} large />
+          <DoubtRow key={item.id} controller={controller} item={item} large={!flat} />
         ))}
       </ul>
     </section>

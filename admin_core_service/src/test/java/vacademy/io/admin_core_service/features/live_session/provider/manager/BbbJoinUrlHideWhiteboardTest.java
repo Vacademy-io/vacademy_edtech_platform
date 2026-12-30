@@ -69,6 +69,32 @@ class BbbJoinUrlHideWhiteboardTest {
         }
     }
 
+    private String joinAiClass(String role, String mode) {
+        return manager.buildJoinUrlForUser("meet-1", "Riya", "user-1", role, null, "srv-1", null, null, false,
+                null, true, null, mode == null ? java.util.Map.of() : java.util.Map.of("userdata-vacademy_ai_class_mode", mode));
+    }
+
+    @Test
+    @DisplayName("where the AI teaches the chat does not stand open beside her, nor a learner's list of people")
+    void nothingOpenBesideTheAiTeacher() {
+        String chat = "userdata-bbb_show_public_chat_on_login=false";
+        String people = "userdata-bbb_show_participants_on_login=false";
+        String learner = joinAiClass("VIEWER", "ai");
+        assertTrue(learner.contains(chat));
+        assertTrue(learner.contains(people));
+        // Whoever runs the class needs to see who is there, and lets learners speak from that list.
+        String host = joinAiClass("MODERATOR", "ai");
+        assertTrue(host.contains(chat));
+        assertFalse(host.contains(people));
+        for (String mode : new String[] {"teacher", null}) {
+            for (String role : new String[] {"VIEWER", "MODERATOR"}) {
+                String url = joinAiClass(role, mode);
+                assertFalse(url.contains("bbb_show_public_chat_on_login"), mode + role);
+                assertFalse(url.contains("bbb_show_participants_on_login"), mode + role);
+            }
+        }
+    }
+
     @Test
     @DisplayName("callers that predate the option never hide the whiteboard")
     void olderOverloadDefaultsToShown() {

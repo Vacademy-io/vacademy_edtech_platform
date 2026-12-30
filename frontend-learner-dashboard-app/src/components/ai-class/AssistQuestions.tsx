@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CaretDown, CaretUp, Check, Ear, Lock, Microphone, PaperPlaneRight, PencilSimple, Trash } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
-import { MyButton } from "@/components/design-system/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,6 +10,7 @@ import type { AiClassController } from "@/lib/ai-class/controller";
 import { MAX_REPLY_CHARS, type AnswerMode, type AnswersEvent, type DeskDoubt, type DeskTaken, type WrittenAnswer } from "@/lib/ai-class/protocol";
 
 import { AnswerText, useLookedAt, useSeen, type LookAt } from "./OwnQuestions";
+import { PanelButton } from "./PanelButton";
 import { othersMaySee } from "./ScreenStage";
 import { goesTo, onItsWay, openOnDesk, steadyRows, type DeskWork, type ReplyTo, type Writing } from "./use-desk-work";
 import { useNumbers } from "./use-numbers";
@@ -105,14 +105,14 @@ const ReplyBox: React.FC<ReplyBoxProps> = ({ work, about, send, whom, others = 0
         </label>
       )}
       <div className="flex flex-wrap justify-end gap-2">
-        <MyButton type="button" buttonType="text" onClick={() => work.drop(row.id)} className="min-h-11 min-w-0 px-3">
+        <PanelButton type="button" buttonType="text" onClick={() => work.drop(row.id)} className="min-h-11 min-w-0 px-3">
           {t("assist.doubts.cancel")}
-        </MyButton>
+        </PanelButton>
         {/* A long name takes a second line. */}
-        <MyButton type="submit" disable={!text.trim()} className="h-auto min-h-11 min-w-0 max-w-full gap-2 whitespace-normal break-words px-4 py-2">
+        <PanelButton type="submit" disable={!text.trim()} className="min-h-11 min-w-0 gap-2 break-words px-4">
           <PaperPlaneRight size={16} weight="fill" />
           {send}
-        </MyButton>
+        </PanelButton>
       </div>
     </form>
   );
@@ -214,9 +214,9 @@ const PrivateMessage: React.FC<PrivateMessageProps<DeskDoubt>> = ({ controller, 
       <Words message={shown ? message : null} />
       {closed && <p className="text-body text-foreground">{t("assist.private.sharing")}</p>}
       {!closed && !shown && (
-        <MyButton type="button" onClick={() => work.open(message.id)} className="min-h-11 w-full">
+        <PanelButton type="button" onClick={() => work.open(message.id)} className="min-h-11 w-full">
           {t("notice.read")}
-        </MyButton>
+        </PanelButton>
       )}
       {shown && (
         <>
@@ -226,16 +226,16 @@ const PrivateMessage: React.FC<PrivateMessageProps<DeskDoubt>> = ({ controller, 
           ) : (
             <div className="flex flex-col gap-2">
               {message.to !== undefined && (
-                <MyButton
+                <PanelButton
                   type="button" onClick={() => work.write({ kind: "open", row: message, text: begun?.text ?? "", keys: "take" })}
                   className="min-h-11 w-full px-3"
                 >
                   {t("assist.doubts.reply")}
-                </MyButton>
+                </PanelButton>
               )}
-              <MyButton type="button" buttonType="secondary" onClick={() => controller.assist.takeCare(message.id)} className="min-h-11 w-full px-3">
+              <PanelButton type="button" buttonType="secondary" onClick={() => controller.assist.takeCare(message.id)} className="min-h-11 w-full px-3">
                 {t("assist.private.take")}
-              </MyButton>
+              </PanelButton>
             </div>
           )}
         </>
@@ -266,19 +266,19 @@ const TakenMessage: React.FC<PrivateMessageProps<DeskTaken>> = ({ work, look, me
       {shown && message.to === 0 && <p className="text-caption text-foreground">{t("assist.private.noReply")}</p>}
       {shown && writing && <ReplyBox work={work} about={writing} send={t("assist.doubts.sendName", { name: message.by })} />}
       {!closed && !shown && (
-        <MyButton type="button" buttonType="secondary" onClick={() => work.open(message.id)} className="min-h-11 w-full">
+        <PanelButton type="button" buttonType="secondary" onClick={() => work.open(message.id)} className="min-h-11 w-full">
           {t("notice.read")}
-        </MyButton>
+        </PanelButton>
       )}
       {shown && !writing && message.to > 0 && (
-        <MyButton
+        <PanelButton
           type="button" buttonType="secondary"
           onClick={() => work.write({ kind: "taken", row: message, text: begun?.text ?? message.answer, keys: "take" })}
           className="min-h-11 w-full gap-2 px-3"
         >
           <PencilSimple size={16} />
           {t(message.answer ? "assist.doubts.change" : "assist.doubts.reply")}
-        </MyButton>
+        </PanelButton>
       )}
     </li>
   );
@@ -404,28 +404,28 @@ const Question: React.FC<{ controller: AiClassController; work: DeskWork; look: 
         <div className="flex flex-wrap gap-2">
           {doubt.to !== undefined && doubt.draft && (
             // Her words, and nothing personal: for whoever has asked it by then.
-            <MyButton
+            <PanelButton
               type="button" scale="small" onClick={() => assist.replyDoubt(doubt.id, doubt.draft!, whom ?? "all")}
               className="min-h-11 min-w-0 flex-auto gap-2 px-3"
             >
               <PaperPlaneRight size={16} weight="fill" />
               {send}
-            </MyButton>
+            </PanelButton>
           )}
           {doubt.to !== undefined && (
-            <MyButton type="button" buttonType="secondary" scale="small" onClick={() => begin(doubt.draft ?? "")} className="min-h-11 min-w-0 flex-auto gap-2 px-3">
+            <PanelButton type="button" buttonType="secondary" scale="small" onClick={() => begin(doubt.draft ?? "")} className="min-h-11 min-w-0 flex-auto gap-2 px-3">
               <PencilSimple size={16} />
               {t(doubt.draft ? "assist.doubts.edit" : "assist.doubts.reply")}
-            </MyButton>
+            </PanelButton>
           )}
-          <MyButton type="button" buttonType="secondary" scale="small" onClick={() => assist.answerDoubt(doubt.id)} className="min-h-11 min-w-0 flex-auto gap-2 px-3">
+          <PanelButton type="button" buttonType="secondary" scale="small" onClick={() => assist.answerDoubt(doubt.id)} className="min-h-11 min-w-0 flex-auto gap-2 px-3">
             <Check size={16} />
             {t("assist.doubts.markAnswered")}
-          </MyButton>
-          <MyButton type="button" buttonType="text" scale="small" onClick={() => assist.removeDoubt(doubt.id)} className="min-h-11 min-w-0 gap-2 px-2">
+          </PanelButton>
+          <PanelButton type="button" buttonType="text" scale="small" onClick={() => assist.removeDoubt(doubt.id)} className="min-h-11 min-w-0 gap-2 px-2">
             <Trash size={16} />
             {t("assist.doubts.remove")}
-          </MyButton>
+          </PanelButton>
         </div>
       )}
     </li>
@@ -463,7 +463,7 @@ const Written: React.FC<DealtProps & { item: WrittenAnswer }> = ({ work, look, i
         <ReplyBox work={work} about={writing} send={t("assist.doubts.send", { count })} whom={whom} others={others} quick />
       ) : (
         item.to > 0 && (
-          <MyButton
+          <PanelButton
             type="button" buttonType="secondary" scale="small"
             // What was begun for one learner alone, as the question was on the desk, is not for all of them here.
             onClick={() => work.write({ kind: "answered", row: item, ...(begun?.text ? { text: begun.text, all: begun.all, grew: begun.grew } : { text: item.answer }), keys: "take" })}
@@ -471,7 +471,7 @@ const Written: React.FC<DealtProps & { item: WrittenAnswer }> = ({ work, look, i
           >
             <PencilSimple size={16} />
             {t(item.who === "ai" ? "assist.doubts.correct" : "assist.doubts.change")}
-          </MyButton>
+          </PanelButton>
         )
       )}
     </li>
@@ -530,13 +530,13 @@ const Mode: React.FC<{ controller: AiClassController; mode: AnswerMode }> = ({ c
         value={mode}
         onValueChange={(next) => next && controller.assist.setAnswers(next as AnswerMode)}
         aria-label={t("assist.answers.title")}
-        className="grid grid-cols-3 gap-1"
+        className="flex-wrap items-stretch"
       >
         {MODES.map((one) => (
           <ToggleGroupItem
             key={one}
             value={one}
-            className="h-auto min-h-11 min-w-0 rounded-xl border border-border bg-card px-2 text-body text-foreground data-[state=on]:border-primary-500 data-[state=on]:bg-primary-100 data-[state=on]:font-semibold data-[state=on]:text-foreground"
+            className="h-auto min-h-11 min-w-0 flex-auto rounded-xl border border-border bg-card px-2 text-body text-foreground data-[state=on]:border-primary-500 data-[state=on]:bg-primary-100 data-[state=on]:font-semibold data-[state=on]:text-foreground"
           >
             {t(`assist.answers.${one}`)}
           </ToggleGroupItem>
@@ -567,10 +567,10 @@ export const Questions: React.FC<{ controller: AiClassController; work: DeskWork
   return (
     <div tabIndex={-1} className="flex flex-col gap-2 focus:outline-none">
       {drafts.length > 1 && (
-        <MyButton type="button" onClick={() => assist.sendDrafts(drafts)} className="min-h-11 w-full gap-2">
+        <PanelButton type="button" onClick={() => assist.sendDrafts(drafts)} className="min-h-11 w-full gap-2">
           <PaperPlaneRight size={18} weight="fill" />
           {t("assist.doubts.sendAll", { n: number(drafts.length) })}
-        </MyButton>
+        </PanelButton>
       )}
       {rows.length > 0 ? (
         <ul className="flex flex-col gap-2">
@@ -585,21 +585,21 @@ export const Questions: React.FC<{ controller: AiClassController; work: DeskWork
         )
       )}
       {shown.length < rows.length && (
-        <MyButton type="button" buttonType="text" onClick={() => setAll(true)} className="min-h-11 min-w-0 self-start px-1">
+        <PanelButton type="button" buttonType="text" onClick={() => setAll(true)} className="min-h-11 min-w-0 self-start px-1">
           {t("doubts.own.all", { n: number(rows.length) })}
-        </MyButton>
+        </PanelButton>
       )}
       {answers && <Dealt work={work} look={look} answers={answers} teacherName={teacherName} watched={othersMaySee(controller)} />}
       {deaf && (
         <div className="flex flex-col gap-2 rounded-xl bg-info-50 p-3">
           <p role="status" className="flex items-start gap-2 text-body text-foreground">
             <Ear size={18} className="mt-0.5 shrink-0 text-info-500" aria-hidden="true" />
-            <span>{t("assist.answers.unheard")}</span>
+            <span>{t(controller.details?.bare === true ? "meet.noLesson" : "assist.answers.unheard")}</span>
           </p>
           {canListen && (
-            <MyButton type="button" buttonType="secondary" onClick={() => assist.setSuggest(true)} className="min-h-11 min-w-0 self-start px-4">
+            <PanelButton type="button" buttonType="secondary" onClick={() => assist.setSuggest(true)} className="min-h-11 min-w-0 self-start px-4">
               {t("assist.answers.listen")}
-            </MyButton>
+            </PanelButton>
           )}
         </div>
       )}

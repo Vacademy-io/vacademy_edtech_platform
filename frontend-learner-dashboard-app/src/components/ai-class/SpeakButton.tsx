@@ -1,10 +1,10 @@
 import { CircleNotch, Microphone, Stop } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
-import { MyButton } from "@/components/design-system/button";
 import { cn } from "@/lib/utils";
 
 import { countdown } from "./format";
+import { PanelButton } from "./PanelButton";
 import { speechSupported, type SpokenText } from "./use-spoken-text";
 
 /** Five small bars that follow the voice, so the learner sees they are heard. */
@@ -32,7 +32,7 @@ export const SpeakButton: React.FC<SpeakButtonProps> = ({ speech, disabled, clas
   const { status } = speech;
   if (status === "recording") {
     return (
-      <MyButton
+      <PanelButton
         type="button"
         buttonType="secondary"
         onClick={speech.stop}
@@ -42,12 +42,12 @@ export const SpeakButton: React.FC<SpeakButtonProps> = ({ speech, disabled, clas
         {t("speech.stop")}
         <VoiceLevel level={speech.level} />
         <span className="tabular-nums">{countdown(speech.seconds * 1000)}</span>
-      </MyButton>
+      </PanelButton>
     );
   }
   const busy = status === "starting" || status === "reading";
   return (
-    <MyButton
+    <PanelButton
       type="button"
       buttonType="secondary"
       disable={disabled || busy}
@@ -56,7 +56,7 @@ export const SpeakButton: React.FC<SpeakButtonProps> = ({ speech, disabled, clas
     >
       {busy ? <CircleNotch size={18} className="animate-spin" /> : <Microphone size={18} weight="fill" className="text-primary-500" />}
       {status === "reading" ? t("speech.reading") : status === "starting" ? t("speech.starting") : t("speech.speak")}
-    </MyButton>
+    </PanelButton>
   );
 };
 

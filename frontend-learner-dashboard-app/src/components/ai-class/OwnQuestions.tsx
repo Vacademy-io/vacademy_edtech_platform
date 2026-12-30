@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowFatUp, ChatCircleDots, Lock, PaperPlaneRight, Warning } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
-import { MyButton } from "@/components/design-system/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { ClassDoubts, OutgoingDoubt, OwnQuestion } from "@/lib/ai-class/class-state";
 import { inView, type AiClassController } from "@/lib/ai-class/controller";
 import { MAX_DOUBT_CHARS, type MyQuestion } from "@/lib/ai-class/protocol";
 
 import { stageMoment } from "./moment";
+import { PanelButton } from "./PanelButton";
 import { othersMaySee } from "./ScreenStage";
 import { Strip } from "./Strip";
 import { useNumbers } from "./use-numbers";
@@ -179,12 +179,12 @@ const OwnRow: React.FC<OwnProps & { question: OwnQuestion }> = ({ controller, te
         {standing && <p className="text-caption text-muted-foreground">{standing}</p>}
       </div>
       {question.more && (
-        <MyButton
+        <PanelButton
           type="button" buttonType="secondary" scale="small" onClick={() => controller.askAgain(question.id)}
           className="min-h-11 min-w-0 self-start px-3"
         >
           {t("doubts.own.again")}
-        </MyButton>
+        </PanelButton>
       )}
     </li>
   );
@@ -214,9 +214,9 @@ export const OwnQuestions: React.FC<OwnProps> = ({ controller, teacherName, look
         ))}
       </ul>
       {rows.length < mine.length && (
-        <MyButton type="button" buttonType="text" onClick={() => setAll(true)} className="min-h-11 min-w-0 self-start px-1">
+        <PanelButton type="button" buttonType="text" onClick={() => setAll(true)} className="min-h-11 min-w-0 self-start px-1">
           {t("doubts.own.all", { n: number(mine.length) })}
-        </MyButton>
+        </PanelButton>
       )}
     </section>
   );
@@ -276,10 +276,10 @@ const WriteBack: React.FC<PrivateDraft & { controller: AiClassController; about:
           {aside?.status === "sent" && !text && t("doubts.private.sent")}
         </p>
         {/* One at a time: how the last one stands could not be told any more. */}
-        <MyButton type="submit" disable={!text.trim() || aside?.status === "sending"} className="min-h-11 min-w-24 gap-2 px-4">
+        <PanelButton type="submit" disable={!text.trim() || aside?.status === "sending"} className="min-h-11 min-w-24 gap-2 px-4">
           <PaperPlaneRight size={16} weight="fill" />
           {t("doubts.private.send")}
-        </MyButton>
+        </PanelButton>
       </div>
     </form>
   );
@@ -353,9 +353,9 @@ export const PrivateReplies: React.FC<{ controller: AiClassController; look?: Lo
               {t(failed.status === "refused" ? "doubts.private.refused" : "doubts.private.notTaken")}
             </p>
             {canWrite && ref !== undefined && failed.status === "not_taken" && (
-              <MyButton type="button" buttonType="text" onClick={() => controller.tryAgain(ref)} className="min-h-11 min-w-0 px-1">
+              <PanelButton type="button" buttonType="text" onClick={() => controller.tryAgain(ref)} className="min-h-11 min-w-0 px-1">
                 {t("retry")}
-              </MyButton>
+              </PanelButton>
             )}
           </div>
         )}
@@ -372,13 +372,13 @@ export const PrivateReplies: React.FC<{ controller: AiClassController; look?: Lo
       {canWrite && open[0] && <WriteBack controller={controller} about={open[0].id} {...write} />}
       <div className="flex flex-wrap gap-2">
         {open.length < rows.length && (
-          <MyButton type="button" onClick={controller.openPrivate} className="min-h-11 min-w-24 px-4">
+          <PanelButton type="button" onClick={controller.openPrivate} className="min-h-11 min-w-24 px-4">
             {t(open.length > 0 ? "doubts.private.earlier" : "notice.read")}
-          </MyButton>
+          </PanelButton>
         )}
-        <MyButton type="button" buttonType="secondary" onClick={close} className="min-h-11 min-w-0 px-4">
+        <PanelButton type="button" buttonType="secondary" onClick={close} className="min-h-11 min-w-0 px-4">
           {t("doubts.private.close")}
-        </MyButton>
+        </PanelButton>
       </div>
     </>,
   );
@@ -414,9 +414,9 @@ export const AnswerStrip: React.FC<{ controller: AiClassController; teacherName:
       <Strip
         icon={<Warning size={18} weight="fill" className="shrink-0 text-warning-600" />}
         action={
-          <MyButton type="button" onClick={() => (useless ? onLook(about ?? ref) : controller.tryAgain(ref))} className="min-h-11 min-w-24">
+          <PanelButton type="button" onClick={() => (useless ? onLook(about ?? ref) : controller.tryAgain(ref))} className="min-h-11 min-w-24">
             {t(useless ? "notice.read" : "retry")}
-          </MyButton>
+          </PanelButton>
         }
       >
         {t("notice.notSent")}
@@ -430,9 +430,9 @@ export const AnswerStrip: React.FC<{ controller: AiClassController; teacherName:
       tone="news"
       icon={<ChatCircleDots size={18} weight="fill" className="shrink-0 text-primary-500" />}
       action={
-        <MyButton type="button" onClick={() => onLook(next.id)} className="min-h-11 min-w-24">
+        <PanelButton type="button" onClick={() => onLook(next.id)} className="min-h-11 min-w-24">
           {t("notice.read")}
-        </MyButton>
+        </PanelButton>
       }
     >
       {next.state === "care"

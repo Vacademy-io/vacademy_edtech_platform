@@ -8,11 +8,10 @@ import { cn } from "@/lib/utils";
 import { BarButton } from "./BarButton";
 import { useNumbers } from "./use-numbers";
 
-/** Ask to speak, and see the place in the queue. */
-export const HandButton: React.FC<{ controller: AiClassController; compact?: boolean }> = ({ controller, compact }) => {
+/** Whether this learner's hand is up, and their place in the queue in words (null = it is down). */
+export function useHand({ state: { hand } }: Pick<AiClassController, "state">): { up: boolean; place: string | null } {
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
-  const { hand } = controller.state;
   const up = hand.asking ?? hand.up;
   const place = !up
     ? null
@@ -23,6 +22,13 @@ export const HandButton: React.FC<{ controller: AiClassController; compact?: boo
         : hand.position
           ? t("hand.place", { position: number(hand.position) })
           : t("hand.up");
+  return { up, place };
+}
+
+/** Ask to speak, and see the place in the queue. */
+export const HandButton: React.FC<{ controller: AiClassController; compact?: boolean }> = ({ controller, compact }) => {
+  const { t } = useTranslation("aiClass");
+  const { up, place } = useHand(controller);
   const toggle = () => controller.setHand(!up);
   if (compact) {
     return (

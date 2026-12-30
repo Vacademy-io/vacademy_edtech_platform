@@ -7,8 +7,14 @@ import { cn } from "@/lib/utils";
 import { optionLetter, percentOf } from "./format";
 import { useNumbers } from "./use-numbers";
 
+interface RevealCardProps {
+  reveal: ClassReveal;
+  /** There is little height (a phone held sideways, in a meeting): the result and the answers are in view together. */
+  flat?: boolean;
+}
+
 /** This learner's own outcome: the first thing they look for. */
-const OwnResult: React.FC<{ reveal: ClassReveal }> = ({ reveal }) => {
+const OwnResult: React.FC<RevealCardProps> = ({ reveal, flat }) => {
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
   const { result } = reveal;
@@ -17,39 +23,46 @@ const OwnResult: React.FC<{ reveal: ClassReveal }> = ({ reveal }) => {
   const wrong = result.answered && result.correct === false;
   const title = !result.answered ? t("reveal.none") : right ? t("reveal.right") : wrong ? t("reveal.wrong") : t("reveal.noted");
   const streak = result.you?.streak ?? 0;
+  const sign = flat ? 16 : 22;
+  const large = flat ? "text-body" : "text-subtitle xs:text-h3";
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 rounded-2xl border-2 p-4 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:duration-300",
+        "flex flex-col rounded-2xl border-2 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:duration-300",
+        flat ? "gap-1 px-2 py-1" : "gap-3 p-4",
         right ? "border-success-500 bg-success-50" : "border-border bg-card",
       )}
     >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
           className={cn(
-            "grid size-10 shrink-0 place-items-center rounded-full",
+            "grid shrink-0 place-items-center rounded-full",
+            flat ? "size-7" : "size-10",
             right ? "bg-success-600 text-white" : "bg-muted text-muted-foreground",
           )}
         >
-          {right ? <Check size={22} weight="bold" /> : wrong ? <X size={22} weight="bold" /> : <Lightning size={22} weight="fill" />}
+          {right ? <Check size={sign} weight="bold" /> : wrong ? <X size={sign} weight="bold" /> : <Lightning size={sign} weight="fill" />}
         </span>
-        <p className="min-w-0 flex-1 text-h3 font-semibold text-foreground">{title}</p>
-        {result.gained > 0 && (
-          <p className="text-h3 font-bold tabular-nums text-success-700 motion-safe:animate-in motion-safe:slide-in-from-bottom-4 motion-safe:duration-500">
-            {t("reveal.gained", { points: number(result.gained) })}
-          </p>
-        )}
-        {right && streak > 1 && (
-          <p className="inline-flex items-center gap-1 rounded-full bg-warning-100 px-3 py-1 text-body font-semibold text-foreground">
-            <Fire size={18} weight="fill" className="text-warning-600" />
-            {t("header.streak", { count: streak })}
-          </p>
-        )}
+        {/* Side by side only where they fit as they are: in a narrow panel the words had one on each line, and ran into the points. */}
+        <div className="flex min-w-0 flex-1 flex-col items-start xs:flex-row xs:flex-wrap xs:items-center xs:gap-x-3 xs:gap-y-1">
+          <p className={cn("max-w-full break-words font-semibold text-foreground xs:flex-auto", large)}>{title}</p>
+          {result.gained > 0 && (
+            <p className={cn("font-bold tabular-nums text-success-700 motion-safe:animate-in motion-safe:slide-in-from-bottom-4 motion-safe:duration-500", large)}>
+              {t("reveal.gained", { points: number(result.gained) })}
+            </p>
+          )}
+          {right && streak > 1 && (
+            <p className={cn("inline-flex items-center gap-1 rounded-full bg-warning-100 font-semibold text-foreground", flat ? "px-2 text-caption" : "px-3 py-1 text-body")}>
+              <Fire size={flat ? 14 : 18} weight="fill" className="text-warning-600" />
+              {t("header.streak", { count: streak })}
+            </p>
+          )}
+        </div>
       </div>
       {result.hint ? (
-        <p className="flex items-start gap-2 text-subtitle text-foreground">
-          <Lightbulb size={22} weight="fill" className="mt-0.5 shrink-0 text-warning-600" />
+        <p className={cn("flex items-start gap-2 text-foreground", flat ? "text-body" : "text-subtitle")}>
+          <Lightbulb size={sign} weight="fill" className="mt-0.5 shrink-0 text-warning-600" />
           <span>
             <span className="font-semibold">{t("reveal.hint")}: </span>
             {result.hint}
@@ -63,12 +76,13 @@ const OwnResult: React.FC<{ reveal: ClassReveal }> = ({ reveal }) => {
 };
 
 /** One option with how many chose it. The bar fills once, when it appears. */
-const OptionResult: React.FC<{ index: number; text: string; count: number; people: number; right: boolean; mine: boolean }> = ({
-  index, text, count, people, right, mine,
+const OptionResult: React.FC<{ index: number; text: string; count: number; people: number; right: boolean; mine: boolean; flat?: boolean }> = ({
+  index, text, count, people, right, mine, flat,
 }) => {
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
   const share = percentOf(count, people);
+  const marks = [right && t("reveal.correct"), mine && t("reveal.yours")].filter(Boolean).join(" · ");
   return (
     <li
       className={cn(
@@ -85,25 +99,28 @@ const OptionResult: React.FC<{ index: number; text: string; count: number; peopl
         // Dynamic: the share of the class that chose this option.
         style={{ width: `${share}%` }}
       />
-      <div className="relative flex min-h-14 items-center gap-3 px-4 py-2">
+      <div className={cn("relative flex items-center", flat ? "min-h-8 gap-2 px-2 py-0.5" : "min-h-14 gap-3 px-4 py-2")}>
         <span
           aria-hidden="true"
           className={cn(
-            "grid size-8 shrink-0 place-items-center rounded-lg text-body font-bold",
+            "grid shrink-0 place-items-center rounded-lg font-bold",
+            flat ? "size-6 text-caption" : "size-8 text-body",
             right ? "bg-success-600 text-white" : "border border-border bg-card text-foreground",
           )}
         >
-          {right ? <Check size={18} weight="bold" /> : optionLetter(index)}
+          {right ? <Check size={flat ? 14 : 18} weight="bold" /> : optionLetter(index)}
         </span>
         <div className="min-w-0 flex-1">
-          <p className={cn("break-words text-subtitle text-foreground", right && "font-semibold")}>{text}</p>
-          {(right || mine) && (
-            <p className="text-caption text-muted-foreground">
-              {[right && t("reveal.correct"), mine && t("reveal.yours")].filter(Boolean).join(" · ")}
-            </p>
-          )}
+          <p className={cn("break-words text-foreground", flat ? "text-body" : "text-body xs:text-subtitle", right && "font-semibold")}>
+            {text}
+            {/* The tick says which is right already: in few words what is not seen, in full for whoever has it read aloud. */}
+            {flat && marks && (
+              <span className={mine && !right ? "ms-2 inline-block text-caption text-muted-foreground" : "sr-only"}>{marks}</span>
+            )}
+          </p>
+          {!flat && marks && <p className="text-caption text-muted-foreground">{marks}</p>}
         </div>
-        <p className="shrink-0 text-title font-bold tabular-nums text-foreground">
+        <p className={cn("shrink-0 font-bold tabular-nums text-foreground", flat ? "text-body" : "text-title")}>
           <span aria-hidden="true">{number(count)}</span>
           <span className="sr-only">{t("reveal.chose", { count })}</span>
         </p>
@@ -113,27 +130,39 @@ const OptionResult: React.FC<{ index: number; text: string; count: number; peopl
 };
 
 /** The answer to the last question: this learner's result, then the room's. */
-export const RevealCard: React.FC<{ reveal: ClassReveal }> = ({ reveal }) => {
+export const RevealCard: React.FC<RevealCardProps> = ({ reveal, flat }) => {
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
   const { body, round, answer } = reveal;
   const marked = body.percent_correct !== null;
+  const written = flat ? "px-3 py-1" : "p-4";
   return (
     <section
       aria-label={t(body.kind === "poll" ? "reveal.pollTitle" : "reveal.title")}
-      className="mx-auto flex w-full max-w-3xl flex-col gap-4 motion-safe:animate-in motion-safe:fade-in-0 sm:gap-5"
+      className={cn("mx-auto flex w-full max-w-3xl flex-col motion-safe:animate-in motion-safe:fade-in-0", flat ? "gap-1.5" : "gap-4 sm:gap-5")}
     >
       <div className="flex flex-col gap-1">
-        <p className="text-body font-semibold text-muted-foreground">
-          {t(body.kind === "poll" ? "reveal.pollTitle" : "reveal.title")}
-        </p>
-        {round && <h2 className="line-clamp-2 text-balance break-words text-subtitle font-semibold text-foreground sm:line-clamp-none sm:text-h2">{round.prompt}</h2>}
+        {!flat && (
+          <p className="text-body font-semibold text-muted-foreground">
+            {t(body.kind === "poll" ? "reveal.pollTitle" : "reveal.title")}
+          </p>
+        )}
+        {round && (
+          <h2
+            className={cn(
+              "break-words font-semibold text-foreground",
+              flat ? "line-clamp-1 text-body" : "line-clamp-3 text-balance text-subtitle sm:line-clamp-none sm:text-h2",
+            )}
+          >
+            {round.prompt}
+          </h2>
+        )}
       </div>
 
-      <OwnResult reveal={reveal} />
+      <OwnResult reveal={reveal} flat={flat} />
 
       {body.counts.length > 0 ? (
-        <ul className="flex flex-col gap-2">
+        <ul className={cn(flat ? "grid grid-cols-2 gap-1.5" : "flex flex-col gap-2")}>
           {body.counts.map((count, i) => (
             <OptionResult
               key={i}
@@ -143,23 +172,24 @@ export const RevealCard: React.FC<{ reveal: ClassReveal }> = ({ reveal }) => {
               people={body.answered}
               right={i === body.correct_index}
               mine={answer?.status === "locked" && answer.choice === i}
+              flat={flat}
             />
           ))}
         </ul>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className={cn("grid", flat ? "grid-cols-2 gap-1.5" : "gap-3 sm:grid-cols-2")}>
           {body.correct_text && (
-            <div className="rounded-2xl border-2 border-success-500 bg-card p-4">
+            <div className={cn("rounded-2xl border-2 border-success-500 bg-card", written)}>
               <p className="text-caption text-muted-foreground">{t(body.kind === "open" ? "reveal.goodAnswer" : "reveal.correct")}</p>
-              <p className={cn("break-words font-semibold text-foreground", body.kind === "open" ? "text-subtitle" : "text-h2")}>
+              <p className={cn("break-words font-semibold text-foreground", flat || body.kind === "open" ? "text-subtitle" : "text-h2")}>
                 {body.correct_text}
               </p>
             </div>
           )}
           {answer?.text && (
-            <div className="rounded-2xl border-2 border-border bg-card p-4">
+            <div className={cn("rounded-2xl border-2 border-border bg-card", written)}>
               <p className="text-caption text-muted-foreground">{t("reveal.yours")}</p>
-              <p className={cn("break-words font-semibold text-foreground", body.kind === "open" ? "text-subtitle" : "text-h2")}>
+              <p className={cn("break-words font-semibold text-foreground", flat || body.kind === "open" ? "text-subtitle" : "text-h2")}>
                 {answer.text}
               </p>
             </div>

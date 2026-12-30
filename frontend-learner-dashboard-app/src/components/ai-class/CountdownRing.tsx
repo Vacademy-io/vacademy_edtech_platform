@@ -12,11 +12,12 @@ export const HURRY_MS = 5_000;
 interface CountdownRingProps {
   msLeft: number;
   totalMs: number;
-  className?: string;
+  /** Where there is little height. */
+  small?: boolean;
 }
 
 /** Seconds left inside a ring that empties; red and larger for the last five. */
-export const CountdownRing: React.FC<CountdownRingProps> = ({ msLeft, totalMs, className }) => {
+export const CountdownRing: React.FC<CountdownRingProps> = ({ msLeft, totalMs, small }) => {
   const { t } = useTranslation("aiClass");
   const seconds = secondsLeft(msLeft);
   const hurry = msLeft <= HURRY_MS;
@@ -24,7 +25,7 @@ export const CountdownRing: React.FC<CountdownRingProps> = ({ msLeft, totalMs, c
     <div
       role="timer"
       aria-label={t("question.secondsLeft", { count: seconds })}
-      className={cn("relative grid size-14 shrink-0 place-items-center rounded-full sm:size-20", hurry ? "bg-danger-50" : "bg-card", className)}
+      className={cn("relative grid shrink-0 place-items-center rounded-full", small ? "size-11" : "size-14 sm:size-20", hurry ? "bg-danger-50" : "bg-card")}
     >
       <svg viewBox="0 0 64 64" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
         <circle cx="32" cy="32" r={RADIUS} strokeWidth="6" className={cn("fill-none", hurry ? "stroke-danger-300" : "stroke-primary-100")} />
@@ -43,7 +44,8 @@ export const CountdownRing: React.FC<CountdownRingProps> = ({ msLeft, totalMs, c
         key={hurry ? seconds : "calm"}
         aria-hidden="true"
         className={cn(
-          "relative text-h3 font-bold tabular-nums sm:text-h1",
+          "relative font-bold tabular-nums",
+          small ? "text-subtitle" : "text-h3 sm:text-h1",
           hurry ? "text-danger-700 motion-safe:animate-in motion-safe:zoom-in-125 motion-safe:duration-300" : "text-foreground",
         )}
       >

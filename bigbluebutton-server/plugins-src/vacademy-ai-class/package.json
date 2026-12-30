@@ -1,6 +1,6 @@
 {
   "name": "vacademy-ai-class-bbb-plugin",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "BBB HTML5 plugin: the AI teacher inside a Vacademy Meet class, beside the teacher or teaching herself",
   "scripts": {

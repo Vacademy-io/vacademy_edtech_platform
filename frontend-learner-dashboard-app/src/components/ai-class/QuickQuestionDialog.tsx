@@ -5,7 +5,6 @@ import { useFieldArray, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
-import { MyButton } from "@/components/design-system/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -14,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import type { QuestionNow } from "@/lib/ai-class/protocol";
 
+import { PanelButton } from "./PanelButton";
 import {
   FIRST_OPTIONS, MOST_OPTIONS, NO_RIGHT, OPTION_CHARS, PROMPT_CHARS, questionFrom, SECONDS_CHOICES, USUAL_SECONDS,
 } from "./quick-question";
@@ -88,9 +88,9 @@ export const QuickQuestionDialog: React.FC<QuickQuestionDialogProps> = ({ open, 
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && close()}>
-      <DialogContent className="max-h-screen-80 max-w-vw-90 overflow-y-auto rounded-2xl sm:max-w-lg">
+      <DialogContent className="max-h-screen-80 max-w-vw-90 overflow-y-auto rounded-2xl p-4 sm:max-w-lg sm:p-6">
         <DialogHeader>
-          <DialogTitle>{t("assist.ask.title")}</DialogTitle>
+          <DialogTitle className="px-6">{t("assist.ask.title")}</DialogTitle>
           <DialogDescription>{t("assist.ask.body")}</DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -146,10 +146,10 @@ export const QuickQuestionDialog: React.FC<QuickQuestionDialogProps> = ({ open, 
                     </RadioGroup>
                   </FormControl>
                   {fields.length < MOST_OPTIONS && (
-                    <MyButton type="button" buttonType="text" onClick={() => append({ text: "" })} className="min-h-11 min-w-0 gap-2 self-start px-1">
+                    <PanelButton type="button" buttonType="text" onClick={() => append({ text: "" })} className="min-h-11 min-w-0 gap-2 self-start px-1">
                       <Plus size={16} />
                       {t("assist.ask.addOption")}
-                    </MyButton>
+                    </PanelButton>
                   )}
                   <FormMessage />
                 </FormItem>
@@ -179,12 +179,12 @@ export const QuickQuestionDialog: React.FC<QuickQuestionDialogProps> = ({ open, 
               )}
             />
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <MyButton type="button" buttonType="secondary" onClick={close} className="min-h-11">
+              <PanelButton type="button" buttonType="secondary" onClick={close} className="min-h-11">
                 {t("assist.ask.cancel")}
-              </MyButton>
-              <MyButton type="submit" className="min-h-11">
+              </PanelButton>
+              <PanelButton type="submit" className="min-h-11">
                 {t("assist.ask.send")}
-              </MyButton>
+              </PanelButton>
             </div>
           </form>
         </Form>

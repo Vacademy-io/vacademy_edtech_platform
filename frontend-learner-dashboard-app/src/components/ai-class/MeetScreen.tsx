@@ -2,28 +2,32 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUUpLeft, ChalkboardTeacher, HourglassMedium, Info, MicrophoneSlash, type Icon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
-import { MyButton } from "@/components/design-system/button";
 import { ErrorState } from "@/components/design-system/states";
 import { TeacherAvatar } from "@/components/tutor/TeacherAvatar";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { AiClassController } from "@/lib/ai-class/controller";
+import { isStaff, type AiClassController } from "@/lib/ai-class/controller";
 import type { MeetingNews } from "@/lib/ai-class/meeting";
 import type { ClassRecording } from "@/lib/ai-class/replay/plan";
+import { cn } from "@/lib/utils";
 
 import { AssistantPanel } from "./AssistantPanel";
+import { AiMark, CameraTile } from "./CameraTile";
+import { Caption } from "./Caption";
 import { ClassAnnouncer } from "./ClassAnnouncer";
 import { ClassStage, StageAct } from "./ClassStage";
 import { DoubtsPanel } from "./Doubts";
 import { EndReport } from "./EndReport";
 import { countdown } from "./format";
-import { Caption, LiveClass } from "./LiveClass";
-import { stageMoment } from "./moment";
+import { LiveClass } from "./LiveClass";
+import { stageMoment, type StageMoment } from "./moment";
 import { NoticeStrips, StageCover } from "./Notices";
 import type { LookAt } from "./OwnQuestions";
+import { PanelButton } from "./PanelButton";
 import { ReplayScreen } from "./ReplayScreen";
 import { Scores } from "./Scores";
 import { Strip } from "./Strip";
 import { TeacherTile } from "./TeacherTile";
+import { useFlat } from "./use-flat";
 import { useInHand, type InHand } from "./use-in-hand";
 import type { OwnCamera } from "./use-own-camera";
 import { useServerClock } from "./use-server-clock";
@@ -42,26 +46,43 @@ const NOTHING_HERE = new Set(["off", "not_found", "not_yours", "cancelled", "clo
 const BACK_AFTER_S = 60;
 const SENT_AWAY_BACK_AFTER_S = 15;
 const SENT_AWAY = new Set(["ended_by_staff", "ended_by_leader"]);
+/** A phone's screen goes back so many seconds after what it was given up for: long enough to see how the question went. */
+const PHONE_BACK_AFTER_S = 12;
+/** What staff are only told: nothing waits for them here, and they go when they like. */
+const ONLY_TOLD = new Set(["class", "report", "notice"]);
 
-const Plain: React.FC<{ icon: Icon; title: string; body?: string; children?: React.ReactNode }> = ({ icon: IconCmp, title, body, children }) => (
-  <main className="flex h-full flex-col items-center justify-center gap-3 overflow-y-auto p-6 text-center">
-    <span className="grid size-14 place-items-center rounded-full bg-muted text-foreground">
-      <IconCmp size={28} aria-hidden="true" />
-    </span>
-    <h1 className="text-balance text-h3 font-semibold text-foreground">{title}</h1>
-    {body && <p className="max-w-md text-body text-muted-foreground">{body}</p>}
-    {children}
+interface PlainProps {
+  icon: Icon;
+  title: string;
+  body?: string;
+  /** There is no height for the picture. */
+  flat: boolean;
+  children?: React.ReactNode;
+}
+
+const Plain: React.FC<PlainProps> = ({ icon: IconCmp, title, body, flat, children }) => (
+  <main className="flex h-full flex-col overflow-y-auto p-4 sm:p-6">
+    <div className="m-auto flex flex-col items-center gap-3 text-center">
+      {!flat && (
+        <span className="grid size-14 place-items-center rounded-full bg-muted text-foreground">
+          <IconCmp size={28} aria-hidden="true" />
+        </span>
+      )}
+      <h1 className="text-balance text-h3 font-semibold text-foreground">{title}</h1>
+      {body && <p className="max-w-md text-body text-muted-foreground">{body}</p>}
+      {children}
+    </div>
   </main>
 );
 
 /** Too early: how long still. */
-const Early: React.FC<{ controller: AiClassController }> = ({ controller }) => {
+const Early: React.FC<{ controller: AiClassController; flat: boolean }> = ({ controller, flat }) => {
   const { t } = useTranslation("aiClass");
   const now = useServerClock(controller.serverNow);
   const { door, details } = controller;
   const at = door?.startsAtMs ?? null;
   return (
-    <Plain icon={HourglassMedium} title={details?.title ?? t("meet.title")}>
+    <Plain icon={HourglassMedium} title={details?.title ?? t("meet.title")} flat={flat}>
       {at !== null && (
         <div role="timer" className="flex flex-col gap-1">
           <p className="text-subtitle text-muted-foreground">{t("lobby.startsIn")}</p>
@@ -77,8 +98,6 @@ function waitingFor({ state }: AiClassController): number {
   if (state.assistant) return state.desk?.doubts_open ?? 0;
   return state.doubts.own.filter((q) => q.unread && !q.closed).length;
 }
-
-const isStaff = ({ role, state }: Pick<AiClassController, "role" | "state">): boolean => role === "staff" || role === "assistant" || state.staff;
 
 /** A person has the class now: they lead it, or took it over for a while. The AI teacher only comes when called. */
 const personHas = ({ led, speaker }: AiClassController["state"]): boolean => led || speaker !== null;
@@ -110,19 +129,22 @@ function wantedNow({ stage, state, details, connection }: AiClassController, { b
   if (connection === "lost") return hers && !personHas(state) ? "line" : null;
   if (state.staff) return state.assistant && hers && personHas(state) ? "class" : null;
   const moment = stageMoment(state);
-  if (moment === "question") return `question ${state.question?.round.round_id ?? ""}`;
+  // Once its time is up nothing is asked of them: how it went can wait until she has the class again.
+  if (moment === "question" && !state.question?.closed) return `question ${state.question?.round.round_id ?? ""}`;
   if (moment === "my_turn") return "turn";
   return atWork({ state, details }) ? "teacher" : null;
 }
 
+type Standing = Omit<MeetingNews, "done">;
+
 /** How this page stands, for the meeting around it. */
-export function newsOf(controller: AiClassController, place: MeetPlace): MeetingNews {
+export function newsOf(controller: AiClassController, place: MeetPlace): Standing {
   const { stage, refusal, role, state } = controller;
   const staff = isStaff(controller);
-  const news = (at: MeetingNews["stage"]): MeetingNews => ({
+  const news = (at: MeetingNews["stage"]): Standing => ({
     stage: at, aside: place.aside, wanted: wantedNow(controller, place, staff), waiting: stage === "in" ? waitingFor(controller) : 0,
   });
-  const nothing: MeetingNews = { stage: "off", aside: place.aside, wanted: null, waiting: 0 };
+  const nothing: Standing = { stage: "off", aside: place.aside, wanted: null, waiting: 0 };
   switch (stage) {
     case "in":
       // Who has the class now is known with its first word: until then the page is not put over anything. When that
@@ -140,6 +162,30 @@ export function newsOf(controller: AiClassController, place: MeetPlace): Meeting
   }
 }
 
+/**
+ * In a class she gives, the meeting's own button for raising a hand is the one for her. What a learner does with it goes
+ * to her queue, and once she has called them their hand goes down there. (Beside a person who teaches it is for that person.)
+ */
+function useMeetingHand({ stage, state, details, meeting, setHand }: AiClassController, lower?: () => void): void {
+  const raised = meeting?.hand ?? null;
+  const up = state.hand.asking ?? state.hand.up;
+  const called = state.floor.mine !== null;
+  const hers = stage === "in" && state.snapshotSeen && !state.staff && details?.led !== true;
+  /** `had`: she called them for the hand that is still up there. */
+  const last = useRef({ called: false, had: false });
+  useEffect(() => {
+    const { current: before } = last;
+    if (raised !== true) before.had = false;
+    const begins = called && !before.called;
+    before.called = called;
+    if (!hers || raised === null) return;
+    if (begins && raised) {
+      before.had = true;
+      lower?.();
+    } else if (!called && !before.had && raised !== up) setHand(raised);
+  }, [hers, raised, up, called, setHand, lower]);
+}
+
 /** In a class she was to give, learners' microphones are off in the meeting: a person who teaches instead has to know. */
 const MicsOff: React.FC = () => {
   const { t } = useTranslation("aiClass");
@@ -149,9 +195,9 @@ const MicsOff: React.FC = () => {
       <Strip
         icon={<MicrophoneSlash size={18} className="shrink-0 text-warning-600" aria-hidden="true" />}
         action={
-          <MyButton type="button" buttonType="text" aria-expanded={open} onClick={() => setOpen(!open)} className="min-h-11 min-w-0 px-1">
+          <PanelButton type="button" buttonType="text" aria-expanded={open} onClick={() => setOpen(!open)} className="min-h-11 min-w-0 px-1">
             {t("meet.micsHow")}
-          </MyButton>
+          </PanelButton>
         }
       >
         {t("meet.micsOff")}
@@ -161,12 +207,26 @@ const MicsOff: React.FC = () => {
   );
 };
 
+/** Hers, and nothing without her voice. */
+const STANDS_STILL = new Set<StageMoment>(["thanks", "leaderboard", "doubts"]);
+
+interface SidePanelProps {
+  controller: AiClassController;
+  hand: InHand;
+  /** On a phone held sideways: wide and low, with a line of its own above it. */
+  flat: boolean;
+  /** The way back to what this page was put over. */
+  back: React.ReactNode;
+  /** This person has begun something here. */
+  onBusy(): void;
+}
+
 /**
  * Beside a class a person teaches: ask the AI teacher, answer the questions
  * put to the class, and see and hear her when she is called. For whoever
  * teaches, the whole of what she can do for them.
  */
-const SidePanel: React.FC<{ controller: AiClassController; hand: InHand }> = ({ controller, hand }) => {
+const SidePanel: React.FC<SidePanelProps> = ({ controller, hand, flat, back, onBusy }) => {
   const { t } = useTranslation("aiClass");
   const { draft, setDraft, write, work } = hand;
   const [look, setLook] = useState<LookAt | null>(null);
@@ -175,8 +235,12 @@ const SidePanel: React.FC<{ controller: AiClassController; hand: InHand }> = ({ 
   const runs = state.assistant;
   const moment = stageMoment(state);
   const called = atWork(controller);
-  const act = moment !== "board" && moment !== "lobby" && moment !== "settling";
+  // She was stopped in the middle of something of hers, which stands still until she goes on: here it is out of date.
+  // Not a question that is open still, and not how one went: those are this learner's own.
+  const stale = !called && state.speaker !== null && (STANDS_STILL.has(moment) || (moment === "question" && state.question?.closed === true));
+  const act = !stale && moment !== "board" && moment !== "lobby" && moment !== "settling";
   const lookAt = (id: string) => {
+    onBusy();
     const { own } = state.doubts;
     if (own.some((q) => q.id === id && q.state === "care" && q.unread)) controller.openPrivate();
     const next: LookAt = { id, used: () => setLook((now) => (now === next ? null : now)) };
@@ -189,45 +253,60 @@ const SidePanel: React.FC<{ controller: AiClassController; hand: InHand }> = ({ 
     if (begins && top.current) top.current.scrollTop = 0;
   }, [begins]);
   return (
-    <div className="flex h-full flex-col bg-canvas">
-      <header className="flex shrink-0 items-center gap-3 border-b border-border bg-card px-4 py-2">
-        <TeacherAvatar fileId={details?.teacherAvatarFileId} name={teacherName} className="size-10 shrink-0" />
-        <div className="min-w-0">
-          <h1 className="truncate text-subtitle font-semibold text-foreground">{teacherName}</h1>
-          <p className="text-caption text-muted-foreground">{t(runs ? "meet.helpsYou" : "meet.helper")}</p>
-        </div>
-      </header>
+    <div className="flex h-full flex-col bg-card">
+      {flat ? (
+        <h1 className="sr-only">{teacherName}</h1>
+      ) : (
+        <header className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
+          <TeacherAvatar fileId={details?.teacherAvatarFileId} name={teacherName} className="size-10 shrink-0" />
+          <div className="min-w-0">
+            <h1 className="flex items-center gap-1.5 text-subtitle font-semibold text-foreground">
+              <span className="truncate">{teacherName}</span>
+              {!runs && <AiMark className="bg-muted text-muted-foreground" />}
+            </h1>
+            <p className="text-caption text-muted-foreground">{t(runs ? "meet.helpsYou" : "meet.helper")}</p>
+          </div>
+        </header>
+      )}
+      {back}
       <NoticeStrips controller={controller} onLook={lookAt} work={work} />
       {state.staff && details?.led !== true && <MicsOff />}
-      <main ref={top} tabIndex={-1} className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 focus:outline-none">
-        {called && (
-          <section aria-label={teacherName} className="flex shrink-0 flex-col gap-3">
-            <div className="flex items-center gap-3">
-              <TeacherTile controller={controller} teacherName={teacherName} size="small" />
-              <Caption controller={controller} teacherName={teacherName} className="h-20 min-w-0 flex-1 text-body" />
+      {/* The panel is narrow: no frames within it, so that its width goes to what is in it. */}
+      <main ref={top} tabIndex={-1} className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3 focus:outline-none">
+        {called && !(flat && act) && (
+          <section aria-label={teacherName} className={cn("flex shrink-0 gap-3", flat ? "h-full flex-row-reverse" : "flex-col")}>
+            <div className={cn("flex gap-3", flat ? "w-52 shrink-0 items-start" : "items-center")}>
+              {runs ? (
+                <TeacherTile controller={controller} teacherName={teacherName} size={flat ? "tiny" : "small"} />
+              ) : (
+                <CameraTile controller={controller} teacherName={teacherName} small named className={flat ? "h-14" : "h-20"} />
+              )}
+              <div className={cn("flex min-w-0 flex-1", flat ? "h-full" : "h-20 items-center")}>
+                <Caption controller={controller} teacherName={teacherName} className="tutor-whole-lines w-full text-body" />
+              </div>
             </div>
             {!act && (
-              <div className="flex h-80 flex-col">
-                <ClassStage controller={controller} teacherName={teacherName} camera={null} />
+              <div className={cn("flex flex-col", flat ? "min-w-0 flex-1" : "h-80", !runs && "border border-border")}>
+                <ClassStage controller={controller} teacherName={teacherName} camera={null} flat={flat} sheet={!runs} />
               </div>
             )}
           </section>
         )}
         {act && (
-          <section className="shrink-0 rounded-2xl bg-primary-50 p-4">
-            <StageAct controller={controller} teacherName={teacherName} camera={null} />
+          <section className="shrink-0 rounded-2xl bg-primary-50 p-3">
+            <StageAct controller={controller} teacherName={teacherName} camera={null} flat={flat} />
           </section>
         )}
         {runs ? (
-          <AssistantPanel controller={controller} camera={NO_CAMERA} work={work} look={look} className="shrink-0" />
+          <AssistantPanel controller={controller} camera={NO_CAMERA} work={work} look={look} className="shrink-0 rounded-none border-0 p-0 shadow-none" />
         ) : (
           <>
-            <section className="flex shrink-0 flex-col gap-3 rounded-2xl border border-border bg-card p-4">
+            <section onPointerDownCapture={onBusy} onKeyDownCapture={onBusy} className="flex shrink-0 flex-col gap-3">
               <h2 className="text-subtitle font-semibold text-foreground">{t("meet.ask", { name: teacherName })}</h2>
               <DoubtsPanel controller={controller} teacherName={teacherName} draft={draft} setDraft={setDraft} write={write} look={look} />
             </section>
             {state.leaderboard.top.length > 0 && (
-              <section className="flex shrink-0 flex-col gap-2 rounded-2xl border border-border bg-card p-4">
+              <section className="flex shrink-0 flex-col gap-2 border-t border-border pt-4">
                 <h2 className="text-subtitle font-semibold text-foreground">{t("scores.title")}</h2>
                 <Scores state={state} myName={controller.myName} />
               </section>
@@ -241,51 +320,79 @@ const SidePanel: React.FC<{ controller: AiClassController; hand: InHand }> = ({ 
   );
 };
 
+interface BackToMeetingProps {
+  seconds: number;
+  /** It does not go by itself: they said that they stay, or there is something here for them alone. */
+  holds: boolean;
+  /** Over all of the meeting, on a phone held sideways, this is the page's top line, with this in it: it is always there. */
+  line: React.ReactNode;
+  onStay(): void;
+  onBack(): void;
+}
+
 /**
- * Her class is over, and this page still lies over the meeting's main part: the way back to the whiteboard under it. It
- * comes by itself after a while, for a class whose teacher goes on there; not for somebody who said that they stay, and
- * not while there is something here for them alone (`holds`).
+ * This page lies over the whiteboard, and what it is there for is over: her class over the meeting's main part, or a
+ * question that was put over a phone's whole screen. The way back comes by itself after a while, as the class goes on there.
  */
-const BackToMeeting: React.FC<{ seconds: number; holds: boolean; onBack(): void }> = ({ seconds, holds, onBack }) => {
+const BackToMeeting: React.FC<BackToMeetingProps> = ({ seconds, holds, line, onStay, onBack }) => {
   const { t } = useTranslation("aiClass");
   // Why the class is over may be known only a moment after it is: the time that is left follows it.
   const [gone, setGone] = useState(0);
   const left = Math.max(seconds - gone, 0);
-  const [stays, setStays] = useState(false);
-  const still = stays || holds;
   const go = useRef(onBack);
   useEffect(() => {
     go.current = onBack;
   });
   useEffect(() => {
-    if (still) return;
+    if (holds) return;
     if (left <= 0) {
       go.current();
       return;
     }
     const timer = window.setTimeout(() => setGone((s) => s + 1), 1_000);
     return () => window.clearTimeout(timer);
-  }, [left, still]);
+  }, [left, holds]);
+  const time = countdown(left * 1_000);
+  if (line) {
+    return (
+      <div className="flex min-h-11 shrink-0 items-center justify-between gap-3 border-b border-border bg-card pe-3">
+        <PanelButton type="button" buttonType="text" onClick={onBack} className="min-h-11 min-w-0 gap-2 px-3">
+          <ArrowUUpLeft size={18} className="shrink-0 rtl:-scale-x-100" aria-hidden="true" />
+          {t("meet.back")}
+        </PanelButton>
+        {holds ? (
+          line
+        ) : (
+          <span className="flex min-w-0 items-center gap-3">
+            <span aria-hidden="true" className="text-caption text-muted-foreground">{t("meet.backIn", { time })}</span>
+            <PanelButton type="button" buttonType="text" onClick={onStay} className="min-h-11 shrink-0 px-2">
+              {t("meet.stay")}
+            </PanelButton>
+          </span>
+        )}
+      </div>
+    );
+  }
   return (
     <Strip
       tone="news"
       icon={<ArrowUUpLeft size={18} className="shrink-0 text-primary-500 rtl:-scale-x-100" aria-hidden="true" />}
       action={
         <span className="flex flex-wrap items-center justify-center gap-2">
-          <MyButton type="button" onClick={onBack} className="min-h-11">
+          <PanelButton type="button" onClick={onBack} className="min-h-11">
             {t("meet.back")}
-          </MyButton>
-          {!still && (
-            <MyButton type="button" buttonType="secondary" onClick={() => setStays(true)} className="min-h-11">
+          </PanelButton>
+          {!holds && (
+            <PanelButton type="button" buttonType="secondary" onClick={onStay} className="min-h-11">
               {t("meet.stay")}
-            </MyButton>
+            </PanelButton>
           )}
         </span>
       }
     >
       {t("meet.goesOn")}
       {/* The seconds are for the eye: said aloud each one would drown everything else. */}
-      {!still && <span aria-hidden="true">{t("meet.backIn", { time: countdown(left * 1_000) })}</span>}
+      {!holds && <span aria-hidden="true">{t("meet.backIn", { time })}</span>}
     </Strip>
   );
 };
@@ -326,6 +433,10 @@ function useMeetPlace(controller: AiClassController): MeetPlace & { goAside(): v
 interface MeetScreenProps {
   controller: AiClassController;
   onNews(news: MeetingNews): void;
+  /** They want the page closed, where the meeting left that to the page (`ClassMeeting.closable`). */
+  onClose?(): void;
+  /** The hand they raised in the meeting goes down: she has called them. Keep the same function between renders. */
+  onLowerHand?(): void;
   /** Fetches the recording of the class once it is over. Keep the same function between renders. */
   loadReplay?: () => Promise<ClassRecording>;
 }
@@ -335,7 +446,7 @@ interface MeetScreenProps {
  * the meeting let in comes in by themselves, and what this page cannot show is
  * the meeting's to take away (`onNews`).
  */
-export const MeetScreen: React.FC<MeetScreenProps> = ({ controller: now, onNews, loadReplay }) => {
+export const MeetScreen: React.FC<MeetScreenProps> = ({ controller: now, onNews, onClose, onLowerHand, loadReplay }) => {
   const { t } = useTranslation("aiClass");
   const { stage: standing, problem, join, retry } = now;
   const controller = useSteadyRefusal(now);
@@ -345,7 +456,43 @@ export const MeetScreen: React.FC<MeetScreenProps> = ({ controller: now, onNews,
   const [watching, setWatching] = useState(false);
   const [watched, setWatched] = useState(false);
   const { stage: told, wanted, waiting } = newsOf(controller, { aside, been });
-  useEffect(() => onNews({ stage: told, aside, wanted, waiting }), [onNews, told, aside, wanted, waiting]);
+  const staff = isStaff(controller);
+  useMeetingHand(now, onLowerHand);
+
+  // What lies under this page is the meeting's again: her class over the main part is over, or what a phone's screen was
+  // given up for.
+  const overMain = stage === "over" && !aside && now.meeting?.main === true;
+  const lent = aside && now.meeting?.lent === true;
+  const [stays, setStays] = useState(false);
+  const [doneWith, setDoneWith] = useState<{ wanted: string | null } | null>(null);
+  if (stays && !overMain && !lent) setStays(false);
+  if (doneWith && (!lent || doneWith.wanted !== wanted)) setDoneWith(null);
+  const done = lent && doneWith?.wanted === wanted;
+  const served = lent && !done && (wanted === null || (staff && ONLY_TOLD.has(wanted)));
+  const goes = overMain || served;
+  const closable = aside && now.meeting?.closable === true;
+  const flat = useFlat() || closable;
+  const teacherName = details?.teacherName ?? state.info?.teacher_name ?? t("meet.title");
+  const back = (goes || closable) && (
+    <BackToMeeting
+      key={goes ? "goes" : "stays"}
+      seconds={stage !== "over" ? PHONE_BACK_AFTER_S : SENT_AWAY.has(state.ended?.reason ?? "") ? SENT_AWAY_BACK_AFTER_S : BACK_AFTER_S}
+      holds={!goes || stays || watched || staff || state.doubts.own.some((q) => q.state === "care" && !q.closed)}
+      line={
+        closable && (
+          <span className="flex min-w-0 items-center gap-2">
+            <TeacherAvatar fileId={details?.teacherAvatarFileId} name={teacherName} className="size-8 shrink-0" />
+            <span className="truncate text-body font-semibold text-foreground">{teacherName}</span>
+            {!staff && <AiMark className="bg-muted text-muted-foreground" />}
+          </span>
+        )
+      }
+      onStay={() => setStays(true)}
+      onBack={() => (served ? setDoneWith({ wanted }) : closable ? onClose?.() : goAside())}
+    />
+  );
+  const strip = !closable && back;
+  useEffect(() => onNews({ stage: told, aside, wanted, waiting, done }), [onNews, told, aside, wanted, waiting, done]);
 
   const failed = standing === "error" || (standing === "ready" && problem !== null);
   useEffect(() => {
@@ -360,7 +507,10 @@ export const MeetScreen: React.FC<MeetScreenProps> = ({ controller: now, onNews,
 
   // Set up to be led by a person: the class is in the meeting, and this is the panel beside it.
   const beside = details?.led === true;
-  const staff = isStaff(controller);
+  // The room a learner has with her: from the time before the class on, without a change as it begins.
+  const early = stage === "waiting" || ((stage === "ready" || stage === "joining") && !failed);
+  const room = !staff && !aside && (stage === "in" || early);
+  const backdrop = room ? now.meeting?.backdrop : null;
   const canWatch = !beside && loadReplay !== undefined && Boolean(details?.replay || details?.recorded);
   const settling = (
     <div role="status" className="flex flex-col gap-3 p-4">
@@ -370,65 +520,70 @@ export const MeetScreen: React.FC<MeetScreenProps> = ({ controller: now, onNews,
     </div>
   );
   return (
-    <div className="fixed inset-0 z-40 bg-canvas text-foreground">
-      {stage === "in" ? (
-        <>
-          {!aside ? (
-            <LiveClass controller={controller} camera={NO_CAMERA} hand={hand} />
-          ) : state.snapshotSeen ? (
-            <SidePanel controller={controller} hand={hand} />
-          ) : (
-            <>
-              {settling}
-              <StageCover controller={controller} />
-            </>
-          )}
-          <ClassAnnouncer controller={controller} />
-        </>
-      ) : stage === "over" && watching && loadReplay ? (
-        <ReplayScreen load={loadReplay} myName={controller.myName} onExit={() => setWatching(false)} />
-      ) : stage === "over" ? (
-        <div className="flex h-full flex-col">
-          {!aside && now.meeting?.main === true && (
-            <BackToMeeting
-              seconds={SENT_AWAY.has(state.ended?.reason ?? "") ? SENT_AWAY_BACK_AFTER_S : BACK_AFTER_S}
-              holds={watched || state.doubts.own.some((q) => q.state === "care" && !q.closed)}
-              onBack={goAside}
-            />
-          )}
-          {staff && !beside && been && <MicsOff />}
-          <div className="min-h-0 flex-1">
-            <EndReport
-              controller={controller} title={t(beside ? "meet.overBeside" : "meet.over")}
-              onReplay={canWatch ? () => {
-                setWatched(true);
-                setWatching(true);
-              } : undefined}
-            />
+    <div
+      className={cn("fixed inset-0 z-40 flex flex-col", room ? "bg-neutral-900 text-white" : "bg-canvas text-foreground")}
+      // Dynamic: the colour that the meeting has around its own pictures and whiteboard.
+      style={backdrop ? { backgroundColor: backdrop } : undefined}
+    >
+      {closable && back}
+      <div className="relative min-h-0 flex-1">
+        {stage === "in" || room ? (
+          <>
+            {!aside ? (
+              <LiveClass controller={controller} camera={NO_CAMERA} hand={hand} />
+            ) : state.snapshotSeen ? (
+              <SidePanel controller={controller} hand={hand} flat={closable} back={strip} onBusy={() => lent && setStays(true)} />
+            ) : (
+              <>
+                {settling}
+                <StageCover controller={controller} />
+              </>
+            )}
+            {stage === "in" && <ClassAnnouncer controller={controller} />}
+          </>
+        ) : stage === "over" && watching && loadReplay ? (
+          <ReplayScreen load={loadReplay} myName={controller.myName} onExit={() => setWatching(false)} />
+        ) : stage === "over" ? (
+          <div className="flex h-full flex-col">
+            {strip}
+            {staff && !beside && been && <MicsOff />}
+            <div className="min-h-0 flex-1">
+              <EndReport
+                controller={controller}
+                // A learner's class is over, like any other: only for staff there is more to say about her.
+                title={beside ? t("meet.left", { name: teacherName }) : staff ? t("meet.over") : undefined}
+                onReplay={canWatch ? () => {
+                  setWatched(true);
+                  setWatching(true);
+                } : undefined}
+              />
+            </div>
           </div>
-        </div>
-      ) : stage === "waiting" ? (
-        <Early controller={controller} />
-      ) : stage === "refused" ? (
-        <div className="flex h-full flex-col">
-          {staff && !beside && <MicsOff />}
-          <div className="min-h-0 flex-1">
-            <Plain
-              icon={refusal?.reason === "no_lesson" ? ChalkboardTeacher : Info}
-              title={t(refusal?.reason === "no_lesson" ? "meet.nothing" : "meet.off")}
-              body={t(refusal?.reason === "no_lesson" ? "meet.nothingBody" : refusal?.reason === "credits" ? "meet.credits" : "meet.offBody")}
-            >
-              <MyButton type="button" buttonType="secondary" disable={standing !== "refused"} onClick={retry} className="min-h-11">
-                {t("retry")}
-              </MyButton>
-            </Plain>
+        ) : stage === "waiting" ? (
+          <Early controller={controller} flat={flat} />
+        ) : stage === "refused" ? (
+          <div className="flex h-full flex-col">
+            {strip}
+            {staff && !beside && <MicsOff />}
+            <div className="min-h-0 flex-1">
+              <Plain
+                icon={refusal?.reason === "no_lesson" ? ChalkboardTeacher : Info}
+                title={t(refusal?.reason === "no_lesson" ? "meet.nothing" : "meet.off")}
+                body={t(refusal?.reason === "no_lesson" ? "meet.nothingBody" : refusal?.reason === "credits" ? "meet.credits" : "meet.offBody")}
+                flat={flat}
+              >
+                <PanelButton type="button" buttonType="secondary" disable={standing !== "refused"} onClick={retry} className="min-h-11">
+                  {t("retry")}
+                </PanelButton>
+              </Plain>
+            </div>
           </div>
-        </div>
-      ) : failed ? (
-        <ErrorState title={t("error.title")} onRetry={() => (standing === "error" ? retry() : void join())} className="h-full p-6" />
-      ) : (
-        settling
-      )}
+        ) : failed ? (
+          <ErrorState title={t("error.title")} onRetry={() => (standing === "error" ? retry() : void join())} className="h-full p-6" />
+        ) : (
+          settling
+        )}
+      </div>
     </div>
   );
 };

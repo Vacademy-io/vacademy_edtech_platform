@@ -44,4 +44,16 @@ class BbbMeetingLayoutTest {
         assertEquals(Optional.empty(), resolve("NOT_A_LAYOUT", institute("ALSO_NOT")));
         assertEquals(Optional.empty(), resolve(null, "defaultBbbLayout is not json"));
     }
+
+    @Test
+    @DisplayName("where the AI teaches she has the room, and cameras stay in view: any other choice gives way")
+    void aiTeacher() {
+        for (String keeps : new String[] {"SMART_LAYOUT", "CUSTOM_LAYOUT"}) {
+            assertEquals(keeps, BbbMeetingLayout.forAiTeacher(Optional.of(keeps)));
+        }
+        for (String gives : new String[] {"VIDEO_FOCUS", "PRESENTATION_FOCUS"}) {
+            assertEquals("CUSTOM_LAYOUT", BbbMeetingLayout.forAiTeacher(Optional.of(gives)));
+        }
+        assertEquals("CUSTOM_LAYOUT", BbbMeetingLayout.forAiTeacher(Optional.empty()));
+    }
 }

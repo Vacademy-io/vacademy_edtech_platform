@@ -52,10 +52,12 @@ interface ScoresProps {
   myName: string | null;
   /** The moment to show it large, on the stage. */
   large?: boolean;
+  /** There is little height (a phone held sideways, in a meeting): two columns, small. */
+  flat?: boolean;
 }
 
 /** The top five, and always this learner's own place. */
-export const Scores: React.FC<ScoresProps> = ({ state, myName, large = false }) => {
+export const Scores: React.FC<ScoresProps> = ({ state, myName, large = false, flat = false }) => {
   const { t } = useTranslation("aiClass");
   const { rows, own } = scoreRows(state.leaderboard.top, state.you, myName);
   if (rows.length === 0) {
@@ -70,13 +72,13 @@ export const Scores: React.FC<ScoresProps> = ({ state, myName, large = false }) 
     );
   }
   return (
-    <ol className={cn("flex flex-col", large ? "gap-2" : "gap-0.5")}>
+    <ol className={cn(flat ? "grid auto-cols-fr grid-flow-col grid-rows-3 gap-x-6 gap-y-1" : "flex flex-col", !flat && (large ? "gap-2" : "gap-0.5"))}>
       {rows.map((row, i) => (
         <Row key={`${row.rank}-${row.name}-${i}`} row={row} large={large} />
       ))}
       {own && (
         <>
-          <li aria-hidden="true" className="mx-2 my-1 border-t border-dashed border-border" />
+          {!flat && <li aria-hidden="true" className="mx-2 my-1 border-t border-dashed border-border" />}
           <Row row={own} large={large} />
         </>
       )}
@@ -85,24 +87,27 @@ export const Scores: React.FC<ScoresProps> = ({ state, myName, large = false }) 
 };
 
 /** End of a topic: the scores have the stage for a few seconds. */
-export const ScoresOnStage: React.FC<ScoresProps> = ({ state, myName }) => {
+export const ScoresOnStage: React.FC<ScoresProps> = ({ state, myName, flat }) => {
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
   const { you } = state;
   return (
     <section
       aria-label={t("scores.show")}
-      className="mx-auto flex w-full max-w-xl flex-col gap-5 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:duration-300"
+      className={cn(
+        "mx-auto flex w-full flex-col motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:duration-300",
+        flat ? "max-w-3xl gap-2" : "max-w-xl gap-5",
+      )}
     >
-      <header className="flex flex-col items-center gap-1 text-center">
-        <h2 className="text-h2 text-foreground sm:text-h1">{t("scores.show")}</h2>
+      <header className={cn("flex", flat ? "flex-wrap items-baseline justify-between gap-x-4 px-2" : "flex-col items-center gap-1 text-center")}>
+        <h2 className={cn("text-foreground", flat ? "text-subtitle font-semibold" : "text-h2 sm:text-h1")}>{t("scores.show")}</h2>
         {you && you.rank !== null && (
-          <p className="text-subtitle text-muted-foreground">
+          <p className={cn("text-muted-foreground", flat ? "text-body" : "text-subtitle")}>
             {t("scores.yourRank", { rank: number(you.rank), of: number(you.of) })}
           </p>
         )}
       </header>
-      <Scores state={state} myName={myName} large />
+      <Scores state={state} myName={myName} large={!flat} flat={flat} />
     </section>
   );
 };

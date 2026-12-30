@@ -18,6 +18,7 @@ import { FloatingReactions } from "./Reactions";
 import { RevealCard } from "./RevealCard";
 import { ScoresOnStage } from "./Scores";
 import { screenShared, ScreenStage } from "./ScreenStage";
+import { TitleSlide } from "./TitleSlide";
 import type { OwnCamera } from "./use-own-camera";
 
 /** The class state as it stands has not arrived yet. */
@@ -43,15 +44,17 @@ const Thanks: React.FC = () => {
 };
 
 /** What sits over the board; nothing while the board itself has the stage. */
-export const StageAct: React.FC<Pick<ClassStageProps, "controller" | "teacherName" | "camera" | "runCamera">> = ({ controller, teacherName, camera, runCamera }) => {
+export const StageAct: React.FC<Pick<ClassStageProps, "controller" | "teacherName" | "camera" | "runCamera" | "flat" | "sheet">> = ({
+  controller, teacherName, camera, runCamera, flat, sheet,
+}) => {
   const { state } = controller;
   switch (stageMoment(state)) {
     case "settling":
       return <Settling />;
     case "lobby":
-      return <LobbyCard controller={controller} camera={camera} runCamera={runCamera} />;
+      return sheet ? <TitleSlide controller={controller} flat={flat} /> : <LobbyCard controller={controller} camera={camera} runCamera={runCamera} />;
     case "my_turn":
-      return state.floor.mine && <MyTurnPanel controller={controller} turn={state.floor.mine} teacherName={teacherName} />;
+      return state.floor.mine && <MyTurnPanel controller={controller} turn={state.floor.mine} teacherName={teacherName} flat={flat} />;
     case "question":
       return (
         state.question && (
@@ -60,17 +63,18 @@ export const StageAct: React.FC<Pick<ClassStageProps, "controller" | "teacherNam
             key={`${state.question.round.round_id}-${state.question.round.opens_at_ms}`}
             controller={controller}
             question={state.question}
+            flat={flat}
           />
         )
       );
     case "thanks":
       return <Thanks />;
     case "reveal":
-      return state.reveal && <RevealCard key={state.reveal.body.round_id} reveal={state.reveal} />;
+      return state.reveal && <RevealCard key={state.reveal.body.round_id} reveal={state.reveal} flat={flat} />;
     case "leaderboard":
-      return <ScoresOnStage state={state} myName={controller.myName} />;
+      return <ScoresOnStage state={state} myName={controller.myName} flat={flat} />;
     case "doubts":
-      return <DoubtsOnStage controller={controller} teacherName={teacherName} />;
+      return <DoubtsOnStage controller={controller} teacherName={teacherName} flat={flat} />;
     case "board":
       return null;
   }
@@ -85,6 +89,10 @@ interface ClassStageProps {
   runCamera?: OwnCamera | null;
   /** The stage fills the window from edge to edge (a phone): no corners, and the board keeps its own margin. */
   edgeToEdge?: boolean;
+  /** There is little height (a phone held sideways, in a meeting). */
+  flat?: boolean;
+  /** For learners in a meeting: a plain white sheet like the meeting's own whiteboard, and whatever is shown is on it. */
+  sheet?: boolean;
 }
 
 /**
@@ -93,7 +101,7 @@ interface ClassStageProps {
  * a question, the scores, or the screen that whoever is speaking shares; and, for
  * whoever runs the class, the learners' photos for as long as they want them there.
  */
-export const ClassStage: React.FC<ClassStageProps> = ({ controller, teacherName, camera, runCamera, edgeToEdge }) => {
+export const ClassStage: React.FC<ClassStageProps> = ({ controller, teacherName, camera, runCamera, edgeToEdge, flat, sheet }) => {
   const { t } = useTranslation("aiClass");
   const { state } = controller;
   const moment = stageMoment(state);
@@ -101,15 +109,17 @@ export const ClassStage: React.FC<ClassStageProps> = ({ controller, teacherName,
   const onBoard = moment === "board" && !wall;
   // A shared screen takes the board's place, except while a question or a learner's turn needs every bit of the stage.
   const shared = moment === "question" || moment === "my_turn" || moment === "settling" ? null : screenShared(controller);
-  const act = <StageAct controller={controller} teacherName={teacherName} camera={camera} runCamera={runCamera} />;
-  const blank = state.board.ops.length === 0;
+  const act = <StageAct controller={controller} teacherName={teacherName} camera={camera} runCamera={runCamera} flat={flat} sheet={sheet} />;
+  const blank = !sheet && state.board.ops.length === 0;
+  const rounded = !edgeToEdge && !sheet;
   return (
-    <div className="relative min-h-0 flex-1">
+    <div className={cn("relative min-h-0 flex-1", sheet && "overflow-hidden bg-card text-foreground")}>
       <div
         aria-hidden={!onBoard}
         className={cn(
           "h-full transition duration-base ease-out-soft",
-          edgeToEdge && "p-3 sm:p-5",
+          // The board has a least height of its own, which is more than there is here: its last line would be out of sight.
+          sheet ? "tutor-board-plain" : edgeToEdge && (flat ? "p-2 [&_.tutor-board]:!min-h-0" : "p-3 sm:p-5"),
           onBoard ? "opacity-100" : "invisible scale-95 opacity-0",
         )}
       >
@@ -121,12 +131,12 @@ export const ClassStage: React.FC<ClassStageProps> = ({ controller, teacherName,
         )}
       </div>
       {!onBoard && !wall && (
-        <div className={cn("absolute inset-0 overflow-y-auto bg-primary-50", !edgeToEdge && "rounded-2xl")}>
-          <div className="flex min-h-full flex-col justify-center p-4 sm:p-6 lg:px-10">{act}</div>
+        <div className={cn("absolute inset-0 overflow-y-auto", sheet ? "bg-card" : "bg-primary-50", rounded && "rounded-2xl")}>
+          <div className={cn("flex min-h-full flex-col justify-center", flat ? "px-3 py-1" : "p-4 sm:p-6 lg:px-10")}>{act}</div>
         </div>
       )}
-      {shared && !wall && <ScreenStage controller={controller} shared={shared} rounded={!edgeToEdge} />}
-      {wall && <ClassWall controller={controller} rounded={!edgeToEdge} />}
+      {shared && !wall && <ScreenStage controller={controller} shared={shared} rounded={rounded} />}
+      {wall && <ClassWall controller={controller} rounded={rounded} />}
       <FloatingReactions bursts={state.reactions} />
       <StageCover controller={controller} />
     </div>

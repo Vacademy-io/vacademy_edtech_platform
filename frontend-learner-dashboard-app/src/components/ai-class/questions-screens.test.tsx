@@ -100,7 +100,7 @@ describe("learners' questions on the screen", () => {
 
     it("shows the answer with who gave it and where it is from, and takes a 'still not clear' once", () => {
       ask(state({ written: true }, mine(1, { answer: "Blue light scatters most.", by: "ai", part: "Light", more: true })));
-      for (const said of ["Question 1?", "Riya, AI teacher", "Blue light scatters most.", "From: Light"]) expect(text()).toContain(said);
+      for (const said of ["Question 1?", "Riya (AI)", "Blue light scatters most.", "From: Light"]) expect(text()).toContain(said);
       expect(calls.readAnswer).toHaveBeenCalledWith("d1"); // it is on their screen
       press(en.doubts.own.again);
       expect(calls.askAgain).toHaveBeenCalledWith("d1");
@@ -385,7 +385,7 @@ describe("learners' questions on the screen", () => {
 
     it("keeps a private reply shut on a screen they share in a meeting, and counts nothing as read there or behind a closed panel", () => {
       const s = state({ written: true }, mine(1, { ...care, answer: "Stay after the class.", by: "staff", name: "Omar" }), mine(2, { answer: "Because.", by: "ai" }));
-      const at = (over: object) => controller(s, {}, { meeting: { mic: false, sharing: false, visible: true, main: false, ...over } });
+      const at = (over: object) => controller(s, {}, { meeting: { mic: false, sharing: false, visible: true, main: false, lent: false, ...over } });
       const page = (over: object) => show(<DoubtsPanel controller={at(over)} teacherName="Riya" draft={{ text: "", spoken: false }} setDraft={() => undefined} />);
       const strips = (over: object) => {
         show(<NoticeStrips controller={at(over)} onLook={() => undefined} />);
@@ -1001,7 +1001,7 @@ describe("learners' questions on the screen", () => {
       expect(text()).toContain(en.notice.replyBack);
       press(en.notice.show);
       expect(onLook).toHaveBeenCalledWith("d1");
-      show(<Class there meeting={{ mic: false, sharing: false, visible: false, main: false }} />); // not seen behind a closed panel in a meeting
+      show(<Class there meeting={{ mic: false, sharing: false, visible: false, main: false, lent: false, closable: false, hand: null, backdrop: null }} />); // not seen behind a closed panel in a meeting
       show(<Class there={false} />);
       later(1_300);
       expect(text()).toContain(en.notice.replyBack);
@@ -1680,7 +1680,7 @@ describe("learners' questions on the screen", () => {
       expect(text()).toContain(en.assist.doubts.settled);
       expect(text()).not.toContain("It is 8.9.");
       press("Answered in writing (1)");
-      expect(text()).toContain("Riya, AI teacher");
+      expect(text()).toContain("Riya (AI)");
       press(en.assist.doubts.correct);
       type("It is 9.8.");
       press("Send to 1 learner");
@@ -1730,7 +1730,7 @@ describe("learners' questions on the screen", () => {
       const at = (sharing: boolean) =>
         show(<ClassSummaryCard controller={controller(state({}), {}, {
           summary: summary({ learners, doubts: [{ ...asked, id: "1", text: "Kept one", held: true }] }), summaryStatus: "ready", retry: () => undefined,
-          meeting: { mic: false, sharing, visible: true, main: false },
+          meeting: { mic: false, sharing, visible: true, main: false, lent: false },
         })} />);
       at(false);
       for (const known of ["Bela Rao", "Kept one", "Priya"]) expect(text()).toContain(known);
@@ -1755,7 +1755,7 @@ describe("learners' questions on the screen", () => {
       expect(text().indexOf(en.summary.private.open)).toBeLessThan(text().indexOf(en.summary.length));
       press(en.notice.read);
       expect((await heldBy())?.querySelector("[aria-live]")?.textContent).toBe("Somebody hits meAmit wrote this");
-      for (const said of [en.summary.private.open, en.summary.kept, "Still not clear after this answer: It falls.", "Seen by all", "Riya, AI teacher9.8", "Asha answered1.6"]) {
+      for (const said of [en.summary.private.open, en.summary.kept, "Still not clear after this answer: It falls.", "Seen by all", "Riya (AI)9.8", "Asha answered1.6"]) {
         expect(text()).toContain(said);
       }
       expect(text()).not.toContain(en.summary.openNone);
@@ -1869,8 +1869,8 @@ describe("learners' questions on the screen", () => {
         ] },
       };
       show(<EndReport controller={controller(s, {}, { reportStatus: "ready", door: null, role: "learner", myName: "Priya", summaryStatus: "none" })} onExit={() => undefined} />);
-      for (const said of [en.end.asked, "What is g?", "Riya, AI teacher9.8", `And here?${en.doubts.own.aloud}`, `Why?${en.end.askedOpen}`]) expect(text()).toContain(said);
-      expect(text()).toContain(`On the moon?Riya, AI teacher1.6${en.end.askedAgain}`);
+      for (const said of [en.end.asked, "What is g?", "Riya (AI)9.8", `And here?${en.doubts.own.aloud}`, `Why?${en.end.askedOpen}`]) expect(text()).toContain(said);
+      expect(text()).toContain(`On the moon?Riya (AI)1.6${en.end.askedAgain}`);
     });
   });
 });

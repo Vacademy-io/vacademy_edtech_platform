@@ -10,6 +10,10 @@
  * - she teaches: she has the main part of the meeting. A shared screen goes
  *   over her, and she is back when it ends. BBB draws no whiteboard under her
  *   there, so whenever a person has the class the page goes to the side.
+ *   BBB's own button for raising a hand is the one for her.
+ *
+ * For learners none of it is called an AI teacher: they have a class like any
+ * other, with her name in it and one small sign of what she is.
  *
  * The messages between page and meeting are described in
  * frontend-learner-dashboard-app/src/lib/ai-class/meeting.ts: change both together.
@@ -23,11 +27,12 @@ import {
   GenericContentSidekickArea,
   IntlLocaleUiDataNames,
   LayoutPresentationAreaUiDataNames,
+  UserListUiDataNames,
   type GenericContentInterface,
   type PluginApi,
 } from "bigbluebutton-html-plugin-sdk";
-import { ClassFrame, type MeetingWord } from "./frame";
-import { badge, follow, NOTHING_YET, passFrom, wording, type News, type Pass, type Story, type Where } from "./plan";
+import { ClassFrame, HANDHELD, isHandheld, isPhone, PHONE, type Heard, type MeetingWord } from "./frame";
+import { badge, folds, follow, NOTHING_YET, passFrom, theirs, wording, type Pass, type Story, type Where } from "./plan";
 
 /**
  * Nothing here may reach BBB: an uncaught error is caught by the client's
@@ -81,6 +86,21 @@ const SCREEN_SUBSCRIPTION = `subscription VacademyAiClassScreen {
   }
 }`;
 
+const HAND_SUBSCRIPTION = `subscription VacademyAiClassHand {
+  user_current {
+    userId
+    raiseHand
+  }
+}`;
+
+/** BBB's own, for the same button. */
+const SET_HAND = `mutation VacademyAiClassSetHand($userId: String!, $raiseHand: Boolean!) {
+  userSetRaiseHand(userId: $userId, raiseHand: $raiseHand)
+}`;
+
+interface HandResult {
+  user_current: { userId: string; raiseHand: boolean }[];
+}
 interface SelfResult {
   user_current: { presenter: boolean; voice: { joined: boolean; muted: boolean; listenOnly: boolean } | null }[];
 }
@@ -102,6 +122,31 @@ function Word({ api, onWord }: { api: PluginApi; onWord: (word: OwnWord) => void
   useEffect(() => {
     if (known) onWord({ mic, sharing });
   }, [onWord, known, mic, sharing]);
+  return null;
+}
+
+interface HandProps {
+  api: PluginApi;
+  /** Null = it cannot be told, or not be taken down from here: the page has to have a button of its own. */
+  onHand: (up: boolean | null) => void;
+  /** Where the way to take it down is put. */
+  lower: { current: () => void };
+}
+
+/** For learners of a class she gives: the hand they raise with BBB's own button. */
+function Hand({ api, onHand, lower }: HandProps) {
+  const self = api.useCustomSubscription?.<HandResult>(HAND_SUBSCRIPTION)?.data?.user_current?.[0];
+  const [set] = api.useCustomMutation?.<{ userId: string; raiseHand: boolean }>(SET_HAND) ?? [null];
+  const [userId, up, able] = [self?.userId, self?.raiseHand, set !== null];
+  useEffect(() => {
+    lower.current = () => {
+      if (set && userId) set({ variables: { userId, raiseHand: false } });
+    };
+  });
+  // (A reconnect brings nothing for a moment: their hand is as it was.)
+  useEffect(() => {
+    if (typeof up === "boolean") onHand(able ? up : null);
+  }, [onHand, up, able]);
   return null;
 }
 
@@ -130,15 +175,25 @@ function Leftover({ api, onFound }: { api: PluginApi; onFound: () => void }) {
   return null;
 }
 
-/** BBB's own limit for a phone (`smallOnly`). */
-const isPhone = (): boolean => window.matchMedia("(max-width: 40em)").matches;
+/** Stays right when the phone is turned, or a window made smaller. */
+function useWindowIs(query: string): boolean {
+  const [is, setIs] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const list = window.matchMedia(query);
+    const changed = () => setIs(list.matches);
+    changed();
+    list.addEventListener("change", changed);
+    return () => list.removeEventListener("change", changed);
+  }, [query]);
+  return is;
+}
 
-/** On a phone the side menu is closed: a way to her that is always there. */
-function PhoneButton({ label, count, onOpen }: { label: string; count: string | null; onOpen: () => void }) {
+/** On a phone the side menu is closed, or closes with her panel: a way to her that is there all the same. */
+function PhoneButton({ label, name, count, onOpen }: { label: string; name: string; count: string | null; onOpen: () => void }) {
   return (
     <button
       type="button"
-      aria-label={count ? `${label} (${count})` : label}
+      aria-label={count ? `${name} (${count})` : name}
       onClick={onOpen}
       style={{
         position: "fixed", right: 12, bottom: 84, zIndex: 20, minWidth: 48, height: 48, padding: "0 14px", borderRadius: 24, border: 0,
@@ -166,8 +221,23 @@ const rootOver = (frame: ClassFrame, where: Where) => (element: HTMLElement): Re
   return { render() {}, unmount: () => attempt("leaving", () => frame.leave(element)) } as unknown as ReactDOM.Root;
 };
 
-function InMeeting({ api, pass, locale, asked }: { api: PluginApi; pass: Pass; locale: string | undefined; /** Their microphone and screen matter. */ asked: boolean }) {
-  const { name, section } = wording(locale);
+interface InMeetingProps {
+  api: PluginApi;
+  pass: Pass;
+  locale: string | undefined;
+  /** They run the class. */
+  staff: boolean;
+  /** Their microphone and screen matter. */
+  asked: boolean;
+}
+
+function InMeeting({ api, pass, locale, staff, asked }: InMeetingProps) {
+  const [over, setOver] = useState(false);
+  const names = wording(locale, staff, over);
+  const { name, short } = names;
+  const called = useRef(names);
+  called.current = names;
+  const [handheld, upright] = [useWindowIs(HANDHELD), useWindowIs(PHONE)];
   const frame = useRef<ClassFrame | null>(null);
   const [waiting, setWaiting] = useState(0);
   const [where, setWhere] = useState<Where | null>(null);
@@ -175,8 +245,17 @@ function InMeeting({ api, pass, locale, asked }: { api: PluginApi; pass: Pass; l
   const [seen, setSeen] = useState<Where | null>(null);
   const seenNow = useRef<Where | null>(null);
   const story = useRef<Story>(NOTHING_YET);
+  const lower = useRef<() => void>(() => undefined);
   /** Which menu entry is there. BBB opens a panel only as its entry first appears: opening again = a new entry. */
   const entry = useRef(0);
+  /** The meeting's side menu is open. (Of a closed one BBB says nothing until it has been open.) */
+  const menu = api.useUiData?.(UserListUiDataNames.USER_LIST_IS_OPEN, { value: false })?.value === true;
+  const menuNow = useRef(menu);
+  menuNow.current = menu;
+  const openedForIt = useRef(false);
+  useEffect(() => {
+    if (!menu) openedForIt.current = false;
+  }, [menu]);
 
   const panel = useMemo(() => {
     let contents: Partial<Record<Where, (element: HTMLElement) => ReactDOM.Root>> = {};
@@ -195,7 +274,8 @@ function InMeeting({ api, pass, locale, asked }: { api: PluginApi; pass: Pass; l
         place === "main"
           ? new GenericContentMainArea({ id: STAGE, contentFunction: content, dataTest: "vacademyAiClassStage" })
           : new GenericContentSidekickArea({
-              id: id(), contentFunction: content, name, section, buttonIcon: "user", open, dataTest: "vacademyAiClassPanel",
+              id: id(), contentFunction: content, name: called.current.name, section: called.current.section, buttonIcon: "user", open,
+              dataTest: "vacademyAiClassPanel",
             }),
       ]);
     };
@@ -224,8 +304,11 @@ function InMeeting({ api, pass, locale, asked }: { api: PluginApi; pass: Pass; l
         }
         entry.current += 1;
         put(place, true);
+        if (!menuNow.current) openedForIt.current = true;
         attempt("opening the menu", () => api.uiCommands?.sidekickOptionsContainer.open());
       },
+      /** The side menu goes, and with it whichever panel is open. */
+      close: () => api.uiCommands?.sidekickOptionsContainer.close(),
       mark: (count: string | null) => {
         const options = api.uiCommands?.sidekickArea?.options;
         if (count) options?.setMenuBadge(id(), count);
@@ -236,30 +319,56 @@ function InMeeting({ api, pass, locale, asked }: { api: PluginApi; pass: Pass; l
         show([]);
       },
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api]);
 
   useEffect(() => {
-    const heard = (news: News) => {
+    const news: Heard["news"] = (news) => {
       const before = story.current.where;
-      const does = follow(story.current, news, { mode: pass.mode, visible: before !== null && seenNow.current === before, phone: isPhone() });
+      const does = follow(story.current, news, { mode: pass.mode, visible: before !== null && seenNow.current === before, phone: isHandheld() });
       story.current = does.story;
       const now = does.story.where;
       attempt("showing", () => {
         if (before === "main" && now !== "main") attempt("unfolding", panel.unfold);
+        if (before === "side" && now !== "side") {
+          if (folds({ panelOpen: seenNow.current === "side", openedForIt: openedForIt.current, phone: isPhone() })) attempt("folding the menu", panel.close);
+          openedForIt.current = false; // one that stays is theirs from now on
+        }
         if (now === null) {
           if (before !== null) panel.clear();
         } else if (does.open) panel.open(now);
         else if (now !== before) panel.put(now, false);
+        else if (does.close) {
+          panel.close();
+          // Its place is there for a moment longer. What comes now opens it again all the same.
+          seenNow.current = null;
+        }
       });
+      frame.current?.tell({ lent: does.story.lent });
       setWhere(now);
       setWaiting(news.waiting);
+      if (news.stage !== "loading") setOver(news.stage === "over");
     };
-    const saw = (at: Where | null) => {
+    const seen: Heard["seen"] = (at) => {
+      // Closed while it was lent: opened again it is because they want it.
+      if (at === null && seenNow.current === "side") {
+        story.current = theirs(story.current);
+        frame.current?.tell({ lent: story.current.lent });
+        // Held upright a phone has the menu under the panel, over all of the class: they want that back, not a menu they never opened.
+        if (story.current.where === "side" && openedForIt.current && isPhone()) attempt("folding the menu", panel.close);
+      }
       seenNow.current = at;
       setSeen(at);
     };
-    const mine = new ClassFrame(pass, name, heard, saw);
+    const close = () =>
+      attempt("closing", () => {
+        if (story.current.where !== "side") return;
+        story.current = theirs(story.current);
+        frame.current?.tell({ lent: story.current.lent });
+        panel.close();
+        seenNow.current = null;
+      });
+    // (The title is for whoever has the page read aloud: a changed language does not start the class anew for it.)
+    const mine = new ClassFrame(pass, called.current.section, { news, seen, close, lower: () => attempt("lowering the hand", () => lower.current()) });
     frame.current = mine;
     return () => {
       mine.dispose();
@@ -267,9 +376,12 @@ function InMeeting({ api, pass, locale, asked }: { api: PluginApi; pass: Pass; l
       story.current = NOTHING_YET;
       attempt("clearing", panel.clear);
     };
-    // The name is only the frame's title: a changed language does not start the class anew.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pass, panel]);
+
+  // The meeting may tell its language late, or change it; and the class ends.
+  useEffect(() => {
+    if (story.current.where === "side") attempt("naming", () => panel.put("side", false));
+  }, [name, panel]);
 
   const beside = where === "side";
   const open = beside && seen === "side";
@@ -278,6 +390,8 @@ function InMeeting({ api, pass, locale, asked }: { api: PluginApi; pass: Pass; l
     if (open) attempt("settling", () => panel.put("side", false));
   }, [open, panel]);
 
+  // Held upright the menu, or the chat out of it, has the whole screen: her entry is in it, and a button over it in the way.
+  const button = beside && !open && handheld && !(upright && menu);
   const count = open ? null : badge(waiting);
   useEffect(() => {
     if (!beside) return undefined;
@@ -288,12 +402,14 @@ function InMeeting({ api, pass, locale, asked }: { api: PluginApi; pass: Pass; l
     return () => window.clearInterval(again);
   }, [beside, count, panel]);
 
-  const onWord = useMemo(() => (word: OwnWord) => frame.current?.tell(word), []);
+  const onWord = useMemo(() => (word: Partial<MeetingWord>) => frame.current?.tell(word), []);
+  const onHand = useMemo(() => (hand: boolean | null) => onWord({ hand }), [onWord]);
   return (
     <>
       {asked && <Word api={api} onWord={onWord} />}
+      {!staff && pass.mode === "ai" && <Hand api={api} onHand={onHand} lower={lower} />}
       {pass.mode === "ai" && where !== "main" && <Leftover api={api} onFound={panel.sweep} />}
-      {beside && !open && isPhone() && <PhoneButton label={name} count={count} onOpen={() => panel.open("side")} />}
+      {button && <PhoneButton label={short} name={name} count={count} onOpen={() => panel.open("side")} />}
     </>
   );
 }
@@ -309,11 +425,14 @@ function AiClassPlugin({ uuid, pluginName }: { uuid: string; pluginName: string 
   // Latched: a reconnect that briefly brings no data must not throw the person out of the class.
   const latched = useRef<Pass | null>(null);
   if (!latched.current) latched.current = passFrom(metadata?.data?.user_metadata);
+  // Who they were when they came in: so does their ticket have it.
+  const staff = useRef<boolean | null>(null);
+  if (staff.current === null && user?.data?.role) staff.current = user.data.role === "MODERATOR";
   // Also a learner who was made presenter: what is private on the page must not be on a screen that they share.
   const asked = useRef(false);
   if (user?.data?.role === "MODERATOR" || user?.data?.presenter) asked.current = true;
-  if (over || !latched.current) return null;
-  return <InMeeting api={api} pass={latched.current} locale={locale} asked={asked.current} />;
+  if (over || !latched.current || staff.current === null) return null;
+  return <InMeeting api={api} pass={latched.current} locale={locale} staff={staff.current} asked={asked.current} />;
 }
 
 const uuid = document.currentScript?.getAttribute("uuid");

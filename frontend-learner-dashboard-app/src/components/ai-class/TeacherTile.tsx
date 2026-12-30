@@ -17,6 +17,29 @@ export const SpeakingBars: React.FC<{ on: boolean }> = ({ on }) => (
   </span>
 );
 
+/**
+ * Her moving face when there is one, and what stands in for it until it is
+ * drawn or when it is not. The face gets its place as soon as it is on its way
+ * (it is only made once it has a place with a size).
+ */
+export const TeacherFace: React.FC<{ face: AiClassController["face"]; children: React.ReactNode }> = ({ face, children }) => {
+  const { mount, status } = face;
+  const box = useRef<HTMLDivElement>(null);
+  const wanted = status === "loading" || status === "drawn";
+  const drawn = status === "drawn";
+  useEffect(() => {
+    if (!wanted) return;
+    mount(box.current);
+    return () => mount(null);
+  }, [wanted, mount]);
+  return (
+    <>
+      <div ref={box} className={cn("absolute inset-0 transition-opacity duration-slow", drawn ? "opacity-100" : "opacity-0")} aria-hidden="true" />
+      {!drawn && <div className="absolute inset-0 grid place-items-center">{children}</div>}
+    </>
+  );
+};
+
 interface TeacherTileProps {
   controller: Pick<AiClassController, "face" | "details" | "teacherSpeaking">;
   teacherName: string;
@@ -25,23 +48,10 @@ interface TeacherTileProps {
   className?: string;
 }
 
-/**
- * The teacher: her moving face when there is one, her picture until it is
- * drawn or when it is not. The face gets its place as soon as it is on its way
- * (it is only made once it has a place with a size).
- */
+/** The teacher in the class's own screen: her face or her picture, with a green edge while she speaks. */
 export const TeacherTile: React.FC<TeacherTileProps> = ({ controller, teacherName, size, className }) => {
   const { t } = useTranslation("aiClass");
   const { face, details, teacherSpeaking } = controller;
-  const { mount } = face;
-  const box = useRef<HTMLDivElement>(null);
-  const wanted = face.status === "loading" || face.status === "drawn";
-  const drawn = face.status === "drawn";
-  useEffect(() => {
-    if (!wanted) return;
-    mount(box.current);
-    return () => mount(null);
-  }, [wanted, mount]);
   const wide = size === "wide";
   return (
     <div
@@ -52,16 +62,13 @@ export const TeacherTile: React.FC<TeacherTileProps> = ({ controller, teacherNam
         className,
       )}
     >
-      <div ref={box} className={cn("absolute inset-0 transition-opacity duration-slow", drawn ? "opacity-100" : "opacity-0")} aria-hidden="true" />
-      {!drawn && (
-        <div className="absolute inset-0 grid place-items-center">
-          <TeacherAvatar
-            fileId={details?.teacherAvatarFileId}
-            name={teacherName}
-            className={wide ? "size-24" : size === "tiny" ? "size-8" : "size-12 sm:size-16"}
-          />
-        </div>
-      )}
+      <TeacherFace face={face}>
+        <TeacherAvatar
+          fileId={details?.teacherAvatarFileId}
+          name={teacherName}
+          className={wide ? "size-24" : size === "tiny" ? "size-8" : "size-12 sm:size-16"}
+        />
+      </TeacherFace>
       {wide && (
         <p className="absolute bottom-2 start-2 flex max-w-pct-90 items-center gap-2 rounded-full bg-card px-3 py-1 text-caption font-semibold text-foreground shadow-sm">
           <SpeakingBars on={teacherSpeaking} />

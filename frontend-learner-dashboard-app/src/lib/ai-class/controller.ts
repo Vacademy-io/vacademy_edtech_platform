@@ -83,6 +83,14 @@ export interface ClassMeeting {
   visible: boolean;
   /** It lies over the meeting's main part, where a shared screen or the whiteboard would be. */
   main: boolean;
+  /** The meeting put it over a phone's whole screen, the whiteboard included: this person did not ask for it. */
+  lent: boolean;
+  /** On a phone held sideways it lies over all of the meeting, its way to close a panel too: the page has one of its own. */
+  closable: boolean;
+  /** Their hand is up there, raised with the meeting's own button. Null = it does not tell: this page has the button. */
+  hand: boolean | null;
+  /** The colour behind the meeting's pictures and whiteboard, when it is a dark one: the page has the same. */
+  backdrop: string | null;
 }
 
 export interface ClassDoor {
@@ -121,6 +129,10 @@ export interface ClassFaceView {
 /** The microphone can be offered: the class has begun (the server takes no recording before) and voice answers are left. */
 export const canSpeak = (controller: Pick<AiClassController, "voiceLeft" | "state">): boolean =>
   controller.voiceLeft && controller.state.snapshotSeen && controller.state.phase !== "lobby" && controller.state.phase !== "ended";
+
+/** Whoever runs the class or looks in on it: not one of its learners. */
+export const isStaff = ({ role, state }: Pick<AiClassController, "role" | "state">): boolean =>
+  role === "staff" || role === "assistant" || state.staff;
 
 /** In a meeting this page may be behind a closed panel, where it keeps its place and size: nothing on it is seen then. */
 export const inView = ({ meeting }: Pick<AiClassController, "meeting">): boolean => !meeting || meeting.visible;

@@ -1,15 +1,14 @@
-import { useState } from "react";
-import { HourglassMedium, Play, SpeakerHigh, UsersThree } from "@phosphor-icons/react";
+import { HourglassMedium, Play, UsersThree } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
 import { MyButton } from "@/components/design-system/button";
 import type { AiClassController } from "@/lib/ai-class/controller";
 
-import { playChime } from "./chime";
 import { countdown } from "./format";
 import { startClass } from "./go-live";
 import { NamesHere } from "./NamesHere";
 import { OwnCameraTile } from "./OwnCameraTile";
+import { SoundTest } from "./SoundTest";
 import { useNumbers } from "./use-numbers";
 import type { OwnCamera } from "./use-own-camera";
 import { useServerClock } from "./use-server-clock";
@@ -24,7 +23,6 @@ export const LobbyCard: React.FC<{
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
   const { state, details, serverNow } = controller;
-  const [played, setPlayed] = useState(false);
   const now = useServerClock(serverNow);
   const msLeft = state.startsAtMs === null ? 0 : state.startsAtMs - now;
   return (
@@ -56,23 +54,7 @@ export const LobbyCard: React.FC<{
             {t(state.led && !controller.meeting ? "assist.lead.start" : "assist.start")}
           </MyButton>
         )}
-        <MyButton
-          type="button"
-          buttonType="secondary"
-          className="min-h-11 w-full gap-2"
-          onClick={() => {
-            void controller.unblockSound();
-            void playChime().then(setPlayed);
-          }}
-        >
-          <SpeakerHigh size={18} />
-          {t("lobby.testSound")}
-        </MyButton>
-        {played && (
-          <p role="status" className="text-caption text-muted-foreground">
-            {t("lobby.soundPlayed")}
-          </p>
-        )}
+        <SoundTest controller={controller} className="w-full" />
         {camera && <OwnCameraTile camera={camera} />}
       </div>
       {!state.assistant && <NamesHere controller={controller} className="w-full" />}

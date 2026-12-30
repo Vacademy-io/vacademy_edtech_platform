@@ -2,12 +2,12 @@ import { useState } from "react";
 import { CaretDown, CaretUp, ChalkboardTeacher, Question } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
-import { MyButton } from "@/components/design-system/button";
 import type { AiClassController } from "@/lib/ai-class/controller";
 import type { OutlineStep } from "@/lib/ai-class/protocol";
 import { cn } from "@/lib/utils";
 
 import { lessonTopics } from "./lesson-topics";
+import { PanelButton } from "./PanelButton";
 import { useNumbers } from "./use-numbers";
 
 type Place = [topic: number, step: number | null];
@@ -59,35 +59,35 @@ export const LessonSteps: React.FC<LessonStepsProps> = ({ controller, lobby, onP
           {status && <p className="text-caption text-muted-foreground">{status}</p>}
         </div>
         {calls ? (
-          <div className="flex shrink-0 gap-2">
-            <MyButton
+          <div className="flex flex-wrap gap-2">
+            <PanelButton
               type="button" buttonType="secondary" scale="small" disable={busy || lobby}
               aria-label={t("assist.outline.explainName", { title })}
               onClick={() => assist.call("step", ti, step.i)} className="min-h-11 min-w-0 gap-1"
             >
               <ChalkboardTeacher size={16} />
               {t("assist.outline.explain")}
-            </MyButton>
+            </PanelButton>
             {step.quiz && (
-              <MyButton
+              <PanelButton
                 type="button" buttonType="secondary" scale="small" disable={busy || lobby}
                 aria-label={t("assist.outline.quizName", { title })}
                 onClick={() => assist.call("quiz", ti, step.i)} className="min-h-11 min-w-0 gap-1"
               >
                 <Question size={16} />
                 {t("assist.outline.quiz")}
-              </MyButton>
+              </PanelButton>
             )}
           </div>
         ) : (
           (!chosen || onPick) && (
-            <MyButton
+            <PanelButton
               type="button" buttonType="secondary" scale="small" disable={over}
               aria-label={t("assist.outline.fromHereName", { title })}
               onClick={() => go(ti, step.i)} className="min-h-11 shrink-0"
             >
               {t("assist.outline.fromHere")}
-            </MyButton>
+            </PanelButton>
           )
         )}
       </li>
@@ -127,33 +127,33 @@ export const LessonSteps: React.FC<LessonStepsProps> = ({ controller, lobby, onP
                   {status && <p className="text-caption text-muted-foreground">{status}</p>}
                 </div>
                 {!stepped && !chosen && (
-                  <MyButton
+                  <PanelButton
                     type="button" buttonType="secondary" scale="small" disable={over} onClick={() => go(i)} className="min-h-11 shrink-0"
                   >
                     {t(current ? "assist.outline.again" : "assist.outline.go")}
-                  </MyButton>
+                  </PanelButton>
                 )}
                 {stepped && (
-                  <MyButton
+                  <PanelButton
                     type="button" buttonType="secondary" layoutVariant="icon" scale="small" aria-expanded={open}
                     aria-label={t(open ? "assist.outline.hide" : "assist.outline.show", { title })}
                     onClick={() => setOpened((was) => ({ ...was, [i]: !open }))} className="size-11 shrink-0"
                   >
                     {open ? <CaretUp size={16} /> : <CaretDown size={16} />}
-                  </MyButton>
+                  </PanelButton>
                 )}
               </div>
               {open && (
                 <>
                   <ol className="flex flex-col gap-1">{topic.steps.map((step, place) => stepRow(i, step, place))}</ol>
                   {calls && topic.steps.length > 1 && (
-                    <MyButton
+                    <PanelButton
                       type="button" buttonType="secondary" scale="small" disable={busy || lobby}
                       aria-label={t("assist.outline.wholeName", { title })}
                       onClick={() => assist.call("topic", i)} className="min-h-11 w-full"
                     >
                       {t("assist.outline.whole")}
-                    </MyButton>
+                    </PanelButton>
                   )}
                 </>
               )}

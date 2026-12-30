@@ -20,12 +20,12 @@ function inMeeting() {
 }
 
 describe("the meeting around a class page", () => {
-  it("is believed about the microphone, the shared screen and what is in view, and nobody else is", () => {
+  it("is believed about the microphone, the shared screen, the raised hand and what is in view, and nobody else is", () => {
     const { link, say } = inMeeting();
     const close = link.open();
     const listener = vi.fn();
     link.subscribe(listener);
-    const nothing = { mic: false, sharing: false, visible: false, main: false };
+    const nothing = { mic: false, sharing: false, visible: false, main: false, lent: false, closable: false, hand: null, backdrop: null };
     expect(link.now()).toEqual(nothing);
     say({ from: FROM_MEETING, mic: true, sharing: false }, { other: "window" });
     say({ from: "somebody", mic: true });
@@ -36,22 +36,56 @@ describe("the meeting around a class page", () => {
     expect(link.now()).toEqual({ ...nothing, mic: true });
     say({ from: FROM_MEETING, mic: true, sharing: false }); // the same again: nobody is woken
     expect(listener).toHaveBeenCalledTimes(1);
-    say({ from: FROM_MEETING, mic: false, sharing: false, visible: true, main: true });
-    expect(link.now()).toEqual({ ...nothing, visible: true, main: true });
+    say({ from: FROM_MEETING, mic: false, sharing: false, visible: true, main: true, lent: true, closable: true });
+    expect(link.now()).toEqual({ ...nothing, visible: true, main: true, lent: true, closable: true });
+    for (const hand of [true, false]) {
+      say({ from: FROM_MEETING, hand });
+      expect(link.now()).toEqual({ ...nothing, hand });
+    }
+    say({ from: FROM_MEETING, hand: "up" }); // it does not tell
+    expect(link.now()).toEqual(nothing);
+    say({ from: FROM_MEETING, visible: true });
     close();
     say({ from: FROM_MEETING, visible: false });
     expect(link.now().visible).toBe(true);
   });
 
+  it("lends the page its colour, when it is one that white words can be read on", () => {
+    const { link, say } = inMeeting();
+    link.open();
+    const at = (backdrop: unknown) => {
+      say({ from: FROM_MEETING, backdrop });
+      return link.now().backdrop;
+    };
+    for (const dark of ["rgb(6, 23, 42)", "rgb(0, 0, 0)", "rgb(120, 40, 60)"]) expect(at(dark)).toBe(dark);
+    for (const other of ["rgb(255, 255, 255)", "rgb(120, 120, 120)", "rgba(6, 23, 42, 0.5)", "url(x)", "rgb(6, 23, 42); color: red", "navy", 6, null]) {
+      expect(at(other)).toBeNull();
+    }
+  });
+
   it("is told how the page stands, once for each change, and nothing about anybody", () => {
     const { link, around } = inMeeting();
-    const quiet = { stage: "in", aside: false, wanted: null, waiting: 0 } as const;
+    const quiet = { stage: "in", aside: false, wanted: null, waiting: 0, done: false } as const;
     link.tell(quiet);
     link.tell({ ...quiet });
-    link.tell({ stage: "in", aside: true, wanted: "question r1", waiting: 2 });
+    link.tell({ stage: "in", aside: true, wanted: "question r1", waiting: 2, done: false });
     expect(around.postMessage.mock.calls).toEqual([
-      [{ from: FROM_PAGE, ...quiet }, "*"], [{ from: FROM_PAGE, stage: "in", aside: true, wanted: "question r1", waiting: 2 }, "*"],
+      [{ from: FROM_PAGE, ...quiet }, "*"], [{ from: FROM_PAGE, stage: "in", aside: true, wanted: "question r1", waiting: 2, done: false }, "*"],
     ]);
+  });
+
+  it("is told each time that somebody wants the page closed", () => {
+    const { link, around } = inMeeting();
+    link.close();
+    link.close();
+    expect(around.postMessage.mock.calls).toEqual([[{ from: FROM_PAGE, close: true }, "*"], [{ from: FROM_PAGE, close: true }, "*"]]);
+  });
+
+  it("is told each time that she has called somebody whose hand is up there", () => {
+    const { link, around } = inMeeting();
+    link.lowerHand();
+    link.lowerHand();
+    expect(around.postMessage.mock.calls).toEqual([[{ from: FROM_PAGE, lower: true }, "*"], [{ from: FROM_PAGE, lower: true }, "*"]]);
   });
 
   it("is not there when the page is opened by itself", () => {
@@ -59,7 +93,9 @@ describe("the meeting around a class page", () => {
     page.parent = page;
     const link = linkToMeeting(page);
     link.open();
-    expect(() => link.tell({ stage: "in", aside: false, wanted: null, waiting: 0 })).not.toThrow();
+    expect(() => link.tell({ stage: "in", aside: false, wanted: null, waiting: 0, done: false })).not.toThrow();
+    expect(() => link.close()).not.toThrow();
+    expect(() => link.lowerHand()).not.toThrow();
     expect(link.now().mic).toBe(false);
   });
 });

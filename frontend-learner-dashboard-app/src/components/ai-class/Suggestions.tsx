@@ -1,11 +1,12 @@
 import { Check, ChalkboardTeacher, Question, X } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
-import { MyButton } from "@/components/design-system/button";
 import { Switch } from "@/components/ui/switch";
 import type { AiClassController } from "@/lib/ai-class/controller";
 import type { Suggestion } from "@/lib/ai-class/protocol";
 import { cn } from "@/lib/utils";
+
+import { PanelButton } from "./PanelButton";
 
 /** There is something to show: this device can listen, or suggestions are here already. */
 export const hasSuggestions = ({ assist, state }: AiClassController): boolean =>
@@ -44,12 +45,12 @@ const Card: React.FC<{ controller: AiClassController; item: Suggestion }> = ({ c
           {quiz ? <Question size={16} className="shrink-0" aria-hidden="true" /> : <ChalkboardTeacher size={16} className="shrink-0" aria-hidden="true" />}
           {t(quiz ? "assist.suggest.quiz" : item.kind === "say" ? "assist.suggest.say" : "assist.suggest.step")}
         </p>
-        <MyButton
+        <PanelButton
           type="button" buttonType="text" scale="small" aria-label={t("assist.suggest.drop")}
           onClick={() => assist.dropSuggestion(item.id)} className="min-h-11 min-w-11 shrink-0 px-0"
         >
           <X size={16} />
-        </MyButton>
+        </PanelButton>
       </div>
       {item.kind === "quiz" ? <Quiz item={item} /> : <p className="break-words text-body font-semibold text-foreground">{item.title}</p>}
       {item.kind === "say" && <p className="break-words text-body text-foreground">{item.say}</p>}
@@ -63,9 +64,9 @@ const Card: React.FC<{ controller: AiClassController; item: Suggestion }> = ({ c
           </ul>
         </div>
       )}
-      <MyButton type="button" buttonType="secondary" disable={busy} onClick={() => assist.pickSuggestion(item.id)} className="min-h-11 w-full gap-2">
+      <PanelButton type="button" buttonType="secondary" disable={busy} onClick={() => assist.pickSuggestion(item.id)} className="min-h-11 w-full gap-2">
         {t(quiz ? "assist.suggest.ask" : "assist.suggest.explain")}
-      </MyButton>
+      </PanelButton>
     </li>
   );
 };

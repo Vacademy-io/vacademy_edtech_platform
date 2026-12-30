@@ -333,7 +333,8 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         // cameras go to the host only, and they listen (they speak to her in the class screen). As in her
         // classes on our own screen, there is no list of who else is there and no chat between them.
         boolean aiClass = aiClassPluginEnabled && BbbAiClassTokenService.modeOf(bbbCfg) != null;
-        if (aiClass && BbbAiClassTokenService.aiTeaches(bbbCfg)) {
+        boolean aiTeaches = aiClass && BbbAiClassTokenService.aiTeaches(bbbCfg);
+        if (aiTeaches) {
             webcamsOnlyForMod = true;
             disableMic = true;
             hideUserList = true;
@@ -380,8 +381,11 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
                     String.valueOf(intOrDefault(bbbCfg, "end_when_no_moderator_delay_minutes", 10)));
         }
         params.put("welcome", "");
-        BbbMeetingLayout.resolve(bbbCfg.get("default_layout"), instituteSettingJson, objectMapper)
-                .ifPresent(layout -> params.put("meetingLayout", layout));
+        Optional<String> layout = BbbMeetingLayout.resolve(bbbCfg.get("default_layout"), instituteSettingJson, objectMapper);
+        if (aiTeaches) {
+            layout = Optional.of(BbbMeetingLayout.forAiTeacher(layout));
+        }
+        layout.ifPresent(chosen -> params.put("meetingLayout", chosen));
 
         // Institute branding
         if (logoUrl != null) {
@@ -862,8 +866,17 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         // Outside the theme branch above, which only runs for institutes with a theme
         // colour. Applies to every joiner, host included (BBB 3.0 has no presenter check).
         // Never where the AI teacher gives the class: she is shown in that very place.
-        if (hideWhiteboardOnJoin && !BbbAiClassTokenService.aiOnStage(aiClassParams)) {
+        boolean aiOnStage = BbbAiClassTokenService.aiOnStage(aiClassParams);
+        if (hideWhiteboardOnJoin && !aiOnStage) {
             params.put("userdata-bbb_hide_presentation_on_join", "true");
+        }
+        if (aiOnStage) {
+            // She has the room: the chat, which is closed to learners in her classes, does not stand open beside
+            // her, nor does the list of people, in which a learner finds only the host and themselves.
+            params.put("userdata-bbb_show_public_chat_on_login", "false");
+            if (!"MODERATOR".equalsIgnoreCase(role)) {
+                params.put("userdata-bbb_show_participants_on_login", "false");
+            }
         }
 
         // Activeness plugin metadata — deliberately outside the theme branch above, which

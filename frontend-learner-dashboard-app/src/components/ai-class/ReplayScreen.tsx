@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { ClassHeader } from "./ClassHeader";
 import { ClassStage } from "./ClassStage";
 import { countdown } from "./format";
-import { Caption } from "./LiveClass";
+import { Caption } from "./Caption";
 import { Scores } from "./Scores";
 import { screenShared } from "./ScreenStage";
 import { speakerSeen, SpeakerTile, TeacherSpot, useSpeakerName } from "./SpeakerTile";

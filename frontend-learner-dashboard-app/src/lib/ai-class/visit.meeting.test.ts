@@ -58,7 +58,7 @@ describe("staff in a class given inside a meeting", () => {
     vi.useFakeTimers({ now: doors.server_ms });
     vi.spyOn(Math, "random").mockReturnValue(0);
     keepListening("s1", false);
-    [sent, seq, word, told, unsubscribed, mics, heard] = [[], 50, { mic: false, sharing: false, visible: true, main: false }, () => undefined, 0, [], []];
+    [sent, seq, word, told, unsubscribed, mics, heard] = [[], 50, { mic: false, sharing: false, visible: true, main: false, lent: false, closable: false, hand: null, backdrop: null }, () => undefined, 0, [], []];
     openMic = vi.fn(async () => {
       const track = { readyState: "live", stop: vi.fn(() => void (track.readyState = "ended")) };
       mics.push(track);
@@ -99,9 +99,9 @@ describe("staff in a class given inside a meeting", () => {
   it("knows what kind of class it is, and how this person stands in the meeting", async () => {
     await comeIn();
     expect(now().details).toMatchObject({ led: true, bare: true });
-    expect(now().meeting).toEqual({ mic: false, sharing: false, visible: true, main: false });
+    expect(now().meeting).toEqual({ mic: false, sharing: false, visible: true, main: false, lent: false, closable: false, hand: null, backdrop: null });
     say({ mic: true, sharing: true });
-    expect(now().meeting).toEqual({ mic: true, sharing: true, visible: true, main: false });
+    expect(now().meeting).toEqual({ mic: true, sharing: true, visible: true, main: false, lent: false, closable: false, hand: null, backdrop: null });
     visit.stop();
     expect(unsubscribed).toBe(1);
   });

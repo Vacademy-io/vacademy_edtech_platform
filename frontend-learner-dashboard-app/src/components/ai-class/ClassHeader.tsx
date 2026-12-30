@@ -2,6 +2,7 @@ import { Fire, Record, Star, UsersThree } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
 import type { AiClassController } from "@/lib/ai-class/controller";
+import { cn } from "@/lib/utils";
 
 import { DeviceCheck } from "./DeviceCheck";
 import { useNumbers } from "./use-numbers";
@@ -10,7 +11,7 @@ import { useNumbers } from "./use-numbers";
 export const ClassHeader: React.FC<{ controller: AiClassController; cameraInUse?: boolean; replay?: boolean; children?: React.ReactNode }> = ({ controller, cameraInUse, replay, children }) => {
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
-  const { state, details } = controller;
+  const { state, details, meeting } = controller;
   const { progress, you, people, phase } = state;
   const title = details?.title ?? state.info?.title ?? "";
   const topic = progress && phase !== "lobby"
@@ -18,9 +19,10 @@ export const ClassHeader: React.FC<{ controller: AiClassController; cameraInUse?
     : null;
   return (
     <header className="shrink-0 border-b border-border bg-card pt-safe">
-      <div className="flex min-h-14 items-center gap-3 px-3 sm:px-5">
+      <div className={cn("flex items-center gap-3 px-3 sm:px-5", meeting ? "min-h-11" : "min-h-14")}>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-body font-semibold text-foreground sm:text-subtitle sm:font-semibold">{title}</h1>
+          {/* A meeting has the name of the class above it already, and little height for one more line. */}
+          <h1 className={cn("truncate text-body font-semibold text-foreground sm:text-subtitle sm:font-semibold", meeting && topic && "sr-only")}>{title}</h1>
           {topic && <p className="truncate text-caption text-muted-foreground sm:text-body">{topic}</p>}
         </div>
         {you && you.streak > 1 && (
@@ -74,7 +76,7 @@ export const ClassHeader: React.FC<{ controller: AiClassController; cameraInUse?
           style={{ width: `${progress?.percent ?? 0}%` }}
         />
       </div>
-      {state.staff && <p className="bg-info-50 px-4 py-1 text-center text-caption text-foreground">{t(state.assistant ? "header.assistant" : "header.staff")}</p>}
+      {state.staff && !meeting && <p className="bg-info-50 px-4 py-1 text-center text-caption text-foreground">{t(state.assistant ? "header.assistant" : "header.staff")}</p>}
     </header>
   );
 };

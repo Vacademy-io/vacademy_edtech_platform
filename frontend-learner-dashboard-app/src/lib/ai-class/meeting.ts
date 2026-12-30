@@ -6,8 +6,8 @@
  * - the page says how it stands (`MeetingNews`): nothing about anybody, so it
  *   does not matter who else could read it;
  * - the meeting says how it is there for this person: their microphone, their
- *   shared screen, and where and whether the page is in view (`ClassMeeting`).
- *   Only the window around the page is listened to.
+ *   shared screen, their raised hand, and where and whether the page is in view
+ *   (`ClassMeeting`). Only the window around the page is listened to.
  *
  * The other side is the BBB plugin `vacademy-ai-class`
  * (bigbluebutton-server/plugins-src/vacademy-ai-class): change both together.
@@ -34,16 +34,35 @@ export interface MeetingNews {
   wanted: string | null;
   /** So many things wait to be read or answered. */
   waiting: number;
+  /** What the meeting put this page over a phone's screen for (`lent`) is done: the screen goes back to the meeting. */
+  done: boolean;
 }
 
-/** Until the meeting has said anything, nobody sees this page. */
-const NOTHING_SAID: ClassMeeting = { mic: false, sharing: false, visible: false, main: false };
-const WORDS = Object.keys(NOTHING_SAID) as (keyof ClassMeeting)[];
+const yes = (said: unknown): boolean => said === true;
+
+/** A colour as a browser writes it, and only one that white words can be read on. */
+function dark(said: unknown): string | null {
+  const parts = typeof said === "string" ? /^rgb\((\d{1,3}), (\d{1,3}), (\d{1,3})\)$/.exec(said) : null;
+  if (!parts) return null;
+  const [r = 255, g = 255, b = 255] = parts.slice(1).map(Number);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b <= 64 ? `rgb(${r}, ${g}, ${b})` : null;
+}
+
+/** How each word of the meeting is read. Until it has said anything, nobody sees this page. */
+const WORDS: { [Key in keyof ClassMeeting]: (said: unknown) => ClassMeeting[Key] } = {
+  mic: yes, sharing: yes, visible: yes, main: yes, lent: yes, closable: yes, hand: (said) => (typeof said === "boolean" ? said : null), backdrop: dark,
+};
+const read = (said: Partial<Record<keyof ClassMeeting, unknown>>): ClassMeeting =>
+  Object.fromEntries(Object.entries(WORDS).map(([key, as]) => [key, as(said[key as keyof ClassMeeting])])) as unknown as ClassMeeting;
 
 export interface MeetingLink {
   now(): ClassMeeting;
   subscribe(listener: () => void): () => void;
   tell(news: MeetingNews): void;
+  /** They want this page closed: only where the meeting left that to the page (`closable`). */
+  close(): void;
+  /** The AI teacher has called them: the hand they raised there goes down. */
+  lowerHand(): void;
   /** This person's own microphone, for the AI teacher to listen to. Null when the browser gives none. */
   openMic(): Promise<MediaStreamTrack | null>;
 }
@@ -53,15 +72,15 @@ const isWord = (data: unknown): data is Record<keyof ClassMeeting, unknown> =>
 
 /** The meeting around this page, listened to from `open` until what it returns is called. */
 export function linkToMeeting(page: Window = window): MeetingLink & { open(): () => void } {
-  let word = NOTHING_SAID;
+  let word = read({});
   const listeners = new Set<() => void>();
   const around = page.parent !== page ? page.parent : null;
   let told = "";
   const hear = (event: MessageEvent) => {
     if (around === null || event.source !== around || !isWord(event.data)) return;
-    const { data } = event;
-    if (WORDS.every((key) => (data[key] === true) === word[key])) return;
-    word = { mic: data.mic === true, sharing: data.sharing === true, visible: data.visible === true, main: data.main === true };
+    const next = read(event.data);
+    if ((Object.keys(next) as (keyof ClassMeeting)[]).every((key) => next[key] === word[key])) return;
+    word = next;
     listeners.forEach((listener) => listener());
   };
   return {
@@ -76,6 +95,8 @@ export function linkToMeeting(page: Window = window): MeetingLink & { open(): ()
       told = said;
       around?.postMessage({ from: FROM_PAGE, ...news }, "*");
     },
+    close: () => around?.postMessage({ from: FROM_PAGE, close: true }, "*"),
+    lowerHand: () => around?.postMessage({ from: FROM_PAGE, lower: true }, "*"),
     openMic: async () => {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: micConstraints(deviceChoice()) });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { CaretDown, ChatCircleDots, Faders, Ranking, SignOut } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
@@ -6,15 +6,17 @@ import { MyButton } from "@/components/design-system/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import type { AiClassController } from "@/lib/ai-class/controller";
+import { isStaff, type AiClassController } from "@/lib/ai-class/controller";
 import { cn } from "@/lib/utils";
 
 import { AssistantPanel } from "./AssistantPanel";
 import { BarButton } from "./BarButton";
+import { Caption } from "./Caption";
 import { ClassHeader } from "./ClassHeader";
 import { ClassStage } from "./ClassStage";
 import { DoubtsPanel } from "./Doubts";
 import { HandButton } from "./HandButton";
+import { MeetStage, type MeetTab } from "./MeetStage";
 import { stageMoment, waitingDoubts } from "./moment";
 import { NamesHere } from "./NamesHere";
 import { NoticeStrips } from "./Notices";
@@ -25,62 +27,15 @@ import { Scores } from "./Scores";
 import { screenShared } from "./ScreenStage";
 import { speakerSeen, SpeakerTile, TeacherSpot, useSpeakerName } from "./SpeakerTile";
 import { SpeakingBars } from "./TeacherTile";
+import { useFlat } from "./use-flat";
 import type { InHand } from "./use-in-hand";
 import { useKeepPlace } from "./use-keep-place";
+import { useMeetForm } from "./use-meet-form";
 import { useNumbers } from "./use-numbers";
 import type { OwnCamera } from "./use-own-camera";
 import { useScreenAwake } from "./use-screen-awake";
 
 type SheetTab = "ask" | "scores" | "run";
-
-/** About how fast she speaks: a long line moves up at this pace, so that what is heard stays in sight. */
-const CHARS_A_SECOND = 15;
-
-function useFollowSpeech(text: string) {
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    el.scrollTop = 0;
-    const hidden = el.scrollHeight - el.clientHeight;
-    if (hidden <= 0) return;
-    const began = Date.now();
-    let at = 0;
-    const line = parseFloat(window.getComputedStyle(el).lineHeight) || 1;
-    const takes = (text.length / CHARS_A_SECOND) * 1000;
-    const timer = window.setInterval(() => {
-      const heard = Math.min(1, (Date.now() - began) / takes);
-      // What is being said sits in the middle of the box, so nothing moves at the start or the end.
-      const top = Math.floor(Math.max(0, heard * el.scrollHeight - el.clientHeight / 2) / line) * line;
-      if (top !== at) el.scrollTo({ top, behavior: "smooth" });
-      at = top;
-      if (heard >= 1) window.clearInterval(timer);
-    }, 1_000);
-    return () => window.clearInterval(timer);
-  }, [text]);
-  return box;
-}
-
-/** The sentence being said. It keeps its height, so the board above does not jump with every line. */
-export const Caption: React.FC<{ controller: AiClassController; teacherName: string; className?: string }> = ({ controller, teacherName, className }) => {
-  const { t } = useTranslation("aiClass");
-  const { state } = controller;
-  const speakerName = useSpeakerName(controller);
-  // While one of the staff speaks to the class, her last sentence is not what is being said.
-  const text = speakerName !== null
-    ? t("speaker.speaking", { name: speakerName })
-    : state.phase === "lobby" && state.snapshotSeen
-      ? t(state.waiting || state.led ? "lobby.captionWaiting" : "lobby.caption", { name: teacherName })
-      : state.led && !state.call?.on && !state.question
-        ? t(state.assistant ? "speaker.leadingYou" : "speaker.leading") // between two people speaking: not her last words
-        : (state.caption?.text ?? "");
-  const box = useFollowSpeech(text);
-  return (
-    <div ref={box} aria-label={t("caption")} role="region" tabIndex={0} className={cn("overflow-y-auto text-foreground", className)}>
-      {text}
-    </div>
-  );
-};
 
 interface LiveClassProps {
   controller: AiClassController;
@@ -90,13 +45,33 @@ interface LiveClassProps {
   onLeave?(): void;
 }
 
+/** Who has the class, in one line. */
+const WhoTeaches: React.FC<{ controller: AiClassController; teacherName: string }> = ({ controller, teacherName }) => {
+  const speakerName = useSpeakerName(controller);
+  return (
+    <p className="flex min-w-0 flex-1 items-center gap-2 text-body font-semibold text-foreground">
+      <span className="truncate">{speakerName ?? teacherName}</span>
+      <SpeakingBars on={speakerName !== null || controller.teacherSpeaking} />
+    </p>
+  );
+};
+
 /** In the class: a wide screen has everything side by side, a phone keeps doubts and scores in a sheet. */
 export const LiveClass: React.FC<LiveClassProps> = ({ controller, camera, hand, onLeave }) => {
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
   const wide = useMediaQuery("(min-width: 1024px)");
+  // In a meeting it has a part of the window, and often little height: the board and what is asked come first then.
+  const low = useMediaQuery("(max-height: 600px)");
+  const short = low && Boolean(controller.meeting);
+  const flat = useFlat() && Boolean(controller.meeting);
+  // There a learner has the class the way a meeting shows any teacher's.
+  const form = useMeetForm();
+  const meets = Boolean(controller.meeting) && !isStaff(controller);
+  const beside = meets && form === "beside";
   const { draft, setDraft, write, work } = hand;
   const [sheet, setSheet] = useState<SheetTab | null>(null);
+  const [tab, setTab] = useState<MeetTab>("ask");
   const [look, setLook] = useState<LookAt | null>(null);
   const place = useKeepPlace<HTMLDivElement>();
   useScreenAwake(true);
@@ -140,9 +115,10 @@ export const LiveClass: React.FC<LiveClassProps> = ({ controller, camera, hand, 
       if (own.some((q) => q.id === id && q.state === "care" && q.unread)) openPrivate(); // it may have folded since
       const next: LookAt = { id, used: () => setLook((now) => (now === next ? null : now)) };
       setLook(next);
-      if (!wide) setSheet(runs ? "run" : "ask");
+      if (beside) setTab("ask");
+      else if (!wide || meets) setSheet(runs ? "run" : "ask");
     },
-    [runs, openPrivate, own, wide],
+    [runs, openPrivate, own, wide, meets, beside],
   );
   const closeSheet = () => {
     setSheet(null);
@@ -158,59 +134,13 @@ export const LiveClass: React.FC<LiveClassProps> = ({ controller, camera, hand, 
     </div>
   );
   const scores = <Scores state={state} myName={controller.myName} />;
-
-  if (wide) {
-    return (
-      <div className="flex h-full flex-col bg-canvas">
-        <ClassHeader controller={controller} cameraInUse={camera.on}>
-          {onLeave && (
-            <MyButton type="button" buttonType="secondary" onClick={onLeave} className="min-h-11 min-w-0 gap-2">
-              <SignOut size={18} />
-              {t("leave.action")}
-            </MyButton>
-          )}
-        </ClassHeader>
-        {strips}
-        <div className="flex min-h-0 flex-1 gap-5 p-5">
-          <main className="flex min-w-0 flex-1 flex-col gap-4">
-            <ClassStage controller={controller} teacherName={teacherName} camera={null} runCamera={runs ? camera : null} />
-            <Caption
-              controller={controller}
-              teacherName={teacherName}
-              className="h-28 shrink-0 rounded-2xl border border-border bg-card px-5 py-3 text-title"
-            />
-            {taught && (
-              <div className="flex shrink-0 items-center justify-between gap-4">
-                <ReactionButtons onReact={controller.react} />
-                {!state.staff && <HandButton controller={controller} />}
-              </div>
-            )}
-          </main>
-          <aside className="flex w-80 shrink-0 flex-col gap-4 overflow-y-auto xl:w-96">
-            <TeacherSpot controller={controller} teacherName={teacherName} size="wide" />
-            {runs ? (
-              <AssistantPanel controller={controller} camera={camera} work={work} look={look} />
-            ) : (
-              ownCamera && <OwnCameraTile camera={camera} seen={controller.seen} quiet={taught} />
-            )}
-            {taught && (
-              <section className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3 shadow-sm">
-                <h2 className="px-2 text-subtitle font-semibold text-foreground">{t("scores.title")}</h2>
-                {scores}
-              </section>
-            )}
-            {taught && !runs && <NamesHere controller={controller} />}
-            {!runs && (
-              <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
-                <h2 className="text-subtitle font-semibold text-foreground">{t("doubts.title")}</h2>
-                {doubts}
-              </section>
-            )}
-          </aside>
-        </div>
-      </div>
-    );
-  }
+  const scoresTab = (
+    <>
+      {scores}
+      {!runs && <NamesHere controller={controller} className="border-0 p-0 shadow-none" />}
+    </>
+  );
+  const asking = moment === "question";
 
   // What waits: for whoever runs the class what learners want of them; for a learner answers to read and what did not
   // arrive, and where nothing is answered in writing the questions there are to vote for.
@@ -223,12 +153,215 @@ export const LiveClass: React.FC<LiveClassProps> = ({ controller, camera, hand, 
   const waiting = runs
     ? (state.desk?.doubts_open ?? 0) + (state.roster?.people.filter((p) => p.asks_in).length ?? 0)
     : unread || (state.written ? 0 : waitingDoubts(state.doubts).length);
-  const asking = moment === "question";
+  const tabSize = cn("flex-1", flat ? "h-9" : "h-11");
+  const sheets = (
+    <Sheet open={sheet !== null} onOpenChange={(open) => !open && closeSheet()}>
+      <SheetContent
+        side="bottom"
+        hideCloseButton
+        aria-describedby={undefined}
+        className={cn("flex flex-col gap-0 p-0 pb-safe", flat ? "h-full" : "max-h-screen-80 rounded-t-2xl")}
+      >
+        <SheetTitle className="sr-only">{t(sheet === "scores" ? "scores.title" : runs ? "assist.title" : "doubts.title")}</SheetTitle>
+        <Tabs value={sheet ?? (runs ? "run" : "ask")} onValueChange={(next) => setSheet(next as SheetTab)} className="flex min-h-0 flex-1 flex-col">
+          <div className={cn("flex items-center gap-2 border-b border-border", flat ? "px-3 py-1" : "p-3")}>
+            <TabsList className="h-auto flex-1">
+              {runs ? (
+                <TabsTrigger value="run" className={tabSize}>
+                  {t("assist.title")}
+                </TabsTrigger>
+              ) : (
+                <TabsTrigger value="ask" className={tabSize}>
+                  {t("doubts.title")}
+                </TabsTrigger>
+              )}
+              <TabsTrigger value="scores" className={tabSize}>
+                {t("scores.title")}
+              </TabsTrigger>
+            </TabsList>
+            <MyButton
+              type="button"
+              buttonType="secondary"
+              layoutVariant="icon"
+              aria-label={t("bar.sheetClose")}
+              title={t("bar.sheetClose")}
+              onClick={closeSheet}
+              className="size-11 shrink-0"
+            >
+              <CaretDown size={18} />
+            </MyButton>
+          </div>
+          <div className={cn("min-h-0 flex-1 overflow-y-auto", flat ? "px-4 py-2" : "p-4")}>
+            {runs ? (
+              <TabsContent value="run" className="mt-0">
+                <AssistantPanel controller={controller} camera={camera} work={work} look={look} className="border-0 p-0 shadow-none" />
+              </TabsContent>
+            ) : (
+              <TabsContent value="ask" className="mt-0">
+                {doubts}
+              </TabsContent>
+            )}
+            <TabsContent value="scores" className="mt-0 flex flex-col gap-5">
+              {scoresTab}
+              {ownCamera && <OwnCameraTile camera={camera} seen={controller.seen} />}
+            </TabsContent>
+          </div>
+        </Tabs>
+      </SheetContent>
+    </Sheet>
+  );
+
+  if (meets) {
+    return (
+      <>
+        <MeetStage
+          controller={controller}
+          teacherName={teacherName}
+          form={form}
+          moment={moment}
+          strips={strips}
+          ask={doubts}
+          scores={scoresTab}
+          waiting={waiting}
+          tab={tab}
+          onTab={beside ? setTab : setSheet}
+        />
+        {!beside && sheets}
+      </>
+    );
+  }
+
+  if (wide && !flat) {
+    const ask = !runs && (
+      <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
+        <h2 className="text-subtitle font-semibold text-foreground">{t("doubts.title")}</h2>
+        {doubts}
+      </section>
+    );
+    return (
+      <div className="flex h-full flex-col bg-canvas">
+        <ClassHeader controller={controller} cameraInUse={camera.on}>
+          {onLeave && (
+            <MyButton type="button" buttonType="secondary" onClick={onLeave} className="min-h-11 min-w-0 gap-2">
+              <SignOut size={18} />
+              {t("leave.action")}
+            </MyButton>
+          )}
+        </ClassHeader>
+        {strips}
+        <div className={cn("flex min-h-0 flex-1", short ? "gap-3 p-3" : "gap-5 p-5")}>
+          <main className={cn("flex min-w-0 flex-1 flex-col", short ? "gap-2" : "gap-4")}>
+            <ClassStage controller={controller} teacherName={teacherName} camera={null} runCamera={runs ? camera : null} />
+            {short ? (
+              // Her words are the question above: the room goes to that.
+              !asking && (
+                <Caption
+                  controller={controller}
+                  teacherName={teacherName}
+                  // Two whole lines.
+                  className="h-16 shrink-0 rounded-xl border border-border bg-card px-4 py-1.5 text-subtitle"
+                />
+              )
+            ) : (
+              <>
+                <Caption
+                  controller={controller}
+                  teacherName={teacherName}
+                  className="h-28 shrink-0 rounded-2xl border border-border bg-card px-5 py-3 text-title"
+                />
+                {taught && (
+                  <div className="flex shrink-0 items-center justify-between gap-4">
+                    <ReactionButtons onReact={controller.react} />
+                    {!state.staff && <HandButton controller={controller} />}
+                  </div>
+                )}
+              </>
+            )}
+          </main>
+          <aside className={cn("flex w-80 shrink-0 flex-col overflow-y-auto", short ? "gap-3" : "gap-4 xl:w-96")}>
+            {short ? (
+              <div className="flex shrink-0 items-center gap-3">
+                <TeacherSpot controller={controller} teacherName={teacherName} size="tiny" />
+                <WhoTeaches controller={controller} teacherName={teacherName} />
+              </div>
+            ) : (
+              <TeacherSpot controller={controller} teacherName={teacherName} size="wide" />
+            )}
+            {runs ? (
+              <AssistantPanel controller={controller} camera={camera} work={work} look={look} />
+            ) : (
+              ownCamera && <OwnCameraTile camera={camera} seen={controller.seen} quiet={taught} />
+            )}
+            {taught && (
+              <section className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3 shadow-sm">
+                <h2 className="px-2 text-subtitle font-semibold text-foreground">{t("scores.title")}</h2>
+                {scores}
+              </section>
+            )}
+            {taught && !runs && <NamesHere controller={controller} />}
+            {ask}
+          </aside>
+        </div>
+      </div>
+    );
+  }
+
   // On a phone the top row is too small for a person's camera: it gets a corner of the stage,
   // except while a question or a turn to speak needs every bit of it.
   // A shared screen needs the whole stage too, and so do the learners' photos: their camera then stays in the top row.
   const floating =
     speakerName !== null && speakerSeen(controller) && moment !== "question" && moment !== "my_turn" && !screenShared(controller) && !wall;
+  const bar = (
+    <nav aria-label={t("header.progress")} className="flex shrink-0 items-stretch gap-1 border-t border-border bg-card px-2 pt-1 pb-safe">
+      {!state.staff && taught && <HandButton controller={controller} compact />}
+      {runs ? (
+        <BarButton
+          icon={<Faders size={24} />}
+          label={t("bar.run")}
+          hint={t("assist.title")}
+          badge={waiting > 0 ? number(waiting) : null}
+          active={controller.assist.floor === "mine"}
+          onClick={() => setSheet("run")}
+        />
+      ) : (
+        <BarButton
+          icon={<ChatCircleDots size={24} />}
+          label={t("bar.ask")}
+          hint={t("doubts.title")}
+          badge={waiting > 0 ? number(waiting) : null}
+          onClick={() => setSheet("ask")}
+        />
+      )}
+      {taught && <BarButton icon={<Ranking size={24} />} label={t("bar.scores")} hint={t("scores.title")} onClick={() => setSheet("scores")} />}
+      {onLeave && <BarButton icon={<SignOut size={24} />} label={t("leave.action")} hint={t("leave.confirm")} onClick={onLeave} />}
+    </nav>
+  );
+  if (flat) {
+    // The board, or what is asked, has the whole height; everything else is beside it.
+    return (
+      <div className="flex h-full flex-col bg-canvas">
+        <h1 className="sr-only">{details?.title ?? state.info?.title}</h1>
+        {strips}
+        <div className="flex min-h-0 flex-1">
+          <main className="relative flex min-w-0 flex-1 flex-col">
+            <ClassStage controller={controller} teacherName={teacherName} camera={null} runCamera={runs ? camera : null} edgeToEdge flat />
+          </main>
+          <aside className="flex w-56 shrink-0 flex-col border-s border-border bg-card">
+            <div className="flex min-h-0 flex-1 items-start gap-2 p-2">
+              <TeacherSpot controller={controller} teacherName={teacherName} size="tiny" />
+              {asking ? (
+                <WhoTeaches controller={controller} teacherName={teacherName} />
+              ) : (
+                <Caption controller={controller} teacherName={teacherName} className="h-full min-w-0 flex-1 text-caption" />
+              )}
+            </div>
+            {bar}
+          </aside>
+        </div>
+        {sheets}
+      </div>
+    );
+  }
   return (
     <div className="flex h-full flex-col bg-canvas">
       <ClassHeader controller={controller} cameraInUse={camera.on} />
@@ -237,10 +370,7 @@ export const LiveClass: React.FC<LiveClassProps> = ({ controller, camera, hand, 
         <TeacherSpot controller={controller} teacherName={teacherName} size={asking ? "tiny" : "small"} picture={!floating} />
         {asking ? (
           // Her words are the question below: the room goes to that.
-          <p className="flex min-w-0 flex-1 items-center gap-2 text-body font-semibold text-foreground">
-            <span className="truncate">{speakerName ?? teacherName}</span>
-            <SpeakingBars on={speakerName !== null || controller.teacherSpeaking} />
-          </p>
+          <WhoTeaches controller={controller} teacherName={teacherName} />
         ) : (
           <>
             <Caption
@@ -263,88 +393,11 @@ export const LiveClass: React.FC<LiveClassProps> = ({ controller, camera, hand, 
           />
         )}
       </main>
-      {taught && moment !== "question" && moment !== "my_turn" && (
+      {taught && !short && !asking && moment !== "my_turn" && (
         <ReactionButtons onReact={controller.react} className="shrink-0 justify-center border-t border-border bg-card py-0.5" />
       )}
-      <nav aria-label={t("header.progress")} className="flex shrink-0 items-stretch gap-1 border-t border-border bg-card px-2 pt-1 pb-safe">
-        {!state.staff && taught && <HandButton controller={controller} compact />}
-        {runs ? (
-          <BarButton
-            icon={<Faders size={24} />}
-            label={t("bar.run")}
-            hint={t("assist.title")}
-            badge={waiting > 0 ? number(waiting) : null}
-            active={controller.assist.floor === "mine"}
-            onClick={() => setSheet("run")}
-          />
-        ) : (
-          <BarButton
-            icon={<ChatCircleDots size={24} />}
-            label={t("bar.ask")}
-            hint={t("doubts.title")}
-            badge={waiting > 0 ? number(waiting) : null}
-            onClick={() => setSheet("ask")}
-          />
-        )}
-        {taught && <BarButton icon={<Ranking size={24} />} label={t("bar.scores")} hint={t("scores.title")} onClick={() => setSheet("scores")} />}
-        {onLeave && <BarButton icon={<SignOut size={24} />} label={t("leave.action")} hint={t("leave.confirm")} onClick={onLeave} />}
-      </nav>
-
-      <Sheet open={sheet !== null} onOpenChange={(open) => !open && closeSheet()}>
-        <SheetContent
-          side="bottom"
-          hideCloseButton
-          aria-describedby={undefined}
-          className="flex max-h-screen-80 flex-col gap-0 rounded-t-2xl p-0 pb-safe"
-        >
-          <SheetTitle className="sr-only">{t(sheet === "scores" ? "scores.title" : runs ? "assist.title" : "doubts.title")}</SheetTitle>
-          <Tabs value={sheet ?? (runs ? "run" : "ask")} onValueChange={(tab) => setSheet(tab as SheetTab)} className="flex min-h-0 flex-1 flex-col">
-            <div className="flex items-center gap-2 border-b border-border p-3">
-              <TabsList className="h-auto flex-1">
-                {runs ? (
-                  <TabsTrigger value="run" className="h-11 flex-1">
-                    {t("assist.title")}
-                  </TabsTrigger>
-                ) : (
-                  <TabsTrigger value="ask" className="h-11 flex-1">
-                    {t("doubts.title")}
-                  </TabsTrigger>
-                )}
-                <TabsTrigger value="scores" className="h-11 flex-1">
-                  {t("scores.title")}
-                </TabsTrigger>
-              </TabsList>
-              <MyButton
-                type="button"
-                buttonType="secondary"
-                layoutVariant="icon"
-                aria-label={t("bar.sheetClose")}
-                title={t("bar.sheetClose")}
-                onClick={closeSheet}
-                className="size-11 shrink-0"
-              >
-                <CaretDown size={18} />
-              </MyButton>
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto p-4">
-              {runs ? (
-                <TabsContent value="run" className="mt-0">
-                  <AssistantPanel controller={controller} camera={camera} work={work} look={look} className="border-0 p-0 shadow-none" />
-                </TabsContent>
-              ) : (
-                <TabsContent value="ask" className="mt-0">
-                  {doubts}
-                </TabsContent>
-              )}
-              <TabsContent value="scores" className="mt-0 flex flex-col gap-5">
-                {scores}
-                {!runs && <NamesHere controller={controller} className="border-0 p-0 shadow-none" />}
-                {ownCamera && <OwnCameraTile camera={camera} seen={controller.seen} />}
-              </TabsContent>
-            </div>
-          </Tabs>
-        </SheetContent>
-      </Sheet>
+      {bar}
+      {sheets}
     </div>
   );
 };
