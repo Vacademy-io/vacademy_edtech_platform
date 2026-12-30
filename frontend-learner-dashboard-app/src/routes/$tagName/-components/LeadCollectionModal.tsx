@@ -5,6 +5,7 @@ import { CaretLeft, CaretRight, X } from "@phosphor-icons/react";
 import axios from "axios";
 import { LIVE_SESSION_REQUEST_OTP, LIVE_SESSION_VERIFY_OTP, CATALOGUE_LEAD_SUBMIT_URL } from "@/constants/urls";
 import { getTerminology, getTerminologyPlural } from "@/components/common/layout-container/sidebar/utils";
+import { cn } from "@/lib/utils";
 import { ContentTerms, SystemTerms } from "@/types/naming-settings";
 import PhoneInput from "react-phone-input-2";
 import "react-phone-input-2/lib/bootstrap.css";
@@ -60,6 +61,15 @@ interface LeadCollectionModalProps {
    *  context). Used as a fallback for the lead payload when the form itself
    *  doesn't carry one via a Level dropdown. */
   packageSessionId?: string;
+  /** The thank-you screen on a course page: its own heading and message, and
+   *  a button that goes on to buy (closes the form, then calls onAction).
+   *  Without it the screen is the generic "Request Sent" one. */
+  success?: {
+    title: string;
+    message: string;
+    actionLabel?: string;
+    onAction?: () => void;
+  };
 }
 
 interface FormData {
@@ -74,6 +84,7 @@ export const LeadCollectionModal: React.FC<LeadCollectionModalProps> = ({
   instituteId,
   mandatory,
   packageSessionId,
+  success,
 }) => {
   const { t } = useTranslation("coursePlayerA");
   // Field and option LABELS are shown in the visitor's language; names and
@@ -396,7 +407,7 @@ export const LeadCollectionModal: React.FC<LeadCollectionModalProps> = ({
       setSuccessMessage(
         alreadySubmitted
           ? t("leadCollectionModal.success.alreadySubmitted")
-          : t("leadCollectionModal.success.submitted")
+          : success?.message || t("leadCollectionModal.success.submitted")
       );
       setShowSuccessPopup(true);
     } catch (error: any) {
@@ -822,15 +833,33 @@ export const LeadCollectionModal: React.FC<LeadCollectionModalProps> = ({
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                 </svg>
               </div>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">{t("leadCollectionModal.requestSent")}</h3>
+              <h3 className="text-lg font-medium text-gray-900 mb-2">
+                {success?.title || t("leadCollectionModal.requestSent")}
+              </h3>
               <p className="text-sm text-gray-600 mb-6">{successMessage}</p>
+              {success?.onAction && success.actionLabel && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowSuccessPopup(false);
+                    onSubmit();
+                    success.onAction?.();
+                  }}
+                  className="catalogue-btn catalogue-btn-primary mb-2 w-full"
+                >
+                  {success.actionLabel}
+                </button>
+              )}
               <button
                 ref={successCloseRef}
                 onClick={() => {
                   setShowSuccessPopup(false);
                   onSubmit();
                 }}
-                className="catalogue-btn catalogue-btn-primary w-full"
+                className={cn(
+                  "catalogue-btn w-full",
+                  success?.onAction && success.actionLabel ? "catalogue-btn-secondary" : "catalogue-btn-primary",
+                )}
               >
                 {t("common.close")}
               </button>

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   hasSubmittedLeadForm,
+  leadCourseButton,
   leadFormShowOn,
   leadFormSubmittedKey,
   rememberLeadFormSubmitted,
@@ -19,8 +20,9 @@ Object.defineProperty(globalThis, "localStorage", {
 });
 
 describe("leadFormShowOn", () => {
-  it("is 'course' only when the site asks for it", () => {
+  it("is 'course' or 'never' only when the site asks for it", () => {
     expect(leadFormShowOn({ showOn: "course" })).toBe("course");
+    expect(leadFormShowOn({ showOn: "never" })).toBe("never");
   });
 
   it("keeps the old behaviour for every other site", () => {
@@ -30,6 +32,20 @@ describe("leadFormShowOn", () => {
     expect(leadFormShowOn({ showOn: "site" })).toBe("site");
     expect(leadFormShowOn({ showOn: "COURSE" })).toBe("site");
     expect(leadFormShowOn({ showOn: true })).toBe("site");
+  });
+});
+
+describe("leadCourseButton", () => {
+  it("is set only by a known value", () => {
+    expect(leadCourseButton({ courseButton: "beforeBuy" })).toBe("beforeBuy");
+    expect(leadCourseButton({ courseButton: "besideBuy" })).toBe("besideBuy");
+  });
+
+  it("is 'none' for every other site", () => {
+    expect(leadCourseButton(undefined)).toBe("none");
+    expect(leadCourseButton({})).toBe("none");
+    expect(leadCourseButton({ courseButton: "none" })).toBe("none");
+    expect(leadCourseButton({ courseButton: "BEFOREBUY" })).toBe("none");
   });
 });
 

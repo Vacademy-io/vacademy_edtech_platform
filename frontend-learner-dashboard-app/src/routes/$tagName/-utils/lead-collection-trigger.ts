@@ -1,22 +1,41 @@
 /**
- * When the catalogue's lead form (`globalSettings.leadCollection`) opens by itself.
+ * How the catalogue's lead form (`globalSettings.leadCollection`) is offered.
  *
+ * `showOn`: when the form opens by itself.
  * - `"site"` (the default, and any unknown value): as it always has. The
  *   catalogue and sub pages open it (at once when mandatory, else after some
  *   scrolling) and a course page opens it two seconds after loading.
  * - `"course"`: only a course page opens it, as soon as the course is shown.
  *   Visitors browse the catalogue freely and give their details on the course
  *   they open, before they can enrol; the lead carries that course.
+ * - `"never"`: it never opens by itself (use with `courseButton`).
  *
- * Either way one submit is remembered for the site in this browser, so the form
- * is not asked for again.
+ * `courseButton`: an extra button on a paid course page.
+ * - `"none"` (the default, and any unknown value): no extra button.
+ * - `"beforeBuy"`: the buy button reads "More Details" and opens the form
+ *   until the visitor has given their details; then it buys as usual.
+ * - `"besideBuy"`: an "Enquire Now" button next to the buy button.
+ * `courseButtonLabel` overrides the button's text.
+ *
+ * One submit is remembered for the site in this browser, so the form is not
+ * asked for again.
  */
-export type LeadFormShowOn = "site" | "course";
+export type LeadFormShowOn = "site" | "course" | "never";
 
 export function leadFormShowOn(
   settings: { showOn?: unknown } | null | undefined,
 ): LeadFormShowOn {
-  return settings?.showOn === "course" ? "course" : "site";
+  const v = settings?.showOn;
+  return v === "course" || v === "never" ? v : "site";
+}
+
+export type LeadCourseButton = "none" | "beforeBuy" | "besideBuy";
+
+export function leadCourseButton(
+  settings: { courseButton?: unknown } | null | undefined,
+): LeadCourseButton {
+  const v = settings?.courseButton;
+  return v === "beforeBuy" || v === "besideBuy" ? v : "none";
 }
 
 /** The localStorage key every catalogue page reads to skip the form. */

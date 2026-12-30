@@ -86,8 +86,12 @@ export interface GlobalSettings {
   leadCollection: {
     enabled: boolean;
     mandatory: boolean;
-    /** Where the form opens by itself: "site" (default) or "course" (only on a course page). See -utils/lead-collection-trigger.ts. */
-    showOn?: "site" | "course";
+    /** When the form opens by itself: "site" (default), "course" (only on a course page) or "never". See -utils/lead-collection-trigger.ts. */
+    showOn?: "site" | "course" | "never";
+    /** Extra button on a paid course page: "none" (default), "beforeBuy" (More Details until given) or "besideBuy" (Enquire Now). */
+    courseButton?: "none" | "beforeBuy" | "besideBuy";
+    /** Text for that button; blank uses the default for the mode. */
+    courseButtonLabel?: string;
     inviteLink: string | null;
     formStyle: {
       type: "single" | "multiStep";
@@ -624,8 +628,12 @@ export interface CourseDetailsProps {
   leadCollection?: {
     enabled: boolean;
     mandatory: boolean;
-    /** Where the form opens by itself: "site" (default) or "course" (only on a course page). See -utils/lead-collection-trigger.ts. */
-    showOn?: "site" | "course";
+    /** When the form opens by itself: "site" (default), "course" (only on a course page) or "never". See -utils/lead-collection-trigger.ts. */
+    showOn?: "site" | "course" | "never";
+    /** Extra button on a paid course page: "none" (default), "beforeBuy" (More Details until given) or "besideBuy" (Enquire Now). */
+    courseButton?: "none" | "beforeBuy" | "besideBuy";
+    /** Text for that button; blank uses the default for the mode. */
+    courseButtonLabel?: string;
     inviteLink: string | null;
     formStyle: {
       type: "single" | "multiStep";
