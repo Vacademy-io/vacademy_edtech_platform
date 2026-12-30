@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, type MutableRefObject } from 'react';
 import Editor, { OnMount } from '@monaco-editor/react';
 
 // Monaco's types live in `monaco-editor` which isn't installed as a direct
@@ -50,6 +50,36 @@ function formatBytes(n: number): string {
     return `${(n / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+/**
+ * Finds the quoted attribute value (href="…", src="…") on `line` that holds the
+ * 0-based column span [from, to), or null. Values with spaces don't count, so a
+ * cursor between two attributes never matches.
+ */
+export function quotedValueAround(
+    line: string,
+    from: number,
+    to: number
+): { start: number; end: number } | null {
+    const re = /(["'])([^"'\s<>]*)\1/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(line)) !== null) {
+        const start = m.index + 1;
+        const end = start + (m[2]?.length ?? 0);
+        if (from >= start && to <= end) return { start, end };
+    }
+    return null;
+}
+
+/** What a parent can do with the editor once it is mounted. */
+export interface MonacoHtmlEditorApi {
+    /**
+     * Puts `text` in place of the link at the cursor: the whole quoted attribute
+     * value the cursor or selection sits in (click anywhere inside href="…"), else
+     * the selected text. Returns false and changes nothing when there is neither.
+     */
+    replaceLinkAtCursor: (text: string) => boolean;
+}
+
 interface MonacoHtmlEditorProps {
     value: string;
     onChange: (next: string) => void;
@@ -60,6 +90,8 @@ interface MonacoHtmlEditorProps {
      * to its top or bottom, the mouse wheel scrolls the page instead of stopping.
      */
     scrollPageAtEnds?: boolean;
+    /** Filled with the editor's API on mount, cleared on unmount. */
+    apiRef?: MutableRefObject<MonacoHtmlEditorApi | null>;
 }
 
 /**
@@ -73,6 +105,7 @@ export function MonacoHtmlEditor({
     onChange,
     onApply,
     scrollPageAtEnds = false,
+    apiRef,
 }: MonacoHtmlEditorProps) {
     const editorRef = useRef<MonacoEditor | null>(null);
     const monacoRef = useRef<MonacoNs | null>(null);
@@ -104,6 +137,63 @@ export function MonacoHtmlEditor({
         (ed, monaco) => {
             editorRef.current = ed;
             monacoRef.current = monaco;
+
+            if (apiRef) {
+                apiRef.current = {
+                    replaceLinkAtCursor: (text) => {
+                        const model = ed.getModel();
+                        const sel = ed.getSelection();
+                        if (!model || !sel) return false;
+                        let range: {
+                            startLineNumber: number;
+                            startColumn: number;
+                            endLineNumber: number;
+                            endColumn: number;
+                        } | null = null;
+                        if (sel.startLineNumber === sel.endLineNumber) {
+                            const quoted = quotedValueAround(
+                                model.getLineContent(sel.startLineNumber),
+                                sel.startColumn - 1,
+                                sel.endColumn - 1
+                            );
+                            if (quoted) {
+                                range = {
+                                    startLineNumber: sel.startLineNumber,
+                                    startColumn: quoted.start + 1,
+                                    endLineNumber: sel.startLineNumber,
+                                    endColumn: quoted.end + 1,
+                                };
+                            }
+                        }
+                        if (!range && !sel.isEmpty()) {
+                            range = {
+                                startLineNumber: sel.startLineNumber,
+                                startColumn: sel.startColumn,
+                                endLineNumber: sel.endLineNumber,
+                                endColumn: sel.endColumn,
+                            };
+                        }
+                        if (!range) return false;
+                        ed.executeEdits('replace-link', [{ range, text, forceMoveMarkers: true }]);
+                        const inserted = model.getPositionAt(
+                            model.getOffsetAt({
+                                lineNumber: range.startLineNumber,
+                                column: range.startColumn,
+                            }) + text.length
+                        );
+                        const insertedRange = {
+                            startLineNumber: range.startLineNumber,
+                            startColumn: range.startColumn,
+                            endLineNumber: inserted.lineNumber,
+                            endColumn: inserted.column,
+                        };
+                        ed.setSelection(insertedRange);
+                        ed.revealRangeInCenterIfOutsideViewport(insertedRange);
+                        ed.focus();
+                        return true;
+                    },
+                };
+            }
 
             // A paste is typed into the editor, so the value effect below skips it;
             // fold the base64 the pasted text brings with it here instead. Only the
@@ -198,9 +288,10 @@ export function MonacoHtmlEditor({
             ed.onDidDispose(() => {
                 hoverDisposable.dispose();
                 foldingDisposable.dispose();
+                if (apiRef) apiRef.current = null;
             });
         },
-        [foldAllBase64]
+        [foldAllBase64, apiRef]
     );
 
     // When the incoming `value` prop changes (external update: undo, remake,
