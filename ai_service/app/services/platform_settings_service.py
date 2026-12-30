@@ -1013,6 +1013,18 @@ SETTING_SPECS["tutor.class.institutes"] = SettingSpec(
     default=lambda: "[]",
     max_length=6000,
 )
+# Which of those may also have the AI in their Vacademy Meet classes (the panel and the
+# AI teacher inside a BigBlueButton meeting). Needs the add-on on the meeting server.
+SETTING_SPECS["tutor.class.meeting.institutes"] = SettingSpec(
+    key="tutor.class.meeting.institutes",
+    group="tutor",
+    label="AI class inside a Vacademy Meet class: institutes (JSON)",
+    description=('JSON array of institute ids (or ["*"]) that can have the AI in their Vacademy Meet classes. '
+                 'Must also be in tutor.class.institutes. Empty (default) = none.'),
+    type="string",
+    default=lambda: "[]",
+    max_length=6000,
+)
 
 # Read by admin_core LearnerProfileService (the staff panel), registered here so the
 # portal can set it like the other learner_profile switches.

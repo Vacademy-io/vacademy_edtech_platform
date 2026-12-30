@@ -16,6 +16,7 @@ import pytest
 from sqlalchemy import text
 
 from app.routers import tutor_class as api
+from app.services import platform_settings_service as settings
 from app.services.tutor.group import engine as eng
 from app.services.tutor.group import lessons, lines, runner, store, tokens
 from app.services.tutor.group.doubts import DoubtBoard
@@ -416,6 +417,37 @@ def test_the_ai_in_a_meeting_has_a_switch_of_its_own(meet, monkeypatch):
     lists[runner.SETTING_INSTITUTES] = "[]"
     assert c.get(f"{V1}/availability").json() == {"enabled": False, "link_type": store.AI_CLASS_LINK_TYPE}
     assert reason(c.post(f"{V1}/hosted/status", json={"ticket": learner})) == "off"
+
+
+def test_both_switches_can_really_be_saved_and_read_back(monkeypatch):
+    """Through the settings service itself: a switch it does not know can be neither saved nor read."""
+    saved = {}
+
+    class Table:
+        def execute(self, query, values=None):
+            if values:
+                saved[values["k"]] = json.loads(values["v"])
+            return self
+
+        def fetchall(self):
+            return list(saved.items())
+
+        def commit(self):
+            pass
+
+    monkeypatch.setattr(runner, "server_ready", lambda: True)
+    settings.invalidate_platform_settings_cache()
+    try:
+        db = Table()
+        assert not runner.enabled_for(db, INSTITUTE) and not runner.meeting_enabled_for(db, INSTITUTE)
+        settings.set_platform_setting(db, runner.SETTING_INSTITUTES, json.dumps([INSTITUTE]), "a test")
+        assert runner.enabled_for(db, INSTITUTE) and not runner.meeting_enabled_for(db, INSTITUTE)
+        settings.set_platform_setting(db, runner.SETTING_MEETING_INSTITUTES, json.dumps([INSTITUTE]), "a test")
+        assert runner.meeting_enabled_for(db, INSTITUTE)
+        assert not runner.enabled_for(db, "another school") and not runner.meeting_enabled_for(db, "another school")
+    finally:
+        settings._cache.values = {}
+        settings.invalidate_platform_settings_cache()
 
 
 def test_what_is_being_taught_is_not_taken_out_and_the_meetings_host_runs_it_whoever_was_named(meet):
