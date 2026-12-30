@@ -378,8 +378,12 @@ public class LearnerBatchEnrollService {
         // Process each item in the bulk request
         for (BulkLearnerApprovalRequestDTO.LearnerApprovalItem item : request.getItems()) {
             try {
+                // A row without a destination batch arrives as [null]; a null id matches no mapping.
+                List<String> packageSessionIds = item.getPackageSessionIds() == null
+                        ? List.of()
+                        : item.getPackageSessionIds().stream().filter(StringUtils::hasText).toList();
                 // enrollInviteId is optional — null when the learner was not added via an enroll invite
-                if (item.getPackageSessionIds() == null || item.getPackageSessionIds().isEmpty() ||
+                if (packageSessionIds.isEmpty() ||
                         item.getUserId() == null || item.getUserId().trim().isEmpty()) {
                     log.warn("Skipping invalid item: userId={}, enrollInviteId={}, packageSessionIds={}",
                             item.getUserId(), item.getEnrollInviteId(), item.getPackageSessionIds());
@@ -387,12 +391,19 @@ public class LearnerBatchEnrollService {
                 }
 
                 log.debug("Processing item: userId={}, enrollInviteId={}, packageSessionIds={}",
-                        item.getUserId(), item.getEnrollInviteId(), item.getPackageSessionIds());
+                        item.getUserId(), item.getEnrollInviteId(), packageSessionIds);
 
-                shiftLearnerFromPendingForApprovalToActivePackageSessions(
-                        item.getPackageSessionIds(),
+                int shifted = shiftLearnerFromPendingForApprovalToActivePackageSessions(
+                        packageSessionIds,
                         item.getUserId(),
                         item.getEnrollInviteId());
+                if (shifted == 0) {
+                    // Nothing was pending for approval in these batches, so nobody was enrolled:
+                    // not a success, or the admin is told "approved" while the learner stays pending.
+                    log.warn("Nothing pending for approval: userId={}, packageSessionIds={}",
+                            item.getUserId(), packageSessionIds);
+                    continue;
+                }
                 successCount++;
                 log.debug("Successfully processed item for userId: {}", item.getUserId());
             } catch (Exception e) {
