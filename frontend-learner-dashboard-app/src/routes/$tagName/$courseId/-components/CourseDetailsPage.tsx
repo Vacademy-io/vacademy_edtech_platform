@@ -15,6 +15,13 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { DashboardLoader } from "@/components/core/dashboard-loader";
 import { LeadCollectionModal } from "../../-components/LeadCollectionModal";
+import {
+  hasSubmittedLeadForm,
+  leadCourseButton,
+  leadFormShowOn,
+  leadFormUsesCourseOptions,
+  rememberLeadFormSubmitted,
+} from "../../-utils/lead-collection-trigger";
 import { useDomainRouting } from "@/hooks/use-domain-routing";
 import axios from "axios";
 import { JsonRenderer } from "../../-components/JsonRenderer";
@@ -1246,8 +1253,23 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
         const hasSubmittedLeadCollection =
           localStorage.getItem(leadCollectionSubmittedKey) === "true";
 
-        if (leadCollectionConfig?.enabled && !hasSubmittedLeadCollection) {
+        if (
+          leadCollectionConfig?.enabled &&
+          !hasSubmittedLeadCollection &&
+          // "course" sites open it as the course is shown (effect below).
+          leadFormShowOn(leadCollectionConfig) === "site"
+        ) {
           setTimeout(() => {
+            // With a course page lead button the visitor may have opened (or
+            // already sent) the form in these 2 s: a sent form is not asked
+            // again, an open one becomes this mandatory ask.
+            if (
+              leadFormUsesCourseOptions(leadCollectionConfig) &&
+              hasSubmittedLeadForm(instituteId, tagName)
+            ) {
+              return;
+            }
+            setLeadFromButton(false);
             setShowLeadCollection(true);
           }, 2000);
         }
@@ -1685,11 +1707,53 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
     };
   }, []);
 
+  // A site whose lead form opens on the course page (leadCollection.showOn
+  // "course") asks as soon as the course is shown, once per course page. It
+  // waits for both the course and the site settings, whichever lands last.
+  const leadFormSettings = catalogueData?.globalSettings?.leadCollection;
+  const leadFormOnCourse =
+    !!leadFormSettings?.enabled && leadFormShowOn(leadFormSettings) === "course";
+  const leadFormAskedFor = useRef<string | null>(null);
+  // How the open form came up: by itself as the course opened (leadAutoAsk, the
+  // only one "mandatory" may hold on a "course"/"never" site) or from the course
+  // page lead button (always closable). And whether this visitor has given
+  // their details on this site ("beforeBuy" buys after that).
+  const [leadAutoAsk, setLeadAutoAsk] = useState(false);
+  const [leadFromButton, setLeadFromButton] = useState(false);
+  const [leadGiven, setLeadGiven] = useState(() => hasSubmittedLeadForm(instituteId, tagName));
+  const leadFormHolds = leadFromButton
+    ? false
+    : leadFormShowOn(leadFormSettings) === "site"
+      ? !!leadFormSettings?.mandatory
+      : leadAutoAsk && !!leadFormSettings?.mandatory;
+  useEffect(() => {
+    if (embedded || !leadFormOnCourse || !courseData) return;
+    const askedKey = courseId ?? "";
+    if (leadFormAskedFor.current === askedKey) return;
+    leadFormAskedFor.current = askedKey;
+    if (hasSubmittedLeadForm(instituteId, tagName)) return;
+    setLeadAutoAsk(true);
+    setShowLeadCollection(true);
+  }, [embedded, leadFormOnCourse, courseData, courseId, instituteId, tagName]);
+
   const handleLeadCollectionClose = () => {
+    setLeadAutoAsk(false);
+    setLeadFromButton(false);
     setShowLeadCollection(false);
   };
 
   const handleLeadCollectionSubmit = () => {
+    // Asked on every course (or before every purchase) until given, so
+    // remember it for the whole site.
+    if (
+      leadFormOnCourse ||
+      (!!leadFormSettings?.enabled && leadCourseButton(leadFormSettings) !== "none")
+    ) {
+      rememberLeadFormSubmitted(instituteId, tagName);
+      setLeadGiven(true);
+    }
+    setLeadAutoAsk(false);
+    setLeadFromButton(false);
     setShowLeadCollection(false);
   };
 
@@ -1928,6 +1992,66 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
     openSiteCart(addSiteCartItem(siteCartItem) ? "checkout" : "view");
   };
 
+  // The course page lead button (leadCollection.courseButton), on a paid site
+  // only: with payment off the buy button already opens the form.
+  const leadPaymentOn = (catalogueData?.globalSettings as any)?.payment?.enabled === true;
+  const leadButtonMode =
+    !!leadFormSettings?.enabled &&
+    leadPaymentOn &&
+    courseData.price > 0 &&
+    !comingSoon &&
+    !showModes &&
+    !isEnrollmentClosed &&
+    !siteCartMode &&
+    !siteCartActive
+      ? leadCourseButton(leadFormSettings)
+      : "none";
+  const askBeforeBuy = leadButtonMode === "beforeBuy" && !leadGiven;
+  const leadButtonLabel =
+    leadFormSettings?.courseButtonLabel?.trim() ||
+    (leadButtonMode === "beforeBuy"
+      ? t("courseDetails.leadButton.moreDetails", "More Details")
+      : t("courseDetails.leadButton.enquireNow", "Enquire Now"));
+  /** Replaces the buy label while "beforeBuy" waits for the visitor's details. */
+  const leadButtonCta = askBeforeBuy ? leadButtonLabel : undefined;
+  const openLeadFromButton = () => {
+    setLeadFromButton(true);
+    setShowLeadCollection(true);
+  };
+  /** "besideBuy": the buy button with an Enquire Now button next to it. */
+  const withLeadButton = (cta: React.ReactNode, layout: "auto" | "row" = "auto") =>
+    leadButtonMode === "besideBuy" ? (
+      <div className={cn("flex w-full gap-2", layout === "auto" ? "flex-col sm:flex-row" : "flex-row")}>
+        {cta}
+        <button
+          type="button"
+          onClick={openLeadFromButton}
+          className="w-full whitespace-nowrap rounded-catalogue-md border border-primary-500 bg-transparent px-4 py-3 text-sm font-semibold text-primary-500 transition-colors hover:bg-primary-50"
+        >
+          {leadButtonLabel}
+        </button>
+      </div>
+    ) : (
+      cta
+    );
+  // On a course page the thank-you screen thanks the visitor and offers to buy
+  // right away (with the "course" form, or after the lead button).
+  const leadThanks =
+    leadPaymentOn && !comingSoon && !isEnrollmentClosed && (leadFormOnCourse || leadButtonMode !== "none")
+      ? {
+          title: t("courseDetails.leadThanks.title", "Thank you!"),
+          message: t(
+            "courseDetails.leadThanks.message",
+            "Our team will contact you soon. Want to enrol now? You can do it right here.",
+          ),
+          actionLabel:
+            courseData.price === 0 && !pricePending
+              ? t("courseDetails.page.getFree", "Get course for free")
+              : t("courseDetails.enrollNow"),
+          onAction: () => startEnrol(true),
+        }
+      : undefined;
+
   /**
    * Every enroll CTA on this page (desktop sidebar, inline card, mobile bar)
    * routes through here so the three never drift apart.
@@ -1937,7 +2061,7 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
    * destination its "Enrol now" card CTA uses. Otherwise keep the original
    * behaviour: payment dialog when payment is on, lead form when it is off.
    */
-  const handleEnrollClick = () => {
+  const startEnrol = (skipLeadGate = false) => {
     // Coming Soon → nothing to buy yet; collect interest instead. Checked
     // before the invite window because such a course often has no invite.
     if (comingSoon) {
@@ -1949,6 +2073,13 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
     // store sells it is not known yet — the buttons wait; an HTML page's
     // data-vacademy="enrol" lands here too.
     if (enrolPending || storeCheckPending) return;
+
+    // "More Details" before buying (leadCollection.courseButton "beforeBuy"):
+    // the visitor's details first; the thank-you screen then buys.
+    if (askBeforeBuy && !skipLeadGate) {
+      openLeadFromButton();
+      return;
+    }
 
     // Several modes: the visitor picks one (each card has its own buttons).
     if (showModes) {
@@ -2003,6 +2134,7 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
       setShowLeadCollection(true);
     }
   };
+  const handleEnrollClick = () => startEnrol();
   enrollClickRef.current = handleEnrollClick;
 
   const freePreviewRows: FreePreviewRows = { lessons: freeLessons, onOpen: setFreeLessonId };
@@ -2302,21 +2434,23 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
               ) : storeCheckPending ? (
                 <CourseCartPending />
               ) : (
-                <button
-                  onClick={handleEnrollClick}
-                  disabled={enrolPending}
-                  aria-busy={enrolPending || undefined}
-                  className={enrolButtonClass(
-                    "w-full rounded-catalogue-md bg-primary-500 px-4 py-3.5 text-base font-semibold text-white shadow-md transition-all duration-200 hover:opacity-90 active:scale-[0.98]",
-                  )}
-                >
-                  {comingSoonCta ??
-                    (catalogueData?.globalSettings?.payment?.enabled !== false
-                      ? courseData.price === 0 && !pricePending
-                        ? t("courseDetails.ebook.getFree", "Get it free")
-                        : t("courseDetails.ebook.buyNow", "Buy now")
-                      : t("courseDetails.getStarted"))}
-                </button>
+                withLeadButton(
+                  <button
+                    onClick={handleEnrollClick}
+                    disabled={enrolPending}
+                    aria-busy={enrolPending || undefined}
+                    className={enrolButtonClass(
+                      "w-full rounded-catalogue-md bg-primary-500 px-4 py-3.5 text-base font-semibold text-white shadow-md transition-all duration-200 hover:opacity-90 active:scale-[0.98]",
+                    )}
+                  >
+                    {leadButtonCta ?? comingSoonCta ??
+                      (catalogueData?.globalSettings?.payment?.enabled !== false
+                        ? courseData.price === 0 && !pricePending
+                          ? t("courseDetails.ebook.getFree", "Get it free")
+                          : t("courseDetails.ebook.buyNow", "Buy now")
+                        : t("courseDetails.getStarted"))}
+                  </button>
+                )
               )
             }
           />
@@ -2433,24 +2567,26 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
               ) : storeCheckPending ? (
                 <CourseCartPending />
               ) : (
-                <button
-                  onClick={handleEnrollClick}
-                  disabled={enrolPending}
-                  aria-busy={enrolPending || undefined}
-                  className={enrolButtonClass(FIGMA_CTA)}
-                >
-                  {comingSoonCta ??
-                    modesCta ??
-                    (catalogueData?.globalSettings?.payment?.enabled === false
-                      ? t("courseDetails.getStarted")
-                      : courseData.price === 0 && !pricePending
-                        ? pageView.isBook
-                          ? t("courseDetails.ebook.getFree", "Get it free")
-                          : t("courseDetails.page.getFree", "Get course for free")
-                        : pageView.isBook
-                          ? t("courseDetails.page.orderNow", "Order now")
-                          : t("courseDetails.enrollNow"))}
-                </button>
+                withLeadButton(
+                  <button
+                    onClick={handleEnrollClick}
+                    disabled={enrolPending}
+                    aria-busy={enrolPending || undefined}
+                    className={enrolButtonClass(FIGMA_CTA)}
+                  >
+                    {leadButtonCta ?? comingSoonCta ??
+                      modesCta ??
+                      (catalogueData?.globalSettings?.payment?.enabled === false
+                        ? t("courseDetails.getStarted")
+                        : courseData.price === 0 && !pricePending
+                          ? pageView.isBook
+                            ? t("courseDetails.ebook.getFree", "Get it free")
+                            : t("courseDetails.page.getFree", "Get course for free")
+                          : pageView.isBook
+                            ? t("courseDetails.page.orderNow", "Order now")
+                            : t("courseDetails.enrollNow"))}
+                  </button>
+                )
               )
             }
             series={courseSeries}
@@ -2673,25 +2809,28 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
                         <CourseCartPending />
                       ) : (
                         <>
-                          <button
-                            onClick={handleEnrollClick}
-                            disabled={enrolPending}
-                            aria-busy={enrolPending || undefined}
-                            className={enrolButtonClass(
-                              "w-full text-white py-3 px-4 rounded-catalogue-md text-sm font-semibold transition-all duration-200 hover:opacity-90 active:scale-[0.98] shadow-md",
-                            )}
-                            style={{
-                              backgroundColor: `hsl(var(--primary-500, var(--primary)))`,
-                            }}
-                          >
-                            {comingSoonCta ??
-                              (catalogueData?.globalSettings?.payment?.enabled !==
-                              false
-                                ? courseData.price === 0 && !pricePending
-                                  ? t("courseDetails.enrollForFree")
-                                  : t("courseDetails.enrollNow")
-                                : t("courseDetails.getStarted"))}
-                          </button>
+                          {withLeadButton(
+                            <button
+                              onClick={handleEnrollClick}
+                              disabled={enrolPending}
+                              aria-busy={enrolPending || undefined}
+                              className={enrolButtonClass(
+                                "w-full text-white py-3 px-4 rounded-catalogue-md text-sm font-semibold transition-all duration-200 hover:opacity-90 active:scale-[0.98] shadow-md",
+                              )}
+                              style={{
+                                backgroundColor: `hsl(var(--primary-500, var(--primary)))`,
+                              }}
+                            >
+                              {leadButtonCta ?? comingSoonCta ??
+                                (catalogueData?.globalSettings?.payment?.enabled !==
+                                false
+                                  ? courseData.price === 0 && !pricePending
+                                    ? t("courseDetails.enrollForFree")
+                                    : t("courseDetails.enrollNow")
+                                  : t("courseDetails.getStarted"))}
+                            </button>,
+                            "row",
+                          )}
                           <p className="text-xs text-catalogue-text-muted text-center">
                             {comingSoon
                               ? comingSoonHint
@@ -2838,19 +2977,22 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
                         <CourseCartPending />
                       ) : (
                         <>
-                          <button
-                            onClick={handleEnrollClick}
-                            disabled={enrolPending}
-                            aria-busy={enrolPending || undefined}
-                            className={enrolButtonClass(
-                              "w-full text-white py-3 px-4 rounded-catalogue-md text-sm font-semibold transition-all duration-200 hover:opacity-90 active:scale-[0.98] shadow-md",
-                            )}
-                            style={{
-                              backgroundColor: `hsl(var(--primary-500, var(--primary)))`,
-                            }}
-                          >
-                            {comingSoonCta ?? t("courseDetails.enrollNow")}
-                          </button>
+                          {withLeadButton(
+                            <button
+                              onClick={handleEnrollClick}
+                              disabled={enrolPending}
+                              aria-busy={enrolPending || undefined}
+                              className={enrolButtonClass(
+                                "w-full text-white py-3 px-4 rounded-catalogue-md text-sm font-semibold transition-all duration-200 hover:opacity-90 active:scale-[0.98] shadow-md",
+                              )}
+                              style={{
+                                backgroundColor: `hsl(var(--primary-500, var(--primary)))`,
+                              }}
+                            >
+                              {leadButtonCta ?? comingSoonCta ?? t("courseDetails.enrollNow")}
+                            </button>,
+                            "row",
+                          )}
                           <p className="text-xs text-catalogue-text-muted text-center">
                             {comingSoon
                               ? comingSoonHint
@@ -2948,8 +3090,7 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
           settings={{
             enabled:
               catalogueData?.globalSettings?.leadCollection?.enabled || false,
-            mandatory:
-              catalogueData?.globalSettings?.leadCollection?.mandatory || false,
+            mandatory: leadFormHolds,
             inviteLink:
               catalogueData?.globalSettings?.leadCollection?.inviteLink || null,
             formStyle: catalogueData?.globalSettings?.leadCollection
@@ -2984,10 +3125,10 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
             ],
           }}
           instituteId={instituteId}
-          mandatory={
-            catalogueData?.globalSettings?.leadCollection?.mandatory || false
-          }
+          mandatory={leadFormHolds}
           packageSessionId={courseData.packageSessionId}
+          courseName={leadFormUsesCourseOptions(leadFormSettings) ? courseData.title : undefined}
+          success={leadThanks}
         />
       )}
 
@@ -3172,25 +3313,28 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
               <CourseCartPending />
             ) : (
               <div className="flex flex-col gap-1">
-                <button
-                  onClick={handleEnrollClick}
-                  disabled={enrolPending}
-                  aria-busy={enrolPending || undefined}
-                  className={enrolButtonClass(
-                    "w-full px-4 py-3 text-white text-sm font-semibold hover:opacity-90 active:scale-[0.98] rounded-catalogue-md shadow-md transition-all duration-200",
-                  )}
-                  style={{
-                    backgroundColor: `hsl(var(--primary-500, var(--primary)))`,
-                  }}
-                >
-                  {comingSoonCta ??
-                    modesCta ??
-                    (catalogueData?.globalSettings?.payment?.enabled !== false
-                      ? courseData.price === 0 && !pricePending
-                        ? t("courseDetails.enrollForFree")
-                        : t("courseDetails.enrollNow")
-                      : t("courseDetails.getStarted"))}
-                </button>
+                {withLeadButton(
+                  <button
+                    onClick={handleEnrollClick}
+                    disabled={enrolPending}
+                    aria-busy={enrolPending || undefined}
+                    className={enrolButtonClass(
+                      "w-full px-4 py-3 text-white text-sm font-semibold hover:opacity-90 active:scale-[0.98] rounded-catalogue-md shadow-md transition-all duration-200",
+                    )}
+                    style={{
+                      backgroundColor: `hsl(var(--primary-500, var(--primary)))`,
+                    }}
+                  >
+                    {leadButtonCta ?? comingSoonCta ??
+                      modesCta ??
+                      (catalogueData?.globalSettings?.payment?.enabled !== false
+                        ? courseData.price === 0 && !pricePending
+                          ? t("courseDetails.enrollForFree")
+                          : t("courseDetails.enrollNow")
+                        : t("courseDetails.getStarted"))}
+                  </button>,
+                  "row",
+                )}
                 <span className="text-xs text-catalogue-text-secondary text-center">{t("courseDetails.forNewUsers")}</span>
               </div>
             )}

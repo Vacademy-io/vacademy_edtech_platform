@@ -566,6 +566,14 @@
         "retry": "Retry"
     },
     "courseDetails": {
+        "leadButton": {
+            "moreDetails": "More Details",
+            "enquireNow": "Enquire Now"
+        },
+        "leadThanks": {
+            "title": "Thank you!",
+            "message": "Our team will contact you soon. Want to enrol now? You can do it right here."
+        },
         "modes": {
             "unavailable": "Price is not available right now",
             "closed": "Enrollment is closed",

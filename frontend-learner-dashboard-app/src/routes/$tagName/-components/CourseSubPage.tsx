@@ -7,6 +7,12 @@ import { getTerminology, getTerminologyPlural } from "@/components/common/layout
 import { ContentTerms, SystemTerms } from "@/types/naming-settings";
 import { DashboardLoader } from "@/components/core/dashboard-loader";
 import { LeadCollectionModal } from "./LeadCollectionModal";
+import {
+  leadFormBlocksSitePages,
+  leadFormShowOn,
+  leadFormUsesCourseOptions,
+  rememberLeadFormSubmitted,
+} from "../-utils/lead-collection-trigger";
 import { AudienceFormModal } from "./AudienceFormModal";
 import { MobileActionBar } from "./MobileActionBar";
 import { useCatalogueTracking, captureUtmOnce } from "../-utils/catalogue-tracking";
@@ -178,7 +184,12 @@ const CourseSubPageContent: React.FC<CourseSubPageProps> = ({
         } else if (data.introPage?.enabled && hasSeenIntroPage) {
           // Mark intro as completed since user has already seen it
           setIntroCompleted(true);
-        } else if (data.globalSettings.leadCollection.enabled && !hasSubmittedLeadCollection) {
+        } else if (
+          data.globalSettings.leadCollection.enabled &&
+          !hasSubmittedLeadCollection &&
+          // A "course" site asks on the course page instead (lead-collection-trigger.ts).
+          leadFormShowOn(data.globalSettings.leadCollection) === "site"
+        ) {
           // Only show lead collection if no intro page or intro already seen, and form hasn't been submitted
           setShowLeadCollection(true);
         }
@@ -321,7 +332,7 @@ const CourseSubPageContent: React.FC<CourseSubPageProps> = ({
 
   // Handle lead collection modal
   const handleLeadCollectionClose = () => {
-    if (catalogueData?.globalSettings.leadCollection.mandatory) {
+    if (leadFormBlocksSitePages(catalogueData?.globalSettings.leadCollection)) {
       // If mandatory, don't allow closing
       return;
     }
@@ -329,6 +340,11 @@ const CourseSubPageContent: React.FC<CourseSubPageProps> = ({
   };
 
   const handleLeadCollectionSubmit = () => {
+    // A site using showOn / courseButton asks once per site, so a submit here
+    // must count on its course pages too (old sites keep their behaviour).
+    if (leadFormUsesCourseOptions(catalogueData?.globalSettings.leadCollection)) {
+      rememberLeadFormSubmitted(instituteId, tagName);
+    }
     setShowLeadCollection(false);
   };
 
@@ -355,7 +371,12 @@ const CourseSubPageContent: React.FC<CourseSubPageProps> = ({
     const leadCollectionSubmittedKey = `leadCollectionSubmitted_${instituteId}_${tagName}`;
     const hasSubmittedLeadCollection = localStorage.getItem(leadCollectionSubmittedKey) === 'true';
 
-    if (catalogueData?.globalSettings.leadCollection.enabled && !showLeadCollection && !hasSubmittedLeadCollection) {
+    if (
+      catalogueData?.globalSettings.leadCollection.enabled &&
+      !showLeadCollection &&
+      !hasSubmittedLeadCollection &&
+      leadFormShowOn(catalogueData.globalSettings.leadCollection) === "site"
+    ) {
       setShowLeadCollection(true);
     }
   };
@@ -594,13 +615,13 @@ const CourseSubPageContent: React.FC<CourseSubPageProps> = ({
           onSubmit={handleLeadCollectionSubmit}
           settings={{
             enabled: catalogueData.globalSettings.leadCollection.enabled,
-            mandatory: catalogueData.globalSettings.leadCollection.mandatory,
+            mandatory: leadFormBlocksSitePages(catalogueData.globalSettings.leadCollection),
             inviteLink: catalogueData.globalSettings.leadCollection.inviteLink,
             formStyle: catalogueData.globalSettings.leadCollection.formStyle,
             fields: catalogueData.globalSettings.leadCollection.fields || []
           }}
           instituteId={instituteId}
-          mandatory={catalogueData.globalSettings.leadCollection.mandatory}
+          mandatory={leadFormBlocksSitePages(catalogueData.globalSettings.leadCollection)}
         />
       )}
 
