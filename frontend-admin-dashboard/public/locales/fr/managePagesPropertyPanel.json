@@ -120,7 +120,7 @@
       "courseButtonNone": "Aucun",
       "courseButtonBeforeBuy": "« Plus de détails » d'abord, puis Acheter",
       "courseButtonBesideBuy": "« Se renseigner » à côté de Acheter",
-      "courseButtonHint": "Cours payants uniquement. Après le formulaire, le visiteur est remercié et peut acheter tout de suite.",
+      "courseButtonHint": "Cours payants uniquement (pas sur les boutiques avec panier). Après le formulaire, le visiteur est remercié et peut acheter tout de suite.",
       "courseButtonLabel": "Texte du bouton",
       "courseButtonDefaultBeforeBuy": "Plus de détails",
       "courseButtonDefaultBesideBuy": "Se renseigner",

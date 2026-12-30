@@ -120,7 +120,7 @@
       "courseButtonNone": "None",
       "courseButtonBeforeBuy": "\"More Details\" first, then Buy",
       "courseButtonBesideBuy": "\"Enquire Now\" next to Buy",
-      "courseButtonHint": "Paid courses only. After the form, visitors are thanked and can buy straight away.",
+      "courseButtonHint": "Paid courses only (not on stores with a cart). After the form, visitors are thanked and can buy straight away.",
       "courseButtonLabel": "Button text",
       "courseButtonDefaultBeforeBuy": "More Details",
       "courseButtonDefaultBesideBuy": "Enquire Now",

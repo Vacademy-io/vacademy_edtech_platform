@@ -120,7 +120,7 @@
       "courseButtonNone": "कोई नहीं",
       "courseButtonBeforeBuy": "पहले \"More Details\", फिर Buy",
       "courseButtonBesideBuy": "Buy के बगल में \"Enquire Now\"",
-      "courseButtonHint": "सिर्फ़ पेड कोर्स के लिए। फ़ॉर्म भरने के बाद विज़िटर को धन्यवाद दिखता है और वे तुरंत खरीद सकते हैं।",
+      "courseButtonHint": "सिर्फ़ पेड कोर्स के लिए (कार्ट वाले स्टोर पर नहीं)। फ़ॉर्म भरने के बाद विज़िटर को धन्यवाद दिखता है और वे तुरंत खरीद सकते हैं।",
       "courseButtonLabel": "बटन का टेक्स्ट",
       "courseButtonDefaultBeforeBuy": "More Details",
       "courseButtonDefaultBesideBuy": "Enquire Now",
