@@ -99,7 +99,7 @@ jobs:
         run: npx electron-builder build --win -c ./electron-builder.cbspd-store.json --publish never
 
       - name: Upload AppX artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e-cbspd-appx
           path: frontend-learner-dashboard-app/electron/dist-store/*.appx

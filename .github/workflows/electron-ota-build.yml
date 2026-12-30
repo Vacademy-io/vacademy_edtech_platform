@@ -109,7 +109,7 @@ jobs:
       # discard a perfectly good build instead of leaving it downloadable.
       - name: Upload build artifacts (installer + update manifest)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ inputs.flavor }}-ota
           path: |
