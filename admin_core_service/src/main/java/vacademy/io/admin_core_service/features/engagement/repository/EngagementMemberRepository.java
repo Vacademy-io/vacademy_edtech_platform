@@ -331,6 +331,30 @@ public interface EngagementMemberRepository extends JpaRepository<EngagementMemb
                         @Param("checkedAt") Instant checkedAt, @Param("nextActionAt") Instant nextActionAt);
 
     /**
+     * Held back view: why the engine is holding this member and until when (memory_json key _hold, a small
+     * object with reason, detail, until and at). Written after the member row is saved, so a save of a
+     * stale copy does not remove it in the same look.
+     */
+    @Modifying
+    @Transactional
+    @Query(value = """
+            UPDATE engagement_member
+               SET memory_json = COALESCE(memory_json, cast('{}' as jsonb)) || jsonb_build_object('_hold', cast(:hold as jsonb))
+             WHERE id = :id
+            """, nativeQuery = true)
+    int setHold(@Param("id") String id, @Param("hold") String hold);
+
+    /** Held back view: the member is decided normally again, so it is no longer held. */
+    @Modifying
+    @Transactional
+    @Query(value = """
+            UPDATE engagement_member
+               SET memory_json = memory_json - '_hold'
+             WHERE id = :id AND memory_json -> '_hold' IS NOT NULL
+            """, nativeQuery = true)
+    int clearHold(@Param("id") String id);
+
+    /**
      * B4: CRM activity asks for a look at these members. Stamps woken_at / wake_reason (and
      * human_touch_at for a person's note or call) and pulls next_action_at to wakeAt if it was
      * later. wakeAt is at least a lease out, so LEAST never shortens a lease or an auto-reply hold

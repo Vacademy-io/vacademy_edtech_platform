@@ -4,10 +4,10 @@ import type { DashboardView } from '../-utils/dashboard-search';
 
 export type { DashboardView };
 
-const VIEWS: DashboardView[] = ['overview', 'daily', 'weekly'];
+const VIEWS: DashboardView[] = ['overview', 'daily', 'weekly', 'held'];
 
 /**
- * Overview | Daily | Weekly switch in the Engagement Dashboard header. The choice lives in the URL
+ * Overview | Daily | Weekly | Held back switch in the Engagement Dashboard header. The choice lives in the URL
  * (?view=daily, weekly or overview; no param = the overview), so any view can be shared.
  */
 export function DashboardViewSwitch({

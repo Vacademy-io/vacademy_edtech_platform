@@ -1,0 +1,57 @@
+{
+    "subtitle": "वे लीड जिनसे इंजन अभी संपर्क नहीं कर रहे, क्यों, और अगला संपर्क कब",
+    "intro": "हर वह लीड जिसे कोई इंजन रोक रहा है: हफ़्ते की संदेश सीमा, दो AI calls के बीच का अंतर, कोई दूसरा इंजन पहले से संपर्क में, उसी दिन का campaign, कोई draft जो अभी बाकी है, या पूरा हो चुका sequence। पिछले 7 दिनों में छोड़ी गई इंजन AI calls भी यहाँ हैं। लीड खोलकर आगे का काम करें।",
+    "refresh": "रिफ़्रेश",
+    "reasonsLabel": "क्यों रोके गए",
+    "enginesLabel": "इंजन",
+    "all_one": "सभी · {{count}}",
+    "all_other": "सभी · {{count}}",
+    "allEngines": "सभी इंजन",
+    "loading": "लोड हो रहा है…",
+    "loadFailed": "रोके गए लीड लोड नहीं हो सके। कुछ देर बाद फिर कोशिश करें।",
+    "empty": "अभी कोई लीड रुका नहीं है: सभी से समय पर संपर्क हो रहा है।",
+    "truncated": "हर प्रकार के पहले 300 दिखाए गए हैं; ऊपर की गिनती सभी की है।",
+    "unnamed": "बिना नाम का लीड",
+    "nothingPlanned": "कुछ तय नहीं",
+    "col": {
+        "lead": "लीड",
+        "engine": "इंजन",
+        "why": "क्यों",
+        "next": "अगला संपर्क",
+        "since": "कब से रुका"
+    },
+    "nextKind": {
+        "HELD": "इंजन फिर देखेगा",
+        "CALL_WAITING": "कॉल लगेगी",
+        "CALL_SKIPPED": "इंजन फिर देखेगा"
+    },
+    "reason": {
+        "CONTACT_LIMIT": {
+            "label": "हफ़्ते की सीमा पूरी"
+        },
+        "ENGINE_LIMIT": {
+            "label": "इंजन की अपनी सीमा"
+        },
+        "OTHER_ENGINE": {
+            "label": "दूसरा इंजन संपर्क में"
+        },
+        "CAMPAIGN_GAP": {
+            "label": "आज campaign गया"
+        },
+        "WAITING_ACTION": {
+            "label": "Draft या call बाकी"
+        },
+        "SEQUENCE_DONE": {
+            "label": "Sequence पूरा"
+        },
+        "NO_CHANNEL": {
+            "label": "संपर्क का कोई तरीका नहीं"
+        },
+        "CALL_WAITING": {
+            "label": "AI call इंतज़ार में"
+        },
+        "CALL_SKIPPED": {
+            "label": "AI call छोड़ी गई"
+        }
+    }
+}

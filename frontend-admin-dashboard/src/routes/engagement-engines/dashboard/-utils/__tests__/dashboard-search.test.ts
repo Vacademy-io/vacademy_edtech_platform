@@ -12,6 +12,7 @@ describe('?view', () => {
         expect(normalizeDashboardSearch({ view: 'action' }).view).toBe('overview');
         expect(normalizeDashboardSearch({ view: 'weekly' }).view).toBe('weekly');
         expect(normalizeDashboardSearch({ view: 'overview' }).view).toBe('overview');
+        expect(normalizeDashboardSearch({ view: 'held' }).view).toBe('held');
         expect(normalizeDashboardSearch({ view: 'daily' }).view).toBe('daily');
         expect(normalizeDashboardSearch({ view: 'monthly' }).view).toBeUndefined();
         expect(normalizeDashboardSearch({ view: 7 }).view).toBeUndefined();
@@ -23,6 +24,7 @@ describe('?view', () => {
         expect(viewOfSearch({ view: 'daily' })).toBe('daily');
         expect(viewOfSearch({ view: 'weekly' })).toBe('weekly');
         expect(viewOfSearch({ view: 'overview' })).toBe('overview');
+        expect(viewOfSearch({ view: 'held', engine: 'eng-1' })).toBe('held');
         expect(viewOfSearch({ view: 'whatever' })).toBe('overview');
         // An explicit view wins over an engine or period kept in the URL; the retired
         // Action Center view opens the overview, where it is now a folded panel.

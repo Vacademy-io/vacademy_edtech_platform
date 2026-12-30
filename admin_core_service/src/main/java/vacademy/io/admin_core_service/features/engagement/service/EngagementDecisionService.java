@@ -266,6 +266,8 @@ public class EngagementDecisionService {
         }
         if (verdict == PolicyGate.Verdict.SKIP_CAPPED) {
             rescheduleCapped(member, now);
+            hold(member, HOLD_ENGINE_LIMIT, "This engine already sent its most messages for this person for now.",
+                    now.plus(Duration.ofDays(1)), now);
             return false;
         }
 
@@ -291,6 +293,8 @@ public class EngagementDecisionService {
                 log.debug("Member {}: engine {} already reaches this person, waiting", member.getId(), primary);
                 memberRepository.recordGateSleep(member.getId(), member.getWakeFingerprint(), now,
                         now.plus(PRIMARY_ELSEWHERE_RECHECK));
+                hold(member, HOLD_OTHER_ENGINE, "The engine \"" + primary + "\" is already reaching this person; "
+                        + "this engine takes over when that one lets them go.", now.plus(PRIMARY_ELSEWHERE_RECHECK), now);
                 return false;
             }
         }
@@ -302,6 +306,8 @@ public class EngagementDecisionService {
         if (maxTouches != null && actionRepository.countByMemberIdAndStatus(member.getId(), "SENT") >= maxTouches) {
             memberRepository.recordDecision(member.getId(), now, member.getWakeFingerprint(),
                     member.getConsecutiveNoOps(), heldLease, now.plus(Duration.ofDays(30)));
+            hold(member, HOLD_SEQUENCE_DONE, "All " + maxTouches + " messages of this engine were sent; it looks again "
+                    + "in a month in case the limit is raised.", now.plus(Duration.ofDays(30)), now);
             return false;
         }
 
@@ -310,8 +316,10 @@ public class EngagementDecisionService {
         // look again tomorrow, like the engine's own cap.
         // Set per engine (EngagementContactLimit): the limit, whether every system or only this engine counts,
         // and a new lead's first message always going out.
-        if (contactLimitHolds(engine, member, coordinated, now)) {
+        String limitHeld = contactLimitHold(engine, member, coordinated, now);
+        if (limitHeld != null) {
             rescheduleCapped(member, now);
+            hold(member, HOLD_CONTACT_LIMIT, limitHeld, now.plus(Duration.ofDays(1)), now);
             return false;
         }
 
@@ -325,6 +333,8 @@ public class EngagementDecisionService {
             log.debug("Member {}: a campaign reached them at {}, waiting", member.getId(),
                     coordinated.otherSentAt());
             memberRepository.recordGateSleep(member.getId(), member.getWakeFingerprint(), now, campaignClear);
+            hold(member, HOLD_CAMPAIGN_GAP, "A campaign reached them in the last day; the engine waits a day after it, "
+                    + "so they do not hear from you twice in one day.", campaignClear, now);
             return false;
         }
 
@@ -332,8 +342,10 @@ public class EngagementDecisionService {
         // is what happens next. Deciding again only stacks a second one on top (two approvals, two
         // calls), so look again after a gate sleep. Someone who wrote in still gets an answer.
         if (!hasUnansweredReply(bundle, member) && actionRepository.countPendingActions(member.getId()) > 0) {
-            memberRepository.recordGateSleep(member.getId(), member.getWakeFingerprint(), now,
-                    now.plus(Duration.ofHours(Math.max(engine.getCadenceHours() / 4, 6))));
+            Instant pendingLook = now.plus(Duration.ofHours(Math.max(engine.getCadenceHours() / 4, 6)));
+            memberRepository.recordGateSleep(member.getId(), member.getWakeFingerprint(), now, pendingLook);
+            hold(member, HOLD_WAITING_ACTION, "A message or call of this engine is still waiting (for approval in the "
+                    + "inbox, or for its time); nothing new is planned on top of it.", pendingLook, now);
             return false;
         }
 
@@ -352,6 +364,7 @@ public class EngagementDecisionService {
                 memberRepository.recordDecision(member.getId(), now,
                         quantizedFingerprint(bundle.payloadsFor(member.getId())), (short) 0, heldLease,
                         now.plus(Duration.ofHours(Math.max(engine.getCadenceHours(), 1))));
+                clearHold(member);
                 return true;
             }
         }
@@ -373,6 +386,7 @@ public class EngagementDecisionService {
             actionRepository.save(parked);
             memberRepository.recordDecision(member.getId(), now, member.getWakeFingerprint(),
                     member.getConsecutiveNoOps(), heldLease, now.plus(UNREACHABLE_RECHECK));
+            hold(member, HOLD_NO_CHANNEL, parked.getRationale(), now.plus(UNREACHABLE_RECHECK), now);
             return false;
         }
 
@@ -390,10 +404,12 @@ public class EngagementDecisionService {
             // after one NO_OP at a 72h cadence the next LLM look came ~30 days later.
             memberRepository.recordGateSleep(member.getId(), fingerprint, now,
                     now.plus(Duration.ofHours(Math.max(engine.getCadenceHours() / 4, 6))));
+            clearHold(member); // a routine rest, not a hold
             return false;
         }
 
         // 3. The LLM.
+        clearHold(member);
         java.util.Set<String> updatesAlreadySent = updates.live().isEmpty()
                 ? java.util.Set.of() : new java.util.HashSet<>(actionRepository.updateIdsOfMember(member.getId()));
         // Q9: their own time zone, for quiet hours and for the "now" the brain reads.
@@ -1456,21 +1472,54 @@ public class EngagementDecisionService {
      * B5 / S1 per engine: whether the weekly contact limit holds this member now. When it does, the member's
      * history gets one visible note saying why and when the engine looks again (not one per daily look).
      */
-    boolean contactLimitHolds(EngagementEngine engine, EngagementMember member,
-                              EngagementCoordinationService.Verdict coordinated, Instant now) {
+    String contactLimitHold(EngagementEngine engine, EngagementMember member,
+                            EngagementCoordinationService.Verdict coordinated, Instant now) {
         // The institute-wide default, else 4 (a missing or zero setting never means one message a week).
         int fallback = coordination != null && coordination.defaultMaxTouches() > 0 ? coordination.defaultMaxTouches() : 4;
         int windowDays = coordination != null && coordination.windowDays() > 0 ? coordination.windowDays() : 7;
         EngagementContactLimit limit = EngagementContactLimit.of(engine.getChannels(), fallback);
-        if (limit.firstAlways() && actionRepository.countTouches(member.getId()) == 0) return false;
+        if (limit.firstAlways() && actionRepository.countTouches(member.getId()) == 0) return null;
         long touches = limit.engineOnly()
                 ? actionRepository.countSentByMemberSince(member.getId(), now.minus(Duration.ofDays(windowDays)))
                 : coordinated.touches();
-        if (touches < limit.perWeek()) return false;
+        if (touches < limit.perWeek()) return null;
         log.debug("Member {}: {} touches this window (limit {}, {}), not deciding", member.getId(), touches,
                 limit.perWeek(), limit.engineOnly() ? "this engine" : "all systems");
         noteContactLimit(engine, member, touches, limit, windowDays, now);
-        return true;
+        return "Already got " + touches + (touches == 1 ? " message" : " messages") + " in the last " + windowDays
+                + " days " + (limit.engineOnly() ? "from this engine" : "from all systems") + " (limit "
+                + limit.perWeek() + " a week).";
+    }
+
+    /** Held back view reasons (memory_json _hold.reason). */
+    public static final String HOLD_CONTACT_LIMIT = "CONTACT_LIMIT";
+    public static final String HOLD_ENGINE_LIMIT = "ENGINE_LIMIT";
+    public static final String HOLD_OTHER_ENGINE = "OTHER_ENGINE";
+    public static final String HOLD_CAMPAIGN_GAP = "CAMPAIGN_GAP";
+    public static final String HOLD_WAITING_ACTION = "WAITING_ACTION";
+    public static final String HOLD_SEQUENCE_DONE = "SEQUENCE_DONE";
+    public static final String HOLD_NO_CHANNEL = "NO_CHANNEL";
+
+    /** Why the member waits and until when, for the dashboard's Held back view. Best effort. */
+    void hold(EngagementMember member, String reason, String detail, Instant until, Instant now) {
+        try {
+            com.fasterxml.jackson.databind.node.ObjectNode n = objectMapper.createObjectNode();
+            n.put("reason", reason);
+            n.put("detail", detail != null && detail.length() > 400 ? detail.substring(0, 400) : detail);
+            n.put("until", until.toString());
+            n.put("at", now.toString());
+            memberRepository.setHold(member.getId(), n.toString());
+        } catch (RuntimeException e) {
+            log.debug("Hold of member {} not recorded: {}", member.getId(), e.getMessage());
+        }
+    }
+
+    private void clearHold(EngagementMember member) {
+        try {
+            memberRepository.clearHold(member.getId());
+        } catch (RuntimeException e) {
+            log.debug("Hold of member {} not cleared: {}", member.getId(), e.getMessage());
+        }
     }
 
     /** variables_json key of the waiting note, so a held member gets one note, not one a day. */
