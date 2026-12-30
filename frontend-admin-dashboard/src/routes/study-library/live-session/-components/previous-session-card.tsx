@@ -112,21 +112,20 @@ export default function PreviousSessionCard({
         setOpenDialog(!openDialog);
     };
 
+    // This card is only for classes that are over, so anyone not marked present counts as absent
+    // (there is no "Unmarked" here).
     const attendanceSummary = useMemo(() => {
         if (!reportResponse) {
-            return { present: 0, absent: 0, unmarked: 0, total: 0 };
+            return { present: 0, absent: 0, total: 0 };
         }
         const present = reportResponse.filter((r) => r.attendanceStatus === 'PRESENT').length;
-        const absent = reportResponse.filter((r) => r.attendanceStatus === 'ABSENT').length;
         const total = reportResponse.length;
-        const unmarked = total - present - absent;
-        return { present, absent, unmarked, total };
+        return { present, absent: total - present, total };
     }, [reportResponse]);
 
     const pieChartData = [
         { name: 'Present', value: attendanceSummary.present },
         { name: 'Absent', value: attendanceSummary.absent },
-        { name: 'Unmarked', value: attendanceSummary.unmarked },
     ];
 
     const convertToReportTableData = (data: LiveSessionReport[]): AttendanceReportTableData[] => {
@@ -221,11 +220,7 @@ export default function PreviousSessionCard({
                 // [t('csv.batch')]: batchValue,
                 [t('csv.course')]: courseValue,
                 [t('csv.status')]:
-                    item.attendanceStatus === 'PRESENT'
-                        ? t('status.present')
-                        : item.attendanceStatus === 'ABSENT'
-                          ? t('status.absent')
-                          : t('status.unmarked'),
+                    item.attendanceStatus === 'PRESENT' ? t('status.present') : t('status.absent'),
                 [t('csv.mode')]: item.statusType || '',
                 [t('csv.durationMin')]: duration,
                 [t('csv.activePoints')]: activePoints,
@@ -758,6 +753,7 @@ export default function PreviousSessionCard({
                                 accessType={session.access_level}
                                 packageSessionDetails={session.package_session_details}
                                 exportCsvRef={attendanceCsvRef}
+                                unmarkedAsAbsent
                                 onSaved={() => {
                                     fetchReport({
                                         sessionId: session.session_id,
