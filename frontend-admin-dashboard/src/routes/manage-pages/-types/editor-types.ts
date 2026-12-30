@@ -58,6 +58,8 @@ export interface GlobalSettings {
     leadCollection: {
         enabled: boolean;
         mandatory: boolean;
+        /** Where the form opens by itself: 'site' (default) or 'course' (only when a course page opens). */
+        showOn?: 'site' | 'course';
         inviteLink: string | null;
         formStyle?: {
             type: 'single' | 'multiStep';

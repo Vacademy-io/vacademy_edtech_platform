@@ -112,6 +112,8 @@
       "heading": "Lead Collection",
       "enable": "Enable Lead Form",
       "mandatory": "Mandatory",
+      "showOnCourse": "Ask only when a course opens",
+      "showOnCourseHint": "Visitors browse the courses freely; the form opens on the course page they choose, before they can enrol.",
       "inviteLink": "Invite Link",
       "inviteLinkPlaceholder": "Optional invite link"
     },

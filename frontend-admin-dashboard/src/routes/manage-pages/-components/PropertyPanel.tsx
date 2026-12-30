@@ -1715,6 +1715,20 @@ const GlobalSettingsEditor = ({
                                 onCheckedChange={(c) => updateField('leadCollection.mandatory', c)}
                             />
                         </div>
+                        <div className="space-y-1">
+                            <div className="flex items-center justify-between">
+                                <Label className="text-xs">{t('global.leadCollection.showOnCourse')}</Label>
+                                <Switch
+                                    checked={gs.leadCollection?.showOn === 'course'}
+                                    onCheckedChange={(c) =>
+                                        updateField('leadCollection.showOn', c ? 'course' : 'site')
+                                    }
+                                />
+                            </div>
+                            <p className="text-caption text-gray-400">
+                                {t('global.leadCollection.showOnCourseHint')}
+                            </p>
+                        </div>
                         <div className="space-y-2">
                             <Label className="text-xs">{t('global.leadCollection.inviteLink')}</Label>
                             <Input
