@@ -26,7 +26,13 @@ vi.mock('@/native/platform', async (importOriginal) => ({
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { toast } from 'sonner';
 import { useHostJoin } from './useHostJoin';
-import { isHostWindowOpen, DEFAULT_HOST_LEAD_MINUTES } from '../-utils/live-sesstions';
+import {
+    classStartInstant,
+    isHostWindowOpen,
+    isTooEarlyToHost,
+    DEFAULT_HOST_LEAD_MINUTES,
+} from '../-utils/live-sesstions';
+import { CLASS_ENDED_EVENT, type ClassEnded } from '@/components/live-class-popup/class-ended';
 import { CLASS_POPUP_BLOCKED_EVENT } from '@/components/live-class-popup/class-popup-blocked';
 
 const get = authenticatedAxiosInstance.get as unknown as Mock;
@@ -88,18 +94,35 @@ describe('useHostJoin — provider routing', () => {
         expect(toast.error).not.toHaveBeenCalled();
     });
 
-    it('closes the BBB tab opened on click when the room has ended, then asks', async () => {
-        const tab = fakeTab();
-        openSpy.mockReturnValueOnce(tab);
-        const confirm = vi.fn(() => false);
+    it('closes the blank tab when the room has ended, asks in the page, and starts again from that click', async () => {
+        const first = fakeTab();
+        const second = fakeTab();
+        openSpy.mockReturnValueOnce(first).mockReturnValueOnce(second);
+        const confirm = vi.fn(() => true);
         vi.stubGlobal('confirm', confirm);
-        get.mockResolvedValue({ data: { status: 'MEETING_ENDED' } });
+        get.mockResolvedValueOnce({ data: { status: 'MEETING_ENDED' } });
+        const asked: ClassEnded[] = [];
+        const onEnded = (e: Event) => asked.push((e as CustomEvent<ClassEnded>).detail);
+        window.addEventListener(CLASS_ENDED_EVENT, onEnded);
 
         await resolver()({ ...base, linkType: 'bbb' })?.run();
+        window.removeEventListener(CLASS_ENDED_EVENT, onEnded);
 
-        expect(tab.close).toHaveBeenCalled();
-        expect(confirm).toHaveBeenCalledTimes(1);
+        // window.confirm froze the page behind the blank tab, so the question was never seen.
+        expect(confirm).not.toHaveBeenCalled();
+        expect(first.close).toHaveBeenCalled();
         expect(get).toHaveBeenCalledTimes(1);
+        expect(asked).toHaveLength(1);
+
+        get.mockResolvedValueOnce({ data: { joinUrl: 'https://bbb.example.com/join?x=2' } });
+        asked[0]?.startAgain();
+        expect(openSpy).toHaveBeenCalledTimes(2);
+        await vi.waitFor(() =>
+            expect(second.location.href).toBe('https://bbb.example.com/join?x=2')
+        );
+        expect(get).toHaveBeenLastCalledWith(expect.stringContaining('/provider/meeting/join'), {
+            params: { scheduleId: 'sched-1', role: 'MODERATOR', recreate: true },
+        });
     });
 
     it('closes the BBB tab opened on click when the join call fails', async () => {
@@ -397,5 +420,23 @@ describe('isHostWindowOpen', () => {
 
     it('is shut rather than throwing on an unparseable time', () => {
         expect(isHostWindowOpen(new Date('nope'), end, null, start)).toBe(false);
+    });
+});
+
+describe('classStartInstant / isTooEarlyToHost', () => {
+    it('reads the class time in the class timezone, not the browser one', () => {
+        expect(classStartInstant('2026-12-30', '19:30:00', 'Asia/Kolkata')?.toISOString()).toBe(
+            '2026-12-30T14:00:00.000Z'
+        );
+        expect(classStartInstant('2026-12-30', '19:30', 'Not/AZone')).toBeInstanceOf(Date);
+        expect(classStartInstant(null, '19:30', 'Asia/Kolkata')).toBeNull();
+    });
+
+    it('warns the evening before, not at class time or after it', () => {
+        const start = new Date('2026-12-30T14:00:00Z');
+        expect(isTooEarlyToHost(start, null, new Date('2026-12-29T16:02:00Z'))).toBe(true);
+        expect(isTooEarlyToHost(start, null, new Date('2026-12-30T13:46:00Z'))).toBe(false);
+        expect(isTooEarlyToHost(start, '60', new Date('2026-12-30T13:10:00Z'))).toBe(false);
+        expect(isTooEarlyToHost(start, null, new Date('2026-12-30T16:00:00Z'))).toBe(false);
     });
 });

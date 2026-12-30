@@ -1,4 +1,5 @@
 import { format, parse } from 'date-fns';
+import { fromZonedTime } from 'date-fns-tz';
 import { DraftSession, LiveSession } from '../-services/utils';
 
 export const getSessionJoinLink = (
@@ -92,4 +93,34 @@ export const isHostWindowOpen = (
             : DEFAULT_HOST_LEAD_MINUTES;
     const opensAt = new Date(start.getTime() - lead * 60_000);
     return now >= opensAt && now <= end;
+};
+
+/** When a class date starts, in the class's own timezone. Null when it cannot be read. */
+export const classStartInstant = (
+    meetingDate?: string | null,
+    startTime?: string | null,
+    timezone?: string | null
+): Date | null => {
+    if (!meetingDate || !startTime) return null;
+    const local = `${meetingDate.slice(0, 10)}T${startTime}`;
+    for (const read of [() => fromZonedTime(local, timezone || ''), () => new Date(local)]) {
+        try {
+            const start = read();
+            if (!Number.isNaN(start.getTime())) return start;
+        } catch {
+            // Unknown timezone: fall through to the browser's clock.
+        }
+    }
+    return null;
+};
+
+/** Is it still well before this class (earlier than its waiting-room window)? */
+export const isTooEarlyToHost = (
+    start: Date,
+    waitingRoomMinutes?: number | string | null,
+    now: Date = new Date()
+): boolean => {
+    const own = Number(waitingRoomMinutes);
+    const lead = own > 0 ? own : DEFAULT_HOST_LEAD_MINUTES;
+    return now.getTime() < start.getTime() - lead * 60_000;
 };

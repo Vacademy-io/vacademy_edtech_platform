@@ -37,5 +37,11 @@
             "Abre los ajustes de tu navegador para {{site}}.",
             "Permite ventanas emergentes y redireccionamientos para este sitio."
         ]
+    },
+    "ended": {
+        "title": "Esta clase ha terminado",
+        "body": "¿Quieres iniciarla de nuevo? Se abrirá una sala nueva y los estudiantes podrán unirse.",
+        "cancel": "Cancelar",
+        "confirm": "Iniciar de nuevo"
     }
 }

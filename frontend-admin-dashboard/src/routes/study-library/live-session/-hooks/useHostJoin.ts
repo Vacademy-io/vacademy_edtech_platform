@@ -24,6 +24,7 @@ import { BASE_URL } from '@/constants/urls';
 import { isNative } from '@/native/platform';
 import { openInAppMeeting } from '@/native/vacademyMeet';
 import { watchHostedClassTab } from '@/components/live-class-feedback/hostedClassWatch';
+import { askToStartAgain } from '@/components/live-class-popup/class-ended';
 import { announceClassPopupBlocked } from '@/components/live-class-popup/class-popup-blocked';
 import { getLearnerPortalUrl } from '@/lib/learner-portal-url';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
@@ -172,10 +173,9 @@ export function useHostJoin() {
 
                 if (response.data?.status === 'MEETING_ENDED') {
                     pendingTab?.close();
-                    const confirmed = window.confirm(
-                        'This meeting has ended.\n\nDo you want to start a new meeting for this session?'
-                    );
-                    if (confirmed) await startBbb(scheduleId, true);
+                    // Asked in the page, not with window.confirm: that froze this page before the
+                    // blank tab above could close, and the tab hid the question.
+                    askToStartAgain(() => void startBbb(scheduleId, true));
                     return;
                 }
 

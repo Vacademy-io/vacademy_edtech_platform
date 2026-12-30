@@ -37,5 +37,11 @@
             "Ouvrez les paramètres de votre navigateur pour {{site}}.",
             "Autorisez les pop-ups et les redirections pour ce site."
         ]
+    },
+    "ended": {
+        "title": "Ce cours est terminé",
+        "body": "Voulez-vous le relancer ? Une nouvelle salle s’ouvrira et les élèves pourront la rejoindre.",
+        "cancel": "Annuler",
+        "confirm": "Relancer"
     }
 }

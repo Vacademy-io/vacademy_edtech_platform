@@ -100,7 +100,12 @@ import {
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { StreamingPlatform } from '../-constants/enums';
 import { useHostJoin } from '../-hooks/useHostJoin';
-import { getSessionJoinLink } from '../-utils/live-sesstions';
+import { EarlyStartDialog, type EarlyStart } from '../-components/early-start-dialog';
+import {
+    classStartInstant,
+    getSessionJoinLink,
+    isTooEarlyToHost,
+} from '../-utils/live-sesstions';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import {
     AssignedTeacherCard,
@@ -406,7 +411,23 @@ function ViewLiveSession() {
     const instructorTerm = getTerminology(RoleTerms.Teacher, SystemTerms.Teacher);
     const batchesTerm = getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch);
 
-    const resolveHostAction = useCallback(
+    const [earlyStart, setEarlyStart] = useState<EarlyStart | null>(null);
+    /** Opening a class creates its room, so well before its time the host is asked first. */
+    const startOrAsk = useCallback(
+        (scheduleId: string, run: () => unknown) => {
+            const schedule = sessionData?.schedule;
+            const slot = schedule?.added_schedules?.find((s) => s.id === scheduleId);
+            const start = classStartInstant(slot?.meetingDate, slot?.startTime, schedule?.timezone);
+            if (start && isTooEarlyToHost(start, schedule?.waiting_room_time)) {
+                setEarlyStart({ start, run });
+                return;
+            }
+            void run();
+        },
+        [sessionData]
+    );
+
+    const hostActionOf = useCallback(
         (session: { id: string; linkType?: string | null }) => {
             // The session-level link_type is the fallback for occurrences that
             // do not carry their own (ss.link_type is nullable).
@@ -430,6 +451,13 @@ function ViewLiveSession() {
             return null;
         },
         [isBbbSession, sessionId, sessionData, startBbb, startZoom, startMeet, startZoho, runAiClass]
+    );
+    const resolveHostAction = useCallback(
+        (session: { id: string; linkType?: string | null }) => {
+            const run = hostActionOf(session);
+            return run ? () => startOrAsk(session.id, run) : null;
+        },
+        [hostActionOf, startOrAsk]
     );
 
     const groupedSchedules = useMemo(() => {
@@ -997,6 +1025,7 @@ function ViewLiveSession() {
 
     return (
         <LayoutContainer className="overflow-x-clip">
+            <EarlyStartDialog early={earlyStart} onClose={() => setEarlyStart(null)} />
             <div className="flex w-full min-w-0 flex-col gap-6 animate-in fade-in duration-500">
                 {/* Header Section */}
                 <div className="flex flex-col gap-2 border-b pb-4 sm:flex-row sm:items-start sm:justify-between">
@@ -1293,7 +1322,11 @@ function ViewLiveSession() {
                                                             )}
                                                         </div>
                                                         <button
-                                                            onClick={() => handleZoomStartAsHost(session.id)}
+                                                            onClick={() =>
+                                                                startOrAsk(session.id, () =>
+                                                                    handleZoomStartAsHost(session.id)
+                                                                )
+                                                            }
                                                             className="text-xs font-medium text-primary hover:underline"
                                                         >
                                                             Start as Host →
@@ -1326,7 +1359,11 @@ function ViewLiveSession() {
                                                             )}
                                                         </div>
                                                         <button
-                                                            onClick={() => handleMeetStartAsHost(session.id)}
+                                                            onClick={() =>
+                                                                startOrAsk(session.id, () =>
+                                                                    handleMeetStartAsHost(session.id)
+                                                                )
+                                                            }
                                                             className="text-xs font-medium text-primary hover:underline"
                                                         >
                                                             Start as Host →

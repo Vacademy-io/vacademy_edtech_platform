@@ -33,6 +33,7 @@ import { isEvalezyMode } from '@/lib/evalezy-mode';
 import { EvalezyPageShell } from '@/routes/evalezy/-components/EvalezyPageShell';
 import { PendingClassFeedbackHost } from '@/components/live-class-feedback/PendingClassFeedbackHost';
 import { ClassPopupBlockedHost } from '@/components/live-class-popup/ClassPopupBlockedHost';
+import { ClassEndedHost } from '@/components/live-class-popup/ClassEndedHost';
 import { IncomingWhatsAppCallHost } from '@/components/whatsapp-calls/IncomingWhatsAppCallHost';
 import {
     LayoutDataBoundary,
@@ -160,6 +161,7 @@ export const LayoutContainer = ({
         <div className="flex min-h-screen w-full">
             <PendingClassFeedbackHost />
             <ClassPopupBlockedHost />
+            <ClassEndedHost />
             <IncomingWhatsAppCallHost />
             {/* Main Sidebar — the <Sidebar> component handles its own spacer div */}
             {showMainSidebar && !isMobile && (

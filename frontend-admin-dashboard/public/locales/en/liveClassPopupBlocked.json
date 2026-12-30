@@ -37,5 +37,11 @@
             "Open your browser's settings for {{site}}.",
             "Allow pop-ups and redirects for this site."
         ]
+    },
+    "ended": {
+        "title": "This class has ended",
+        "body": "Do you want to start it again? A new class room will open, and students can join it.",
+        "cancel": "Cancel",
+        "confirm": "Start again"
     }
 }
