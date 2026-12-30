@@ -7,6 +7,7 @@ import { getTerminology, getTerminologyPlural } from "@/components/common/layout
 import { ContentTerms, SystemTerms } from "@/types/naming-settings";
 import { DashboardLoader } from "@/components/core/dashboard-loader";
 import { LeadCollectionModal } from "./LeadCollectionModal";
+import { leadFormShowOn } from "../-utils/lead-collection-trigger";
 import { AudienceFormModal } from "./AudienceFormModal";
 import { MobileActionBar } from "./MobileActionBar";
 import { useCatalogueTracking, captureUtmOnce } from "../-utils/catalogue-tracking";
@@ -178,7 +179,12 @@ const CourseSubPageContent: React.FC<CourseSubPageProps> = ({
         } else if (data.introPage?.enabled && hasSeenIntroPage) {
           // Mark intro as completed since user has already seen it
           setIntroCompleted(true);
-        } else if (data.globalSettings.leadCollection.enabled && !hasSubmittedLeadCollection) {
+        } else if (
+          data.globalSettings.leadCollection.enabled &&
+          !hasSubmittedLeadCollection &&
+          // A "course" site asks on the course page instead (lead-collection-trigger.ts).
+          leadFormShowOn(data.globalSettings.leadCollection) === "site"
+        ) {
           // Only show lead collection if no intro page or intro already seen, and form hasn't been submitted
           setShowLeadCollection(true);
         }
@@ -355,7 +361,12 @@ const CourseSubPageContent: React.FC<CourseSubPageProps> = ({
     const leadCollectionSubmittedKey = `leadCollectionSubmitted_${instituteId}_${tagName}`;
     const hasSubmittedLeadCollection = localStorage.getItem(leadCollectionSubmittedKey) === 'true';
 
-    if (catalogueData?.globalSettings.leadCollection.enabled && !showLeadCollection && !hasSubmittedLeadCollection) {
+    if (
+      catalogueData?.globalSettings.leadCollection.enabled &&
+      !showLeadCollection &&
+      !hasSubmittedLeadCollection &&
+      leadFormShowOn(catalogueData.globalSettings.leadCollection) === "site"
+    ) {
       setShowLeadCollection(true);
     }
   };

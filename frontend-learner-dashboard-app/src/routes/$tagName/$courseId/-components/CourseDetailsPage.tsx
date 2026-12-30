@@ -15,6 +15,11 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { DashboardLoader } from "@/components/core/dashboard-loader";
 import { LeadCollectionModal } from "../../-components/LeadCollectionModal";
+import {
+  hasSubmittedLeadForm,
+  leadFormShowOn,
+  rememberLeadFormSubmitted,
+} from "../../-utils/lead-collection-trigger";
 import { useDomainRouting } from "@/hooks/use-domain-routing";
 import axios from "axios";
 import { JsonRenderer } from "../../-components/JsonRenderer";
@@ -1246,7 +1251,12 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
         const hasSubmittedLeadCollection =
           localStorage.getItem(leadCollectionSubmittedKey) === "true";
 
-        if (leadCollectionConfig?.enabled && !hasSubmittedLeadCollection) {
+        if (
+          leadCollectionConfig?.enabled &&
+          !hasSubmittedLeadCollection &&
+          // "course" sites open it as the course is shown (effect below).
+          leadFormShowOn(leadCollectionConfig) === "site"
+        ) {
           setTimeout(() => {
             setShowLeadCollection(true);
           }, 2000);
@@ -1685,11 +1695,29 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
     };
   }, []);
 
+  // A site whose lead form opens on the course page (leadCollection.showOn
+  // "course") asks as soon as the course is shown, once per course page. It
+  // waits for both the course and the site settings, whichever lands last.
+  const leadFormSettings = catalogueData?.globalSettings?.leadCollection;
+  const leadFormOnCourse =
+    !!leadFormSettings?.enabled && leadFormShowOn(leadFormSettings) === "course";
+  const leadFormAskedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (embedded || !leadFormOnCourse || !courseData) return;
+    const askedKey = courseId ?? "";
+    if (leadFormAskedFor.current === askedKey) return;
+    leadFormAskedFor.current = askedKey;
+    if (hasSubmittedLeadForm(instituteId, tagName)) return;
+    setShowLeadCollection(true);
+  }, [embedded, leadFormOnCourse, courseData, courseId, instituteId, tagName]);
+
   const handleLeadCollectionClose = () => {
     setShowLeadCollection(false);
   };
 
   const handleLeadCollectionSubmit = () => {
+    // Asked on every course until given, so remember it for the whole site.
+    if (leadFormOnCourse) rememberLeadFormSubmitted(instituteId, tagName);
     setShowLeadCollection(false);
   };
 

@@ -86,6 +86,8 @@ export interface GlobalSettings {
   leadCollection: {
     enabled: boolean;
     mandatory: boolean;
+    /** Where the form opens by itself: "site" (default) or "course" (only on a course page). See -utils/lead-collection-trigger.ts. */
+    showOn?: "site" | "course";
     inviteLink: string | null;
     formStyle: {
       type: "single" | "multiStep";
@@ -622,6 +624,8 @@ export interface CourseDetailsProps {
   leadCollection?: {
     enabled: boolean;
     mandatory: boolean;
+    /** Where the form opens by itself: "site" (default) or "course" (only on a course page). See -utils/lead-collection-trigger.ts. */
+    showOn?: "site" | "course";
     inviteLink: string | null;
     formStyle: {
       type: "single" | "multiStep";
