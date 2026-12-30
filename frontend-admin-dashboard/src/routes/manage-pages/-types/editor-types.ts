@@ -58,8 +58,12 @@ export interface GlobalSettings {
     leadCollection: {
         enabled: boolean;
         mandatory: boolean;
-        /** Where the form opens by itself: 'site' (default) or 'course' (only when a course page opens). */
-        showOn?: 'site' | 'course';
+        /** When the form opens by itself: 'site' (default), 'course' (only when a course page opens) or 'never'. */
+        showOn?: 'site' | 'course' | 'never';
+        /** Extra button on a paid course page: 'none' (default), 'beforeBuy' (More Details, then Buy) or 'besideBuy' (Enquire Now next to Buy). */
+        courseButton?: 'none' | 'beforeBuy' | 'besideBuy';
+        /** Text for that button; blank uses the default for the mode. */
+        courseButtonLabel?: string;
         inviteLink: string | null;
         formStyle?: {
             type: 'single' | 'multiStep';

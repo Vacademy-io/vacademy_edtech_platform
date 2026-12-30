@@ -1716,19 +1716,53 @@ const GlobalSettingsEditor = ({
                             />
                         </div>
                         <div className="space-y-1">
-                            <div className="flex items-center justify-between">
-                                <Label className="text-xs">{t('global.leadCollection.showOnCourse')}</Label>
-                                <Switch
-                                    checked={gs.leadCollection?.showOn === 'course'}
-                                    onCheckedChange={(c) =>
-                                        updateField('leadCollection.showOn', c ? 'course' : 'site')
+                            <Label className="text-xs">{t('global.leadCollection.showOn')}</Label>
+                            <select
+                                className="w-full rounded border px-3 py-1.5 text-sm"
+                                value={gs.leadCollection?.showOn || 'site'}
+                                onChange={(e) => updateField('leadCollection.showOn', e.target.value)}
+                            >
+                                <option value="site">{t('global.leadCollection.showOnSite')}</option>
+                                <option value="course">{t('global.leadCollection.showOnCourse')}</option>
+                                <option value="never">{t('global.leadCollection.showOnNever')}</option>
+                            </select>
+                        </div>
+                        <div className="space-y-1">
+                            <Label className="text-xs">{t('global.leadCollection.courseButton')}</Label>
+                            <select
+                                className="w-full rounded border px-3 py-1.5 text-sm"
+                                value={gs.leadCollection?.courseButton || 'none'}
+                                onChange={(e) => updateField('leadCollection.courseButton', e.target.value)}
+                            >
+                                <option value="none">{t('global.leadCollection.courseButtonNone')}</option>
+                                <option value="beforeBuy">
+                                    {t('global.leadCollection.courseButtonBeforeBuy')}
+                                </option>
+                                <option value="besideBuy">
+                                    {t('global.leadCollection.courseButtonBesideBuy')}
+                                </option>
+                            </select>
+                            <p className="text-caption text-gray-400">
+                                {t('global.leadCollection.courseButtonHint')}
+                            </p>
+                        </div>
+                        {(gs.leadCollection?.courseButton === 'beforeBuy' ||
+                            gs.leadCollection?.courseButton === 'besideBuy') && (
+                            <div className="space-y-2">
+                                <Label className="text-xs">{t('global.leadCollection.courseButtonLabel')}</Label>
+                                <Input
+                                    value={gs.leadCollection?.courseButtonLabel || ''}
+                                    onChange={(e) =>
+                                        updateField('leadCollection.courseButtonLabel', e.target.value)
+                                    }
+                                    placeholder={
+                                        gs.leadCollection?.courseButton === 'beforeBuy'
+                                            ? t('global.leadCollection.courseButtonDefaultBeforeBuy')
+                                            : t('global.leadCollection.courseButtonDefaultBesideBuy')
                                     }
                                 />
                             </div>
-                            <p className="text-caption text-gray-400">
-                                {t('global.leadCollection.showOnCourseHint')}
-                            </p>
-                        </div>
+                        )}
                         <div className="space-y-2">
                             <Label className="text-xs">{t('global.leadCollection.inviteLink')}</Label>
                             <Input
