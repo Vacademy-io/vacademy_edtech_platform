@@ -165,6 +165,21 @@ describe("the way from the line above the class to what it speaks of", () => {
     expect(brought[0]).toContain("Answer 1.");
   });
 
+  it("goes to the answer beside the class in a meeting too, also from the scores", () => {
+    screenIs(true);
+    const meeting = { meeting: { mic: false, sharing: false, visible: true, main: true, lent: false, closable: false, hand: null, backdrop: null } };
+    const s = state({ written: true });
+    const open = () => document.querySelector('[role="tab"][aria-selected="true"]')?.textContent;
+    show(s, meeting);
+    act(() => [...document.querySelectorAll<HTMLElement>('[role="tab"]')].find((one) => one.textContent?.includes(en.bar.scores))!.focus());
+    expect(open()).toContain(en.bar.scores);
+    show(after(s, answered(1)), meeting);
+    press(en.notice.read);
+    expect(open()).toContain(en.bar.ask);
+    expect(sheet()).toBeNull();
+    expect(brought[0]).toContain("Answer 1.");
+  });
+
   /** What they wrote last, and it did not arrive. */
   const notArrived = (s: ClassState, about?: string) =>
     [

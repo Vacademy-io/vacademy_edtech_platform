@@ -139,6 +139,18 @@ describe("on a phone held sideways in a meeting", () => {
     expect(list(false)).toHaveLength(7); // a line above their own
   });
 
+  it("has the class's first slide on the stage until it begins, as any teacher's would be", () => {
+    const early = controller({ state: stateOf({ phase: "lobby", starts_at_ms: 126_000 }), details: { title: "Speed", teacherName: "Riya" } });
+    const seen = (sheet: boolean) => {
+      act(() => root.render(<ClassStage key={String(sheet)} controller={early} teacherName="Riya" camera={null} edgeToEdge sheet={sheet} />));
+      return box.textContent;
+    };
+    const people = en.lobby.waiting_other.replace("{{count}}", "12");
+    for (const text of ["Speed", "2:00"]) expect(seen(true)).toContain(text);
+    expect(seen(true)).not.toContain(people); // a slide says nothing of who is there
+    expect(seen(false)).toContain(people);
+  });
+
   it("says when the class begins that she helps in, without the picture over it", () => {
     for (const strip of [true, false]) {
       vi.stubGlobal("matchMedia", (media: string) => ({ media, matches: strip && media.includes("340"), addEventListener: () => undefined, removeEventListener: () => undefined }));

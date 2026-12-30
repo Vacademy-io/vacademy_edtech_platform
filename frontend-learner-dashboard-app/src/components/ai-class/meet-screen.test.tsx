@@ -67,6 +67,10 @@ describe("an AI class inside a meeting", () => {
     expect(html).toContain("Ask Riya");
     expect(html).toContain(en.doubts.placeholder);
     for (const never of [en.leave.action, en.camera.show, "data-board", en.assist.title, en.scores.title]) expect(html).not.toContain(never);
+    // Her name has the one sign of what she is; whoever runs the class knows it.
+    const name = (page: string) => new DOMParser().parseFromString(page, "text/html").querySelector("h1")?.textContent;
+    expect(name(html)).toContain(`Riya${en.meet.ai}`);
+    expect(name(show(controller(stateOf(staff, desk))))).toBe("Riya");
   });
 
   it("puts a question to the class on top of it, and the AI teacher when she is called", () => {
