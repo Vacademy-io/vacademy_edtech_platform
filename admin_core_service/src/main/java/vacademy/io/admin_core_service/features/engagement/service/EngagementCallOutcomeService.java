@@ -131,7 +131,38 @@ public class EngagementCallOutcomeService {
                 : r.getDisposition().replaceAll("[^A-Za-z0-9]", "").toLowerCase(Locale.ROOT);
         if (NEGATED.matcher(label).find() || OBJECTION.matcher(label).find()
                 || level.startsWith("not") || level.startsWith("no")) return Verdict.NONE;
-        return HIGH_INTEREST.matcher(level).find() ? Verdict.INTERESTED : Verdict.NONE;
+        if (HIGH_INTEREST.matcher(level).find()) return Verdict.INTERESTED;
+        // G5 fallback: the voice bot refuses a booking it cannot prove (no resolved time, no quoted yes) and
+        // falls back to the agent's interest label. An agent with no such label ("Demo_Booked" but no
+        // "Interested") then gets "Incomplete", and a caller who agreed to a demo was lost: no counsellor.
+        // A refused booking, or a call the analyser rated hot, from a caller who really talked is interest,
+        // for a counsellor to confirm.
+        return talked(r) && (bookingRefused(r) || hotRating(r)) ? Verdict.INTERESTED : Verdict.NONE;
+    }
+
+    /** At least this many words from the caller: a real conversation, not a hello and a hang-up. */
+    static final int ENGAGED_CALLER_WORDS = 15;
+    /** The analyser's lead rating (1 to 10) from which a call without a label counts as interest. */
+    static final int HOT_LEAD_RATING = 7;
+
+    private static boolean talked(AiCallResult r) {
+        return r.getCallerWordCount() != null && r.getCallerWordCount() >= ENGAGED_CALLER_WORDS;
+    }
+
+    private static boolean hotRating(AiCallResult r) {
+        return r.getLeadRating() != null && r.getLeadRating() >= HOT_LEAD_RATING;
+    }
+
+    /** The voice bot downgraded a booking-type label (dispositionDowngradedFrom on the report). */
+    static boolean bookingRefused(AiCallResult r) {
+        if (r == null || r.getRawPayload() == null || r.getRawPayload().isBlank()) return false;
+        try {
+            String from = new com.fasterxml.jackson.databind.ObjectMapper().readTree(r.getRawPayload())
+                    .path("dispositionDowngradedFrom").asText("");
+            return !from.isBlank() && verdict(from) == Verdict.BOOKED;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     public void onCallEnded(AiCallResult r, String responseId, String userId, String instituteId) {
