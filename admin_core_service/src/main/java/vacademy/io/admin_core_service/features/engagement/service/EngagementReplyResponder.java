@@ -134,6 +134,43 @@ public class EngagementReplyResponder {
             + "|my (?:number|no|cell|mobile|phone)|whatsapp me|kitna|kitne|kya rate|rate kya|bhejo|bhej do"
             + "|bataiye|batao|jankari|detail|discount|concession|negotiat\\w*)(?:$|[^\\p{L}])");
 
+    /** "Not interested" anywhere in the message, not only as the whole message. */
+    static final Pattern NOT_INTERESTED_ANYWHERE = Pattern.compile(
+            "(?i)(?:^|[^\\p{L}])(?:not|no longer|nahi|nhi) (?:interested|intrested)(?:$|[^\\p{L}])"
+            + "|(?:^|[^\\p{L}])(?:interest nahi|nahi chahiye|zarurat nahi|jarurat nahi|zaroorat nahi)(?:$|[^\\p{L}])");
+
+    /**
+     * A polite no: they already have their own system or do not need it. Real replies of December 2026:
+     * "We have own Software", "we already have our own in-house platform", "already operates its own LMS",
+     * "we are not looking for any such platforms", "We do not Need this Service".
+     */
+    static final Pattern POLITE_DECLINE = Pattern.compile(
+            "(?i)(?:^|[^\\p{L}])(?:"
+            + "(?:have|has|got|use|uses|using|operates?|built|developed)(?: our| my| its| an?)? (?:own|in-?house)"
+            + "(?: [\\w-]+){0,3}? (?:software|systems?|platform|apps?|application|crm|lms|erp|tools?|solutions?|team"
+            + "|portal|setup|services?|infrastructure)"
+            + "|(?:already|currently) (?:have|has|operates?|uses?|using|working with|got) (?:our |my |its |an? )?"
+            + "(?:dedicated|existing) (?:[\\w-]+ ){0,2}?(?:system|software|platform|crm|lms|tool|solution|team|vendor)"
+            + "|(?:built|developed|managed|handled|done) in-?house"
+            + "|not (?:looking|in the market|planning) (?:for|to|at)"
+            + "|(?:do not|don't|dont|does not|doesn't) (?:need|require|want) (?:this|any|such|your|it|the)"
+            + "|(?:no|not) (?:need|requirement|required|needed)"
+            + "|not possible for us"
+            + ")(?:$|[^\\p{L}])");
+
+    /** A clear ask: still interest even after a polite no ("we have a CRM, but please share your pricing"). */
+    static final Pattern CLEAR_ASK = Pattern.compile(
+            "(?i)(?:^|[^\\p{L}])(?:"
+            + "(?:please|pls|plz|kindly|can you|could you)\\s+(?:send|share)(?: over)?\\s+(?:me|us|the|your|more|details|pricing|price|brochure|demo)"
+            + "|interested in (?:exploring|knowing|learning|your|a demo|the|it|this)"
+            + "|(?:would|we'd|i'd) (?:like|love|be happy) to (?:see|know|explore|understand|learn|try|book|schedule|discuss)"
+            + "|(?:book|schedule|arrange) a (?:demo|call|meeting)"
+            + ")(?:$|[^\\p{L}])");
+
+    /** "Thank you for the information / for sharing the details": manners, not a request. */
+    static final Pattern THANKS_FOR_INFO = Pattern.compile(
+            "(?i)(?:thank(?:s| you| u)?|appreciate)[^.!?\\n]{0,60}?(?:information|info|details?)(?:$|(?=[^\\p{L}]))");
+
     /** A money dispute or a complaint, not a pricing question: these stay with whoever handles them. */
     static final Pattern MONEY_DISPUTE = Pattern.compile(
             "(?i)(?:^|[^\\p{L}])(refunds?|cancel(?:s|led|ling|lation)?|complain(?:s|ts?|ed|ing)?|charged|"
@@ -215,11 +252,18 @@ public class EngagementReplyResponder {
     /** Interest that goes to a counsellor: an interest word or a call request, no stop, no dispute. */
     static boolean showsInterest(String text) {
         if (text == null || text.isBlank()) return false;
+        text = text.replace('\u2019', '\'');
         if (OPT_OUT.matcher(text).find() || STOP_MENTION.matcher(text).find()
                 || NOT_INTERESTED_CLEAR.matcher(text).find() || MONEY_DISPUTE.matcher(text).find()) {
             return false;
         }
-        return isCallRequest(text) || INTEREST_SHOWN.matcher(text).find();
+        // "We are not interested" inside a longer mail: only an explicit call request still counts.
+        if (NOT_INTERESTED_ANYWHERE.matcher(text).find()) return isCallRequest(text);
+        // A polite no ("we have our own software", "not looking for this"): only a clear ask still counts.
+        if (POLITE_DECLINE.matcher(text).find()) return isCallRequest(text) || CLEAR_ASK.matcher(text).find();
+        // "Thank you for the information" is manners, not a request for information.
+        String asked = THANKS_FOR_INFO.matcher(text).replaceAll(" ");
+        return isCallRequest(text) || INTEREST_SHOWN.matcher(asked).find() || CLEAR_ASK.matcher(text).find();
     }
 
     /** True when the message asks to be called (and does not refuse calls or ask to stop). */
