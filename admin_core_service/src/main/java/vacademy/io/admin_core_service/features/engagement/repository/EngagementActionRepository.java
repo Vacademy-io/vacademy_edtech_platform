@@ -531,6 +531,33 @@ public interface EngagementActionRepository extends JpaRepository<EngagementActi
     List<EngagementAction> findUnansweredReplies(@Param("cut") Instant cut, @Param("floor") Instant floor,
                                                  @Param("now") Instant now, @Param("limit") int limit);
 
+    /**
+     * E8: replies a person still had to answer whose time ran out since :floor. Instead of expiring unseen they
+     * become a CRM follow-up. Notes that need no answer (an opt-out, a likely machine) and holding replies
+     * are left to expire as before.
+     */
+    @Query(value = """
+            SELECT * FROM engagement_action
+             WHERE kind = 'REPLY' AND status IN ('OPEN', 'ACKED')
+               AND expires_at IS NOT NULL AND expires_at < :now AND expires_at >= :floor
+               AND (variables_json IS NULL OR (variables_json ->> '_holding' IS NULL
+                                              AND variables_json ->> '_info' IS NULL))
+             ORDER BY expires_at
+             LIMIT :limit
+            """, nativeQuery = true)
+    List<EngagementAction> findRepliesOutOfTime(@Param("now") Instant now, @Param("floor") Instant floor,
+                                                @Param("limit") int limit);
+
+    /** E8: an unanswered reply settles as EXPIRED with what became of it (a follow-up for a person). */
+    @Modifying
+    @Transactional
+    @Query(value = """
+            UPDATE engagement_action
+               SET status = 'EXPIRED', error_message = :reason, updated_at = :now
+             WHERE id = :id AND kind = 'REPLY' AND status IN ('OPEN', 'ACKED')
+            """, nativeQuery = true)
+    int expireReplyWithReason(@Param("id") String id, @Param("reason") String reason, @Param("now") Instant now);
+
     /** E8: this reply was alerted again; it is not alerted a third time. */
     @Modifying
     @Transactional

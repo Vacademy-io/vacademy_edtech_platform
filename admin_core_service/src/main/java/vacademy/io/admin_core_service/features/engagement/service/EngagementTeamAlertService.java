@@ -86,6 +86,67 @@ public class EngagementTeamAlertService {
     }
 
     /**
+     * O5: an interested lead was handed to a counsellor. The counsellor is told the lead is theirs, with the
+     * time to contact them in; the engine's other contacts are told who it went to. When nobody could be
+     * assigned, everyone told hears that, so an interested lead is never left without a person.
+     *
+     * @param what           "Interested lead" or "Demo agreed"
+     * @param counsellorId   the counsellor the lead went to, or null when nobody could be assigned
+     * @param contactMinutes the engine's contact-within limit
+     * @param detail         the sentence after the person's name and number
+     * @return the people emailed (names, else addresses), for the lead's journey
+     */
+    public List<String> notifyInterestedLead(EngagementEngine engine, EngagementMember member, String sourceKind,
+                                             String sourceId, String what, String counsellorId,
+                                             String counsellorName, int contactMinutes, String detail) {
+        List<String> emailed = new java.util.ArrayList<>();
+        try {
+            List<String> recipients = recipients(engine, member);
+            Subject who = contactResolver.resolve(List.of(member)).get(0);
+            String lead = personLabel(who);
+            String body = withContact(who) + " " + detail;
+            boolean assigned = counsellorId != null && !counsellorId.isBlank();
+            List<String> counsellor = assigned ? withAccess(engine.getInstituteId(), List.of(counsellorId)) : List.of();
+            List<String> others = new java.util.ArrayList<>(recipients);
+            others.removeAll(counsellor);
+            if (!counsellor.isEmpty()) {
+                String title = what + " assigned to you: " + lead;
+                String text = body + "\n\nThis lead is yours now. Please contact them within " + duration(contactMinutes)
+                        + ". The engine has stopped writing to them.";
+                sendAlert(engine, counsellor, title, text, sourceKind, sourceId);
+                emailed.addAll(sendEmail(engine.getInstituteId(), counsellor, title, text));
+            }
+            if (!others.isEmpty()) {
+                String title = assigned
+                        ? what + ": " + lead + ", assigned to " + (counsellorName != null && !counsellorName.isBlank()
+                                ? counsellorName : "a counsellor")
+                        : what + " NOT assigned: " + lead;
+                String text = assigned ? body
+                        : body + "\n\nNobody could be assigned: none of the engine's counsellors can take it now. "
+                                + "Open the lead and assign a counsellor.";
+                sendAlert(engine, others, title, text, sourceKind, sourceId);
+                emailed.addAll(sendEmail(engine.getInstituteId(), others, title, text));
+            }
+        } catch (Exception e) {
+            log.warn("Interested-lead alert failed for engine {}: {}", engine.getId(), e.getMessage());
+        }
+        return emailed;
+    }
+
+    /** "30 minutes", "2 hours", "1 day" for a contact-within limit. */
+    static String duration(int minutes) {
+        if (minutes >= 24 * 60 && minutes % (24 * 60) == 0) {
+            int d = minutes / (24 * 60);
+            return d + (d == 1 ? " day" : " days");
+        }
+        if (minutes >= 60 && minutes % 60 == 0) {
+            int h = minutes / 60;
+            return h + (h == 1 ? " hour" : " hours");
+        }
+        return minutes + " minutes";
+    }
+
+    /**
      * The engine's chosen contacts, then the lead's counsellor; the creator only if there is neither.
      * S8: only people who still hold an active role at the institute. Someone who left must not get
      * lead contact details, and when every chosen contact left the creator is asked instead.
@@ -228,16 +289,27 @@ public class EngagementTeamAlertService {
         sendEmail(engine.getInstituteId(), userIds, title, body);
     }
 
-    private void sendEmail(String instituteId, List<String> userIds, String title, String body) {
+    /** @return who an email went to (names, else addresses) */
+    private List<String> sendEmail(String instituteId, List<String> userIds, String title, String body) {
+        List<String> sent = new java.util.ArrayList<>();
         try {
             String html = "<p>" + HtmlUtils.htmlEscape(body).replace("\n", "<br>") + "</p>";
             for (UserDTO user : authService.getUsersFromAuthServiceByUserIds(userIds)) {
-                if (user.getEmail() == null || user.getEmail().isBlank()) continue;
-                notificationService.sendHtmlEmailViaUnified(user.getEmail(), title, html,
-                        instituteId, null, null, "UTILITY_EMAIL", "ENGAGEMENT_TEAM_ALERT");
+                if (user.getEmail() == null || user.getEmail().isBlank()) {
+                    log.info("Team email skipped in institute {}: user {} has no email address", instituteId, user.getId());
+                    continue;
+                }
+                try {
+                    notificationService.sendHtmlEmailViaUnified(user.getEmail(), title, html,
+                            instituteId, null, null, "UTILITY_EMAIL", "ENGAGEMENT_TEAM_ALERT");
+                    sent.add(user.getFullName() != null && !user.getFullName().isBlank() ? user.getFullName() : user.getEmail());
+                } catch (Exception e) {
+                    log.warn("Team email to user {} failed in institute {}: {}", user.getId(), instituteId, e.getMessage());
+                }
             }
         } catch (Exception e) {
             log.warn("Team email failed in institute {}: {}", instituteId, e.getMessage());
         }
+        return sent;
     }
 }
