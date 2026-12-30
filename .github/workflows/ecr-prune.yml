@@ -35,7 +35,7 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: us-east-1
 
-      - uses: Azure/k8s-set-context@v4.0.0
+      - uses: Azure/k8s-set-context@v5.0.2
         with:
           method: kubeconfig
           kubeconfig: ${{ secrets.VACADEMY_PROD_KUBECONFIG }}
