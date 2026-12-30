@@ -205,6 +205,21 @@ public class EngagementCallOutcomeService {
         String followupId = followThrough != null ? followThrough.createHotLeadFollowup(r, responseId, userId,
                 instituteId, now, who + ": " + task + answersOf(r, " ")) : null;
         if (engine == null || member == null) return;
+        if (handedOver != null) {
+            // O5: the counsellor hears the lead is theirs, the team who it went to, and the journey records both.
+            interestHandover.announce(engine, member, handedOver, booked ? "Demo agreed" : "Interested lead",
+                    booked ? "Agreed to a demo on the AI call" : "Showed interest on the AI call",
+                    (booked ? "agreed to a demo" : "showed interest") + " on the AI call of \"" + engine.getName() + "\"."
+                            + (r.getAiSummary() != null ? "\n\nSummary: " + r.getAiSummary().trim() : "")
+                            + answersOf(r, "\n")
+                            + (followupId != null ? "\n\nA follow-up is in the CRM, due now." : "")
+                            + (booked ? " The agent told them the team will confirm the demo, so please confirm it today."
+                                      : " Please call them while they are interested."),
+                    "AI_CALL_RESULT", r.getId());
+            log.info("Call outcome {} for member {}: handed over and announced, follow-up {}", r.getDisposition(),
+                    target.getMemberId(), followupId);
+            return;
+        }
         teamAlert.notifyCallOutcome(engine, member, r.getId(),
                 (booked ? "Demo agreed: " : "Interested: ") + who,
                 (booked ? "agreed to a demo" : "showed interest") + " on the AI call of \"" + engine.getName() + "\"."

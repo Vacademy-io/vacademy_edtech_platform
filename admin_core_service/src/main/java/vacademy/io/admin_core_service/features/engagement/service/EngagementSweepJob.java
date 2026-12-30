@@ -136,6 +136,8 @@ public class EngagementSweepJob {
     public void reapExpiredTasks() {
         // E8: a reply a person has not answered in a day is alerted once more, before it can expire unseen.
         realertUnansweredReplies(Instant.now());
+        // E8: a reply still unanswered when its time runs out becomes a CRM follow-up for a person first.
+        if (unansweredReplies != null) unansweredReplies.handOver(Instant.now());
         int expired = actionRepository.expireStaleTasks();
         // A dispatch stuck > 10 min means the pod died between claim and settle; make it visible
         // as FAILED (never OPEN — the send may have landed) so a human can reopen after checking.
@@ -144,6 +146,9 @@ public class EngagementSweepJob {
             log.info("Reaper: {} tasks expired, {} stuck-dispatching settled to FAILED", expired, reaped);
         }
     }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private EngagementUnansweredReplies unansweredReplies;
 
     /** E8: a reply waits this long for a person before the team is told again. */
     static final Duration REALERT_AFTER = Duration.ofHours(24);

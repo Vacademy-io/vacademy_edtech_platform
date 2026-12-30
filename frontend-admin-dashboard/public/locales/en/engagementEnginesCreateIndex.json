@@ -243,7 +243,8 @@
         "searchPlaceholder": "Search team members",
         "empty": "No team members found",
         "note": "Pick one or more people. All of them are alerted. Meetings use the first person you pick.",
-        "loadFailed": "Couldn't load your team. Try again in a moment."
+        "loadFailed": "Couldn't load your team. Try again in a moment.",
+        "noEmail": "No email address: {{names}}. They will get the bell alert only, not the email. Add an email in Teams."
     },
     "aiCall": {
         "poolTitle": "Agents to call with",

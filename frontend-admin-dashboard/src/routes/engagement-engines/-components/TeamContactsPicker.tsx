@@ -39,6 +39,11 @@ export function TeamContactsPicker({
         sub: [u.email, u.roles?.join(', ')].filter(Boolean).join(' · ') || undefined,
     }));
 
+    // O5: alerts reach a person by bell and email; someone picked without an email address gets the bell only.
+    const noEmail = members
+        .filter((u) => selected.includes(u.id) && !u.email)
+        .map((u) => u.full_name || u.username || u.id);
+
     return (
         <div className="flex flex-col gap-2">
             <CheckList
@@ -50,6 +55,11 @@ export function TeamContactsPicker({
                 loading={isLoading}
                 note={note ?? t('team.note')}
             />
+            {noEmail.length > 0 && (
+                <p className="text-caption text-warning-700" role="status">
+                    {t('team.noEmail', { names: noEmail.join(', ') })}
+                </p>
+            )}
             {isError && (
                 <p className="text-caption text-danger-600" role="alert">
                     {t('team.loadFailed')}

@@ -125,15 +125,83 @@ public class EngagementInterestHandover {
         note.setVariablesJson(markerJson(member.getAudienceResponseId(), done.counsellorUserId(), channel, now));
         String lastSent = lastSentText(memberId);
         EngagementAction saved = actionRepository.save(note);
-        if (alert && teamAlertService != null) {
-            teamAlertService.notifyHumanNeeded(engine, member, saved != null ? saved : note,
-                    "Interested lead: please contact them now",
-                    why + " and showed interest. Moved to \"" + done.listName() + "\""
-                            + (to != null ? " and assigned to " + to : "") + "; the engine has stopped writing to them."
+        if (alert) {
+            EngagementAction source = saved != null ? saved : note;
+            announce(engine, member, done, "Interested lead", why,
+                    why + " and showed interest (engine \"" + engine.getName() + "\")."
                             + (theirWords != null && !theirWords.isBlank() ? "\nTheir message: " + theirWords : "")
-                            + (lastSent != null ? "\nWhat the engine last sent them: " + lastSent : ""));
+                            + (lastSent != null ? "\nWhat the engine last sent them: " + lastSent : ""),
+                    "ENGAGEMENT_ACTION", source.getId());
         }
         return done;
+    }
+
+    /**
+     * O5: after a hand-over, the counsellor is told the lead is theirs and the team who it went to, by bell and
+     * email; the lead's journey then says who was assigned and who was emailed, so no step goes unseen.
+     *
+     * @param what   "Interested lead" or "Demo agreed"
+     * @param why    a few words for the journey ("Showed interest on the AI call")
+     * @param detail the alert text after the person's name and number
+     */
+    public void announce(EngagementEngine engine, EngagementMember member, AudienceService.InterestHandover done,
+                         String what, String why, String detail, String sourceKind, String sourceId) {
+        if (done == null || member == null) return;
+        List<String> emailed = teamAlertService == null ? List.of()
+                : teamAlertService.notifyInterestedLead(engine, member, sourceKind, sourceId, what,
+                        done.counsellorUserId(), done.counsellorName(),
+                        EngagementHandoverWatchJob.contactMinutes(engine), detail);
+        journey(engine, member.getAudienceResponseId(), done, why, emailed);
+    }
+
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.timeline.service.TimelineEventService timelineEventService;
+
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.audience.repository.AudienceResponseRepository audienceResponseRepository;
+
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.audience.repository.UserLeadProfileRepository userLeadProfileRepository;
+
+    /** The hand-over on the lead's journey: who it went to and who was emailed (O5). Best effort. */
+    void journey(EngagementEngine engine, String responseId, AudienceService.InterestHandover done, String why,
+                 List<String> emailed) {
+        if (timelineEventService == null || audienceResponseRepository == null || userLeadProfileRepository == null
+                || responseId == null) {
+            return;
+        }
+        try {
+            var response = audienceResponseRepository.findById(responseId).orElse(null);
+            if (response == null) return;
+            String leadUserId = response.getUserId() != null ? response.getUserId() : response.getStudentUserId();
+            if (leadUserId == null) return;
+            var profile = userLeadProfileRepository.findByUserIdAndInstituteId(leadUserId, engine.getInstituteId())
+                    .orElse(null);
+            if (profile == null) return;
+            String text = journeyText(engine.getName(), done, why, emailed);
+            java.util.Map<String, Object> meta = new java.util.HashMap<>();
+            meta.put("engine_id", engine.getId());
+            meta.put("counselor_id", done.counsellorUserId() != null ? done.counsellorUserId() : "");
+            meta.put("emailed", emailed);
+            meta.put("trigger", "ENGAGEMENT_INTEREST");
+            timelineEventService.logJourneyEvent("USER_LEAD_PROFILE", profile.getId(),
+                    vacademy.io.admin_core_service.features.timeline.enums.LeadJourneyActionType.COUNSELOR_ASSIGNED,
+                    "SYSTEM", null, null, done.counsellorUserId() != null ? "Interested lead handed over"
+                            : "Interested lead NOT assigned", text, meta, leadUserId);
+        } catch (RuntimeException e) {
+            log.warn("Hand-over journey entry for lead {} failed: {}", responseId, e.getMessage());
+        }
+    }
+
+    /** "Showed interest on the AI call. Assigned to Nikita by the engine "Vacademy". Emailed: Nikita, Asha." */
+    static String journeyText(String engineName, AudienceService.InterestHandover done, String why, List<String> emailed) {
+        String who = done.counsellorName() != null && !done.counsellorName().isBlank() ? done.counsellorName()
+                : done.counsellorUserId() != null ? "the next counsellor" : null;
+        return (why != null && !why.isBlank() ? why + ". " : "")
+                + (who != null ? "Assigned to " + who + " by the engine \"" + engineName + "\". "
+                               : "Nobody could be assigned: none of the engine's counsellors can take it. ")
+                + (emailed == null || emailed.isEmpty() ? "No email could be sent (nobody with an email address)."
+                                                        : "Emailed: " + String.join(", ", emailed) + ".");
     }
 
     /** variables_json key that marks a hand-over note; the first-contact watch (O6) reads these rows. */
