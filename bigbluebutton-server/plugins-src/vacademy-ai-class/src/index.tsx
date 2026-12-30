@@ -7,8 +7,9 @@
  * page `/ai-class-meet`, where the class itself lives:
  *
  * - a person teaches: she is in a side panel, beside the chat;
- * - she teaches: she has the main stage. A shared screen or a new
- *   presentation goes over her, and she is back when it ends.
+ * - she teaches: she has the main part of the meeting. A shared screen goes
+ *   over her, and she is back when it ends. BBB draws no whiteboard under her
+ *   there, so whenever a person has the class the page goes to the side.
  *
  * The messages between page and meeting are described in
  * frontend-learner-dashboard-app/src/lib/ai-class/meeting.ts: change both together.
@@ -21,10 +22,12 @@ import {
   GenericContentMainArea,
   GenericContentSidekickArea,
   IntlLocaleUiDataNames,
+  LayoutPresentationAreaUiDataNames,
+  type GenericContentInterface,
   type PluginApi,
 } from "bigbluebutton-html-plugin-sdk";
 import { ClassFrame, type MeetingWord } from "./frame";
-import { badge, follow, passFrom, wording, type News, type Pass } from "./plan";
+import { badge, follow, NOTHING_YET, passFrom, wording, type News, type Pass, type Story, type Where } from "./plan";
 
 /**
  * Nothing here may reach BBB: an uncaught error is caught by the client's
@@ -85,18 +88,47 @@ interface ScreenResult {
   screenshare: { contentType: string; stoppedAt: string | null }[];
 }
 
-/** For whoever runs the class: is their microphone on, do they share their screen. Learners are not asked. */
-function Word({ api, onWord }: { api: PluginApi; onWord: (word: MeetingWord) => void }) {
+type OwnWord = Pick<MeetingWord, "mic" | "sharing">;
+
+/** For whoever runs the class or presents: is their microphone on, do they share their screen. Nobody else is asked. */
+function Word({ api, onWord }: { api: PluginApi; onWord: (word: OwnWord) => void }) {
   const self = api.useCustomSubscription?.<SelfResult>(SELF_SUBSCRIPTION)?.data?.user_current?.[0];
   const screens = api.useCustomSubscription?.<ScreenResult>(SCREEN_SUBSCRIPTION)?.data?.screenshare;
+  // A reconnect brings nothing for a moment: it does not mean that their screen is no longer seen by everyone.
+  const known = self !== undefined && screens !== undefined;
   const voice = self?.voice;
   const mic = voice?.joined === true && voice.muted === false && voice.listenOnly !== true;
   const sharing = self?.presenter === true && (screens ?? []).some((s) => s.contentType === "screenshare" && !s.stoppedAt);
-  useEffect(() => onWord({ mic, sharing }), [onWord, mic, sharing]);
+  useEffect(() => {
+    if (known) onWord({ mic, sharing });
+  }, [onWord, known, mic, sharing]);
   return null;
 }
 
 const BADGE_AGAIN_MS = 2_000;
+
+/** She in the meeting's main part, as BBB knows her. */
+const STAGE = "vacademy-ai-class";
+const NOBODY = (): ReactDOM.Root => ({ render() {}, unmount() {} }) as unknown as ReactDOM.Root;
+const LEFTOVER_MS = 1_000;
+const SWEEP_MS = 200;
+
+/**
+ * BBB keeps a pile of what has the main part, and draws no whiteboard while a plugin is on top of it. A plugin that
+ * leaves is only dropped when it is marked open: she may have been minimised, and then covered by a shared screen.
+ * Looked at only while she is not there.
+ */
+function Leftover({ api, onFound }: { api: PluginApi; onFound: () => void }) {
+  const pile = api.useUiData?.(LayoutPresentationAreaUiDataNames.CURRENT_ELEMENT, []);
+  const left = Array.isArray(pile) && pile[pile.length - 1]?.genericContentId === STAGE;
+  useEffect(() => {
+    if (!left) return undefined;
+    // For a moment it looks like that each time she leaves.
+    const timer = window.setTimeout(onFound, LEFTOVER_MS);
+    return () => window.clearTimeout(timer);
+  }, [left, onFound]);
+  return null;
+}
 
 /** BBB's own limit for a phone (`smallOnly`). */
 const isPhone = (): boolean => window.matchMedia("(max-width: 40em)").matches;
@@ -124,122 +156,144 @@ function PhoneButton({ label, count, onOpen }: { label: string; count: string | 
   );
 }
 
-const rootOver = (frame: ClassFrame) => (element: HTMLElement): ReactDOM.Root => {
+const rootOver = (frame: ClassFrame, where: Where) => (element: HTMLElement): ReactDOM.Root => {
   // Runs inside BBB's own React tree: nothing may throw out of here.
   attempt("place", () => {
     element.tabIndex = 0;
     element.onfocus = () => frame.focus();
-    frame.settle(element);
+    frame.settle(element, where);
   });
   return { render() {}, unmount: () => attempt("leaving", () => frame.leave(element)) } as unknown as ReactDOM.Root;
 };
 
-function InMeeting({ api, pass, locale, staff }: { api: PluginApi; pass: Pass; locale: string | undefined; staff: boolean }) {
+function InMeeting({ api, pass, locale, asked }: { api: PluginApi; pass: Pass; locale: string | undefined; /** Their microphone and screen matter. */ asked: boolean }) {
   const { name, section } = wording(locale);
   const frame = useRef<ClassFrame | null>(null);
-  const [news, setNews] = useState<News | null>(null);
-  const [visible, setVisible] = useState(false);
-  const visibleNow = useRef(false);
-  const before = useRef<News | null>(null);
-  const begun = useRef(false);
+  const [waiting, setWaiting] = useState(0);
+  const [where, setWhere] = useState<Where | null>(null);
+  /** Where the page can be seen now. For a moment that is still the old place, after it was given another one. */
+  const [seen, setSeen] = useState<Where | null>(null);
+  const seenNow = useRef<Where | null>(null);
+  const story = useRef<Story>(NOTHING_YET);
   /** Which menu entry is there. BBB opens a panel only as its entry first appears: opening again = a new entry. */
   const entry = useRef(0);
 
   const panel = useMemo(() => {
-    let content: ((element: HTMLElement) => ReactDOM.Root) | null = null;
+    let contents: Partial<Record<Where, (element: HTMLElement) => ReactDOM.Root>> = {};
+    let items: GenericContentInterface[] = [];
+    const show = (next: GenericContentInterface[]) => {
+      items = next;
+      api.setGenericContentItems(next);
+    };
     const id = () => `vacademy-ai-class-${entry.current}`;
-    const put = (open: boolean) => {
+    const put = (place: Where, open: boolean) => {
       const at = frame.current;
       if (!at) return;
       // The same function each time: another one would make BBB build the place anew.
-      content ??= rootOver(at);
-      api.setGenericContentItems([
-        pass.mode === "ai"
-          ? new GenericContentMainArea({ id: "vacademy-ai-class", contentFunction: content, dataTest: "vacademyAiClassStage" })
+      const content = (contents[place] ??= rootOver(at, place));
+      show([
+        place === "main"
+          ? new GenericContentMainArea({ id: STAGE, contentFunction: content, dataTest: "vacademyAiClassStage" })
           : new GenericContentSidekickArea({
               id: id(), contentFunction: content, name, section, buttonIcon: "user", open, dataTest: "vacademyAiClassPanel",
             }),
       ]);
     };
+    /** Marks what is on top of the main part open, also when it was minimised before (see `Leftover`). */
+    const unfold = () => {
+      const area = api.uiCommands?.presentationArea;
+      area?.close();
+      area?.open();
+    };
     return {
       put,
-      open: () => {
-        if (pass.mode === "ai") {
+      unfold,
+      /** What is left of her there: marked open, put there once more, and taken away with that. */
+      sweep: () =>
+        attempt("clearing the main part", () => {
+          const now = items;
+          unfold();
+          api.setGenericContentItems([...now, new GenericContentMainArea({ id: STAGE, contentFunction: NOBODY, dataTest: "vacademyAiClassStage" })]);
+          window.setTimeout(() => attempt("clearing the main part", () => void (items === now && api.setGenericContentItems(now))), SWEEP_MS);
+        }),
+      open: (place: Where) => {
+        if (place === "main") {
+          put(place, true);
           attempt("opening", () => api.uiCommands?.presentationArea.open());
           return;
         }
         entry.current += 1;
-        put(true);
+        put(place, true);
         attempt("opening the menu", () => api.uiCommands?.sidekickOptionsContainer.open());
       },
-      // Else the panel would open by itself each time the side menu is shown again.
-      settled: () => pass.mode === "teacher" && put(false),
       mark: (count: string | null) => {
-        if (pass.mode === "ai") return;
         const options = api.uiCommands?.sidekickArea?.options;
         if (count) options?.setMenuBadge(id(), count);
         else options?.removeMenuBadge(id());
       },
       clear: () => {
-        content = null;
-        api.setGenericContentItems([]);
+        contents = {};
+        show([]);
       },
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, pass]);
+  }, [api]);
 
-  const placed = useRef(false);
   useEffect(() => {
-    const heard = (next: News) => {
-      const does = follow(before.current, next, { visible: visibleNow.current, phone: isPhone(), begun: begun.current });
-      before.current = next;
-      if (next.stage === "in") begun.current = true;
+    const heard = (news: News) => {
+      const before = story.current.where;
+      const does = follow(story.current, news, { mode: pass.mode, visible: before !== null && seenNow.current === before, phone: isPhone() });
+      story.current = does.story;
+      const now = does.story.where;
       attempt("showing", () => {
-        if (does.place && !placed.current) panel.put(false);
-        if (!does.place && placed.current && next.stage === "off") panel.clear();
-        if (does.open) panel.open();
+        if (before === "main" && now !== "main") attempt("unfolding", panel.unfold);
+        if (now === null) {
+          if (before !== null) panel.clear();
+        } else if (does.open) panel.open(now);
+        else if (now !== before) panel.put(now, false);
       });
-      placed.current = does.place || (placed.current && next.stage !== "off");
-      setNews(next);
+      setWhere(now);
+      setWaiting(news.waiting);
     };
-    const saw = (now: boolean) => {
-      visibleNow.current = now;
-      setVisible(now);
+    const saw = (at: Where | null) => {
+      seenNow.current = at;
+      setSeen(at);
     };
     const mine = new ClassFrame(pass, name, heard, saw);
     frame.current = mine;
     return () => {
       mine.dispose();
       frame.current = null;
-      placed.current = false;
-      begun.current = false;
-      before.current = null;
+      story.current = NOTHING_YET;
       attempt("clearing", panel.clear);
     };
     // The name is only the frame's title: a changed language does not start the class anew.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pass, panel]);
 
+  const beside = where === "side";
+  const open = beside && seen === "side";
   useEffect(() => {
-    if (visible) attempt("settling", panel.settled);
-  }, [visible, panel]);
+    // Else the panel would open by itself each time the side menu is shown again.
+    if (open) attempt("settling", () => panel.put("side", false));
+  }, [open, panel]);
 
-  const count = visible || !news ? null : badge(news.waiting);
-  const shown = news !== null && news.stage !== "off" && news.stage !== "loading";
+  const count = open ? null : badge(waiting);
   useEffect(() => {
-    if (!shown) return undefined;
+    if (!beside) return undefined;
     const mark = () => attempt("marking", () => panel.mark(count));
     mark();
     // BBB forgets a badge when it draws the menu anew (and drops one that comes before the entry is drawn).
     const again = count ? window.setInterval(mark, BADGE_AGAIN_MS) : undefined;
     return () => window.clearInterval(again);
-  }, [shown, count, panel]);
+  }, [beside, count, panel]);
 
-  const onWord = useMemo(() => (word: MeetingWord) => frame.current?.tell(word), []);
+  const onWord = useMemo(() => (word: OwnWord) => frame.current?.tell(word), []);
   return (
     <>
-      {staff && <Word api={api} onWord={onWord} />}
-      {shown && !visible && pass.mode === "teacher" && isPhone() && <PhoneButton label={name} count={count} onOpen={panel.open} />}
+      {asked && <Word api={api} onWord={onWord} />}
+      {pass.mode === "ai" && where !== "main" && <Leftover api={api} onFound={panel.sweep} />}
+      {beside && !open && isPhone() && <PhoneButton label={name} count={count} onOpen={() => panel.open("side")} />}
     </>
   );
 }
@@ -255,8 +309,11 @@ function AiClassPlugin({ uuid, pluginName }: { uuid: string; pluginName: string 
   // Latched: a reconnect that briefly brings no data must not throw the person out of the class.
   const latched = useRef<Pass | null>(null);
   if (!latched.current) latched.current = passFrom(metadata?.data?.user_metadata);
+  // Also a learner who was made presenter: what is private on the page must not be on a screen that they share.
+  const asked = useRef(false);
+  if (user?.data?.role === "MODERATOR" || user?.data?.presenter) asked.current = true;
   if (over || !latched.current) return null;
-  return <InMeeting api={api} pass={latched.current} locale={locale} staff={user?.data?.role === "MODERATOR"} />;
+  return <InMeeting api={api} pass={latched.current} locale={locale} asked={asked.current} />;
 }
 
 const uuid = document.currentScript?.getAttribute("uuid");

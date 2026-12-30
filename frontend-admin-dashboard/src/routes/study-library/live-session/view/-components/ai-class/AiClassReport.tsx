@@ -1,9 +1,12 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PlayCircle } from '@phosphor-icons/react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { MyButton } from '@/components/design-system/button';
 import { StatusChip } from '@/components/design-system/status-chips';
 import { LoadProblem } from '../../../-components/ai-class/AiClassBits';
 import { useAiClassText } from '../../../-components/ai-class/useAiClassText';
+import { useHostJoin } from '../../../-hooks/useHostJoin';
 import {
     useAiClassReport,
     type AiClassDoubt,
@@ -23,7 +26,7 @@ import { AiClassLearnersTable } from './AiClassLearnersTable';
 import { AiClassQuestions } from './AiClassQuestions';
 
 /** A time as staff read it: in the class's own timezone, whatever the browser is set to. */
-const useClassTime = (timezone?: string | null) => {
+export const useClassTime = (timezone?: string | null) => {
     const { i18n } = useTranslation();
     return useMemo(() => {
         const style = { dateStyle: 'medium', timeStyle: 'short' } as const;
@@ -51,6 +54,7 @@ interface AiClassReportProps {
 export function AiClassReport({ scheduleId, ...rest }: AiClassReportProps) {
     const { t } = useAiClassText();
     const { data, error, isPending, refetch, dataUpdatedAt } = useAiClassReport(scheduleId);
+    const { runAiClass } = useHostJoin();
 
     return (
         <section className="flex flex-col gap-4 border-t border-neutral-200 pt-6">
@@ -61,7 +65,12 @@ export function AiClassReport({ scheduleId, ...rest }: AiClassReportProps) {
                     <Skeleton className="h-24 w-full" />
                 </div>
             ) : data ? (
-                <AiClassReportView report={data} now={dataUpdatedAt} {...rest} />
+                <AiClassReportView
+                    report={data}
+                    now={dataUpdatedAt}
+                    onWatch={() => void runAiClass(scheduleId)}
+                    {...rest}
+                />
             ) : (
                 <LoadProblem
                     text={refusalSentence(error) ?? t('report.loadFailed')}
@@ -78,6 +87,8 @@ interface AiClassReportViewProps {
     now: number;
     timezone?: string | null;
     creditsPerMinute?: number;
+    /** Opens the class to be watched again. */
+    onWatch?: () => void;
 }
 
 export function AiClassReportView({
@@ -85,6 +96,7 @@ export function AiClassReportView({
     now,
     timezone,
     creditsPerMinute,
+    onWatch,
 }: AiClassReportViewProps) {
     const { t, duration } = useAiClassText();
     const classTime = useClassTime(timezone);
@@ -139,6 +151,18 @@ export function AiClassReportView({
         <div className="flex flex-col gap-6">
             <PrivateMessages messages={report.private} />
             <Summary report={report} classTime={classTime} creditsPerMinute={creditsPerMinute} />
+            {report.recorded && onWatch ? (
+                <MyButton
+                    type="button"
+                    buttonType="secondary"
+                    scale="medium"
+                    className="self-start"
+                    onClick={onWatch}
+                >
+                    <PlayCircle size={18} />
+                    {t('report.watch')}
+                </MyButton>
+            ) : null}
             <Podium podium={report.podium} />
             <AiClassQuestions rounds={report.rounds} />
             <Block title={t('report.learners')}>
@@ -272,15 +296,17 @@ function PrivateMessages({ messages }: { messages: AiClassGivenReport['private']
             <h4 className="text-body font-semibold text-neutral-700">
                 {t('report.private.title', { count: messages.n })}
             </h4>
-            {messages.items === null ? (
-                <p className="text-body text-neutral-600">{t('report.private.hidden')}</p>
-            ) : (
+            {messages.items === null ? null : (
                 <ul className="flex flex-col gap-3">
-                    {messages.items.map((message) => (
-                        <PrivateMessage key={message.id} message={message} />
+                    {messages.items.map((message, index) => (
+                        <PrivateMessage key={`${index} ${message.id}`} message={message} />
                     ))}
                 </ul>
             )}
+            {/* A date that was put off had a class before, run by somebody else. */}
+            {(messages.items?.length ?? 0) < messages.n ? (
+                <p className="text-body text-neutral-600">{t('report.private.hidden')}</p>
+            ) : null}
         </section>
     );
 }

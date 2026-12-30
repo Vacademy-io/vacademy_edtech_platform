@@ -5,10 +5,11 @@ import { useTranslation } from "react-i18next";
 import { MyButton } from "@/components/design-system/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { ClassDoubts, OutgoingDoubt, OwnQuestion } from "@/lib/ai-class/class-state";
-import type { AiClassController } from "@/lib/ai-class/controller";
+import { inView, type AiClassController } from "@/lib/ai-class/controller";
 import { MAX_DOUBT_CHARS, type MyQuestion } from "@/lib/ai-class/protocol";
 
 import { stageMoment } from "./moment";
+import { othersMaySee } from "./ScreenStage";
 import { Strip } from "./Strip";
 import { useNumbers } from "./use-numbers";
 
@@ -154,7 +155,7 @@ const OwnRow: React.FC<OwnProps & { question: OwnQuestion }> = ({ controller, te
   const { t } = useTranslation("aiClass");
   const row = useLookedAt<HTMLLIElement>(look, [question.id]);
   useFollowed(row, [question.id], `${question.state} ${question.answer ?? ""}`, follow);
-  const answer = useSeen<HTMLDivElement>(question.unread, () => controller.readAnswer(question.id));
+  const answer = useSeen<HTMLDivElement>(question.unread && inView(controller), () => controller.readAnswer(question.id));
   const standing = useStanding(controller, teacherName)(question);
   return (
     <li
@@ -299,7 +300,8 @@ export function lostUnseen(doubts: ClassDoubts): (OutgoingDoubt & { ref: string 
 /**
  * What a learner in trouble is told, what a person wrote back, and the way to write more: one card, however many
  * messages it is about. Their own words are not on the screen any more, and what is from a while ago opens with
- * a tap: somebody may be looking over their shoulder. `write`: only while the class is on.
+ * a tap: somebody may be looking over their shoulder. Shut while their screen is shared in a meeting: the whole class
+ * would read it. `write`: only while the class is on.
  */
 export const PrivateReplies: React.FC<{ controller: AiClassController; look?: LookAt | null; follow?: Follow; write?: PrivateDraft }> = ({
   controller, look = null, follow = STAY, write,
@@ -313,11 +315,12 @@ export const PrivateReplies: React.FC<{ controller: AiClassController; look?: Lo
   const open = rows.filter((q) => !q.folded);
   const replies = open.filter((q) => q.answer).sort(newestFirst);
   const told = [...new Set(open.map((q) => q.say).filter((say): say is string => !!say))];
-  const card = useLookedAt<HTMLElement>(look, failed?.about ? [...ids, failed.about] : ids);
-  useFollowed(card, ids, open.map((q) => `${q.id} ${q.answer ?? ""}`).join(" "), follow);
+  const box = useLookedAt<HTMLElement>(look, failed?.about ? [...ids, failed.about] : ids);
+  useFollowed(box, ids, open.map((q) => `${q.id} ${q.answer ?? ""}`).join(" "), follow);
   const unseen = open.filter((q) => q.unread).map((q) => q.id);
   if (failed?.ref && !failed.seen) unseen.push(failed.ref);
-  const words = useSeen<HTMLDivElement>(unseen.length > 0, () => unseen.forEach((id) => controller.readAnswer(id)));
+  const shut = othersMaySee(controller);
+  const words = useSeen<HTMLDivElement>(unseen.length > 0 && !shut && inView(controller), () => unseen.forEach((id) => controller.readAnswer(id)));
   if (rows.length === 0 && !failed) return null;
   // An older server has the class now: it would put what they write on the class's list.
   const canWrite = write !== undefined && privately;
@@ -326,9 +329,9 @@ export const PrivateReplies: React.FC<{ controller: AiClassController; look?: Lo
     write?.setText("");
     (rows.length > 0 ? ids : [failed?.about ?? ""]).forEach((id) => controller.closeAnswer(id));
   };
-  return (
+  const card = (inside: React.ReactNode) => (
     <section
-      ref={card}
+      ref={box}
       tabIndex={-1}
       aria-label={t("doubts.private.title")}
       className="flex flex-col gap-3 rounded-xl border border-border bg-muted p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
@@ -337,6 +340,12 @@ export const PrivateReplies: React.FC<{ controller: AiClassController; look?: Lo
         <Lock size={14} weight="fill" className="shrink-0" aria-hidden="true" />
         {t("doubts.private.title")}
       </p>
+      {inside}
+    </section>
+  );
+  if (shut) return card(<p role="status" className="text-body text-foreground">{t("assist.private.sharing")}</p>);
+  return card(
+    <>
       <div ref={words} aria-live="polite" className="flex flex-col gap-3">
         {failed && (
           <div className="flex flex-wrap items-center gap-x-2">
@@ -371,7 +380,7 @@ export const PrivateReplies: React.FC<{ controller: AiClassController; look?: Lo
           {t("doubts.private.close")}
         </MyButton>
       </div>
-    </section>
+    </>,
   );
 };
 
@@ -381,7 +390,8 @@ export const AnswerStrip: React.FC<{ controller: AiClassController; teacherName:
 }) => {
   const { t } = useTranslation("aiClass");
   const { state } = controller;
-  const unread = state.doubts.own.filter((q) => q.unread && !q.closed);
+  const shut = othersMaySee(controller);
+  const unread = state.doubts.own.filter((q) => q.unread && !q.closed && !(shut && q.state === "care"));
   const lost = lostUnseen(state.doubts);
   const next = unread.find((q) => q.state === "care") ?? unread.at(-1);
   // What was written, not when: the same words told once more are no news.

@@ -638,13 +638,10 @@ public class LiveSessionProviderController {
         // A presenter of a class with tutor feedback on is asked for it when they leave (the exit URL names the class).
         String hostFeedbackScheduleId = "MODERATOR".equalsIgnoreCase(role) && hostFeedbackApplies(schedule, instituteId)
                 ? scheduleId : null;
-        Map<String, String> aiClass = aiClassParams(sessionBbbConfig, room, role, user, fullName);
+        Map<String, String> aiClass = aiClassParams(sessionBbbConfig, room, schedule, role, user, fullName);
         String joinUrl = bbbMeetingManager.buildJoinUrlForUser(
                 providerMeetingId, fullName, user.getUserId(), role, instituteId, room.getBbbServerId(),
-                Boolean.TRUE.equals(sessionBbbConfig.get("disable_mic"))
-                        || (!aiClass.isEmpty() && vacademy.io.admin_core_service.features.live_session.provider.service
-                                .BbbAiClassTokenService.aiTeaches(sessionBbbConfig)),
-                activenessToken,
+                Boolean.TRUE.equals(sessionBbbConfig.get("disable_mic")), activenessToken,
                 Boolean.TRUE.equals(sessionBbbConfig.get("hide_whiteboard_on_join")),
                 hostFeedbackScheduleId,
                 BbbMeetingManager.cameraBackgroundNotOptedOut(sessionBbbConfig),
@@ -679,10 +676,13 @@ public class LiveSessionProviderController {
     /**
      * What the join link carries for the AI teacher in this meeting (empty when it has none). Everyone in one
      * BBB room is in one AI class: the room's own. The role in the request is what the browser asked for, so it
-     * is not enough to run the class: only staff of the institute (or whoever made the class) get that ticket.
+     * is not enough to run the class: only staff of the institute get that ticket, whatever their role is called
+     * there. Neither having made the class nor the TEACHER role proves it (a learner may be given that one).
+     * Somebody who is neither staff nor a learner of the class they opened comes into the meeting as before, but
+     * gets no ticket: she answers them, and the institute pays for it.
      */
-    private Map<String, String> aiClassParams(Map<String, Object> bbbConfig, SessionSchedule room, String role,
-            CustomUserDetails user, String fullName) {
+    private Map<String, String> aiClassParams(Map<String, Object> bbbConfig, SessionSchedule room, SessionSchedule opened,
+            String role, CustomUserDetails user, String fullName) {
         if (vacademy.io.admin_core_service.features.live_session.provider.service.BbbAiClassTokenService
                 .modeOf(bbbConfig) == null) {
             return Map.of();
@@ -692,9 +692,20 @@ public class LiveSessionProviderController {
             if (session == null) {
                 return Map.of();
             }
-            boolean staff = "MODERATOR".equalsIgnoreCase(role) && joinAuthorizer.isHost(user, session);
+            boolean ownRoom = room.getSessionId().equals(opened.getSessionId());
+            var openedSession = ownRoom ? session : liveSessionRepository.findById(opened.getSessionId()).orElse(session);
+            boolean staff = instituteAccessValidator.isStaffOfInstitute(user, session.getInstituteId());
+            if (!staff && !joinAuthorizer.isLearnerOf(user, openedSession)) {
+                log.info("[BBB] AI class: no ticket for userId={} on scheduleId={}: not in this class", user.getUserId(), opened.getId());
+                return Map.of();
+            }
+            String setting = instituteRepository.findById(session.getInstituteId())
+                    .map(vacademy.io.common.institute.entity.Institute::getSetting).orElse(null);
+            var names = vacademy.io.admin_core_service.features.live_session.provider.service.BbbAiClassTokenService
+                    .namesKeptFrom(bbbConfig, ownRoom ? bbbConfig : resolveSessionBbbConfig(opened), setting);
             return aiClassTokenService.joinParams(bbbConfig, room.getId(), session.getInstituteId(),
-                    user.getUserId(), fullName, staff);
+                    new vacademy.io.admin_core_service.features.live_session.provider.service.BbbAiClassTokenService.Joiner(
+                            user.getUserId(), fullName, staff && "MODERATOR".equalsIgnoreCase(role), false), names);
         } catch (Exception e) {
             // The class goes on without the AI rather than nobody getting in.
             log.warn("[BBB] AI class link not made for scheduleId={}: {}", room.getId(), e.getMessage());

@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { MyButton } from "@/components/design-system/button";
 import { Textarea } from "@/components/ui/textarea";
 import { doubtsLeft, type DoubtAnswer } from "@/lib/ai-class/class-state";
-import { canSpeak, type AiClassController } from "@/lib/ai-class/controller";
+import { canSpeak, inView, type AiClassController } from "@/lib/ai-class/controller";
 import { MAX_DOUBT_CHARS, type DoubtItem } from "@/lib/ai-class/protocol";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +22,7 @@ const NotTaken: React.FC<{ controller: AiClassController; onAsk(): void }> = ({ 
   const { t } = useTranslation("aiClass");
   const { outgoing } = controller.state.doubts;
   const ref = outgoing?.ref ?? "";
-  const line = useSeen<HTMLDivElement>(outgoing?.seen !== true, () => controller.readAnswer(ref));
+  const line = useSeen<HTMLDivElement>(outgoing?.seen !== true && inView(controller), () => controller.readAnswer(ref));
   return (
     <div ref={line} role="alert" className="flex flex-wrap items-center gap-x-2 text-body text-foreground">
       {t("doubts.notTaken")}

@@ -241,6 +241,8 @@ export interface PastSessionDetails {
     thumbnail_file_id?: string | null;
     /** Omitted entirely by the backend when show_recordings=false. */
     recordings?: LearnerRecording[];
+    /** The AI teacher gave this class, and it can be watched again on its own page. */
+    ai_recording?: boolean;
     /** True when the class has a recording kept for learners who attended, and this learner did not. */
     recording_for_attendees_only?: boolean;
     /** Omitted entirely by the backend when show_attendance=false. */

@@ -59,6 +59,17 @@ class BbbJoinUrlHideWhiteboardTest {
     }
 
     @Test
+    @DisplayName("where the AI teacher gives the class she is shown in that place, so it stays open; beside a teacher the option counts")
+    void neverWhereTheAiTeaches() {
+        for (String mode : new String[] {"ai", "teacher"}) {
+            String url = manager.buildJoinUrlForUser("meet-1", "Riya", "user-1", "VIEWER", null, "srv-1", null, null, true,
+                    null, true, null, java.util.Map.of("userdata-vacademy_ai_class_mode", mode));
+            assertTrue(url.contains("userdata-vacademy_ai_class_mode=" + mode));
+            org.junit.jupiter.api.Assertions.assertEquals("teacher".equals(mode), url.contains(PARAM), mode);
+        }
+    }
+
+    @Test
     @DisplayName("callers that predate the option never hide the whiteboard")
     void olderOverloadDefaultsToShown() {
         String url = manager.buildJoinUrlForUser("meet-1", "Riya", "user-1", "VIEWER", null, "srv-1",

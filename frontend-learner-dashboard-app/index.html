@@ -92,16 +92,22 @@
       })();
       // Pass to an AI class ("/ai-class-meet?c=…#t=<ticket>", "/ai-class-assist?c=…#t=<ticket>"):
       // out of the address before anything that records addresses runs. The page takes it from
-      // here (takeTicket in src/lib/ai-class/ticket.ts).
+      // here (takeTicket in src/lib/ai-class/ticket.ts), or from this tab's own store when it
+      // was loaded again before it came to that.
       (function () {
         try {
           var m = /^#t=([^&]+)$/.exec(location.hash || "");
-          if (!m || !/^\/ai-class-(meet|assist)\/?$/.test(location.pathname)) return;
+          var p = /^\/ai-class-(meet|assist)\/?$/.exec(location.pathname);
+          if (!m || !p) return;
+          var ticket = decodeURIComponent(m[1]);
           Object.defineProperty(window, "__aiClassTicket", {
             configurable: true,
             writable: true,
-            value: { search: location.search, ticket: decodeURIComponent(m[1]) }
+            value: { search: location.search, ticket: ticket }
           });
+          try {
+            sessionStorage.setItem("ai-class-" + p[1] + ":" + new URLSearchParams(location.search).get("c"), ticket);
+          } catch (e) {}
           history.replaceState(history.state, "", location.pathname + location.search);
         } catch (e) {}
       })();

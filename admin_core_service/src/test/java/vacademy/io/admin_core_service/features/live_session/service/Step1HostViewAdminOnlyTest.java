@@ -158,4 +158,31 @@ class Step1HostViewAdminOnlyTest {
         assertNull(cfg.getHostShowParticipantList());
         assertNull(cfg.getHostShowParticipantCount());
     }
+
+    @Test
+    @DisplayName("a class moved to another platform has no AI teacher in its meeting any more; staying on Meet changes nothing")
+    void movedToAnotherPlatform() throws Exception {
+        String stored = "{\"record\":true,\"ai_class\":\"AI\"}";
+        for (String linkType : List.of("zoom", "ZOOM_MEETING", "OTHER", "gmeet")) {
+            assertEquals("{\"record\":true,\"ai_class\":\"OFF\"}", saveMoved(stored, linkType), linkType);
+        }
+        for (String linkType : List.of("bbb", "BBB_MEETING")) {
+            assertEquals(stored, saveMoved(stored, linkType), linkType);
+        }
+        assertEquals(stored, saveMoved(stored, null));
+        assertEquals("{\"record\":true}", saveMoved("{\"record\":true}", "zoom"));
+        assertNull(saveMoved(null, "zoom"));
+    }
+
+    private static String saveMoved(String stored, String linkType) throws Exception {
+        LiveSession session = storedClass(stored);
+        LiveSessionStep1RequestDTO request = new LiveSessionStep1RequestDTO();
+        request.setInstituteId(INSTITUTE);
+        request.setLinkType(linkType);
+        Method m = Step1Service.class.getDeclaredMethod("updateSessionFields",
+                LiveSession.class, LiveSessionStep1RequestDTO.class, CustomUserDetails.class);
+        m.setAccessible(true);
+        m.invoke(new Step1Service(), session, request, principal("teacher-1", "TEACHER"));
+        return session.getBbbConfigJson();
+    }
 }

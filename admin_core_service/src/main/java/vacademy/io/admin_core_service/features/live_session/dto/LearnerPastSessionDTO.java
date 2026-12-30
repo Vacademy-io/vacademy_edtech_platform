@@ -63,6 +63,12 @@ public class LearnerPastSessionDTO {
     private List<LearnerRecordingDTO> recordings;
 
     /**
+     * True when the AI teacher gave this class and it can be watched again, on the app's own page for
+     * such a class. Omitted otherwise, and whenever a recording would be.
+     */
+    private Boolean aiRecording;
+
+    /**
      * True when the class has a recording that this learner does not get because recordings are
      * only for learners who attended (display_flags.recordings_attended_only). Omitted otherwise.
      */

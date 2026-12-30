@@ -34,7 +34,9 @@ export const LobbyCard: React.FC<{
         // The bell has rung: the class begins when its teacher says so, not by the clock.
         <div className="flex flex-col items-center gap-2" role="status">
           <HourglassMedium size={40} weight="duotone" className="text-primary-500" aria-hidden="true" />
-          <p className="text-balance text-title font-semibold text-foreground">{t(state.assistant ? "lobby.yoursToStart" : "lobby.waitingTeacher")}</p>
+          <p className="text-balance text-title font-semibold text-foreground">
+            {t(!state.assistant ? "lobby.waitingTeacher" : state.desk?.no_learner ? "meet.noLearner" : "lobby.yoursToStart")}
+          </p>
           {!state.assistant && <p className="text-body text-muted-foreground">{t("lobby.waitingTeacherBody")}</p>}
         </div>
       ) : (

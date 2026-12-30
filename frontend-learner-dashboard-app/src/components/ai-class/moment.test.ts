@@ -73,6 +73,12 @@ describe("scoreRows", () => {
     expect(own).toMatchObject({ rank: 17, name: "Bela", points: 100, me: true });
   });
 
+  it("goes by the name the class calls them by, where that is not the one they came with", () => {
+    const hidden = [{ rank: 1, name: "Learner 7", points: 900, streak: 2 }, { rank: 2, name: "Learner 12", points: 700, streak: 0 }];
+    expect(scoreRows(hidden, { ...you, name: "Learner 12" }, "Amit Shah").rows.map((r) => r.me)).toEqual([false, true]);
+    expect(scoreRows(hidden, { ...you, points: 100, rank: 17, name: "Learner 30" }, "Bela Rao").own).toMatchObject({ rank: 17, name: "Learner 30" });
+  });
+
   it("has no own row for staff or before anyone is ranked", () => {
     expect(scoreRows(top, null, null).own).toBeNull();
     expect(scoreRows([], { ...you, rank: null }, "Amit").own).toBeNull();

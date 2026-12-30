@@ -41,13 +41,15 @@ class LearnerPastSessionAttendedOnlyTest {
     private static final String LEARNER = "learner-1";
 
     private LiveSessionLogsRepository logs;
+    private LiveSessionRepository sessions;
     private LearnerPastSessionService service;
 
     @BeforeEach
     void setUp() {
         logs = mock(LiveSessionLogsRepository.class);
+        sessions = mock(LiveSessionRepository.class);
         service = new LearnerPastSessionService(
-                mock(LiveSessionRepository.class), logs, mock(LiveSessionContentLinkRepository.class),
+                sessions, logs, mock(LiveSessionContentLinkRepository.class),
                 mock(SlideRepository.class), mock(VideoSlideRepository.class), mock(DocumentSlideRepository.class),
                 mock(LiveSessionLearnerDisplaySettingsService.class), mock(PackageSessionRepository.class),
                 mock(StudentSessionInstituteGroupMappingRepository.class), mock(LiveSessionInstructorService.class),
@@ -124,6 +126,40 @@ class LearnerPastSessionAttendedOnlyTest {
         service.restrictToAttended(out, LEARNER, "someone-else");
 
         assertTrue(out.getContent().get(0).getRecordings().isEmpty());
+    }
+
+    @Test
+    @DisplayName("a class the AI teacher gave is marked when it was kept, and trouble finding out never costs the page")
+    void aiClassesToWatchAgain() {
+        List<LearnerPastSessionDTO> content = List.of(classWithRecording("s-1"),
+                LearnerPastSessionDTO.builder().scheduleId("s-ai").build());
+        when(sessions.findAiClassesToWatchAgain(List.of("s-1", "s-ai"))).thenReturn(List.of("s-ai"));
+        service.markAiRecordings(content);
+        assertNull(content.get(0).getAiRecording());
+        assertEquals(Boolean.TRUE, content.get(1).getAiRecording());
+
+        when(sessions.findAiClassesToWatchAgain(anyList())).thenThrow(new RuntimeException("no such table"));
+        service.markAiRecordings(List.of(classWithRecording("s-2")));
+        service.markAiRecordings(List.of()); // and an empty page asks nothing
+        verify(sessions, never()).findAiClassesToWatchAgain(List.of());
+    }
+
+    @Test
+    @DisplayName("the AI teacher's class follows the same rule as any other recording")
+    void aiClassNeedsAttendanceToo() {
+        when(logs.findAttendanceLogsForScheduleIdsAndUser(anyList(), eq(LEARNER)))
+                .thenReturn(List.of(mark("s-present", LEARNER, "PRESENT"), mark("s-absent", LEARNER, "ABSENT")));
+        LearnerPastSessionsResponseDTO out = page(true, aiClass("s-present"), aiClass("s-absent"));
+
+        service.restrictToAttended(out, LEARNER, LEARNER);
+
+        assertEquals(Boolean.TRUE, out.getContent().get(0).getAiRecording());
+        assertNull(out.getContent().get(1).getAiRecording());
+        assertEquals(Boolean.TRUE, out.getContent().get(1).getRecordingForAttendeesOnly());
+    }
+
+    private static LearnerPastSessionDTO aiClass(String scheduleId) {
+        return LearnerPastSessionDTO.builder().scheduleId(scheduleId).recordings(List.of()).aiRecording(true).build();
     }
 
     @Test

@@ -20,33 +20,37 @@ function inMeeting() {
 }
 
 describe("the meeting around a class page", () => {
-  it("is believed about the microphone and the shared screen, and nobody else is", () => {
+  it("is believed about the microphone, the shared screen and what is in view, and nobody else is", () => {
     const { link, say } = inMeeting();
     const close = link.open();
     const listener = vi.fn();
     link.subscribe(listener);
-    expect(link.now()).toEqual({ mic: false, sharing: false });
+    const nothing = { mic: false, sharing: false, visible: false, main: false };
+    expect(link.now()).toEqual(nothing);
     say({ from: FROM_MEETING, mic: true, sharing: false }, { other: "window" });
     say({ from: "somebody", mic: true });
     say("mic");
     say(null);
     expect(listener).not.toHaveBeenCalled();
     say({ from: FROM_MEETING, mic: true, sharing: "yes" });
-    expect(link.now()).toEqual({ mic: true, sharing: false });
+    expect(link.now()).toEqual({ ...nothing, mic: true });
     say({ from: FROM_MEETING, mic: true, sharing: false }); // the same again: nobody is woken
     expect(listener).toHaveBeenCalledTimes(1);
+    say({ from: FROM_MEETING, mic: false, sharing: false, visible: true, main: true });
+    expect(link.now()).toEqual({ ...nothing, visible: true, main: true });
     close();
-    say({ from: FROM_MEETING, mic: false, sharing: false });
-    expect(link.now().mic).toBe(true);
+    say({ from: FROM_MEETING, visible: false });
+    expect(link.now().visible).toBe(true);
   });
 
   it("is told how the page stands, once for each change, and nothing about anybody", () => {
     const { link, around } = inMeeting();
-    link.tell({ stage: "in", wanted: false, waiting: 0 });
-    link.tell({ stage: "in", wanted: false, waiting: 0 });
-    link.tell({ stage: "in", wanted: true, waiting: 2 });
+    const quiet = { stage: "in", aside: false, wanted: null, waiting: 0 } as const;
+    link.tell(quiet);
+    link.tell({ ...quiet });
+    link.tell({ stage: "in", aside: true, wanted: "question r1", waiting: 2 });
     expect(around.postMessage.mock.calls).toEqual([
-      [{ from: FROM_PAGE, stage: "in", wanted: false, waiting: 0 }, "*"], [{ from: FROM_PAGE, stage: "in", wanted: true, waiting: 2 }, "*"],
+      [{ from: FROM_PAGE, ...quiet }, "*"], [{ from: FROM_PAGE, stage: "in", aside: true, wanted: "question r1", waiting: 2 }, "*"],
     ]);
   });
 
@@ -55,15 +59,15 @@ describe("the meeting around a class page", () => {
     page.parent = page;
     const link = linkToMeeting(page);
     link.open();
-    expect(() => link.tell({ stage: "in", wanted: false, waiting: 0 })).not.toThrow();
+    expect(() => link.tell({ stage: "in", aside: false, wanted: null, waiting: 0 })).not.toThrow();
     expect(link.now().mic).toBe(false);
   });
 });
 
 describe("the calls of a class inside a meeting", () => {
-  it("carry the ticket and nothing else, each to its own address", async () => {
+  it("carry the ticket and the name of this browser, each to its own address", async () => {
     const post = vi.fn<(url: string, body: unknown) => Promise<unknown>>(async () => ({ data: { transcript: " so force " } }));
-    const api = createHostedApi("tick", { post } as never);
+    const api = createHostedApi("tick", { post } as never, "this-browser");
     await api.status("s");
     await api.join("s");
     await api.myReport("s");
@@ -75,8 +79,9 @@ describe("the calls of a class inside a meeting", () => {
     expect(post.mock.calls.map(([url]) => url)).toEqual(
       ["hosted/status", "hosted/join", "hosted/my-report", "hosted/replay", "hosted/speech-to-text", "assist/listen", "assist/report"].map((c) => base + c),
     );
-    for (const [, body] of post.mock.calls) {
-      expect(body instanceof FormData ? body.get("ticket") : (body as { ticket: string }).ticket).toBe("tick");
+    for (const [url, body] of post.mock.calls) {
+      const said = body instanceof FormData ? { ticket: body.get("ticket"), device: body.get("device") ?? undefined } : (body as object);
+      expect(said).toMatchObject(url.includes("/hosted/") ? { ticket: "tick", device: "this-browser" } : { ticket: "tick" });
     }
   });
 });

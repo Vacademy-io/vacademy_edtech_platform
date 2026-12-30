@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import recording from "./__fixtures__/class-events.json";
-import type { AiClassApi } from "./api";
+import { ClassRefusedError, type AiClassApi } from "./api";
+import type { ClassMeeting } from "./controller";
 import { keepListening } from "./listener";
 import type { ClassEvent, ClassJoin, ClassOutgoing, ClassStatus } from "./protocol";
 import type { ClassRoomEvents } from "./room";
@@ -23,7 +24,8 @@ describe("staff in a class given inside a meeting", () => {
   let room: VisitRoom & { publish: ReturnType<typeof vi.fn>; shareScreen: ReturnType<typeof vi.fn>; connected: boolean };
   let visit: ClassVisit;
   let seq: number;
-  let word: { mic: boolean; sharing: boolean };
+  let api: { [call in "status" | "join"]: ReturnType<typeof vi.fn> };
+  let word: ClassMeeting;
   let told: () => void;
   let unsubscribed: number;
   let mics: { stop: ReturnType<typeof vi.fn>; readyState: string }[];
@@ -56,18 +58,19 @@ describe("staff in a class given inside a meeting", () => {
     vi.useFakeTimers({ now: doors.server_ms });
     vi.spyOn(Math, "random").mockReturnValue(0);
     keepListening("s1", false);
-    [sent, seq, word, told, unsubscribed, mics, heard] = [[], 50, { mic: false, sharing: false }, () => undefined, 0, [], []];
+    [sent, seq, word, told, unsubscribed, mics, heard] = [[], 50, { mic: false, sharing: false, visible: true, main: false }, () => undefined, 0, [], []];
     openMic = vi.fn(async () => {
       const track = { readyState: "live", stop: vi.fn(() => void (track.readyState = "ended")) };
       mics.push(track);
       return track as unknown as MediaStreamTrack;
     });
-    const api: AiClassApi = {
-      status: vi.fn(async () => doors), join: vi.fn(async () => pass), myReport: vi.fn(async () => Promise.reject(new Error("none"))),
+    api = { status: vi.fn(async () => doors), join: vi.fn(async () => pass) };
+    const calls = {
+      ...api, myReport: vi.fn(async () => Promise.reject(new Error("none"))),
       speechToText: vi.fn(async () => Promise.reject(new Error("none"))), listen: vi.fn(async () => "so force is mass times acceleration"),
-    };
+    } as unknown as AiClassApi;
     visit = new ClassVisit({
-      scheduleId: "s1", api,
+      scheduleId: "s1", api: calls,
       meeting: { now: () => word, subscribe: (listener) => ((told = listener), () => void (unsubscribed += 1)), openMic: openMic as never },
       makeListener: () => ({ hear: (track) => void (track !== listening() && heard.push(track)), close: () => void heard.push(null) }),
       makeRoom: (events) => {
@@ -96,11 +99,38 @@ describe("staff in a class given inside a meeting", () => {
   it("knows what kind of class it is, and how this person stands in the meeting", async () => {
     await comeIn();
     expect(now().details).toMatchObject({ led: true, bare: true });
-    expect(now().meeting).toEqual({ mic: false, sharing: false });
+    expect(now().meeting).toEqual({ mic: false, sharing: false, visible: true, main: false });
     say({ mic: true, sharing: true });
-    expect(now().meeting).toEqual({ mic: true, sharing: true });
+    expect(now().meeting).toEqual({ mic: true, sharing: true, visible: true, main: false });
     visit.stop();
     expect(unsubscribed).toBe(1);
+  });
+
+  it.each(["off", "no_lesson", "credits"])("asks again by itself, now and then, after a refusal that staff can put right (%s)", async (reason) => {
+    api.join.mockRejectedValue(new ClassRefusedError({ reason } as never, 409));
+    visit.start();
+    await wait();
+    void now().join();
+    await wait();
+    expect(now()).toMatchObject({ stage: "refused", refusal: { reason } });
+    const asked = api.status.mock.calls.length;
+    await wait(45_000);
+    expect(api.status.mock.calls.length).toBe(asked);
+    await wait(30_000);
+    expect(api.status.mock.calls.length).toBe(asked + 1);
+    expect(now().stage).toBe("ready"); // the page comes in by itself from here
+  });
+
+  it("does not ask again where the answer will be the same", async () => {
+    api.join.mockRejectedValue(new ClassRefusedError({ reason: "not_yours" } as never, 403));
+    visit.start();
+    await wait();
+    void now().join();
+    await wait();
+    const asked = api.status.mock.calls.length;
+    await wait(300_000);
+    expect(api.status.mock.calls.length).toBe(asked);
+    expect(now().stage).toBe("refused");
   });
 
   it("takes the class over and hands it back without ever sending sound, camera or screen from here", async () => {

@@ -159,10 +159,16 @@ class ClassConfig:
     # A class a person leads may run this long, whatever `max_minutes` says.
     led_max_minutes: int = 180
     # The class is given inside a meeting (Vacademy Meet): people speak, show themselves and share their screens
-    # there. One a person leads there begins as soon as they are here, and is never given without them.
+    # there. One a person leads there begins when they and a learner are here, and is never given without them.
     hosted: bool = False
-    # ... and ends when nobody who runs it has been there for this long. 0 = never.
+    # While a person leads: with nobody there who runs the class for this long, it ends. 0 = never.
     leader_gone_seconds: float = 600.0
+    # ... or, in a class that is the AI teacher's own (somebody took the lead and is gone), she goes on with it.
+    leader_gone_takes_back: bool = False
+    # Whoever set the meeting up keeps learners' names from the class, or also from the people who run it: "Learner 3"
+    # is shown and said in their place.
+    hide_from_class: bool = False
+    hide_from_staff: bool = False
     # Called after a silence, her face was just brought back: this long for
     # every screen to show it, before her first words.
     call_settle_seconds: float = 3.0
@@ -187,6 +193,7 @@ class Member:
     # end it, speak to the room, and ask a question on the spot.
     assistant: bool = False
     joined_ms: int = 0
+    n: int = 0                       # the how-manieth learner to come (staff: 0), for where their name is not shown
     seen_ms: int = 0                 # total time present, for attendance
     camera: Optional[bool] = None    # their own camera is open, as their device says; None = not said
     asks_in: bool = False            # has no camera, and asks to be let in without one
@@ -216,8 +223,8 @@ class ClassEngine:
         self.hands: List[str] = []
         self.topic_i = 0
         self.done = 0
-        self.questions = 0                 # questions asked: the number learners see ("Question 3")
-        self.marked = 0                    # of those, the ones that were marked right or wrong
+        self.questions = 0                 # the lesson's questions asked: the number learners see ("Question 3")
+        self.marked = 0                    # questions marked right or wrong, those asked on the spot too: what a result is out of
         self.started_ms: Optional[int] = None
         self.ended = False
         self._stop = False
@@ -266,6 +273,8 @@ class ClassEngine:
         self._answers_resolved = False
         self._reason: Optional[str] = None
         self._empty_since: Optional[int] = None
+        self._deserted_since: Optional[int] = None   # ... and since when nobody at all is there, staff neither
+        self._solo = False                 # whoever runs the class had her go on without a learner there
         self._starts_at_ms: Optional[int] = cfg.starts_at_ms
         # ── the assistant (a person who runs the class with the AI teacher) ──
         self._start_now = False            # an assistant pressed "start"
@@ -342,10 +351,64 @@ class ClassEngine:
     def people(self) -> int:
         return len(self.learners_present())
 
-    def audience(self) -> int:
-        """Everyone watching, staff included: a teacher trying a class out
-        alone is an audience, though not a learner to be marked."""
+    def here(self) -> int:
+        """Everyone in the class, staff included."""
         return sum(1 for m in self.members.values() if m.present)
+
+    def audience(self) -> int:
+        """Everyone she teaches, staff included: a teacher trying a class out
+        alone is an audience, though not a learner to be marked. Not in a
+        meeting: there whoever runs it always comes first, to open it. A class
+        she gives there waits for learners, unless she was told to go on
+        without them."""
+        if self.cfg.hosted and not (self.cfg.led or self._led or self._solo):
+            return self.people()
+        return self.here()
+
+    @property
+    def names_hidden(self) -> bool:
+        return self.cfg.hide_from_class or self.cfg.hide_from_staff
+
+    def label(self, m: Member) -> str:
+        """What a learner is called where their name is not shown."""
+        return lines.say("learner_n", self.lang, n=m.n)
+
+    def to_class(self, m: Member) -> str:
+        """A learner as the class sees and hears of them."""
+        return self.label(m) if self.names_hidden else first_name(m.name)
+
+    def to_staff(self, m: Member) -> str:
+        """A learner as the people who run the class see them."""
+        if self.cfg.hide_from_staff:
+            return self.label(m)
+        # The class's own list has the label: here is who that is.
+        return f"{m.name} ({self.label(m)})" if self.cfg.hide_from_class else m.name
+
+    def asker(self, d: Doubt) -> str:
+        """Whose question it is, for the people who run the class. A private
+        message always has its author's own name: there it must be clear who
+        needs help."""
+        m = self.members.get(d.by)
+        return d.who if d.care or not self.names_hidden or m is None else self.to_staff(m)
+
+    async def hide_names(self, from_class: bool, from_staff: bool) -> None:
+        """Names are kept from the class, or also from the people who run it,
+        from here on. What was hidden once stays hidden."""
+        cfg = self.cfg
+        if (cfg.hide_from_class or not from_class) and (cfg.hide_from_staff or not from_staff):
+            return
+        cfg.hide_from_class, cfg.hide_from_staff = cfg.hide_from_class or from_class, cfg.hide_from_staff or from_staff
+        for m in self.members.values():
+            if not m.staff:
+                self.scores.rename(m.identity, self.to_class(m))
+        for d in self.doubts.all():
+            m = self.members.get(d.by)
+            if m is not None:
+                d.by_name = self.to_class(m)
+        self._dirty = True
+        if self.members and self.phase != ENDED:
+            await self._emit({"type": "leaderboard", "top": self.scores.top(self.cfg.leaderboard_top), "people": self.people()})
+            await self._emit_doubts()
 
     @property
     def between_servers(self) -> bool:
@@ -358,7 +421,9 @@ class ClassEngine:
     def standing_still(self) -> bool:
         """Stopped because staff paused the class, or because an assistant is
         speaking to it: the AI teacher is teaching nobody until it goes on."""
-        return self._standing or self._held_for_speaker or (self._idling and (not self._asking_now or self._silent))
+        # (Where a person leads: whenever she was not called, also in the moments before she waits to be.)
+        return self._standing or self._held_for_speaker or (
+            self._led and self._call is None and (not self._asking_now or self._silent))
 
     def move_bell(self, starts_at_ms: int) -> None:
         """The class was moved while people waited for it: the lobby now
@@ -394,7 +459,9 @@ class ClassEngine:
         await self.watch.gone(identity, "again")
         self._forget_desk(identity)        # a reloaded screen starts empty: it is sent everything again
         if not m.staff:
-            self.scores.ensure(identity, first_name(m.name))
+            self._solo = False             # with a learner here, she waits for them again when they are gone
+            m.n = m.n or max(x.n for x in self.members.values()) + 1
+            self.scores.ensure(identity, self.to_class(m))
         self._dirty = True
         await self._send(identity, self.snapshot(identity))
 
@@ -547,7 +614,7 @@ class ClassEngine:
         """The learner who has a turn to speak aloud; the only learner's seat
         whose sound any device plays, and only while named here and `on`."""
         m = self.members.get(self._guest) if self._guest and self._speaker else None
-        return {"identity": m.identity, "name": first_name(m.name), "on": self._guest_on} if m is not None else None
+        return {"identity": m.identity, "name": self.to_class(m), "on": self._guest_on} if m is not None else None
 
     async def _set_voice(self, identity: str, on: bool) -> bool:
         allow = getattr(self.room, "allow_voice", None)
@@ -620,7 +687,7 @@ class ClassEngine:
 
     def names_here(self) -> List[str]:
         """Who is here, by name, for the learners: only in a class set to show it."""
-        if not self.cfg.show_names:
+        if not self.cfg.show_names or self.names_hidden:
             return []
         return sorted((m.name for m in self.learners_present()), key=str.casefold)[:NAMES_SHOWN]
 
@@ -801,7 +868,14 @@ class ClassEngine:
             await self.end("ended_by_leader" if self._led else "ended_by_staff")
             return
         elif action == "start":
-            if self.started_ms is not None or self._stop or self._start_now:
+            if self._stop or self.phase == ENDED:
+                return
+            alone = self.audience() == 0 and self.here() > 0
+            if alone:
+                self._solo = True          # they were told that no learner is here, and she goes on (or begins) all the same
+            if self.started_ms is not None or self._start_now:
+                if alone:
+                    await self._send_desks()
                 return
             self._start_now, self._waiting = True, False
         elif action == "take_floor":
@@ -1277,8 +1351,12 @@ class ClassEngine:
                 else:
                     alone = now if alone is None else alone
                     if self.cfg.leader_gone_seconds and now - alone >= self.cfg.leader_gone_seconds * 1000:
-                        self._reason = self._reason or "leader_left"
-                        return False
+                        if not (self.cfg.leader_gone_takes_back and self._more_to_teach()):
+                            self._reason = self._reason or "leader_left"
+                            return False
+                        if self.people() > 0:
+                            self._want = {"what": "rest", "place": None, "title": ""}
+                            continue
                 await self.room.sleep(TICK_SECONDS)
         finally:
             self._idling = False
@@ -1408,7 +1486,7 @@ class ClassEngine:
             while not self._stop:
                 if self._asked_now and self.round is None:
                     self._held_for_speaker = False
-                    if self._resting and self._speaker is None and self.audience() > 0:
+                    if self._resting and self._speaker is None and self.audience() > 0 and not self._silent:
                         await self._wake()
                     await self._ask_now(self._asked_now.pop(0))
                     continue
@@ -1432,9 +1510,8 @@ class ClassEngine:
                         break
                 else:
                     self._speaker_gone_ms = None
-                if self.cfg.max_minutes and self.started_ms is not None \
-                        and now - self.started_ms >= self.cfg.max_minutes * 60_000:
-                    break                  # out of time: the next step of the lesson ends the class
+                if self._out_of_time(now):
+                    break                  # the next step of the lesson ends the class
                 if not self._resting and now - since >= self.cfg.speaker_rest_seconds * 1000:
                     await self._rest()
                 await self.room.sleep(TICK_SECONDS)
@@ -1477,12 +1554,11 @@ class ClassEngine:
                 self.scores.record(a.identity, correct=a.correct, gained=a.gained, concept_id=None)
             result = rnd.result(people=self.people())
             self.round = None
-            self._dirty = True
-            if graded and self._silent:
-                # Most questions of such a class are asked like this: they are the ones a result is out of.
-                self.questions += 1
-                self.marked += 1
-            saving = asyncio.ensure_future(self._save_round(rnd, result, graded))
+            if graded:
+                self.marked += 1           # a result is out of these too (where a person teaches, most are asked like this)
+            # The marks are in: from here a server that carries the class on has them.
+            self._stable = self._stable_state()
+            saving = asyncio.ensure_future(self._save_marks(rnd, result, graded, step=True))
             self.last_reveal = {
                 "type": "quiz_reveal", "round_id": rnd.round_id, "kind": rnd.kind, "answered": result.answered,
                 "people": result.people, "counts": result.counts, "correct_index": result.correct_index,
@@ -1563,8 +1639,7 @@ class ClassEngine:
         try:
             while not self._stop:
                 now = self.room.now_ms()
-                if self.cfg.max_minutes and self.started_ms is not None \
-                        and now - self.started_ms >= self.cfg.max_minutes * 60_000:
+                if self._out_of_time(now):
                     self._reason = self._reason or "time_limit"
                     return False
                 if self._paused and self.cfg.pause_max_seconds and self._paused_at is not None \
@@ -1596,22 +1671,33 @@ class ClassEngine:
                     if self._empty_since is None:
                         self._empty_since = now
                     empty_for = now - self._empty_since
+                    # Whoever runs a meeting may still be there, waiting for learners: that is no empty class.
+                    self._deserted_since = None if self.here() else (now if self._deserted_since is None else self._deserted_since)
                     # While the doors are open the rest of the batch may still
                     # come: waiting costs nothing, ending would shut them out.
-                    if empty_for >= self.cfg.empty_end_seconds * 1000 and now >= (self.cfg.doors_close_ms or 0):
+                    if self._deserted_since is not None and now - self._deserted_since >= self.cfg.empty_end_seconds * 1000 \
+                            and now >= (self.cfg.doors_close_ms or 0):
                         self._reason = self._reason or "empty"
                         return False
                     if empty_for >= REST_AFTER_EMPTY_MS and not self._resting:
                         await self._rest()
                     await self.room.sleep(1.0)
                     continue
-                self._empty_since = None
+                self._empty_since = self._deserted_since = None
                 if self._resting and not idle:
                     await self._wake()
                 return True
             return False
         finally:
             self._standing = False
+
+    def _out_of_time(self, now: int) -> bool:
+        """The class has had its full length. One in a meeting has it from its
+        bell on: people may be in there well before."""
+        if not self.cfg.max_minutes or self.started_ms is None:
+            return False
+        since = max(self.started_ms, self.cfg.starts_at_ms or 0) if self.cfg.hosted else self.started_ms
+        return now - since >= self.cfg.max_minutes * 60_000
 
     async def _rest(self) -> None:
         """Nobody has been here for a while: put down what costs money while
@@ -1693,15 +1779,17 @@ class ClassEngine:
         return {
             "type": "desk",
             # state "held" for a private message too: an app that does not know of `care` shows it as kept from the room.
-            "doubts": [{"id": d.id, "text": d.text, "by": d.who, "votes": d.votes, "state": "held" if d.care else d.state,
+            "doubts": [{"id": d.id, "text": d.text, "by": self.asker(d), "votes": d.votes, "state": "held" if d.care else d.state,
                         "spoken": d.spoken, **self.answers.more(d)}
                        for d in [*(d for _turn, d in private[:DESK_DOUBTS]), *questions[:DESK_DOUBTS]]],
             "doubts_open": len(open_doubts),
             "private_open": len(private),
             "taken": self.answers.taken(),
-            "hands": [{"identity": m.identity, "name": m.name} for m in hands[:DESK_HANDS]],
+            "hands": [{"identity": m.identity, "name": self.to_staff(m)} for m in hands[:DESK_HANDS]],
             "hands_up": len(hands),
             "people": self.people(),
+            # In a meeting: she waits for a learner to come (or for whoever runs it to say "start": on without them).
+            "no_learner": self.cfg.hosted and self.people() == 0 if self.phase == LOBBY else self.audience() == 0 and self.phase != ENDED,
             "staff": sum(1 for m in self.members.values() if m.present and m.staff),
             "questions_waiting": len(self._asked_now),
             "step": {"can_jump": self._in_step and self._jump is None},
@@ -1740,7 +1828,7 @@ class ClassEngine:
         people = []
         for m in came[:ROSTER_PEOPLE]:
             st = self.scores.get(m.identity)
-            people.append({"identity": m.identity, "name": m.name, "here": m.present, "hand": m.identity in self.hands,
+            people.append({"identity": m.identity, "name": self.to_staff(m), "here": m.present, "hand": m.identity in self.hands,
                            "answered": st.answered if st else 0, "correct": st.correct if st else 0,
                            "points": st.points if st else 0,
                            "now": (m.identity in rnd.answers) if rnd is not None else None,
@@ -1856,7 +1944,9 @@ class ClassEngine:
             return None
         rank = ranks.get(identity) if ranks is not None else self.scores.rank_of(identity)
         return {"points": st.points, "streak": st.streak, "rank": rank, "of": len(self.scores),
-                "correct": st.correct, "answered": st.answered}
+                "correct": st.correct, "answered": st.answered,
+                # Which of the list they are, where it does not have their name.
+                **({"name": st.name} if self.names_hidden else {})}
 
     def snapshot(self, identity: str) -> Dict[str, Any]:
         """Everything a device needs to draw the class as it is right now:
@@ -1982,8 +2072,9 @@ class ClassEngine:
         while not self._stop:
             now, bell = self.room.now_ms(), bell_now()
             if self.cfg.hosted and self._led:
-                # Their class has begun in the meeting: the AI teacher is there from when they are, in silence.
-                if any(m.present and m.assistant for m in self.members.values()):
+                # A person's class in a meeting: the AI teacher is there, in silence, from when both they and a learner
+                # are, or they say so. Whoever only opens the meeting ahead of time, to look, has not used her up.
+                if (self.people() > 0 or self._start_now) and any(m.present and m.assistant for m in self.members.values()):
                     await self._look_first()
                     if self._stop:
                         continue
@@ -1994,7 +2085,7 @@ class ClassEngine:
                 if not self._waiting:
                     self._waiting = True
                     await self._emit(self._control_event())
-                if self.audience() == 0:
+                if self.here() == 0:
                     give_up = give_up if give_up is not None else now + int(self.cfg.wait_for_people_seconds * 1000)
                     if now >= give_up:
                         self._reason = "nobody_came"
@@ -2032,6 +2123,14 @@ class ClassEngine:
                         and not self.cfg.start_wait_seconds:
                     self._warm_task = asyncio.ensure_future(self._warm_up_now())
                 await self.room.sleep(min(max(left / 1000.0, 0.05), 1.0))
+                continue
+            if self.audience() == 0 and self.here() > 0:
+                # In a meeting, with only the people who run it there: she waits for learners as long as they do.
+                give_up = None
+                if not self._waiting:
+                    self._waiting = True
+                    await self._emit(self._control_event())
+                await self.room.sleep(0.5)
                 continue
             if self.audience() == 0:
                 give_up = give_up if give_up is not None else now + int(self.cfg.wait_for_people_seconds * 1000)
@@ -2288,14 +2387,14 @@ class ClassEngine:
         """Everything another server needs to carry this class on."""
         now = self.room.now_ms()
         members = [{"identity": m.identity, "name": m.name, "staff": m.staff, "assistant": m.assistant,
-                    "joined_ms": m.joined_ms, "excused": m.excused,
+                    "joined_ms": m.joined_ms, "excused": m.excused, "n": m.n,
                     "seen_ms": m.seen_ms + (max(now - m._since_ms, 0) if m.present else 0)}
                    for m in self.members.values()]
         out = {"v": 1, "plan_id": self.plan.plan_id, "plan_version": self.plan.version, **self._stable,
                "started_ms": self.started_ms, "mcq_index": dict(self._mcq_index), "doubts": self.doubts.dump(),
                "answers": self.answers.dump(),
                "live_ms": self._live_ms + (max(now - self._live_since_ms, 0) if self._live_since_ms is not None else 0),
-               "covered": sorted(list(c) for c in self._covered), "led": self._led, "led_set": self.cfg.led,
+               "covered": sorted(list(c) for c in self._covered), "led": self._led, "led_set": self.cfg.led, "solo": self._solo,
                "members": members, "hands": list(self.hands), "seq": self._seq, "saved_ms": now}
         if self._ending is not None:
             # Every screen was told the class is over and the ending could not
@@ -2341,11 +2440,12 @@ class ClassEngine:
                 self.members[str(row["identity"])] = Member(
                     identity=str(row["identity"]), name=str(row.get("name") or "Learner"), present=False,
                     staff=bool(row.get("staff")), assistant=bool(row.get("assistant", row.get("staff"))),
-                    joined_ms=_as_int(row.get("joined_ms")), excused=bool(row.get("excused")),
+                    joined_ms=_as_int(row.get("joined_ms")), excused=bool(row.get("excused")), n=_as_int(row.get("n")),
                     seen_ms=_as_int(row.get("seen_ms")))
         self.hands = [h for h in (state.get("hands") or []) if isinstance(h, str)]
         self.done, self.questions = _as_int(state.get("done")), _as_int(state.get("questions"))
-        self.marked = min(_as_int(state.get("marked", self.questions)), self.questions)
+        self.marked = _as_int(state.get("marked", self.questions))
+        self._solo = state.get("solo") is True
         self._seq = _as_int(state.get("seq")) + SEQ_JUMP
         self._live_ms = _as_int(state.get("live_ms"))
         # Whoever led it when it was saved, not who was to lead it (unless that was set anew before it began).
@@ -2816,7 +2916,7 @@ class ClassEngine:
         m = self.members.get(identity)
         if m is None:
             return None
-        name = first_name(m.name)
+        name = self.to_class(m)
         self._floor, self._floor_text, self._floor_reply = identity, None, False
         if identity in self.hands:
             self.hands.remove(identity)
@@ -2883,7 +2983,9 @@ class ClassEngine:
             report = {"identity": st.identity, "name": m.name if m else st.name, "points": st.points, "rank": rank,
                       "of": len(ranked), "correct": st.correct, "answered": st.answered, "questions": self.marked,
                       "best_streak": st.best_streak, "weak": [{"concept_id": cid, "title": titles.get(cid, "")} for cid in st.weak],
-                      "present_ms": seen, "joined_ms": m.joined_ms if m else None}
+                      "present_ms": seen, "joined_ms": m.joined_ms if m else None,
+                      # What the class knew them by, for a report whose reader is not to have their names.
+                      **({"label": self.to_class(m)} if m is not None and self.names_hidden else {})}
             learners.append(report)
             if m is not None and m.present:
                 await self._send(st.identity, {"type": "report", **{k: v for k, v in report.items() if k != "identity"},

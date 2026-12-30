@@ -330,11 +330,15 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         boolean hideUserList = boolOrDefault(bbbCfg, "hide_user_list", false);
         boolean endWhenNoModerator = boolOrDefault(bbbCfg, "end_when_no_moderator", false);
         // The AI teacher in the meeting. When she gives the class, learners never see or hear each other:
-        // cameras go to the host only, and they listen (they speak to her in the class screen).
+        // cameras go to the host only, and they listen (they speak to her in the class screen). As in her
+        // classes on our own screen, there is no list of who else is there and no chat between them.
         boolean aiClass = aiClassPluginEnabled && BbbAiClassTokenService.modeOf(bbbCfg) != null;
         if (aiClass && BbbAiClassTokenService.aiTeaches(bbbCfg)) {
             webcamsOnlyForMod = true;
             disableMic = true;
+            hideUserList = true;
+            disablePrivateChat = true;
+            disablePublicChat = true;
         }
         // Opt-in camera attention score. Only loaded when the platform kill-switch is
         // on and a token secret exists — without a secret no learner gets a token, so
@@ -801,7 +805,14 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
                     // Skip the "Microphone / Listen only" chooser and echo test
                     params.put("userdata-bbb_auto_join_audio", "true");
                     params.put("userdata-bbb_skip_check_audio", "true");
-                    if (Boolean.TRUE.equals(viewerMicLocked)) {
+                    if (BbbAiClassTokenService.aiOnStage(aiClassParams)) {
+                        // The AI teacher gives the class. The meeting's microphone lock alone makes BBB
+                        // join its learners to listen, and it can be lifted: forced listen-only cannot,
+                        // so a host who takes over could let nobody speak. The host joins as ever.
+                        if ("MODERATOR".equalsIgnoreCase(role)) {
+                            params.put("userdata-bbb_listen_only_mode", "false");
+                        }
+                    } else if (Boolean.TRUE.equals(viewerMicLocked)) {
                         // The meeting was created with lockSettingsDisableMic=true, so
                         // viewers may ONLY join listen-only. bbb_listen_only_mode=false
                         // means "cannot join audio without a microphone" — together they
@@ -850,7 +861,8 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
 
         // Outside the theme branch above, which only runs for institutes with a theme
         // colour. Applies to every joiner, host included (BBB 3.0 has no presenter check).
-        if (hideWhiteboardOnJoin) {
+        // Never where the AI teacher gives the class: she is shown in that very place.
+        if (hideWhiteboardOnJoin && !BbbAiClassTokenService.aiOnStage(aiClassParams)) {
             params.put("userdata-bbb_hide_presentation_on_join", "true");
         }
 

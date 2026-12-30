@@ -107,6 +107,12 @@ public class LiveSessionJoinAuthorizer {
         return new JoinAuthorization(JoinRole.PARTICIPANT, instituteId);
     }
 
+    /** A learner of this class: enrolled in it, or it is open to everybody. (Not who may pay, or when it opens.) */
+    public boolean isLearnerOf(CustomUserDetails user, LiveSession session) {
+        return "public".equalsIgnoreCase(session.getAccessLevel())
+                || participantRepository.isUserParticipantOfSession(session.getId(), user.getUserId());
+    }
+
     /** True when the caller created the session or is staff of its institute. */
     public boolean isHost(CustomUserDetails user, LiveSession session) {
         return Objects.equals(user.getUserId(), session.getCreatedByUserId())

@@ -10,6 +10,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Base64;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -24,6 +25,10 @@ class BbbAiClassTokenServiceTest {
     private static BbbAiClassTokenService service(String secret, boolean enabled, String page) {
         return new BbbAiClassTokenService(secret, enabled, page,
                 Clock.fixed(Instant.ofEpochSecond(1798588800L), ZoneOffset.UTC));
+    }
+
+    private static BbbAiClassTokenService.Joiner who(String userId, String name, boolean staff, boolean guest) {
+        return new BbbAiClassTokenService.Joiner(userId, name, staff, guest);
     }
 
     private static JsonNode claims(String ticket) throws Exception {
@@ -41,16 +46,68 @@ class BbbAiClassTokenServiceTest {
                 + "eyJhdWQiOiJhaS1jbGFzcy1ob3N0ZWQiLCJzdWIiOiJ1c2VyLTEiLCJjbHMiOiJzY2hlZC0xIiwiaW5zIjoiaW5zdC0xIiwicm9sZSI6InN0YWZmIiwi"
                 + "bmFtZSI6IkFzaGEgUmFvIiwiaWF0IjoxNzk4NTg4ODAwLCJleHAiOjQxMDI0NDQ4MDB9."
                 + "U1gtjICDRQMcz3Wr58GzbVIwjOIV5qZNU19Eb9CKw9s";
-        assertEquals(expected, BbbAiClassTokenService.sign("shared-secret", "sched-1", "inst-1", "user-1",
-                "Asha Rao", true, 1798588800L, 4102444800L));
+        assertEquals(expected, BbbAiClassTokenService.sign("shared-secret", "sched-1", "inst-1",
+                who("user-1", "Asha Rao", true, false), List.of(), 1798588800L, 4102444800L));
+    }
+
+    /** The same as above for a visitor of a class that hides names: the words added later, checked on both sides too. */
+    @Test
+    @DisplayName("a visitor's ticket, with whom names are kept from, is exactly what ai_service reads")
+    void sharedVectorOfAVisitor() {
+        String expected = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
+                + "eyJhdWQiOiJhaS1jbGFzcy1ob3N0ZWQiLCJzdWIiOiJyZWctMSIsImNscyI6InNjaGVkLTEiLCJpbnMiOiJpbnN0LTEiLCJyb2xlIjoibGVhcm"
+                + "5lciIsIm5hbWUiOiJCZWxhIiwiZ3Vlc3QiOnRydWUsImhpZGUiOlsiY2xhc3MiLCJzdGFmZiJdLCJpYXQiOjE3OTg1ODg4MDAsImV4cCI6NDEw"
+                + "MjQ0NDgwMH0."
+                + "-7g3On0jvqgjDe6TwghyyCRetV9X56wNFYC8I68ZCrg";
+        assertEquals(expected, BbbAiClassTokenService.sign("shared-secret", "sched-1", "inst-1",
+                who("reg-1", "Bela", false, true), List.of("class", "staff"), 1798588800L, 4102444800L));
+    }
+
+    @Test
+    @DisplayName("from whom names are kept: each other, the host, or nobody; the class's own word before the institute's")
+    void namesKeptFrom() {
+        String hosts = "{\"setting\":{\"LIVE_SESSION_SETTING\":{\"data\":{\"defaultBbbHostShowParticipantList\":false}}}}";
+        Map<String, Object> hidden = Map.of("hide_user_list", true);
+        Map<String, Object> shown = Map.of("host_show_participant_list", true);
+        assertEquals(List.of(), BbbAiClassTokenService.namesKeptFrom(Map.of(), Map.of(), null));
+        assertEquals(List.of("class"), BbbAiClassTokenService.namesKeptFrom(hidden, hidden, null));
+        assertEquals(List.of("class"), BbbAiClassTokenService.namesKeptFrom(Map.of(), hidden, "{}"));
+        assertEquals(List.of("staff"), BbbAiClassTokenService.namesKeptFrom(Map.of(), Map.of(), hosts));
+        assertEquals(List.of(), BbbAiClassTokenService.namesKeptFrom(shown, shown, hosts));
+        assertEquals(List.of("staff"), BbbAiClassTokenService.namesKeptFrom(shown, Map.of("host_show_participant_list", false), null));
+        // Only how many there are is hidden from the host: their names are not.
+        assertEquals(List.of(), BbbAiClassTokenService.namesKeptFrom(Map.of("host_show_participant_count", false), Map.of(), null));
+    }
+
+    @Test
+    @DisplayName("moved to another platform: she is taken out of the stored settings, and nothing else is touched")
+    void withoutAi() throws Exception {
+        String stored = "{\"record\":true,\"ai_class\":\"AI\",\"hide_user_list\":null,\"meeting_camera_cap\":7}";
+        JsonNode now = new ObjectMapper().readTree(BbbAiClassTokenService.withoutAi(stored));
+        assertEquals("OFF", now.get("ai_class").asText());
+        assertEquals(new ObjectMapper().readTree(stored.replace("\"AI\"", "\"OFF\"")), now);
+        for (String same : new String[] {null, "", "{}", "{\"record\":true}", "{\"ai_class\":\"OFF\"}", "{\"ai_class\":null}", "not json"}) {
+            assertEquals(same, BbbAiClassTokenService.withoutAi(same));
+        }
+    }
+
+    @Test
+    @DisplayName("which join link brings somebody to a class she gives")
+    void onStage() {
+        BbbAiClassTokenService on = service("s", true, PAGE);
+        assertTrue(BbbAiClassTokenService.aiOnStage(on.joinParams(Map.of("ai_class", "AI"), "c", "i", who("u", "n", false, false), List.of())));
+        assertTrue(!BbbAiClassTokenService.aiOnStage(on.joinParams(TEACHER, "c", "i", who("u", "n", false, false), List.of())));
+        assertTrue(!BbbAiClassTokenService.aiOnStage(Map.of()) && !BbbAiClassTokenService.aiOnStage(null));
     }
 
     @Test
     @DisplayName("a learner's ticket says learner, for twelve hours, and a long name is cut without breaking a character")
     void learnerTicket() throws Exception {
         String name = "a".repeat(119) + "\uD83D\uDE00" + "b";
-        JsonNode c = claims(service("s", true, PAGE).mint("sched-1", "inst-1", "user-1", name, false));
+        JsonNode c = claims(service("s", true, PAGE).mint("sched-1", "inst-1", who("user-1", name, false, false), List.of()));
         assertEquals("learner", c.get("role").asText());
+        assertNull(c.get("guest"));
+        assertNull(c.get("hide"));
         assertEquals("a".repeat(119), c.get("name").asText());
         assertEquals(12 * 3600L, c.get("exp").asLong() - c.get("iat").asLong());
     }
@@ -60,7 +117,7 @@ class BbbAiClassTokenServiceTest {
     @DisplayName("the longest ticket still fits where BBB keeps it")
     void fitsInTheMeeting() {
         String id = java.util.UUID.randomUUID().toString();
-        String ticket = service("s", true, PAGE).mint(id, id, id, "\u0936".repeat(400), false);
+        String ticket = service("s", true, PAGE).mint(id, id, who(id, "\u0936".repeat(400), false, true), List.of("class", "staff"));
         assertTrue(ticket.length() < 1000, "ticket is " + ticket.length());
     }
 
@@ -68,7 +125,7 @@ class BbbAiClassTokenServiceTest {
     @DisplayName("the join link carries the ticket, the kind of class and the page")
     void params() {
         Map<String, String> p = service("s", true, PAGE + "/").joinParams(Map.of("ai_class", "ai"),
-                "sched-1", "inst-1", "user-1", "Asha", false);
+                "sched-1", "inst-1", who("user-1", "Asha", false, false), List.of());
         assertEquals("ai", p.get("userdata-vacademy_ai_class_mode"));
         assertEquals(PAGE + "/ai-class-meet?c=sched-1", p.get("userdata-vacademy_ai_class_url"));
         assertTrue(p.get("userdata-vacademy_ai_class").startsWith("eyJ"));
@@ -82,15 +139,18 @@ class BbbAiClassTokenServiceTest {
         for (Map<String, Object> none : java.util.List.<Map<String, Object>>of(Map.of(), Map.of("ai_class", ""),
                 Map.of("ai_class", "OFF"), Map.of("ai_class", true))) {
             assertNull(BbbAiClassTokenService.modeOf(none));
-            assertTrue(on.joinParams(none, "c", "i", "u", "n", true).isEmpty());
+            assertTrue(on.joinParams(none, "c", "i", who("u", "n", true, false), List.of()).isEmpty());
         }
         assertNull(BbbAiClassTokenService.modeOf(null));
-        assertTrue(service("s", false, PAGE).joinParams(TEACHER, "c", "i", "u", "n", true).isEmpty());
-        assertTrue(service("", true, PAGE).joinParams(TEACHER, "c", "i", "u", "n", true).isEmpty());
-        assertTrue(service("s", true, "http://learner.example.com").joinParams(TEACHER, "c", "i", "u", "n", true).isEmpty());
-        assertTrue(on.joinParams(TEACHER, "c", null, "u", "n", true).isEmpty());
-        assertTrue(on.joinParams(TEACHER, null, "i", "u", "n", true).isEmpty());
-        assertTrue(on.joinParams(TEACHER, "c", "i", " ", "n", true).isEmpty());
+        BbbAiClassTokenService.Joiner u = who("u", "n", true, false);
+        assertTrue(service("s", false, PAGE).joinParams(TEACHER, "c", "i", u, List.of()).isEmpty());
+        assertTrue(service("", true, PAGE).joinParams(TEACHER, "c", "i", u, List.of()).isEmpty());
+        assertTrue(service("s", true, "http://learner.example.com").joinParams(TEACHER, "c", "i", u, List.of()).isEmpty());
+        assertTrue(on.joinParams(TEACHER, "c", null, u, List.of()).isEmpty());
+        assertTrue(on.joinParams(TEACHER, null, "i", u, List.of()).isEmpty());
+        assertTrue(on.joinParams(TEACHER, "c", "i", who(" ", "n", true, false), List.of()).isEmpty());
+        assertTrue(on.joinParams(TEACHER, "c", "i", null, List.of()).isEmpty());
+        assertEquals(3, on.joinParams(TEACHER, "c", "i", u, null).size());
     }
 
     @Test

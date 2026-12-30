@@ -37,7 +37,6 @@ from typing import Any, Coroutine, Dict, List, Optional, Tuple
 from ..runtime.speech import NAME_TOKEN
 from . import care, lines, typed
 from .doubts import Doubt, private_detail
-from .scoring import first_name
 from .taught import HEARD, SAID, Taught
 
 logger = logging.getLogger(__name__)
@@ -158,7 +157,7 @@ class ClassAnswers:
                    ["The class is recorded. After it ends, it can be watched again from the same class page" if cfg.recorded
                     else "The class is not recorded"]),
                  "Quick questions come up during the class. A right answer earns points, and a quicker one earns a little more. Each student "
-                 f"sees their own points on their screen, and everyone sees the first names of the top {cfg.leaderboard_top}"]
+                 f"sees their own points on their screen, and everyone sees the {'points (without names)' if e.names_hidden else 'first names'} of the top {cfg.leaderboard_top}"]
         if cfg.camera != "off":
             facts.append(("Every student needs their camera on in this class; one whose camera does not work can ask to be let in without it"
                           if cfg.camera == "required" else "A student's camera opens when they come in, and they may turn it off")
@@ -220,7 +219,7 @@ class ClassAnswers:
             ai = "off"                     # nobody is there to send it
         private = not floor and self._goes_on(m.identity, msg.get("about"), now)
         add = e.doubts.add_private if private else partial(e.doubts.add, pinned=floor, ai=ai)
-        d = add(m.identity, first_name(m.name), msg.get("text"), now_ms=now, spoken=floor or bool(msg.get("spoken")),
+        d = add(m.identity, e.to_class(m), msg.get("text"), now_ms=now, spoken=floor or bool(msg.get("spoken")),
                 topic_index=e.topic_i, reply=reply, place=self.place)
         if d is None:
             if reply:
@@ -723,11 +722,11 @@ class ClassAnswers:
                 # a person teaches, and she has no words of theirs to answer from
                 "unheard": self.mode != "off" and self.able and not self._closed and self.unheard,
                 # `waits`: they get it when the question to the class is over; `was`: as in `more`
-                "items": [{"id": d.id, "text": d.text, "by": d.by_name, "to": len(self.readers(d)), "answer": d.answer, "who": d.answer_by,
+                "items": [{"id": d.id, "text": d.text, "by": self.engine.asker(d), "to": len(self.readers(d)), "answer": d.answer, "who": d.answer_by,
                            "name": d.answer_name or None, "part": d.part or None, "corrected": d.corrected,
                            **({"others": self._others(d)} if self._others(d) else {}), **({"was": was(d)} if was(d) else {}),
                            **({"waits": True} if d.id in self._later else {})} for d in done[:SHOWN_ANSWERED]],
-                "chat": {"n": len(chat), "items": [{"id": d.id, "text": d.text, "by": d.by_name} for d in chat[:-SHOWN_CHAT - 1:-1]]}}
+                "chat": {"n": len(chat), "items": [{"id": d.id, "text": d.text, "by": self.engine.asker(d)} for d in chat[:-SHOWN_CHAT - 1:-1]]}}
 
     # ── the class goes on ────────────────────────────────────────────────────
 

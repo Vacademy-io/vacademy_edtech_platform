@@ -17,7 +17,7 @@ import { enqueueYoutubeUpload, getYoutubeDefaults } from '@/routes/settings/-ser
 import { AttendanceMarkingTable } from '../-components/AttendanceMarkingTable';
 import { FeedbackStats } from './-components/FeedbackStats';
 import { useTranslation } from 'react-i18next';
-import { AiClassSection } from './-components/ai-class/AiClassSection';
+import { AiClassSection, MeetingAiClassSection } from './-components/ai-class/AiClassSection';
 import { PlatformName } from '../-components/ai-class/AiClassBits';
 import { isAiClassLinkType, meetingAiOf } from '../-utils/ai-class';
 // Migrated from lucide-react to @phosphor-icons/react per design-system
@@ -1329,14 +1329,20 @@ function ViewLiveSession() {
                             </CardContent>
                         </Card>
 
-                        {(isAiClassLinkType(schedule.link_type) ||
-                            meetingAiOf(schedule.bbb_config?.ai_class) !== 'OFF') && (
+                        {isAiClassLinkType(schedule.link_type) && (
                             <AiClassSection
                                 sessionId={sessionId}
                                 timezone={schedule.timezone}
                                 scheduleIds={groupedSchedules.flatMap((day) =>
                                     day.sessions.map((session) => session.id)
                                 )}
+                            />
+                        )}
+                        {isBbbSession && (
+                            <MeetingAiClassSection
+                                sessionId={sessionId}
+                                timezone={schedule.timezone}
+                                inMeeting={meetingAiOf(schedule.bbb_config?.ai_class) !== 'OFF'}
                             />
                         )}
 

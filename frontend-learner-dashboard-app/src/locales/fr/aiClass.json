@@ -790,6 +790,19 @@
         "listenWaits": "Elle écoute quand votre micro est activé dans la réunion.",
         "end": "Faire partir la professeure IA",
         "endTitle": "Faire partir la professeure IA ?",
-        "endBody": "Elle quitte ce cours pour tout le monde et ne peut pas y revenir. La réunion continue."
+        "endBody": "Elle quitte ce cours pour tout le monde et ne peut pas y revenir. La réunion continue.",
+        "startAlone": "Aucun élève n'est encore là. La professeure IA commence quand le premier arrive. Commencez maintenant pour le faire sans eux.",
+        "startAloneLed": "Aucun élève n'est encore là. La professeure IA vous rejoint quand le premier arrive. Commencez maintenant si vous voulez l'essayer.",
+        "noLearner": "Aucun élève n'est encore là. La professeure IA commence quand le premier arrive.",
+        "alone": "Aucun élève n'est là pour le moment. La professeure IA attend que l'un d'eux revienne.",
+        "goOn": "Continuer sans élèves",
+        "goesOn": "La réunion continue.",
+        "back": "Revenir à la réunion",
+        "backIn": "Cette page se ferme dans {{time}}.",
+        "stay": "Rester ici",
+        "micsOff": "Les micros et le chat des élèves sont désactivés dans cette réunion.",
+        "micsHow": "Comment les activer",
+        "micsSteps": "Dans la réunion, ouvrez la liste des personnes et appuyez sur la roue dentée (« Gérer les utilisateurs »). Choisissez « Gestion des interactions » et activez ce que les élèves peuvent utiliser. Un élève qui veut parler choisit ensuite « Quitter l'audio de la réunion », rejoint l'audio de nouveau et choisit « Parler et écouter ».",
+        "sharingNames": "Arrêtez de partager votre écran pour voir les noms et les résultats."
     }
 }

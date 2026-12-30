@@ -371,6 +371,38 @@ def test_what_a_class_cannot_be_saved_with(world):
 
 # ── who runs the class ───────────────────────────────────────────────────────
 
+def test_once_it_is_over_any_of_the_staff_may_open_it_to_watch_it_again(world):
+    with world.client:
+        quiz = world.staff().post("/tutor-class/v1/items", json=QUIZ).json()
+        ls, ss = make_ai_session(world)
+        world.staff().put(f"/tutor-class/v1/setup/{ls}", json={"agenda": [{"kind": "quiz", "item_id": quiz["id"]}], "assistants": ["teacher-2"]})
+        ask = lambda: world.staff(user="teacher-3").post(f"/tutor-class/v1/classes/{ss}/assist-ticket")  # noqa: E731
+        assert ask().status_code == 403                                      # it is not made yet
+        assert world.staff(user="teacher-2").post(f"/tutor-class/v1/classes/{ss}/join").status_code == 200
+        with world.scratch() as db:
+            class_id = store.class_by_schedule(db, ss)["id"]
+        store.save_timeline(class_id, 10, 19, json.dumps([{"type": "snapshot", "t": 10}]))
+        assert ask().status_code == 403                                      # it is on: only those who run it
+        said = {"doubts": [{"id": "d1", "text": "help me", "by": "u_1", "by_name": "Amit", "care": True}]}
+        with world.scratch() as db:
+            db.execute(text("UPDATE tutor_class SET status = 'ENDED', started_at = now(), ended_at = now(), end_reason = 'completed', "
+                            "summary_json = CAST(:s AS jsonb) WHERE id = :c"), {"c": class_id, "s": json.dumps(said)})
+        assert world.learner().post(f"/tutor-class/v1/classes/{ss}/assist-ticket").status_code == 403
+        r = ask()
+        assert r.status_code == 200, r.text
+        ticket = {"ticket": r.json()["ticket"]}
+        world.caller = None
+        status = world.client.post("/tutor-class/v1/assist/status", json=ticket).json()
+        assert (status["state"], status["replay"], status["can_join"]) == ("ended", True, False)
+        assert world.client.post("/tutor-class/v1/assist/replay", json=ticket).status_code == 200
+        assert world.client.post("/tutor-class/v1/assist/join", json=ticket).status_code == 410
+        # It opens nothing that was not theirs to read.
+        assert world.client.post("/tutor-class/v1/assist/report", json=ticket).json()["private"] == {"n": 1, "items": None}
+        with world.scratch() as db:
+            db.execute(text("DELETE FROM tutor_class_timeline WHERE class_id = :c"), {"c": class_id})
+        assert ask().status_code == 403                                      # nothing was kept of it to watch
+
+
 def test_assigned_assistants_run_the_class_others_look_in_and_a_ticket_opens_it_without_a_sign_in(world):
     with world.client:
         quiz = world.staff().post("/tutor-class/v1/items", json=QUIZ).json()

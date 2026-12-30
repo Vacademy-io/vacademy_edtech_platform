@@ -109,7 +109,7 @@ public class LearnerPastSessionService {
         if (out == null || out.getDisplayFlags() == null || !out.getDisplayFlags().isRecordingsAttendedOnly()
                 || out.getContent() == null || out.getContent().isEmpty()) return;
         List<String> withRecording = out.getContent().stream()
-                .filter(d -> d.getRecordings() != null && !d.getRecordings().isEmpty() && d.getScheduleId() != null)
+                .filter(d -> hasRecording(d) && d.getScheduleId() != null)
                 .map(LearnerPastSessionDTO::getScheduleId)
                 .distinct()
                 .collect(Collectors.toList());
@@ -119,10 +119,28 @@ public class LearnerPastSessionService {
             attended.retainAll(attendedSchedules(withRecording, callerUserId));
         }
         for (LearnerPastSessionDTO dto : out.getContent()) {
-            if (dto.getRecordings() != null && !dto.getRecordings().isEmpty() && !attended.contains(dto.getScheduleId())) {
+            if (hasRecording(dto) && !attended.contains(dto.getScheduleId())) {
                 dto.setRecordings(Collections.emptyList());
+                dto.setAiRecording(null);
                 dto.setRecordingForAttendeesOnly(Boolean.TRUE);
             }
+        }
+    }
+
+    private static boolean hasRecording(LearnerPastSessionDTO dto) {
+        return (dto.getRecordings() != null && !dto.getRecordings().isEmpty()) || Boolean.TRUE.equals(dto.getAiRecording());
+    }
+
+    /** Marks the classes of this page that the AI teacher gave and that were kept. Never fails the page. */
+    void markAiRecordings(List<LearnerPastSessionDTO> content) {
+        List<String> scheduleIds = content.stream().map(LearnerPastSessionDTO::getScheduleId)
+                .filter(StringUtils::hasText).distinct().toList();
+        if (scheduleIds.isEmpty()) return;
+        try {
+            Set<String> kept = Set.copyOf(liveSessionRepository.findAiClassesToWatchAgain(scheduleIds));
+            content.stream().filter(d -> kept.contains(d.getScheduleId())).forEach(d -> d.setAiRecording(Boolean.TRUE));
+        } catch (Exception e) {
+            log.warn("AI class recordings left out of a page of past classes: {}", e.getMessage());
         }
     }
 
@@ -150,8 +168,9 @@ public class LearnerPastSessionService {
                 breakGuard.contentCutoff(callerUserId, batchId, vacademy.io.admin_core_service.features.enrolment_break.service.EnrolmentBreakGuard.Content.MATERIALS));
         if (rec == null && mat == null) return;
         for (LearnerPastSessionDTO dto : out.getContent()) {
-            if (rec != null && dto.getRecordings() != null && !keeps(dto.getMeetingDate(), rec)) {
+            if (rec != null && hasRecording(dto) && !keeps(dto.getMeetingDate(), rec)) {
                 dto.setRecordings(Collections.emptyList());
+                dto.setAiRecording(null);
             }
             if (mat != null && dto.getMaterials() != null && !keeps(dto.getMeetingDate(), mat)) {
                 dto.setMaterials(Collections.emptyList());
@@ -241,6 +260,10 @@ public class LearnerPastSessionService {
         for (LiveSessionRepository.LearnerPastSessionProjection projection : projections) {
             content.add(buildDto(projection, flags, logsByScheduleId, materialsByScheduleId,
                     instructorsBySessionId));
+        }
+
+        if (flags.showRecordings()) {
+            markAiRecordings(content);
         }
 
         return LearnerPastSessionsResponseDTO.builder()

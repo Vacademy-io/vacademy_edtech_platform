@@ -59,6 +59,9 @@ public class GuestController {
     private LiveSessionRepository liveSessionRepository;
 
     @Autowired
+    private vacademy.io.admin_core_service.features.institute.repository.InstituteRepository instituteRepository;
+
+    @Autowired
     private ObjectMapper objectMapper;
 
     @Autowired
@@ -211,11 +214,7 @@ public class GuestController {
 
         Map<String, Object> bbbConfig = guestBbbConfig(room.getSessionId());
         boolean hideWhiteboard = Boolean.TRUE.equals(bbbConfig.get("hide_whiteboard_on_join"));
-        // A visitor is in the meeting's AI class like any learner, never as its staff.
-        Map<String, String> aiClass = BbbAiClassTokenService.modeOf(bbbConfig) == null ? Map.of()
-                : aiClassTokenService.joinParams(bbbConfig, room.getId(),
-                        liveSessionRepository.findById(room.getSessionId()).map(LiveSession::getInstituteId).orElse(null),
-                        guestId, displayName, false);
+        Map<String, String> aiClass = aiClassParams(bbbConfig, room, schedule, guestId, displayName);
         String joinUrl = aiClass.isEmpty()
                 ? bbbMeetingManager.buildJoinUrlForUser(
                         providerMeetingId, displayName, guestId, "VIEWER", null, bbbServerId, null, null, hideWhiteboard)
@@ -229,6 +228,35 @@ public class GuestController {
         return ResponseEntity.ok(Map.of(
                 "joinUrl", joinUrl,
                 "meetingId", providerMeetingId));
+    }
+
+    /**
+     * What a visitor's join link carries for the AI teacher in this meeting: they are in her class like any
+     * learner, never as its staff, and marked as somebody nobody checked. The registration id is given to
+     * whoever knows the email or phone number it was made with, so it must not open what is private in it.
+     */
+    private Map<String, String> aiClassParams(Map<String, Object> bbbConfig, SessionSchedule room, SessionSchedule opened,
+            String guestId, String displayName) {
+        if (BbbAiClassTokenService.modeOf(bbbConfig) == null) {
+            return Map.of();
+        }
+        try {
+            String instituteId = liveSessionRepository.findById(room.getSessionId()).map(LiveSession::getInstituteId).orElse(null);
+            if (instituteId == null) {
+                return Map.of();
+            }
+            Map<String, Object> own = room.getSessionId().equals(opened.getSessionId()) ? bbbConfig
+                    : guestBbbConfig(opened.getSessionId());
+            String setting = instituteRepository.findById(instituteId)
+                    .map(vacademy.io.common.institute.entity.Institute::getSetting).orElse(null);
+            return aiClassTokenService.joinParams(bbbConfig, room.getId(), instituteId,
+                    new BbbAiClassTokenService.Joiner(guestId, displayName, false, true),
+                    BbbAiClassTokenService.namesKeptFrom(bbbConfig, own, setting));
+        } catch (Exception e) {
+            // The class goes on without the AI rather than nobody getting in.
+            log.warn("[BBB Guest] AI class link not made for scheduleId={}: {}", room.getId(), e.getMessage());
+            return Map.of();
+        }
     }
 
     /**

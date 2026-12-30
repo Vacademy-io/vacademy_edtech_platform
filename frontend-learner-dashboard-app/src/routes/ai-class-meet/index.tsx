@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import axios from "axios";
 import { z } from "zod";
 
 import { MeetScreen } from "@/components/ai-class/MeetScreen";
 import { useAiClass } from "@/hooks/useAiClass";
-import { createHostedApi } from "@/lib/ai-class/api";
+import { createHostedApi, replayOf } from "@/lib/ai-class/api";
 import { linkToMeeting } from "@/lib/ai-class/meeting";
-import { takeTicket } from "@/lib/ai-class/ticket";
+import { browserName, takeTicket } from "@/lib/ai-class/ticket";
 
 /**
  * The AI teacher inside a meeting (Vacademy Meet). The meeting's plugin opens
@@ -29,9 +29,11 @@ function MeetPage() {
 
 function MeetClass({ scheduleId, ticket }: { scheduleId: string; ticket: string }) {
   // One object of each for the whole visit: another one would start it over.
-  const api = useMemo(() => createHostedApi(ticket, axios), [ticket]);
+  const [device] = useState(() => browserName());
+  const api = useMemo(() => createHostedApi(ticket, axios, device), [ticket, device]);
   const [meeting] = useState(() => linkToMeeting());
   useEffect(() => meeting.open(), [meeting]);
   const controller = useAiClass({ scheduleId, api, meeting });
-  return <MeetScreen controller={controller} onNews={meeting.tell} />;
+  const loadReplay = useCallback(() => replayOf(api, scheduleId), [api, scheduleId]);
+  return <MeetScreen controller={controller} onNews={meeting.tell} loadReplay={loadReplay} />;
 }

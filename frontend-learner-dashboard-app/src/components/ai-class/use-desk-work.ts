@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 
 import { tidied, type ClassState } from "@/lib/ai-class/class-state";
-import type { AiClassController, ClassAssist } from "@/lib/ai-class/controller";
+import { inView, type AiClassController, type ClassAssist } from "@/lib/ai-class/controller";
 import type { DeskDoubt, DeskTaken, WrittenAnswer } from "@/lib/ai-class/protocol";
 
 /** No sign of a reply for this many seconds in which the class could hear this device: whoever wrote it gets it back. */
@@ -71,6 +71,8 @@ export interface DeskWork {
   drop(id: string): void;
   /** That it came back is on the screen. */
   saw(id: string): void;
+  /** What stands on this page can be seen now. */
+  inView: boolean;
   /** The teacher's last word that was said beside what is being written: it need not be said again. */
   told: Note;
   /** Learners' private messages that were opened. */
@@ -255,9 +257,10 @@ export function useDeskWork(controller: AiClassController): DeskWork {
   }, [waits, heard]);
 
   const said = beside ? controlNote : told;
+  const shown = inView(controller);
   return useMemo(
-    () => ({ writing, write, send, drop, saw, told: said, opened, open, lists, setList }),
-    [writing, write, send, drop, saw, said, opened, open, lists, setList],
+    () => ({ writing, write, send, drop, saw, inView: shown, told: said, opened, open, lists, setList }),
+    [writing, write, send, drop, saw, shown, said, opened, open, lists, setList],
   );
 }
 

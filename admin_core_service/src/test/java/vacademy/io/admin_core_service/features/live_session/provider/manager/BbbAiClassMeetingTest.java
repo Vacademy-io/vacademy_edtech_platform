@@ -88,6 +88,7 @@ class BbbAiClassMeetingTest {
         Map<String, String> without = createParams(true, Map.of());
         Map<String, String> with = createParams(true, Map.of("ai_class", "TEACHER"));
         assertEquals(List.of(AI), manifests(with));
+        assertEquals("false", with.get("lockSettingsHideUserList"));
         with.remove("pluginManifests");
         assertEquals(without, with);
         assertTrue(!without.containsKey("pluginManifests"));
@@ -101,6 +102,11 @@ class BbbAiClassMeetingTest {
         assertEquals(List.of(AI), manifests(with));
         assertEquals("true", with.get("webcamsOnlyForModerator"));
         assertEquals("true", with.get("lockSettingsDisableMic"));
+        // As in her classes on our own screen: no list of who else is there, and no chat between learners.
+        for (String locked : List.of("lockSettingsHideUserList", "lockSettingsDisablePrivateChat", "lockSettingsDisablePublicChat")) {
+            assertEquals("true", with.get(locked), locked);
+        }
+        assertEquals("false", with.get("lockSettingsDisableCam"));
     }
 
     @Test

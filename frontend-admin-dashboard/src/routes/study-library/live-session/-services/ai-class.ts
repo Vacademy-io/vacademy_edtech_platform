@@ -298,6 +298,15 @@ export interface AiClassNotGiven {
     starts_at_ms: number | null;
 }
 
+/** A date of a live session that had its AI class, or is having it. */
+export interface AiClassHeld {
+    schedule_id: string;
+    state: 'open' | 'live' | 'ended';
+    at_ms: number | null;
+    /** How many private messages learners wrote in it. Not said by an older server. */
+    private?: number;
+}
+
 export interface AiClassGivenReport {
     state: 'open' | 'live' | 'ended';
     class: {
@@ -314,6 +323,8 @@ export interface AiClassGivenReport {
     end_reason: string | null;
     minutes_charged: number;
     completed: boolean | null;
+    /** What the AI teacher showed and said was kept: the class can be watched again. */
+    recorded?: boolean;
     progress: {
         done: number;
         total: number;
@@ -371,6 +382,14 @@ export const saveAiClassSetup = async (liveSessionId: string, body: AiClassSetup
 export const removeAiClassSetup = async (liveSessionId: string) => {
     await authenticatedAxiosInstance.delete(`${BASE}/setup/${encodeURIComponent(liveSessionId)}`);
 };
+
+/** The dates of a live session that had their AI class, the latest first. */
+export const getAiClassHeld = async (liveSessionId: string) =>
+    (
+        await authenticatedAxiosInstance.get<{ classes: AiClassHeld[] }>(
+            `${BASE}/sessions/${encodeURIComponent(liveSessionId)}/classes`
+        )
+    ).data.classes;
 
 export const getAiClassReport = async (scheduleId: string) =>
     (
@@ -501,6 +520,15 @@ export const useAiClassReport = (scheduleId: string) =>
             const state = query.state.data?.state;
             return state === 'open' || state === 'live' ? RUNNING_REFRESH_MS : false;
         },
+    });
+
+export const useAiClassHeld = (liveSessionId: string, enabled: boolean) =>
+    useQuery({
+        queryKey: ['ai-class', 'held', liveSessionId],
+        queryFn: () => getAiClassHeld(liveSessionId),
+        enabled,
+        staleTime: 30 * 1000,
+        retry: false,
     });
 
 /** After the AI teacher was taken out of a class. */

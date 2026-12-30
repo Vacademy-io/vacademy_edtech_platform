@@ -363,6 +363,7 @@
                 "expired": "Recording expired",
                 "part": "Part {{number}}",
                 "watch": "Watch Recording",
+                "aiClass": "Watch the AI teacher’s class",
                 "attendeesOnly": "The recording of this class is shared with learners who attended it."
             },
             "toast": {

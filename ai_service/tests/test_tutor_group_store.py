@@ -1302,6 +1302,80 @@ async def test_a_class_moved_to_another_time_closes_and_is_made_afresh_at_that_t
     assert now_facts.starts_at != facts.starts_at
 
 
+def make_hosted(db, *, starts_in, lead="person"):
+    """The same for a class in a Vacademy Meet meeting."""
+    ls, ss = make_session(db, starts_in=starts_in, link_type="BBB_MEETING")
+    store.save_setup(db, live_session_id=ls, institute_id=INSTITUTE, slide_ids=[make_lesson(db, topics=2, concepts=2)[0]],
+                     package_session_id=None, language=None, options={"host": "bbb", "lead": lead}, user_id="staff-1")
+    db.commit()
+    facts = store.schedule_facts(db, ss)
+    row = runner.class_for_entry(db, facts)
+    db.commit()
+    return row, facts
+
+
+async def _begun_in_a_meeting(db, given, row):
+    host = store.seat_for(db, class_id=row["id"], user_id="host-9", name="Asha Rao", staff=True, assistant=True)
+    db.commit()
+    amit = seat(db, row["id"], "amit", "Amit Shah")
+    assert await runner.ensure_running(row["id"])
+    room = await until(lambda: given.rooms and given.rooms[0].opened and given.rooms[0], what="the room")
+    await room.come_in(host)
+    await room.come_in(amit)
+    await until(lambda: room.engine.started_ms is not None, what="the class to begin")
+    return room
+
+
+@pytest.mark.asyncio
+async def test_a_class_in_a_meeting_that_is_on_takes_a_small_move_into_its_length_and_is_not_ended_by_a_big_one(db, given):
+    row, facts = make_hosted(db, starts_in=timedelta(minutes=20))
+
+    def move(by):
+        db.execute(text("UPDATE session_schedules SET meeting_date = CAST(meeting_date + start_time + CAST(:b AS interval) AS date), "
+                        "start_time = CAST(start_time + CAST(:b AS interval) AS time), "
+                        "last_entry_time = CAST(last_entry_time + CAST(:b AS interval) AS time) WHERE id = :s"),
+                   {"b": by, "s": facts.schedule_id})
+        db.commit()
+        return runner.ms(store.schedule_facts(db, facts.schedule_id).starts_at)
+    try:
+        room = await _begun_in_a_meeting(db, given, row)             # twenty minutes early: they are both there
+        engine = room.engine
+        assert engine.cfg.starts_at_ms == runner.ms(facts.starts_at)
+        moved = move(timedelta(minutes=10))
+        await until(lambda: engine.cfg.starts_at_ms == moved, what="the class to have its length from the new bell")
+        assert engine.cfg.doors_close_ms > moved
+        move(timedelta(days=2))
+        await asyncio.sleep(0.4)                                     # several looks at the schedule
+        assert engine.cfg.starts_at_ms == moved and not _ended(room) and runner.running() == [row["id"]]
+        assert room.said == [] and [c for c in given.calls if c[0] == row["id"]] == []        # a person teaches: free
+        await engine.end("ended_by_leader")
+        await until(lambda: row["id"] not in runner.running(), what="the class to end")
+    finally:
+        await settle()
+    # ... and the day it was put off to has a class of its own
+    later = store.schedule_facts(db, facts.schedule_id)
+    assert runner.still_to_come(later, fresh(db, row["id"])) is True
+    with pytest.raises(runner.CannotGive) as e:
+        runner.class_for_entry(db, later)
+    assert e.value.reason == "not_open"
+
+
+@pytest.mark.asyncio
+async def test_names_are_hidden_from_when_somebody_comes_with_a_pass_that_says_so(db, given):
+    row, _facts = make_hosted(db, starts_in=timedelta(minutes=-1))
+    try:
+        room = await _begun_in_a_meeting(db, given, row)
+        assert not room.engine.names_hidden
+        store.hide_names(db, row["id"], from_class=True, from_staff=False)       # what coming in with it writes down
+        bela = seat(db, row["id"], "bela", "Bela Rao")
+        await room.come_in(bela)
+        first = next(e for who, e in room.private if who == bela and e["type"] == "snapshot")
+        assert room.engine.cfg.hide_from_class and not room.engine.cfg.hide_from_staff
+        assert first["you"]["name"] == "Learner 2" and "Amit" not in json.dumps(first)
+    finally:
+        await settle()
+
+
 @pytest.mark.asyncio
 async def test_a_lesson_changed_before_the_bell_is_the_lesson_that_is_given(db, given):
     first_slide, first_plan = make_lesson(db, topics=2, concepts=2)

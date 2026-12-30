@@ -5,11 +5,16 @@
  * top of everything, laid exactly over the place BBB gives us; without a place
  * it is hidden and the class goes on.
  */
-import { FROM_MEETING, newsFrom, silence, type News, type Pass } from "./plan.ts";
+import { FROM_MEETING, newsFrom, silence, type News, type Pass, type Where } from "./plan.ts";
 
+/** How the meeting is there for this person: the learner app's `ClassMeeting`. */
 export interface MeetingWord {
   mic: boolean;
   sharing: boolean;
+  /** The page can be seen. (Its own browser cannot tell it: closed or not, it keeps its size.) */
+  visible: boolean;
+  /** Its place is the meeting's main part. */
+  main: boolean;
 }
 
 /** BBB moves its panels without telling anybody: look this often. */
@@ -27,8 +32,9 @@ function layerOf(place: HTMLElement): number {
 
 export class ClassFrame {
   private iframe: HTMLIFrameElement | null = null;
-  private places: HTMLElement[] = [];
-  private word: MeetingWord = { mic: false, sharing: false };
+  private places: { element: HTMLElement; where: Where }[] = [];
+  private at: Where | null = null;
+  private word: MeetingWord = { mic: false, sharing: false, visible: false, main: false };
   private tries = 0;
   private quiet: number | undefined;
   private look: number | undefined;
@@ -38,7 +44,8 @@ export class ClassFrame {
     private readonly pass: Pass,
     private readonly title: string,
     private readonly onNews: (news: News) => void,
-    private readonly onVisible: (visible: boolean) => void
+    /** Where the page can be seen now; null = nowhere. */
+    private readonly onSeen: (at: Where | null) => void
   ) {
     window.addEventListener("message", this.hear);
     window.addEventListener("resize", this.lay);
@@ -86,27 +93,33 @@ export class ClassFrame {
   }
 
   /** What the page is told about this person in the meeting. */
-  tell(word: MeetingWord): void {
-    if (word.mic === this.word.mic && word.sharing === this.word.sharing) return;
+  tell(news: Partial<MeetingWord>): void {
+    const word = { ...this.word, ...news };
+    if (word.mic === this.word.mic && word.sharing === this.word.sharing && word.visible === this.word.visible && word.main === this.word.main) return;
     this.word = word;
     if (this.heard) this.say();
   }
 
   /** BBB made room for the page. */
-  readonly settle = (place: HTMLElement): void => {
-    this.places = [...this.places.filter((p) => p !== place), place];
+  readonly settle = (element: HTMLElement, where: Where): void => {
+    this.places = [...this.places.filter((p) => p.element !== element), { element, where }];
     window.clearInterval(this.look);
     this.look = window.setInterval(this.lay, LOOK_MS);
     this.lay();
-    this.onVisible(true);
   };
 
-  readonly leave = (place: HTMLElement): void => {
-    this.places = this.places.filter((p) => p !== place);
+  readonly leave = (element: HTMLElement): void => {
+    this.places = this.places.filter((p) => p.element !== element);
     if (this.places.length === 0) window.clearInterval(this.look);
     this.lay();
-    this.onVisible(this.places.length > 0);
   };
+
+  private seen(at: Where | null, place: Where | undefined): void {
+    this.tell({ visible: at !== null, main: place === "main" });
+    if (at === this.at) return;
+    this.at = at;
+    this.onSeen(at);
+  }
 
   focus(): void {
     this.iframe?.focus();
@@ -115,10 +128,12 @@ export class ClassFrame {
   private readonly lay = (): void => {
     if (!this.iframe) return;
     const { style } = this.iframe;
-    const place = this.places[this.places.length - 1];
+    const { element: place, where } = this.places[this.places.length - 1] ?? {};
     const box = place?.isConnected ? place.getBoundingClientRect() : null;
+    // (No size: BBB folded that part of the meeting away.)
     if (!place || !box || box.width < 1 || box.height < 1) {
       if (style.visibility !== "hidden") style.visibility = "hidden";
+      this.seen(null, where);
       return;
     }
     const next = {
@@ -129,6 +144,7 @@ export class ClassFrame {
       const name = key as keyof typeof next;
       if (style[name] !== value) style[name] = value;
     }
+    this.seen(where ?? null, where);
   };
 
   private readonly stepAside = (): void => {

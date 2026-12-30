@@ -29,7 +29,7 @@ BATCH = "batch-1"
 STUBS = """
 CREATE TABLE live_session (
     id varchar(255) PRIMARY KEY, title varchar(255), status varchar(20), link_type varchar(255),
-    institute_id varchar(255), timezone varchar(100));
+    institute_id varchar(255), timezone varchar(100), bbb_config_json text);
 CREATE TABLE session_schedules (
     id varchar(255) PRIMARY KEY,
     session_id varchar(255) NOT NULL REFERENCES live_session (id) ON DELETE CASCADE,

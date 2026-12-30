@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 
 import { wholeMinutes } from "./format";
 import { AnswerText } from "./OwnQuestions";
+import { othersMaySee } from "./ScreenStage";
 import { summaryView, type SummaryView } from "./summary";
 import { useNumbers } from "./use-numbers";
 
@@ -286,6 +287,15 @@ export const ClassSummaryCard: React.FC<{ controller: AiClassController }> = ({ 
   const { t } = useTranslation("aiClass");
   const { summary, summaryStatus, details, retry } = controller;
   if (summaryStatus === "ready" && summary) {
+    // A meeting goes on when her class is over: names and results are not for everyone who sees a shared screen.
+    if (othersMaySee(controller)) {
+      return (
+        <section className="flex flex-col gap-1 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+          <h2 className="text-h3 font-semibold text-foreground">{t("summary.title")}</h2>
+          <p role="status" className="text-body text-foreground">{t("meet.sharingNames")}</p>
+        </section>
+      );
+    }
     return <Ready summary={summary} classTitle={details?.title ?? ""} teacherName={details?.teacherName ?? t("assist.lead.title")} />;
   }
   if (summaryStatus === "error") {

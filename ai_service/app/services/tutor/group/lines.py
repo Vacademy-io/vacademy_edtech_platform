@@ -10,6 +10,8 @@ from typing import Any, Dict
 
 _EN: Dict[str, str] = {
     "everyone": "everyone",
+    # A learner in a class that does not show their names.
+    "learner_n": "Learner {n}",
     "welcome": "Welcome, everyone. I'm {teacher}. Today we are learning {title}. Keep your fingers ready: I will ask quick questions as we go, and the fastest right answers score the most.",
     "welcome_no_title": "Welcome, everyone. I'm {teacher}. Keep your fingers ready: I will ask quick questions as we go, and the fastest right answers score the most.",
     "quiz_intro": "Quick question. You have {seconds} seconds.",
@@ -45,6 +47,7 @@ _EN: Dict[str, str] = {
 
 _HI: Dict[str, str] = {
     "everyone": "सब",
+    "learner_n": "Learner {n}",
     "welcome": "सबका स्वागत है। मैं {teacher} हूँ। आज हम {title} सीखेंगे। उँगलियाँ तैयार रखिए: बीच-बीच में मैं छोटे सवाल पूछूँगी, और सबसे तेज़ सही जवाब को सबसे ज़्यादा points मिलेंगे।",
     "welcome_no_title": "सबका स्वागत है। मैं {teacher} हूँ। उँगलियाँ तैयार रखिए: बीच-बीच में मैं छोटे सवाल पूछूँगी, और सबसे तेज़ सही जवाब को सबसे ज़्यादा points मिलेंगे।",
     "quiz_intro": "एक छोटा सवाल। आपके पास {seconds} seconds हैं।",

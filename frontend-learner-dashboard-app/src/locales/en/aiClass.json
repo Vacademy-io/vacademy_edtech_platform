@@ -790,6 +790,19 @@
         "listenWaits": "She listens while your microphone is on in the meeting.",
         "end": "Send the AI teacher away",
         "endTitle": "Send the AI teacher away?",
-        "endBody": "She leaves this class for everyone, and cannot come back to it. The meeting goes on."
+        "endBody": "She leaves this class for everyone, and cannot come back to it. The meeting goes on.",
+        "startAlone": "No learner is here yet. The AI teacher begins when the first one comes. Start now to begin without them.",
+        "startAloneLed": "No learner is here yet. The AI teacher joins you when the first one comes. Start now if you want to try her out.",
+        "noLearner": "No learner is here yet. The AI teacher begins when the first one comes.",
+        "alone": "No learner is here now. The AI teacher waits until one is back.",
+        "goOn": "Go on without learners",
+        "goesOn": "The meeting goes on.",
+        "back": "Back to the meeting",
+        "backIn": "This page closes in {{time}}.",
+        "stay": "Stay here",
+        "micsOff": "Learners' microphones and chat are off in this meeting.",
+        "micsHow": "How to turn them on",
+        "micsSteps": "In the meeting, open the list of people and press the gear there (“Manage users”). Choose “Lock viewers” and switch on what learners may use. A learner who wants to speak then chooses “Leave audio”, “Join audio” and “Microphone”.",
+        "sharingNames": "Stop sharing your screen to see names and results."
     }
 }

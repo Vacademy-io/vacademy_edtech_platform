@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import {
   Clock,
   MapPin,
@@ -23,6 +24,7 @@ import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { formatDate } from "@/lib/formatters";
 import { getPublicUrl } from "@/services/upload_file";
+import { openAiClass } from "@/lib/live-class/ai-class";
 import {
   PastSessionDetails,
   LearnerRecording,
@@ -112,6 +114,7 @@ const ActivityChips = ({
 
 export const PastSessionCard = ({ session }: PastSessionCardProps) => {
   const { t } = useTranslation("study");
+  const navigate = useNavigate();
   const [activeRecording, setActiveRecording] = useState<LearnerRecording | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
 
@@ -204,8 +207,14 @@ export const PastSessionCard = ({ session }: PastSessionCardProps) => {
         </div>
       )}
 
-      {recordings.length > 0 && (
+      {(recordings.length > 0 || session.ai_recording) && (
         <div className="flex flex-wrap items-center gap-2 mt-2">
+          {session.ai_recording && (
+            <Button variant="outline" size="sm" onClick={() => openAiClass(navigate, session)}>
+              <PlayCircle size={16} className="me-1.5" />
+              {t("liveClass.pastSession.recording.aiClass")}
+            </Button>
+          )}
           {recordings.map((recording, idx) => (
             <Button
               key={recording.recording_id || idx}

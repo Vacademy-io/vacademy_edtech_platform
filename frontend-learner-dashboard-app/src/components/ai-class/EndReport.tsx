@@ -35,7 +35,7 @@ const Podium: React.FC<{ podium: ClassEnding["podium"]; me: ClassReport | null; 
         {[steps[1], steps[0], steps[2]].map((place) => {
           if (!place?.row) return null;
           const { row, step, order } = place;
-          const mine = me !== null && me.rank === row.rank && me.points === row.points && firstName(myName) === row.name;
+          const mine = me !== null && me.rank === row.rank && me.points === row.points && (me.label ?? firstName(myName)) === row.name;
           const first = row.rank === 1;
           return (
             <li

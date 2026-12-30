@@ -29,6 +29,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import gzip
+import hashlib
 import json
 import logging
 import time
@@ -111,11 +112,12 @@ def _refuse(code: int, reason: str, **more: Any) -> HTTPException:
 
 class Caller:
     def __init__(self, institute_id: str, user_id: str, roles: List[str], full_name: Optional[str],
-                 *, staff: Optional[bool] = None, hosted: bool = False):
+                 *, staff: Optional[bool] = None, hosted: bool = False, hide: Tuple[bool, bool] = (False, False)):
         self.institute_id, self.user_id, self.roles, self.full_name = institute_id, user_id, roles, full_name
         self._staff = staff              # known already (a ticket given to a member of staff)
         # In the meeting a class is given in: the meeting let them in, and that is what counts there.
         self.hosted = hosted
+        self.hide = hide                 # the meeting keeps learners' names from (the class, the people who run it)
 
     @property
     def is_staff(self) -> bool:
@@ -296,7 +298,9 @@ def _setup_view(db: Session, institute_id: str, setup: Dict[str, Any]) -> Dict[s
         "live_session_id": setup["live_session_id"], "slide_ids": list(setup["slide_ids"]),
         "agenda": _agenda_view(db, institute_id, setup),
         "assistants": runner.assistants_of(setup), "wait_for_assistant": bool(options.get("wait_for_assistant")),
-        "lead": "person" if runner.led_by_person(setup) else "ai", "host": runner.host_of(setup) or None, "record": runner.records(setup),
+        "lead": "person" if runner.led_by_person(setup) else "ai", "host": runner.host_of(setup) or None,
+        # As it was chosen: where a person teaches in a meeting nothing is recorded here, whatever this says.
+        "record": options.get("record") is not False,
         "camera": runner.camera_of(setup), "show_names": runner.shows_names(setup), "answers": runner.answers_of(setup),
         "package_session_id": setup.get("package_session_id"), "language": setup.get("language"),
         "face": options.get("face", True) is not False, "quiz_seconds": options.get("quiz_seconds") or {},
@@ -457,6 +461,16 @@ def drop_setup(live_session_id: str, caller: Caller = Depends(_staff), db: Sessi
     db.flush()
     _plan_cache.clear()
     return {"removed": True}
+
+
+@router.get("/sessions/{live_session_id}/classes", summary="The dates of a live session that had their AI class, the latest first")
+def held_classes(live_session_id: str, caller: Caller = Depends(_staff), db: Session = Depends(db_dependency)) -> Dict[str, Any]:
+    """A class in a meeting may repeat, and the AI may have been taken out of
+    it since: this says which dates have a report all the same, and in which
+    a learner wrote something private."""
+    _own_live_session(db, caller, live_session_id)
+    return {"classes": [{"schedule_id": c["schedule_id"], "state": c["state"], "at_ms": _ms(c["at"]), "private": c["private"]}
+                        for c in store.held(db, live_session_id)]}
 
 
 # ── a topic or a quiz written on the schedule screen ─────────────────────────
@@ -684,6 +698,8 @@ def _class_view(row: Dict[str, Any]) -> Dict[str, Any]:
 
 def _status(db: Session, facts: store.ScheduleFacts) -> Dict[str, Any]:
     row = store.class_by_schedule(db, facts.schedule_id)
+    if row is not None and runner.still_to_come(facts, row):
+        row = None                         # it was put off: the one given then is not made yet
     opens, closes = runner.doors(facts)
     now = runner.db_now(db)
     out: Dict[str, Any] = {
@@ -756,6 +772,8 @@ def _enter(caller: Caller, schedule_id: str) -> Dict[str, Any]:
                         "message": "Not enough credits to give this class. Add credits and open the class again."})
                 raise _refuse(409, "credits")
             raise _refuse(409, "no_lesson")
+        if any(caller.hide):
+            store.hide_names(db, row["id"], from_class=caller.hide[0], from_staff=caller.hide[1])
         name = "" if caller.is_staff else store.person_name(db, caller.user_id)
         name = (name or (caller.full_name or "").strip() or ("Teacher" if caller.is_staff else "Learner"))[:120]
         assistant = _runs_class(caller, row["config"])
@@ -788,6 +806,8 @@ def _platform_secret() -> bytes:
 
 class AssistJoinRequest(BaseModel):
     ticket: str = Field(..., min_length=10, max_length=2000)
+    # A name the browser made for itself (in a meeting). See `_hosted_caller`.
+    device: Optional[str] = Field(default=None, max_length=80)
 
 
 @router.post("/classes/{schedule_id}/assist-ticket",
@@ -798,7 +818,10 @@ def assist_ticket(schedule_id: str, caller: Caller = Depends(_staff), db: Sessio
         raise _refuse(410, "cancelled")
     setup = store.get_setup(db, facts.live_session_id) or {}
     if not _runs_class(caller, {"assistants": runner.assistants_of(setup), "host": runner.host_of(setup)}):
-        raise _refuse(403, "not_assigned")
+        # Once it is over there is nothing left to run: what was kept of it is for any of the staff, like its report.
+        row = store.class_by_schedule(db, schedule_id)
+        if row is None or row["status"] != store.ENDED or not store.has_timeline(db, row["id"]):
+            raise _refuse(403, "not_assigned")
     ticket = tokens.assist_ticket(_platform_secret(), schedule_id=schedule_id, institute_id=caller.institute_id,
                                   user_id=caller.user_id, name=(caller.full_name or "").strip())
     # The ticket goes after the "#": a browser never sends that part to a server.
@@ -817,14 +840,20 @@ def _ticket_caller(ticket: str) -> Tuple[Caller, str]:
     return Caller(got["institute_id"], got["user_id"], [], got["name"] or None, staff=True), got["schedule_id"]
 
 
-def _hosted_caller(ticket: str) -> Tuple[Caller, str]:
-    """Anyone in a meeting, with the ticket the meeting's service gave them."""
+def _hosted_caller(ticket: str, device: Optional[str] = None) -> Tuple[Caller, str]:
+    """Anyone in a meeting, with the ticket the meeting's service gave them.
+    Whoever comes into an open meeting only says who they are (a classmate's
+    email or phone number will do): their seat, and all that is private in
+    it, goes with the browser they came with."""
     settings = get_settings()
     got = tokens.read_hosted_ticket((settings.internal_service_token, *accepted_extras(settings)), ticket)
     if got is None:
         raise _refuse(401, "bad_ticket")
-    return Caller(got["institute_id"], got["user_id"], [], got["name"] or None, staff=got["role"] == "staff",
-                  hosted=True), got["schedule_id"]
+    staff, user_id = got["role"] == "staff", got["user_id"]
+    if got["guest"]:
+        staff, user_id = False, "guest:" + hashlib.sha256(f"{user_id}|{device or ''}".encode()).hexdigest()[:40]
+    return Caller(got["institute_id"], user_id, [], got["name"] or None, staff=staff, hosted=True,
+                  hide=("class" in got["hide"], "staff" in got["hide"])), got["schedule_id"]
 
 
 @router.post("/assist/status", summary="Where an AI class stands, asked with a ticket",
@@ -848,32 +877,33 @@ async def assist_join(body: AssistJoinRequest) -> Dict[str, Any]:
 @router.post("/hosted/status", summary="Where the AI class of a meeting stands, asked with the meeting's ticket",
              dependencies=[Depends(_relay_ready)])
 def hosted_status(body: AssistJoinRequest, db: Session = Depends(db_dependency)) -> Dict[str, Any]:
-    caller, schedule_id = _hosted_caller(body.ticket)
+    caller, schedule_id = _hosted_caller(body.ticket, body.device)
     return {**_status(db, _facts(db, caller, schedule_id)), "role": "assistant" if caller.is_staff else "learner"}
 
 
 @router.post("/hosted/join", summary="Come into the AI class of a meeting, with the meeting's ticket")
 async def hosted_join(body: AssistJoinRequest) -> Dict[str, Any]:
-    caller, schedule_id = _hosted_caller(body.ticket)
+    caller, schedule_id = _hosted_caller(body.ticket, body.device)
     return await join_class(schedule_id, caller)
 
 
 @router.post("/hosted/speech-to-text", summary="Turn a learner's short recording into text, asked with the meeting's ticket")
 async def hosted_speech_to_text(ticket: str = Form(..., min_length=10, max_length=2000),
+                                device: Optional[str] = Form(default=None, max_length=80),
                                 file: UploadFile = File(...)) -> Dict[str, Any]:
-    caller, schedule_id = _hosted_caller(ticket)
+    caller, schedule_id = _hosted_caller(ticket, device)
     return await class_speech_to_text(schedule_id, file, caller)
 
 
 @router.post("/hosted/my-report", summary="My own result in the AI class of a meeting")
 def hosted_my_report(body: AssistJoinRequest, db: Session = Depends(db_dependency)) -> Dict[str, Any]:
-    caller, schedule_id = _hosted_caller(body.ticket)
+    caller, schedule_id = _hosted_caller(body.ticket, body.device)
     return my_report(schedule_id, caller, db)
 
 
 @router.post("/hosted/replay", summary="The AI class of a meeting, once it is over, to be watched again")
 async def hosted_replay(body: AssistJoinRequest, request: Request) -> Response:
-    caller, schedule_id = _hosted_caller(body.ticket)
+    caller, schedule_id = _hosted_caller(body.ticket, body.device)
     return await _replay_answer(caller, schedule_id, request)
 
 
@@ -1121,6 +1151,22 @@ def _may_read_private(db: Session, caller: Caller, row: Dict[str, Any], staff: L
     return (store.get_setup(db, row["live_session_id"]) or {}).get("created_by_user_id") == caller.user_id
 
 
+def _named(learners: List[Dict[str, Any]], doubts: List[Dict[str, Any]], podium: List[Dict[str, Any]], *,
+           hide: bool) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """A class that did not show learners' names knew them as "Learner 3".
+    `hide` = the reader is not to have the names either; else they are put
+    back everywhere (`learners` is changed in place)."""
+    names: Dict[str, str] = {}
+    for learner in learners:
+        label = str((learner.get("result") or {}).get("label") or "")
+        if hide:
+            learner["name"] = label or "Learner"
+        elif label:
+            names[label] = learner["name"]
+    return ([{**d, "by_name": names.get(d.get("by_name") or "", d.get("by_name"))} for d in doubts],
+            [{**p, "name": names.get(p.get("name") or "", p.get("name"))} for p in podium])
+
+
 def _report(db: Session, caller: Caller, schedule_id: str) -> Dict[str, Any]:
     facts = store.schedule_facts(db, schedule_id)
     if facts is None or facts.institute_id != caller.institute_id:
@@ -1134,20 +1180,35 @@ def _report(db: Session, caller: Caller, schedule_id: str) -> Dict[str, Any]:
     # The questions are in the report once the class is over. A private message does not wait for that: whoever
     # set the class up is told of it, and may not be among the assistants, who alone can come in and read it.
     every, private = asked if row["status"] == store.ENDED else [], [d for d in asked if d.get("care")]
-    readable = bool(private) and _may_read_private(db, caller, row, people["staff"])
+    n_private = len(private)
+    if private and not _may_read_private(db, caller, row, people["staff"]):
+        private = []
+    if row["config"].get("host"):
+        # The meeting was put off after its class had begun: what a learner in trouble wrote then is still to be found,
+        # also once the AI was taken out of the meeting. Each class has its own people who may read it.
+        for before in store.set_aside_before(db, row["live_session_id"], schedule_id):
+            told = store.private_messages(before)
+            n_private += len(told)
+            if told and _may_read_private(db, caller, before, store.staff_report(db, before["id"])["staff"]):
+                private += told
     # Seat ids are of no use to a reader: a doubt is shown with the first name it was asked under.
     doubts = [{k: v for k, v in d.items() if k not in ("by", "same", "others")}
               for d in every if not d.get("care") and not d.get("chat")]
+    podium = summary.get("podium") or []
+    if any(store.hides(row["config"].get("hide"))):
+        doubts, podium = _named(people["learners"], doubts, podium, hide=caller.hosted and store.hides(row["config"]["hide"])[1])
     return {
         "state": "ended" if row["status"] == store.ENDED else ("live" if row["status"] == store.LIVE else "open"),
         "class": _class_view(row), "started_at_ms": _ms(row["started_at"]), "ended_at_ms": _ms(row["ended_at"]),
         "end_reason": row["end_reason"], "minutes_charged": int(row["minutes_charged"] or 0),
         "completed": summary.get("completed"), "progress": summary.get("progress"), "questions": summary.get("questions"),
-        "podium": summary.get("podium") or [], "doubts": doubts,
+        # It can be watched again (not once the AI was taken out of the meeting).
+        "recorded": facts.is_ai_class and row["status"] == store.ENDED and store.has_timeline(db, row["id"]),
+        "podium": podium, "doubts": doubts,
         # From a learner who may be in trouble: everyone on the staff sees that there is one, and who may read it, reads it.
-        "private": {"n": len(private), "items": [
+        "private": {"n": n_private, "items": [
             {"id": d.get("id"), "text": d.get("text") or "", "by_name": d.get("full_name") or d.get("by_name") or "", "answer": d.get("answer") or None,
-             "answer_name": d.get("answer_name") or None, "care_by": d.get("care_by") or None} for d in private] if readable else None},
+             "answer_name": d.get("answer_name") or None, "care_by": d.get("care_by") or None} for d in private] or None},
         # Greetings, thanks and the like: only how many.
         "chat": sum(1 for d in every if d.get("chat") and not d.get("care")),
         # Not known of a class given before these were kept.

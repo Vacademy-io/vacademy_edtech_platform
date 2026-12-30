@@ -10,6 +10,7 @@ import { EndReport } from "./EndReport";
 import { LeaveClassDialog } from "./LeaveClassDialog";
 import { LiveClass } from "./LiveClass";
 import { ReplayScreen } from "./ReplayScreen";
+import { useInHand } from "./use-in-hand";
 import { useOwnCamera } from "./use-own-camera";
 
 interface AiClassScreenProps {
@@ -55,6 +56,7 @@ export const AiClassScreen: React.FC<AiClassScreenProps> = ({ controller, onExit
   // Their camera never opened, in a class that needs it: they wait for the assistant's word.
   const cameraMissing = rule === "required" && (camera.failed || !camera.supported) && !camera.opened;
   const held = inClass && cameraMissing && state.snapshotSeen && !state.cameraOk;
+  const hand = useInHand(controller);
   const { stream } = camera;
   useEffect(() => {
     if (inClass) tellCamera(stream, cameraMissing);
@@ -75,7 +77,7 @@ export const AiClassScreen: React.FC<AiClassScreenProps> = ({ controller, onExit
       {held ? (
         <CameraNeeded camera={camera} onLeave={() => setLeaving(true)} />
       ) : inClass ? (
-        <LiveClass controller={controller} camera={camera} onLeave={() => setLeaving(true)} />
+        <LiveClass controller={controller} camera={camera} hand={hand} onLeave={() => setLeaving(true)} />
       ) : controller.stage === "over" && watching && loadReplay ? (
         <ReplayScreen load={loadReplay} myName={controller.myName} onExit={() => setWatching(false)} />
       ) : controller.stage === "over" ? (

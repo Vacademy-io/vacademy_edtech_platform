@@ -25,8 +25,7 @@ import { Scores } from "./Scores";
 import { screenShared } from "./ScreenStage";
 import { speakerSeen, SpeakerTile, TeacherSpot, useSpeakerName } from "./SpeakerTile";
 import { SpeakingBars } from "./TeacherTile";
-import { useDeskWork } from "./use-desk-work";
-import { useDoubtDraft } from "./use-doubt-draft";
+import type { InHand } from "./use-in-hand";
 import { useKeepPlace } from "./use-keep-place";
 import { useNumbers } from "./use-numbers";
 import type { OwnCamera } from "./use-own-camera";
@@ -83,16 +82,22 @@ export const Caption: React.FC<{ controller: AiClassController; teacherName: str
   );
 };
 
+interface LiveClassProps {
+  controller: AiClassController;
+  camera: OwnCamera;
+  hand: InHand;
+  /** Left out = the way out is not here (in a meeting). */
+  onLeave?(): void;
+}
+
 /** In the class: a wide screen has everything side by side, a phone keeps doubts and scores in a sheet. */
-export const LiveClass: React.FC<{ controller: AiClassController; camera: OwnCamera; /** Left out = the way out is not here (in a meeting). */ onLeave?(): void }> = ({ controller, camera, onLeave }) => {
+export const LiveClass: React.FC<LiveClassProps> = ({ controller, camera, hand, onLeave }) => {
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
   const wide = useMediaQuery("(min-width: 1024px)");
-  const [draft, setDraft] = useDoubtDraft();
-  const [privateText, setPrivateText] = useState("");
+  const { draft, setDraft, write, work } = hand;
   const [sheet, setSheet] = useState<SheetTab | null>(null);
   const [look, setLook] = useState<LookAt | null>(null);
-  const work = useDeskWork(controller);
   const place = useKeepPlace<HTMLDivElement>();
   useScreenAwake(true);
 
@@ -145,10 +150,7 @@ export const LiveClass: React.FC<{ controller: AiClassController; camera: OwnCam
   };
 
   const doubts = (
-    <DoubtsPanel
-      controller={controller} teacherName={teacherName} draft={draft} setDraft={setDraft}
-      write={{ text: privateText, setText: setPrivateText }} look={look}
-    />
+    <DoubtsPanel controller={controller} teacherName={teacherName} draft={draft} setDraft={setDraft} write={write} look={look} />
   );
   const strips = (
     <div ref={place} tabIndex={-1} className="shrink-0 focus:outline-none">

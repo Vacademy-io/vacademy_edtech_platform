@@ -137,11 +137,12 @@ export function createAssistApi(ticket: string, client: Pick<AxiosInstance, "pos
 
 /**
  * The same calls from inside a meeting (Vacademy Meet), for everyone in it:
- * the meeting gave each person a ticket for its class. What only staff may do
- * goes by the assistant's calls, which take the ticket of a member of staff.
+ * the meeting gave each person a ticket for its class. `device` is this
+ * browser's own name (`browserName`). What only staff may do goes by the
+ * assistant's calls, which take the ticket of a member of staff.
  */
-export function createHostedApi(ticket: string, client: Pick<AxiosInstance, "post">): AiClassApi {
-  const ask = async <T>(call: string, body: object = { ticket }): Promise<T> => {
+export function createHostedApi(ticket: string, client: Pick<AxiosInstance, "post">, device: string): AiClassApi {
+  const ask = async <T>(call: string, body: object = { ticket, device }): Promise<T> => {
     try {
       return (await client.post<T>(`${AI_SERVICE_BASE_URL}/tutor-class/v1/hosted/${call}`, body)).data;
     } catch (e: unknown) {
@@ -156,6 +157,7 @@ export function createHostedApi(ticket: string, client: Pick<AxiosInstance, "pos
     speechToText: (_, recording) => {
       const form = recordingForm(recording);
       form.append("ticket", ticket);
+      form.append("device", device);
       return ask<ClassTranscript>("speech-to-text", form);
     },
     myReport: () => ask<MyClassReport>("my-report"),

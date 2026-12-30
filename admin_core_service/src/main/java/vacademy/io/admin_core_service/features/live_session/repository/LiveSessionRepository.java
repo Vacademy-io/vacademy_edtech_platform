@@ -811,6 +811,20 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
         Pageable pageable
     );
 
+    /**
+     * Which of these dates the AI teacher's class can be watched again (ai_service writes these tables): it is
+     * over, was kept, and the AI was not taken out of the class since. Only a class given to somebody: one open
+     * to the public has no list of who may watch it.
+     */
+    @Query(value = """
+        SELECT c.schedule_id FROM tutor_class c
+        WHERE c.schedule_id IN (:scheduleIds) AND c.status = 'ENDED'
+          AND EXISTS (SELECT 1 FROM tutor_class_timeline t WHERE t.class_id = c.id)
+          AND EXISTS (SELECT 1 FROM tutor_class_setup s WHERE s.live_session_id = c.live_session_id)
+          AND EXISTS (SELECT 1 FROM live_session_participants p WHERE p.session_id = c.live_session_id)
+        """, nativeQuery = true)
+    List<String> findAiClassesToWatchAgain(@Param("scheduleIds") List<String> scheduleIds);
+
     @Modifying
     @Transactional
     @Query(value = "UPDATE live_session SET status = 'DELETED', deleted_at = COALESCE(deleted_at, (now() AT TIME ZONE 'UTC')) WHERE id = :sessionId", nativeQuery = true)

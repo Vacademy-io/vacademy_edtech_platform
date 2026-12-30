@@ -11,6 +11,7 @@ import type { ClassEvent, SnapshotEvent } from "@/lib/ai-class/protocol";
 import en from "@/locales/en/aiClass.json";
 
 import { LiveClass } from "./LiveClass";
+import { useInHand } from "./use-in-hand";
 import type { OwnCamera } from "./use-own-camera";
 
 // The board draws with a canvas, which this browser stand-in does not have.
@@ -37,6 +38,9 @@ const quiz = {
   answered: 0, concept_id: "c", title: "Why", index: 1,
 } as never;
 const camera = { supported: true, on: false, failed: false, stream: null, turnOn: () => undefined, turnOff: () => undefined } as unknown as OwnCamera;
+const Class: React.FC<{ controller: AiClassController }> = ({ controller }) => (
+  <LiveClass controller={controller} camera={camera} hand={useInHand(controller)} onLeave={() => undefined} />
+);
 
 describe("the way from the line above the class to what it speaks of", () => {
   let box: HTMLDivElement;
@@ -51,7 +55,7 @@ describe("the way from the line above the class to what it speaks of", () => {
       signal: "good", face: { status: "none", mount: () => undefined }, speakerView: NO_SPEAKER_VIEW, ownTurn: NO_TURN,
       assist: { ...NO_ASSIST, replyDoubt }, serverNow: () => 6_000, react: () => undefined, unblockSound: async () => undefined, ...own, ...over,
     } as unknown as AiClassController;
-    act(() => root.render(<LiveClass controller={controller} camera={camera} onLeave={() => undefined} />));
+    act(() => root.render(<Class controller={controller} />));
     act(() => void vi.advanceTimersByTime(1_300));
   };
   const page = () => document.body.textContent ?? "";

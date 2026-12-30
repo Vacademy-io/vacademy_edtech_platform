@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { badge, follow, newsFrom, passFrom, silence, wording, type News } from "./plan.ts";
+import { badge, follow, newsFrom, NOTHING_YET, passFrom, silence, wording, type Mode, type News, type Story } from "./plan.ts";
 
 const rows = (over: Record<string, string> = {}) =>
   Object.entries({
@@ -23,40 +23,108 @@ test("nobody without a ticket, a known mode and a safe address gets the page", (
   }
 });
 
-test("only the page's own messages are read, and odd counts do no harm", () => {
-  assert.deepEqual(newsFrom({ from: "vacademy-ai-class", stage: "in", wanted: true, waiting: 2.7 }), { stage: "in", wanted: true, waiting: 2 });
-  assert.deepEqual(newsFrom({ from: "vacademy-ai-class", stage: "in", wanted: "yes", waiting: -3 }), { stage: "in", wanted: false, waiting: 0 });
-  assert.equal(newsFrom({ from: "vacademy-ai-class", stage: "in", waiting: Number.NaN })?.waiting, 0);
+test("only the page's own messages are read, and odd values do no harm", () => {
+  const said = (over: object) => newsFrom({ from: "vacademy-ai-class", stage: "in", ...over });
+  assert.deepEqual(said({ aside: true, wanted: "question r1", waiting: 2.7 }), { stage: "in", aside: true, wanted: "question r1", waiting: 2 });
+  assert.deepEqual(said({ aside: "yes", wanted: true, waiting: -3 }), { stage: "in", aside: false, wanted: null, waiting: 0 });
+  assert.equal(said({ wanted: "" })?.wanted, null);
+  assert.equal(said({ wanted: "x".repeat(500) })?.wanted?.length, 80);
+  assert.equal(said({ waiting: Number.NaN })?.waiting, 0);
   for (const other of [null, "in", { stage: "in" }, { from: "x", stage: "in" }, { from: "vacademy-ai-class", stage: "party" }]) assert.equal(newsFrom(other), null);
 });
 
-const news = (over: Partial<News> = {}): News => ({ stage: "in", wanted: false, waiting: 0, ...over });
-const about = (over = {}) => ({ visible: false, phone: false, begun: true, ...over });
+/** One person's meeting: what each piece of news does to the page there. */
+function meeting(mode: Mode, phone = false) {
+  let story: Story = NOTHING_YET;
+  const it = {
+    /** They look at the page. Closing it, or folding the meeting's main part away = false. */
+    visible: false,
+    hear(over: Partial<News> = {}) {
+      const does = follow(story, { stage: "in", aside: false, wanted: null, waiting: 0, ...over }, { mode, visible: it.visible, phone });
+      if (does.story.where !== story.where) it.visible = does.story.where === "main"; // BBB shows what comes over its main part
+      story = does.story;
+      if (does.open) it.visible = true;
+      return [story.where, does.open] as const;
+    },
+  };
+  return it;
+}
 
-test("there is a place for the page only once it has something to show", () => {
-  assert.equal(follow(null, news({ stage: "loading" }), about()).place, false);
-  assert.equal(follow(null, news({ stage: "off" }), about()).place, false);
-  for (const stage of ["waiting", "in", "over"] as const) assert.equal(follow(null, news({ stage }), about()).place, true);
+test("there is a place for the page only once it has something to show, and it stays through a reconnect", () => {
+  const m = meeting("teacher");
+  assert.deepEqual(m.hear({ stage: "loading" }), [null, false]);
+  assert.deepEqual(m.hear({ stage: "waiting" }), ["side", false]);
+  assert.deepEqual(m.hear({ stage: "loading" }), ["side", false]);
+  assert.deepEqual(m.hear({ stage: "over" }), ["side", false]);
+  assert.deepEqual(m.hear({ stage: "off", wanted: "question r1" }), [null, false]);
+  assert.deepEqual(meeting("ai").hear({ stage: "waiting" }), ["main", false]);
 });
 
 test("the panel opens as the class begins, once, and not over a phone's screen", () => {
-  assert.equal(follow(news({ stage: "waiting" }), news(), about({ begun: false })).open, true);
-  assert.equal(follow(news(), news(), about()).open, false);
-  assert.equal(follow(news({ stage: "waiting" }), news(), about({ begun: false, phone: true })).open, false);
-  assert.equal(follow(null, news({ stage: "waiting" }), about({ begun: false })).open, false);
+  const m = meeting("teacher");
+  m.hear({ stage: "waiting" });
+  assert.deepEqual(m.hear(), ["side", true]);
+  m.visible = false; // closed
+  assert.deepEqual(m.hear({ waiting: 1 }), ["side", false]);
+  assert.deepEqual(meeting("teacher", true).hear(), ["side", false]);
 });
 
-test("a question brings it into view on a phone too, once: closing it is respected", () => {
-  assert.equal(follow(news(), news({ wanted: true }), about({ phone: true })).open, true);
-  assert.equal(follow(news({ wanted: true }), news({ wanted: true, waiting: 1 }), about()).open, false);
-  assert.equal(follow(news(), news({ wanted: true }), about({ visible: true })).open, false);
-  assert.equal(follow(news(), news({ stage: "off", wanted: true }), about()).open, false);
+test("each thing that needs this person brings it into view once, on a phone too: closing it is respected", () => {
+  for (const phone of [false, true]) {
+    const m = meeting("teacher", phone);
+    m.hear();
+    m.visible = false;
+    assert.equal(m.hear({ wanted: "question r1" })[1], true);
+    m.visible = false;
+    assert.equal(m.hear({ wanted: "question r1", waiting: 1 })[1], false);
+    // The AI teacher spoke while one question went over into the next: the second is another thing.
+    assert.equal(m.hear({ wanted: "teacher" })[1], true);
+    m.visible = false;
+    assert.equal(m.hear({ wanted: "question r2" })[1], true);
+    m.visible = false;
+    assert.equal(m.hear({ wanted: "teacher" })[1], false); // she is still at it: they closed that already
+    m.hear();
+    assert.equal(m.hear({ wanted: "teacher" })[1], true); // called once more
+    assert.equal(m.hear({ wanted: "question r3" })[1], false); // in view: nothing to open
+  }
 });
 
-test("a count is shown only while the panel is out of view", () => {
-  assert.equal(follow(news(), news({ waiting: 3 }), about()).badge, "3");
-  assert.equal(follow(news(), news({ waiting: 3 }), about({ visible: true })).badge, null);
-  assert.deepEqual([badge(0), badge(99), badge(100)], [null, "99", "99+"]);
+test("she has the middle while she gives the class, and goes to the side whenever a person has it", () => {
+  const m = meeting("ai");
+  assert.deepEqual(m.hear({ stage: "waiting" }), ["main", false]);
+  assert.deepEqual(m.hear(), ["main", false]); // in view already
+  assert.deepEqual(m.hear({ aside: true, wanted: "class" }), ["side", true]); // whoever took over needs the way back
+  m.visible = false;
+  assert.deepEqual(m.hear({ aside: true, wanted: "class" }), ["side", false]);
+  assert.deepEqual(m.hear(), ["main", false]);
+  assert.deepEqual(m.hear({ aside: true, wanted: "class" }), ["side", true]); // taken over a second time
+  assert.deepEqual(m.hear({ stage: "over", aside: true, wanted: "report" }), ["side", false]);
+});
+
+test("a learner keeps a question that is open when the class changes hands", () => {
+  const m = meeting("ai");
+  m.hear({ wanted: "question r1" });
+  assert.deepEqual(m.hear({ aside: true, wanted: "question r1" }), ["side", true]);
+  const phone = meeting("ai", true);
+  phone.hear();
+  assert.deepEqual(phone.hear({ aside: true }), ["side", false]);
+  assert.deepEqual(phone.hear({ aside: true, wanted: "question r1" }), ["side", true]);
+});
+
+test("the middle, folded away, is opened for what needs them", () => {
+  const m = meeting("ai");
+  m.hear();
+  m.visible = false;
+  assert.deepEqual(m.hear({ waiting: 1 }), ["main", false]);
+  assert.deepEqual(m.hear({ wanted: "question r1" }), ["main", true]);
+});
+
+test("the page alone cannot have the middle of a class that a person teaches", () => {
+  assert.deepEqual(meeting("teacher").hear({ aside: false }), ["side", true]);
+});
+
+test("a count is short", () => {
+  assert.deepEqual([badge(0), badge(3), badge(99), badge(100)], [null, "3", "99", "99+"]);
 });
 
 test("a page that does not start is tried again, later each time", () => {

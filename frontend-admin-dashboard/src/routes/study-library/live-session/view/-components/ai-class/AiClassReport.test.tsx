@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18next from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
@@ -45,7 +45,7 @@ import english from '../../../../../../../public/locales/en/studyLibraryAiClass.
 import samples from '../../../-utils/__fixtures__/ai-class-http.json';
 import type { AiClassGivenReport, AiClassReport as Report } from '../../../-services/ai-class';
 import { AiClassReportView } from './AiClassReport';
-import { AiClassSection } from './AiClassSection';
+import { AiClassSection, MeetingAiClassSection } from './AiClassSection';
 
 const i18n = i18next.createInstance();
 beforeAll(async () => {
@@ -154,7 +154,14 @@ describe('AiClassReportView', () => {
         show({
             ...ended,
             doubts: [
-                { ...first, id: 'h', text: 'Something rude', answered: false, held: true, votes: 5 },
+                {
+                    ...first,
+                    id: 'h',
+                    text: 'Something rude',
+                    answered: false,
+                    held: true,
+                    votes: 5,
+                },
                 { ...first, id: 'w', text: 'Why is the sky blue?', answered: false, waiting: true },
             ],
         });
@@ -254,6 +261,33 @@ describe('AiClassReportView', () => {
         show({ ...ended, private: { n: 1, items: null } });
         expect(text()).toContain('A private message from a learner');
         expect(text()).toContain(english.report.private.hidden);
+    });
+
+    it('shows what this reader may read of a date that had two classes, and says that there is more', () => {
+        const message = (said: string) => ({
+            id: 'd1',
+            text: said,
+            by_name: 'Amit Shah',
+            answer: null,
+            answer_name: null,
+            care_by: null,
+        });
+        const { unmount } = show({
+            ...ended,
+            private: { n: 2, items: [message('somebody hits me')] },
+        });
+        expect(text()).toContain('2 private messages from learners');
+        expect(text()).toContain('somebody hits me');
+        expect(text()).toContain(english.report.private.hidden);
+        unmount();
+        // Each class counts its questions from one: both are shown.
+        show({
+            ...ended,
+            private: { n: 2, items: [message('somebody hits me'), message('my uncle shouts')] },
+        });
+        expect(text()).toContain('somebody hits me');
+        expect(text()).toContain('my uncle shouts');
+        expect(text()).not.toContain(english.report.private.hidden);
     });
 
     it('shows a private message while the class is still open or running', () => {
@@ -367,5 +401,124 @@ describe('AiClassSection', () => {
         expect(await screen.findByText(english.view.notSetUp)).toBeTruthy();
         expect(await screen.findByText(english.report.loadFailed)).toBeTruthy();
         expect(screen.getByRole('button', { name: english.retry })).toBeTruthy();
+    });
+});
+
+describe('MeetingAiClassSection', () => {
+    const meeting = english.meeting;
+    const held = [
+        { schedule_id: 'today', state: 'live', at_ms: Date.parse('2026-12-30T04:30:00Z') },
+        { schedule_id: 'last-week', state: 'ended', at_ms: Date.parse('2026-12-23T04:30:00Z') },
+    ];
+    let answers: { offered: boolean; held: () => unknown };
+    const asked = () => get.mock.calls.map(([url]) => String(url));
+    const page = (inMeeting: boolean) =>
+        render(
+            <MeetingAiClassSection
+                sessionId="live-1"
+                timezone="Asia/Kolkata"
+                inMeeting={inMeeting}
+            />,
+            { wrapper: Wrapper }
+        );
+
+    beforeEach(() => {
+        answers = { offered: true, held: () => ({ classes: held }) };
+        get.mockImplementation(async (url: string) => {
+            if (url.endsWith('/availability'))
+                return { data: { enabled: true, meeting: answers.offered, link_type: 'ai_class' } };
+            if (url.endsWith('/sessions/live-1/classes')) return { data: answers.held() };
+            if (url.endsWith('/setup/live-1'))
+                return { data: { ...samples.setup_get.body, host: 'bbb', lead: 'person' } };
+            return { data: { ...ended, state: url.includes('/today/') ? 'live' : 'ended' } };
+        });
+    });
+
+    it('reads the last date, and any other one that is picked: one report at a time', async () => {
+        page(true);
+        expect(await screen.findByText(english.report.live)).toBeInTheDocument();
+        expect(screen.getByLabelText(meeting.date)).toHaveTextContent(/Dec 30, 2026, 10:00\sAM/);
+        expect(asked().filter((url) => url.endsWith('/report'))).toHaveLength(1);
+        fireEvent.keyDown(screen.getByLabelText(meeting.date), { key: 'ArrowDown' });
+        fireEvent.click(await screen.findByRole('option', { name: /Dec 23, 2026/ }));
+        expect(await screen.findByText(english.report.podium)).toBeInTheDocument();
+        expect(asked().filter((url) => url.endsWith('/report'))).toHaveLength(2);
+    });
+
+    it('begins with the last date that was given, not with one that was only opened', async () => {
+        const opened = { ...held[0]!, schedule_id: 'next-week', state: 'open' };
+        answers.held = () => ({ classes: [opened, held[1]] });
+        page(true);
+        expect(await screen.findByText(english.report.podium)).toBeInTheDocument();
+        expect(screen.getByLabelText(meeting.date)).toHaveTextContent(/Dec 23, 2026/);
+        expect(text()).not.toContain(meeting.privateDates);
+    });
+
+    it('names the other dates on which a learner wrote something private, and opens them', async () => {
+        answers.held = () => ({
+            classes: [
+                { ...held[0]!, private: 0 },
+                { ...held[1]!, private: 2 },
+            ],
+        });
+        page(true);
+        expect(await screen.findByText(english.report.live)).toBeInTheDocument();
+        expect(text()).toContain(meeting.privateDates);
+        fireEvent.click(screen.getByRole('button', { name: /Dec 23, 2026/ }));
+        expect(await screen.findByText(english.report.podium)).toBeInTheDocument();
+        // It is on the page now: its own report shows what there is.
+        expect(text()).not.toContain(meeting.privateDates);
+    });
+
+    it('keeps the reports of a class the AI teacher was taken out of', async () => {
+        answers.held = () => ({ classes: held.slice(1) });
+        page(false);
+        expect(await screen.findByText(english.report.podium)).toBeInTheDocument();
+        expect(screen.queryByLabelText(meeting.date)).toBeNull(); // only one date: nothing to pick
+        expect(screen.queryByRole('heading', { name: english.view.teaches })).toBeNull();
+        expect(text()).not.toContain(english.view.notSetUp);
+    });
+
+    it('is not there for a meeting that never had the AI teacher', async () => {
+        answers.held = () => ({ classes: [] });
+        const { container, unmount } = page(false);
+        await waitFor(() => expect(asked().some((url) => url.endsWith('/classes'))).toBe(true));
+        expect(container).toBeEmptyDOMElement();
+        unmount();
+        // Nor is anything asked where it was never offered.
+        get.mockClear();
+        answers.offered = false;
+        page(false);
+        await waitFor(() => expect(asked()).toHaveLength(1));
+        expect(asked()[0]).toMatch(/\/availability$/);
+    });
+
+    it('says so before the first date, and when the dates could not be read', async () => {
+        answers.held = () => ({ classes: [] });
+        const { unmount } = page(true);
+        expect(await screen.findByText(english.report.notGiven)).toBeInTheDocument();
+        unmount();
+        answers.held = () => {
+            throw { response: { status: 500 } };
+        };
+        page(true);
+        expect(await screen.findByText(english.report.loadFailed)).toBeInTheDocument();
+    });
+});
+
+describe('watching a class again', () => {
+    it('is offered for a class that was kept', () => {
+        const onWatch = vi.fn();
+        const view = (recorded?: boolean) =>
+            render(
+                <AiClassReportView report={{ ...ended, recorded }} now={0} onWatch={onWatch} />,
+                { wrapper: Wrapper }
+            );
+        const { unmount } = view();
+        expect(screen.queryByRole('button', { name: english.report.watch })).toBeNull();
+        unmount();
+        view(true);
+        fireEvent.click(screen.getByRole('button', { name: english.report.watch }));
+        expect(onWatch).toHaveBeenCalledTimes(1);
     });
 });

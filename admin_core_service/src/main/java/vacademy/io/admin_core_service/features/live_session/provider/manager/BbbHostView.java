@@ -70,6 +70,11 @@ public record BbbHostView(boolean showParticipantList, boolean showParticipantCo
                 pick(classConfig, CLASS_COUNT, settings, SETTING_COUNT));
     }
 
+    /** As the join link has it: the class's own values, else the institute's setting (its whole setting JSON). */
+    public static BbbHostView resolve(Map<String, Object> classConfig, String instituteSettingJson) {
+        return resolve(classConfig, instituteSettingJson, MAPPER);
+    }
+
     /** As {@link #resolve}, from the session's stored {@code bbb_config} JSON (null or broken = none). */
     public static BbbHostView resolveStored(String sessionBbbConfigJson, String instituteSettingJson) {
         return resolve(storedConfig(sessionBbbConfigJson), instituteSettingJson, MAPPER);

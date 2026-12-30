@@ -57,7 +57,7 @@ const ReplyBox: React.FC<ReplyBoxProps> = ({ work, about, send, whom, others = 0
     el.focus();
     el.setSelectionRange(el.value.length, el.value.length);
   });
-  const cameBack = useSeen<HTMLParagraphElement>(back !== undefined && !about.seen, () => work.saw(row.id));
+  const cameBack = useSeen<HTMLParagraphElement>(back !== undefined && !about.seen && work.inView, () => work.saw(row.id));
   if (onItsWay(about)) {
     return (
       <div className="flex flex-col gap-0.5 rounded-lg bg-muted px-3 py-2">
@@ -348,10 +348,17 @@ export const PrivateMessages: React.FC<{ controller: AiClassController; work: De
 /** One row of a list, which holds the keyboard for the buttons in it. */
 const ROW = "flex flex-col gap-2 rounded-xl border border-border bg-card p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500";
 
+/** Kept back, or not looked at yet: whoever asked it was told that classmates cannot see it. */
+const keptBack = (doubt: DeskDoubt): boolean =>
+  (doubt.state === "held" || doubt.state === "waiting") && doubt.again !== true && doubt.draft === undefined;
+
 const Question: React.FC<{ controller: AiClassController; work: DeskWork; look: LookAt | null; doubt: DeskDoubt }> = ({ controller, work, look, doubt }) => {
   const { t } = useTranslation("aiClass");
   const card = useLookedAt<HTMLLIElement>(look, [doubt.id]);
   const { assist } = controller;
+  const watched = othersMaySee(controller);
+  // On a shared screen a learner has the name the class knows them by, and none where the class does not know that they asked.
+  const by = watched ? controller.state.doubts.items.find((d) => d.id === doubt.id)?.by : doubt.by;
   const begun = work.writing[doubt.id];
   const writing = begun?.kind === "open" ? begun : null;
   const { count, whom, others } = goesTo(writing, doubt);
@@ -360,12 +367,20 @@ const Question: React.FC<{ controller: AiClassController; work: DeskWork; look: 
   const standing = onItsWay(writing)
     ? null
     : (goneFrom(controller, doubt) ?? (doubt.again || doubt.draft ? null : doubt.state === "shown" ? "assist.doubts.listed" : `assist.doubts.${doubt.state}`));
+  if (watched && keptBack(doubt)) {
+    return (
+      <li ref={card} tabIndex={-1} className={ROW}>
+        {standing && <p className="text-caption font-semibold text-foreground">{t(standing)}</p>}
+        <p className="text-body text-foreground">{t("assist.private.sharing")}</p>
+      </li>
+    );
+  }
   return (
     <li ref={card} tabIndex={-1} className={ROW}>
       <p className="break-words text-body text-foreground">{doubt.text}</p>
       <p className="flex flex-wrap items-center gap-x-2 text-caption text-muted-foreground">
         {doubt.spoken && <Microphone size={12} weight="fill" aria-hidden="true" />}
-        <span>{t("doubts.by", { name: doubt.by })}</span>
+        {by && <span>{t("doubts.by", { name: by })}</span>}
         {doubt.votes > 0 && <span>{t("doubts.votes", { count: doubt.votes })}</span>}
       </p>
       {standing && <p className="text-caption font-semibold text-foreground">{t(standing)}</p>}
@@ -417,7 +432,15 @@ const Question: React.FC<{ controller: AiClassController; work: DeskWork; look: 
   );
 };
 
-const Written: React.FC<{ work: DeskWork; look: LookAt | null; item: WrittenAnswer; teacherName: string }> = ({ work, look, item, teacherName }) => {
+interface DealtProps {
+  work: DeskWork;
+  look: LookAt | null;
+  teacherName: string;
+  /** Others may be looking at this screen: nobody is named, for the class was not told of these. */
+  watched: boolean;
+}
+
+const Written: React.FC<DealtProps & { item: WrittenAnswer }> = ({ work, look, item, teacherName, watched }) => {
   const { t } = useTranslation("aiClass");
   const card = useLookedAt<HTMLLIElement>(look, [item.id]);
   const begun = work.writing[item.id];
@@ -427,7 +450,7 @@ const Written: React.FC<{ work: DeskWork; look: LookAt | null; item: WrittenAnsw
     <li ref={card} tabIndex={-1} className={ROW}>
       <p className="break-words text-body font-semibold text-foreground">{item.text}</p>
       <p className="flex flex-wrap items-center gap-x-2 text-caption text-muted-foreground">
-        <span>{t("doubts.by", { name: item.by })}</span>
+        {!watched && <span>{t("doubts.by", { name: item.by })}</span>}
         {item.to > 1 && <span>{t("assist.doubts.sentTo", { count: item.to })}</span>}
       </p>
       <AnswerText
@@ -456,7 +479,8 @@ const Written: React.FC<{ work: DeskWork; look: LookAt | null; item: WrittenAnsw
 };
 
 /** What was dealt with in writing, and what asked for nothing: folded, to be looked at when there is time. */
-const Dealt: React.FC<{ work: DeskWork; look: LookAt | null; answers: AnswersEvent; teacherName: string }> = ({ work, look, answers, teacherName }) => {
+const Dealt: React.FC<DealtProps & { answers: AnswersEvent }> = ({ answers, ...props }) => {
+  const { work, look, watched } = props;
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
   const about = Object.values(work.writing).filter((w): w is Extract<Writing, { kind: "answered" }> => w.kind === "answered");
@@ -474,7 +498,7 @@ const Dealt: React.FC<{ work: DeskWork; look: LookAt | null; answers: AnswersEve
           )}
           <ul className="flex flex-col gap-2">
             {items.map((item) => (
-              <Written key={item.id} work={work} look={look} item={item} teacherName={teacherName} />
+              <Written key={item.id} {...props} item={item} />
             ))}
           </ul>
         </Fold>
@@ -485,7 +509,7 @@ const Dealt: React.FC<{ work: DeskWork; look: LookAt | null; answers: AnswersEve
           <ul className="flex flex-col gap-1">
             {chat.items.map((item) => (
               <li key={item.id} className="break-words rounded-lg bg-muted px-3 py-2 text-body text-foreground">
-                {item.text} <span className="text-caption text-muted-foreground">{item.by}</span>
+                {item.text} {!watched && <span className="text-caption text-muted-foreground">{item.by}</span>}
               </li>
             ))}
           </ul>
@@ -565,7 +589,7 @@ export const Questions: React.FC<{ controller: AiClassController; work: DeskWork
           {t("doubts.own.all", { n: number(rows.length) })}
         </MyButton>
       )}
-      {answers && <Dealt work={work} look={look} answers={answers} teacherName={teacherName} />}
+      {answers && <Dealt work={work} look={look} answers={answers} teacherName={teacherName} watched={othersMaySee(controller)} />}
       {deaf && (
         <div className="flex flex-col gap-2 rounded-xl bg-info-50 p-3">
           <p role="status" className="flex items-start gap-2 text-body text-foreground">

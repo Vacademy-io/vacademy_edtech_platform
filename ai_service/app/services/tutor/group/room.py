@@ -213,6 +213,7 @@ class LiveKitClassRoom:
         self._reported_at = 0.0
         # seats
         self._seats: Dict[str, Seat] = {}
+        self._ask_again: set = set()       # seats whose owner left: they may come back as something else (staff, say)
         self._present: set = set()
         self._coming: set = set()                   # in the room, their seat being looked up
         self._lookups: Dict[str, "asyncio.Future"] = {}
@@ -499,12 +500,15 @@ class LiveKitClassRoom:
         held = self._held.pop(identity, [])
         here = identity in self._coming
         self._coming.discard(identity)
+        if failed and identity in self._seats:
+            seat = self._seats[identity]   # it could not be asked again: they are who they were
         if not isinstance(seat, Seat):
             if len(self._no_seat) >= HELD_SEATS_MAX:
                 self._no_seat.clear()
             self._no_seat[identity] = time.monotonic() + (SEAT_RETRY_SECONDS if failed else SEAT_UNKNOWN_SECONDS)
             return
         self._seats[identity] = seat
+        self._ask_again.discard(identity)
         if not here:
             return                         # left again while we were finding out
         await self._join(identity, seat)
@@ -525,7 +529,7 @@ class LiveKitClassRoom:
         if not tokens.is_learner_identity(identity):
             return False                   # nobody else has a seat in a class
         seat = self._seats.get(identity)
-        if seat is None:
+        if seat is None or identity in self._ask_again:
             if self._look_up(identity):
                 self._coming.add(identity)
             return False
@@ -534,6 +538,8 @@ class LiveKitClassRoom:
 
     async def _seat_out(self, identity: str) -> None:
         self._coming.discard(identity)     # what they sent is dropped when their seat is found, unless they are back
+        if identity in self._seats:
+            self._ask_again.add(identity)
         if identity not in self._present:
             return
         self._present.discard(identity)

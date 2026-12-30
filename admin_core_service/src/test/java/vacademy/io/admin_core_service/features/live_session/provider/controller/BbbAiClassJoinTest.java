@@ -12,6 +12,8 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.live_session.entity.LiveSession;
 import vacademy.io.admin_core_service.features.live_session.entity.SessionSchedule;
 import vacademy.io.admin_core_service.features.live_session.provider.manager.BbbMeetingManager;
@@ -23,7 +25,9 @@ import vacademy.io.admin_core_service.features.live_session.repository.SessionSc
 import vacademy.io.admin_core_service.features.class_start.service.ClassStartService;
 import vacademy.io.admin_core_service.features.live_session.service.ClassCheckinService;
 import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.common.institute.entity.Institute;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -53,15 +57,18 @@ class BbbAiClassJoinTest {
     @Mock private BbbMeetingManager bbbMeetingManager;
     @Mock private BbbAiClassTokenService aiClassTokenService;
     @Mock private LiveSessionJoinAuthorizer joinAuthorizer;
+    @Mock private InstituteAccessValidator instituteAccessValidator;
+    @Mock private InstituteRepository instituteRepository;
     @Spy private ObjectMapper objectMapper = new ObjectMapper();
     @InjectMocks private LiveSessionProviderController controller;
 
     private final CustomUserDetails user = mock(CustomUserDetails.class);
     private final LiveSession session = new LiveSession();
+    private final SessionSchedule schedule = new SessionSchedule();
+    private final Institute institute = new Institute();
 
     @BeforeEach
     void setUp() {
-        SessionSchedule schedule = new SessionSchedule();
         schedule.setId("sched-1");
         schedule.setSessionId("sess-1");
         schedule.setProviderMeetingId("meet-1");
@@ -73,8 +80,11 @@ class BbbAiClassJoinTest {
         when(user.getUserId()).thenReturn("user-1");
         when(user.getFullName()).thenReturn("Riya");
         when(bbbMeetingManager.isMeetingRunning(any(), any(), any())).thenReturn(true);
-        when(aiClassTokenService.joinParams(any(), any(), any(), any(), any(), anyBoolean()))
+        when(aiClassTokenService.joinParams(any(), any(), any(), any(), any()))
                 .thenReturn(Map.of("userdata-vacademy_ai_class", "t"));
+        when(instituteRepository.findById("inst-1")).thenReturn(Optional.of(institute));
+        learner(true);
+        staffOfTheInstitute(false);
         when(bbbMeetingManager.buildJoinUrlForUser(any(), any(), any(), any(), any(), any(), any(), any(), anyBoolean(),
                 any(), anyBoolean(), any(), any())).thenReturn("https://bbb/join");
     }
@@ -85,23 +95,33 @@ class BbbAiClassJoinTest {
                 controller.joinBbbMeeting("sched-1", role, false, null, user).getBody().get("joinUrl"));
     }
 
-    private void ticketFor(boolean staff) {
-        verify(aiClassTokenService).joinParams(any(), eq("sched-1"), eq("inst-1"), eq("user-1"), eq("Riya"), eq(staff));
+    private void ticketFor(boolean staff, String... namesKeptFrom) {
+        verify(aiClassTokenService).joinParams(any(), eq("sched-1"), eq("inst-1"),
+                eq(new BbbAiClassTokenService.Joiner("user-1", "Riya", staff, false)), eq(List.of(namesKeptFrom)));
+    }
+
+    private void learner(boolean yes) {
+        when(joinAuthorizer.isLearnerOf(any(), any())).thenReturn(yes);
+    }
+
+    private void staffOfTheInstitute(boolean yes) {
+        when(instituteAccessValidator.isStaffOfInstitute(user, "inst-1")).thenReturn(yes);
     }
 
     @SuppressWarnings("unchecked")
     private Object[] linkCarried() {
-        ArgumentCaptor<Boolean> micLocked = ArgumentCaptor.forClass(Boolean.class);
+        ArgumentCaptor<Boolean> micOff = ArgumentCaptor.forClass(Boolean.class);
         ArgumentCaptor<Map<String, String>> ai = ArgumentCaptor.forClass(Map.class);
-        verify(bbbMeetingManager).buildJoinUrlForUser(any(), any(), any(), any(), any(), any(), micLocked.capture(),
+        verify(bbbMeetingManager).buildJoinUrlForUser(any(), any(), any(), any(), any(), any(), micOff.capture(),
                 any(), anyBoolean(), any(), anyBoolean(), any(), ai.capture());
-        return new Object[] {micLocked.getValue(), ai.getValue()};
+        return new Object[] {micOff.getValue(), ai.getValue()};
     }
 
     @Test
     @DisplayName("staff who join as the host run the class")
     void staffHost() {
-        when(joinAuthorizer.isHost(user, session)).thenReturn(true);
+        staffOfTheInstitute(true);
+        learner(false);
         joinAs("MODERATOR", "{\"ai_class\":\"TEACHER\"}");
         ticketFor(true);
         assertEquals(false, linkCarried()[0]);
@@ -110,19 +130,75 @@ class BbbAiClassJoinTest {
     @Test
     @DisplayName("a learner whose browser asks to be the host is still a learner in the AI class")
     void askingToBeHostIsNotEnough() {
-        when(joinAuthorizer.isHost(user, session)).thenReturn(false);
+        // Not even with the TEACHER role (an institute may give it to every learner), nor for whoever made the class.
+        when(joinAuthorizer.isHost(user, session)).thenReturn(true);
         joinAs("MODERATOR", "{\"ai_class\":\"TEACHER\"}");
         ticketFor(false);
     }
 
     @Test
+    @DisplayName("somebody who is not in the class comes into the meeting as before, without the AI")
+    void notInTheClass() {
+        learner(false);
+        joinAs("VIEWER", "{\"ai_class\":\"TEACHER\"}");
+        verify(aiClassTokenService, never()).joinParams(any(), any(), any(), any(), any());
+        assertEquals(Map.of(), linkCarried()[1]);
+    }
+
+    @Test
+    @DisplayName("a date held in another class's room: enrolled in the class they opened is enough, and either class's wish about names counts")
+    void movedDate() {
+        java.sql.Date day = java.sql.Date.valueOf(java.time.LocalDate.now().plusDays(1));
+        SessionSchedule moved = new SessionSchedule();
+        for (SessionSchedule s : List.of(schedule, moved)) {
+            s.setStatus("LIVE");
+            s.setLinkType("bbb");
+            s.setMeetingDate(day);
+            s.setStartTime(java.sql.Time.valueOf("20:30:00"));
+            s.setLastEntryTime(java.sql.Time.valueOf("21:30:00"));
+        }
+        moved.setId("moved-1");
+        moved.setSessionId("sess-2");
+        moved.setSharedRoomScheduleId("sched-1");
+        when(scheduleRepository.findById("moved-1")).thenReturn(Optional.of(moved));
+        LiveSession own = new LiveSession();
+        own.setId("sess-2");
+        own.setStatus("LIVE");
+        own.setInstituteId("inst-1");
+        own.setBbbConfigJson("{\"hide_user_list\":true}");
+        session.setStatus("LIVE");
+        session.setBbbConfigJson("{\"ai_class\":\"TEACHER\"}");
+        when(liveSessionRepository.findById("sess-2")).thenReturn(Optional.of(own));
+        when(joinAuthorizer.isLearnerOf(user, session)).thenReturn(false);
+        when(joinAuthorizer.isLearnerOf(user, own)).thenReturn(true);
+        controller.joinBbbMeeting("moved-1", "VIEWER", false, null, user);
+        ticketFor(false, "class");
+    }
+
+    @Test
+    @DisplayName("names the meeting hides are hidden in the AI class too: from each other, and from a host who may not see them")
+    void hiddenNames() {
+        joinAs("VIEWER", "{\"ai_class\":\"TEACHER\",\"hide_user_list\":true,\"host_show_participant_list\":false}");
+        ticketFor(false, "class", "staff");
+    }
+
+    @Test
+    @DisplayName("the institute's own setting about its hosts counts where the class says nothing")
+    void hiddenNamesByTheInstitute() {
+        institute.setSetting("{\"setting\":{\"LIVE_SESSION_SETTING\":{\"data\":{\"defaultBbbHostShowParticipantList\":false}}}}");
+        joinAs("VIEWER", "{\"ai_class\":\"TEACHER\"}");
+        ticketFor(false, "staff");
+    }
+
+    @Test
     @DisplayName("staff who open the class as a viewer see it as a learner does")
     void staffAsViewer() {
-        when(joinAuthorizer.isHost(user, session)).thenReturn(true);
+        staffOfTheInstitute(true);
+        learner(false);
         joinAs("VIEWER", "{\"ai_class\":\"AI\"}");
         ticketFor(false);
         Object[] link = linkCarried();
-        assertEquals(true, link[0]);
+        assertEquals(false, link[0]); // only what the class itself chose: the link sorts out the rest (BbbJoinUrlAudioTest)
         assertEquals(Map.of("userdata-vacademy_ai_class", "t"), link[1]);
     }
 
@@ -130,7 +206,7 @@ class BbbAiClassJoinTest {
     @DisplayName("a class without the AI is joined as before, and no ticket is made")
     void withoutAi() {
         joinAs("MODERATOR", "{\"activeness_score\":false}");
-        verify(aiClassTokenService, never()).joinParams(any(), any(), any(), any(), any(), anyBoolean());
+        verify(aiClassTokenService, never()).joinParams(any(), any(), any(), any(), any());
         Object[] link = linkCarried();
         assertEquals(false, link[0]);
         assertEquals(Map.of(), link[1]);
@@ -139,7 +215,7 @@ class BbbAiClassJoinTest {
     @Test
     @DisplayName("trouble making the ticket never keeps anybody out of the class")
     void ticketTrouble() {
-        when(joinAuthorizer.isHost(any(), any())).thenThrow(new RuntimeException("auth down"));
+        when(joinAuthorizer.isLearnerOf(any(), any())).thenThrow(new RuntimeException("database down"));
         joinAs("MODERATOR", "{\"ai_class\":\"AI\"}");
         Object[] link = linkCarried();
         assertEquals(false, link[0]);

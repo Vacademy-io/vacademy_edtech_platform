@@ -47,14 +47,14 @@ export interface ScoreRow extends LeaderRow {
 
 /** The top rows with this learner marked, and their own row when they are not among them. */
 export function scoreRows(top: LeaderRow[], you: ClassYou | null, myName: string | null): { rows: ScoreRow[]; own: ScoreRow | null } {
-  const first = (myName ?? "").trim().split(/\s+/)[0]?.toLowerCase() ?? "";
+  const called = you?.name ?? (myName ?? "").trim().split(/\s+/)[0] ?? "";
   // The list carries first names only: the row is mine when rank, points and name all agree.
   const mine = you && you.rank !== null
-    ? top.findIndex((r) => r.rank === you.rank && r.points === you.points && (!first || r.name.toLowerCase() === first))
+    ? top.findIndex((r) => r.rank === you.rank && r.points === you.points && (!called || r.name.toLowerCase() === called.toLowerCase()))
     : -1;
   const rows = top.map((row, i) => ({ ...row, me: i === mine }));
   const own = you && you.rank !== null && mine < 0
-    ? { rank: you.rank, name: (myName ?? "").trim().split(/\s+/)[0] ?? "", points: you.points, streak: you.streak, me: true }
+    ? { rank: you.rank, name: called, points: you.points, streak: you.streak, me: true }
     : null;
   return { rows, own };
 }

@@ -93,6 +93,9 @@ RETRY_SECONDS = (5.0, 10.0, 20.0, 40.0, 60.0, 60.0)
 # close at the session's "last entry" time (or this long after the bell when
 # none is set); once a class is being given, a late learner may still come in.
 OPEN_BEFORE = timedelta(minutes=10)
+# A person who teaches in a meeting is there well before its bell, and may want the panel then. (Not hours before: whoever
+# opens the meeting in the morning only looks at it.)
+OPEN_BEFORE_LED = timedelta(minutes=60)
 OPEN_AFTER_DEFAULT = timedelta(minutes=30)
 # A class made after its bell still gives devices a moment to settle.
 LOBBY_SECONDS = 15.0
@@ -186,6 +189,9 @@ MAX_ASSISTANTS = 10
 # for an assistant to start it, then begins by itself: a batch is never left
 # in front of a waiting screen for a whole period.
 ASSISTANT_WAIT_SECONDS = 600.0
+# In a meeting: somebody took the lead in a class that is the AI teacher's own, and is gone. She goes on after this long.
+# (Long enough for whoever teaches there and only lost the panel: she must not speak over them.)
+LEADER_GONE_IN_MEETING_SECONDS = 300.0
 
 
 def agenda_of(setup: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -355,20 +361,30 @@ def doors(facts: store.ScheduleFacts) -> Tuple[Optional[datetime], Optional[date
         return None, None
     closes = facts.last_entry_at if facts.last_entry_at and facts.last_entry_at > facts.starts_at \
         else facts.starts_at + OPEN_AFTER_DEFAULT
-    return facts.starts_at - OPEN_BEFORE, closes
+    return facts.starts_at - (OPEN_BEFORE_LED if facts.is_hosted and facts.led else OPEN_BEFORE), closes
 
 
 def lets_in(facts: store.ScheduleFacts, now: datetime) -> str:
     """open | not_open | closed: whether the class may be made now. One in a
-    meeting goes by the meeting: whoever has a ticket is in it, so it is on,
-    whatever the hour. Only a class the AI teacher gives does not begin long
-    before its bell."""
+    meeting goes by the meeting: whoever has a ticket is in it, so once its
+    doors have opened it is on, however late."""
     opens, closes = doors(facts)
     if opens is None or closes is None:
         return "closed"
     if now < opens:
-        return "open" if facts.is_hosted and facts.led else "not_open"
+        return "not_open"
     return "closed" if now > closes and not facts.is_hosted else "open"
+
+
+def still_to_come(facts: store.ScheduleFacts, row: Dict[str, Any]) -> bool:
+    """This class in a meeting is over, and is to be given all the same: it
+    was put off to a later time since; or a person teaches it, and it was only
+    tried out before its bell. (One the AI teacher was to give, ended by staff
+    before its bell, stays ended: they did not want her.)"""
+    if not facts.is_hosted or row["status"] != store.ENDED or facts.starts_at is None or row["ended_at"] is None \
+            or facts.starts_at <= row["ended_at"]:
+        return False
+    return facts.led or row["starts_at"] is None or facts.starts_at > row["starts_at"]
 
 
 def class_for_entry(db: Session, facts: store.ScheduleFacts) -> Dict[str, Any]:
@@ -378,8 +394,11 @@ def class_for_entry(db: Session, facts: store.ScheduleFacts) -> Dict[str, Any]:
     row = store.class_by_schedule(db, facts.schedule_id)
     if row is not None and row["status"] != store.ENDED:
         return row
+    before = None
     if row is not None and not store.may_reopen(row):
-        raise CannotGive("ended", row=row)
+        if not still_to_come(facts, row):
+            raise CannotGive("ended", row=row)
+        before, row = row, None
     may = lets_in(facts, db_now(db))
     if may == "not_open":
         raise CannotGive("not_open", opens_at=doors(facts)[0])
@@ -392,6 +411,8 @@ def class_for_entry(db: Session, facts: store.ScheduleFacts) -> Dict[str, Any]:
     credit = billing.preflight(db, facts.institute_id, max(plan["minutes"], 1))
     if not credit["ok"]:
         raise CannotGive("credits", credits=credit.get("credits"), balance=credit.get("balance"))
+    if before is not None and store.set_aside(db, before["id"]):
+        logger.info("class %s: its scheduled class is given afresh", before["id"])
     if row is None:
         return store.create_class(db, facts=facts, language=plan["language"], plan_ids=plan["plan_ids"],
                                   config=plan["config"], starts_at=facts.starts_at)
@@ -411,8 +432,10 @@ def pass_seconds(row: Dict[str, Any], now: datetime, closes: Optional[datetime] 
     a device that reconnects has to come in again, and a class that is over
     lets nobody in. `now` and `closes` (when the doors close) are UTC, as the
     class row's own times are."""
-    cap = class_config(row).max_minutes * 60.0
-    began = row.get("started_at")
+    cfg = class_config(row)
+    cap, began = cfg.max_minutes * 60.0, row.get("started_at")
+    if began is not None and cfg.hosted:
+        began = max(began, row.get("starts_at") or began)      # it has its full length from the bell
     if began is not None:
         left = cap - (now - began).total_seconds()
     else:
@@ -433,7 +456,9 @@ def class_config(row: Dict[str, Any]) -> ClassConfig:
     empty before then waits instead of ending) is not here: the server giving
     the class reads it off the schedule at every look, and before it begins."""
     c = row["config"]
-    cap = c.get("max_minutes")
+    cap, hosted = c.get("max_minutes"), bool(c.get("host"))
+    led = bool(c.get("led") and (c.get("assistants") or c.get("host")))
+    from_class, from_staff = store.hides(c.get("hide"))
     return ClassConfig(
         class_id=row["id"], title=row["title"] or "", teacher_name=str(c.get("teacher_name") or "your teacher"),
         language=str(row["language"] or c.get("language") or "en"), course_language=str(c.get("course_language") or "en"),
@@ -442,10 +467,10 @@ def class_config(row: Dict[str, Any]) -> ClassConfig:
         if (c.get("wait_for_assistant") or c.get("led")) and (c.get("assistants") or c.get("host")) else 0.0,
         camera=c.get("camera") if c.get("camera") in CAMERA_CHOICES else "off", show_names=c.get("show_names") is True,
         answers=c.get("answers") if c.get("answers") in ANSWER_CHOICES else "off", recorded=recording.wanted(c),
-        led=bool(c.get("led") and (c.get("assistants") or c.get("host"))), led_max_minutes=MAX_CLASS_MINUTES,
-        hosted=bool(c.get("host")),
+        led=led, led_max_minutes=MAX_CLASS_MINUTES, hosted=hosted,
         # Whoever teaches in a meeting is in the meeting, whether or not their panel is: the class does not end for that.
-        leader_gone_seconds=0.0 if c.get("host") else ClassConfig.leader_gone_seconds,
+        leader_gone_seconds=(0.0 if led else LEADER_GONE_IN_MEETING_SECONDS) if hosted else ClassConfig.leader_gone_seconds,
+        leader_gone_takes_back=hosted and not led, hide_from_class=from_class, hide_from_staff=from_staff,
         max_minutes=int(cap) if isinstance(cap, (int, float)) and not isinstance(cap, bool) and cap > 0 else MAX_CLASS_MINUTES,
         starts_at_ms=ms(row["starts_at"]))
 
@@ -522,6 +547,10 @@ class ClassRun:
 
     async def _who(self, identity: str) -> Optional[Seat]:
         got = await asyncio.to_thread(store.seat_of, self.class_id, identity)
+        engine = self.engine
+        if got and engine is not None and engine.cfg.hosted:
+            # Whose names are shown comes with the pass a person brings from the meeting: looked up before they are in.
+            await engine.hide_names(*await asyncio.to_thread(store.hidden_names, self.class_id))
         return Seat(name=got[0], staff=got[1], assistant=got[2]) if got else None
 
     async def _room_lost(self) -> None:
@@ -631,9 +660,16 @@ class ClassRun:
                 await engine.end("cancelled")
                 return
             _opens, closes = doors(facts)
-            engine.cfg.doors_close_ms = ms(closes)
             if engine.started_ms is not None:
-                return                     # a class that has begun is not moved, and its lesson is not swapped
+                # A class that has begun is not moved, and its lesson is not swapped.
+                if not engine.cfg.hosted:
+                    engine.cfg.doors_close_ms = ms(closes)
+                elif facts.starts_at == self._starts_at or lets_in(facts, now) == "open":
+                    engine.cfg.doors_close_ms, engine.cfg.starts_at_ms = ms(closes), ms(facts.starts_at)
+                    self._starts_at = facts.starts_at
+                # (Else the meeting was put off to another day: this one ends once everybody has left, and that day has its own.)
+                return
+            engine.cfg.doors_close_ms = ms(closes)
             if facts.starts_at != self._starts_at:
                 if lets_in(facts, now) != "open":
                     logger.info("class %s: moved to %s; closing it until then", self.class_id, facts.starts_at)

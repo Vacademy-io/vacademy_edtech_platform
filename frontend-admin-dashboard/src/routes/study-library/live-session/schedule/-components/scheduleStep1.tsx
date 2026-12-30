@@ -1526,6 +1526,7 @@ export default function ScheduleStep1() {
                 return;
             }
 
+            data = await aiClassStep.whoMayTeach(data);
             const updatedData = buildMergedFormData(data);
             if (isInPersonOnly) {
                 // No meeting is made for a class held only in a room, whatever platform was picked.
@@ -4092,6 +4093,9 @@ export default function ScheduleStep1() {
                                 <AiClassMeetFields
                                     batches={instituteDetails?.batches_for_sessions ?? []}
                                     saveError={aiClassStep.saveError}
+                                    hostsSeeCount={
+                                        liveSessionSettings.defaultBbbHostShowParticipantCount
+                                    }
                                 />
                             )}
 

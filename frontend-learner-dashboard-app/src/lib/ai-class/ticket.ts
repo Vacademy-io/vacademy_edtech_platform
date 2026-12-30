@@ -27,3 +27,26 @@ export function takeTicket(kept: string, scheduleId: string): string {
   if (found) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
   return ticket;
 }
+
+const BROWSER = "ai-class-browser";
+
+/**
+ * A name this browser made up for itself, the same each time where it can be
+ * kept. Whoever comes into an open meeting only says who they are; this is what
+ * keeps their seat, and what is private in it, theirs.
+ */
+export function browserName(): string {
+  try {
+    const kept = window.localStorage.getItem(BROWSER);
+    if (kept && /^[0-9a-f]{32}$/.test(kept)) return kept;
+  } catch {
+    /* no storage here: a name for this page */
+  }
+  const made = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  try {
+    window.localStorage.setItem(BROWSER, made);
+  } catch {
+    /* as above */
+  }
+  return made;
+}

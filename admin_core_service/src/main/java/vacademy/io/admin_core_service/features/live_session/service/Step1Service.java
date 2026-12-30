@@ -696,6 +696,10 @@ public class Step1Service {
             } catch (Exception e) {
                 System.out.println("Failed to serialize BBB config: " + e.getMessage());
             }
+        } else if (request.getLinkType() != null && !request.getLinkType().toLowerCase(java.util.Locale.ROOT).contains("bbb")) {
+            // The class moved to another platform, and the form sends no meeting settings for those: the rest of
+            // them may stay, but the AI teacher does not come there.
+            session.setBbbConfigJson(BbbAiClassTokenService.withoutAi(session.getBbbConfigJson()));
         }
 
         // Save feedback config as JSON

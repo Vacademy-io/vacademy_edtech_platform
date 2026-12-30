@@ -39,6 +39,8 @@ AI_CLASS_LINK_TYPE = "ai_class"
 HOST_BBB = "bbb"
 DEFAULT_TIMEZONE = "Asia/Kolkata"
 WAITING, LIVE, ENDED = "WAITING", "LIVE", "ENDED"
+_STATES = {LIVE: "live", ENDED: "ended"}
+_ASIDE = "#"                               # between a schedule id and when the class it had before was over
 _UTC_NOW = "(now() AT TIME ZONE 'utc')"
 
 
@@ -95,13 +97,24 @@ def _to_utc(day: Optional[date], at: Optional[dtime], tz_name: str) -> Optional[
     return datetime.combine(day, at, tzinfo=tz).astimezone(timezone.utc).replace(tzinfo=None)
 
 
+def _lead_in_meeting(raw: Any) -> str:
+    """Who teaches, as the meeting itself was saved: person | ai; "" = it does not say. The meeting is laid out by this
+    (who may speak, what is on the stage), and it is saved by another service, a moment before the class's own setup: where the
+    two differ, the meeting is right."""
+    try:
+        said = json.loads(raw) if isinstance(raw, str) else raw
+    except ValueError:
+        return ""
+    return {"TEACHER": "person", "AI": "ai"}.get(str(said.get("ai_class") or "").upper(), "") if isinstance(said, dict) else ""
+
+
 def schedule_facts(db: Session, schedule_id: str) -> Optional[ScheduleFacts]:
     row = db.execute(text("""
         SELECT ss.id, s.id, s.institute_id, s.title, COALESCE(NULLIF(s.timezone, ''), :tz),
                ss.meeting_date, ss.start_time, ss.last_entry_time,
                COALESCE(NULLIF(NULLIF(ss.link_type, 'UNKNOWN'), ''), s.link_type, ''),
                COALESCE(s.status, ''), COALESCE(ss.status, ''),
-               COALESCE(t.options_json ->> 'host', ''), COALESCE(t.options_json ->> 'lead', '')
+               COALESCE(t.options_json ->> 'host', ''), COALESCE(t.options_json ->> 'lead', ''), s.bbb_config_json
         FROM session_schedules ss
         JOIN live_session s ON s.id = ss.session_id
         LEFT JOIN tutor_class_setup t ON t.live_session_id = s.id AND t.institute_id = s.institute_id
@@ -115,7 +128,8 @@ def schedule_facts(db: Session, schedule_id: str) -> Optional[ScheduleFacts]:
         last_entry += timedelta(days=1)            # a class that runs past midnight
     return ScheduleFacts(schedule_id=row[0], live_session_id=row[1], institute_id=row[2] or "", title=row[3] or "",
                          timezone=row[4], starts_at=starts, last_entry_at=last_entry, link_type=row[8] or "",
-                         session_status=row[9], schedule_status=row[10], host=row[11], led=row[12] == "person")
+                         session_status=row[9], schedule_status=row[10], host=row[11],
+                         led=((_lead_in_meeting(row[13]) if row[11] == HOST_BBB else "") or row[12]) == "person")
 
 
 def live_session_institute(db: Session, live_session_id: str) -> Optional[Tuple[str, str]]:
@@ -165,16 +179,23 @@ def person_name(db: Session, user_id: str) -> str:
 
 def get_setup(db: Session, live_session_id: str) -> Optional[Dict[str, Any]]:
     row = db.execute(text("""
-        SELECT live_session_id, institute_id, slide_ids_json, package_session_id, language, options_json, updated_at,
-               created_by_user_id
-        FROM tutor_class_setup WHERE live_session_id = :id
+        SELECT t.live_session_id, t.institute_id, t.slide_ids_json, t.package_session_id, t.language, t.options_json, t.updated_at,
+               t.created_by_user_id, s.bbb_config_json
+        FROM tutor_class_setup t LEFT JOIN live_session s ON s.id = t.live_session_id WHERE t.live_session_id = :id
     """), {"id": live_session_id}).first()
     if row is None:
         return None
+    options, saved = dict(row[5] or {}), row[6].isoformat() if row[6] is not None else None
+    lead = _lead_in_meeting(row[8]) if options.get("host") == HOST_BBB else ""
+    if lead:
+        options.pop("lead", None)
+        if lead == "person":
+            options["lead"] = lead
+        saved = f"{saved}|{lead}"
     return {"live_session_id": row[0], "institute_id": row[1], "slide_ids": list(row[2] or []),
-            "package_session_id": row[3], "language": row[4], "options": dict(row[5] or {}),
+            "package_session_id": row[3], "language": row[4], "options": options,
             # when it was last saved: a class made from it remembers this, to notice a later change
-            "updated_at": row[6].isoformat() if row[6] is not None else None,
+            "updated_at": saved,
             # who first said what the class teaches
             "created_by_user_id": row[7]}
 
@@ -271,6 +292,57 @@ def may_reopen(row: Dict[str, Any]) -> bool:
     return row["status"] == ENDED and row["started_at"] is None and (row["end_reason"] or "") in REOPENABLE
 
 
+def set_aside(db: Session, class_id: str) -> bool:
+    """A class in a meeting that is over, and is to be given at a later
+    time after all: its place on the schedule is free for that one. It keeps
+    everything it has, under a schedule id of its own."""
+    row = db.execute(text(f"""
+        UPDATE tutor_class SET schedule_id = schedule_id || :mark || CAST(EXTRACT(EPOCH FROM ended_at) AS bigint), updated_at = {_UTC_NOW}
+        WHERE id = :c AND status = '{ENDED}' AND ended_at IS NOT NULL AND position(:mark IN schedule_id) = 0
+        RETURNING id
+    """), {"c": class_id, "mark": _ASIDE}).first()
+    return row is not None
+
+
+def set_aside_before(db: Session, live_session_id: str, schedule_id: str) -> List[Dict[str, Any]]:
+    """The classes this occurrence had before the one it has now, the last first."""
+    rows = db.execute(text(f"""SELECT {_CLASS_COLUMNS} FROM tutor_class
+                               WHERE live_session_id = :l AND starts_with(schedule_id, :s) ORDER BY ended_at DESC LIMIT 5"""),
+                      {"l": live_session_id, "s": schedule_id + _ASIDE}).fetchall()
+    return [_class_row(r) for r in rows]
+
+
+def hide_names(db: Session, class_id: str, *, from_class: bool, from_staff: bool) -> None:
+    """Whoever set the meeting up keeps learners' names from the class, or
+    also from the people who run it. Never taken back for a class that has
+    it: two people may bring passes from before and after it was changed."""
+    if not (from_class or from_staff):
+        return
+    db.execute(text(f"""
+        UPDATE tutor_class SET config_json = jsonb_set(config_json, '{{hide}}', jsonb_build_object(
+                   'class', COALESCE((config_json #>> '{{hide,class}}')::boolean, false) OR :a,
+                   'staff', COALESCE((config_json #>> '{{hide,staff}}')::boolean, false) OR :b)), updated_at = {_UTC_NOW}
+        WHERE id = :c AND ((:a AND (config_json #>> '{{hide,class}}') IS DISTINCT FROM 'true')
+                           OR (:b AND (config_json #>> '{{hide,staff}}') IS DISTINCT FROM 'true'))
+    """), {"c": class_id, "a": bool(from_class), "b": bool(from_staff)})
+
+
+def hidden_names(class_id: str) -> Tuple[bool, bool]:
+    """(from the class, from the people who run it)."""
+    with db_session() as db:
+        got = db.execute(text("SELECT config_json -> 'hide' FROM tutor_class WHERE id = :c"), {"c": class_id}).scalar()
+    return hides(got)
+
+
+def hides(saved: Any) -> Tuple[bool, bool]:
+    return (saved.get("class") is True, saved.get("staff") is True) if isinstance(saved, dict) else (False, False)
+
+
+# What a class was told by the people in its meeting stays when it is planned afresh.
+_WITH_HIDE = """CAST(:cfg AS jsonb) || CASE WHEN config_json -> 'hide' IS NULL THEN '{}'::jsonb
+                 ELSE jsonb_build_object('hide', config_json -> 'hide') END"""
+
+
 def reopen_unattended(db: Session, class_id: str, *, language: str, plan_ids: List[str], config: Dict[str, Any],
                       starts_at: Optional[datetime] = None) -> bool:
     """A class that closed without ever beginning (nobody was there, the
@@ -285,7 +357,7 @@ def reopen_unattended(db: Session, class_id: str, *, language: str, plan_ids: Li
     row = db.execute(text(f"""
         UPDATE tutor_class SET status = '{WAITING}', checkpoint_json = CAST(:kept AS jsonb), summary_json = NULL, ended_at = NULL,
                end_reason = NULL, claimed_by = NULL, heartbeat_at = NULL, language = :lang,
-               plan_ids_json = CAST(:plans AS jsonb), config_json = CAST(:cfg AS jsonb),
+               plan_ids_json = CAST(:plans AS jsonb), config_json = {_WITH_HIDE},
                starts_at = COALESCE(CAST(:starts AS timestamp), starts_at), updated_at = {_UTC_NOW}
         WHERE id = :c AND status = '{ENDED}' AND started_at IS NULL AND end_reason = ANY(:why)
         RETURNING id
@@ -299,7 +371,7 @@ def replan_waiting(db: Session, class_id: str, me: str, *, language: str, plan_i
     """The lesson of a class that has not begun was changed: the class is
     given the new one. Never a class that has begun."""
     row = db.execute(text(f"""
-        UPDATE tutor_class SET language = :lang, plan_ids_json = CAST(:plans AS jsonb), config_json = CAST(:cfg AS jsonb),
+        UPDATE tutor_class SET language = :lang, plan_ids_json = CAST(:plans AS jsonb), config_json = {_WITH_HIDE},
                checkpoint_json = NULL, updated_at = {_UTC_NOW}
         WHERE id = :c AND claimed_by = :me AND status = '{WAITING}' AND started_at IS NULL
         RETURNING id
@@ -568,6 +640,30 @@ def recordings(db: Session, class_id: str) -> List[Dict[str, Any]]:
     return [dict(zip(keys, r)) for r in rows]
 
 
+# Somebody wrote a private message: in what a class kept, or in its last save while there is nothing else.
+_HAS_PRIVATE = """(summary_json -> 'doubts' @> '[{"care": true}]'
+                   OR (summary_json IS NULL AND checkpoint_json #> '{doubts,items}' @> '[{"care": true}]'))"""
+
+
+def held(db: Session, live_session_id: str) -> List[Dict[str, Any]]:
+    """The dates of a live session that had their class (or are having it),
+    the latest first, each with how many private messages learners wrote. One
+    put off to a later time counts once, as it is now; what was written before
+    counts with it."""
+    rows = db.execute(text("""
+        SELECT schedule_id, status, COALESCE(started_at, starts_at) FROM tutor_class
+        WHERE live_session_id = :l AND position(:mark IN schedule_id) = 0
+        ORDER BY 3 DESC NULLS LAST, schedule_id LIMIT 200
+    """), {"l": live_session_id, "mark": _ASIDE}).fetchall()
+    private: Dict[str, int] = {}
+    for r in db.execute(text(f"SELECT {_CLASS_COLUMNS} FROM tutor_class WHERE live_session_id = :l AND {_HAS_PRIVATE}"),
+                        {"l": live_session_id}).fetchall():
+        row = _class_row(r)
+        date_ = row["schedule_id"].split(_ASIDE)[0]
+        private[date_] = private.get(date_, 0) + len(private_messages(row))
+    return [{"schedule_id": r[0], "state": _STATES.get(r[1], "open"), "at": r[2], "private": private.get(r[0], 0)} for r in rows]
+
+
 _recording_tables = False
 
 
@@ -652,10 +748,10 @@ def _public_round(record: Dict[str, Any]) -> Dict[str, Any]:
 
 __all__ = [
     "AI_CLASS_LINK_TYPE", "ClassStore", "ENDED", "LIVE", "ScheduleFacts", "WAITING", "claim", "class_by_id",
-    "class_by_schedule", "create_class", "end_unstartable", "finish_recording", "get_setup", "has_timeline", "heartbeat", "is_member",
+    "class_by_schedule", "create_class", "end_unstartable", "finish_recording", "get_setup", "has_timeline", "heartbeat", "held", "hidden_names", "hide_names", "hides", "is_member",
     "learner_may_attend", "live_session_institute", "load_class", "may_reopen", "my_result", "owed", "person_name",
     "recordings", "save_recording", "save_timeline", "timeline",
     "private_messages", "questions", "release", "reopen_unattended", "replan_waiting", "save_checkpoint", "save_final", "save_round", "save_setup",
-    "schedule_facts", "seat_for", "seat_of", "session_batches", "set_minutes", "set_starts_at", "staff_report",
+    "schedule_facts", "seat_for", "seat_of", "session_batches", "set_aside", "set_aside_before", "set_minutes", "set_starts_at", "staff_report",
     "unowned", "watch",
 ]

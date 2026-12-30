@@ -51,6 +51,9 @@ export interface VisitOptions {
 
 const TICK_MS = 250;
 const ASK_DOOR_MS = 30_000;
+/** Refusals that staff can put right in a moment. In a meeting nobody comes to the door again: it is asked for them, this often. */
+const MAY_CHANGE = new Set<string>(["off", "no_lesson", "credits"]);
+const REFUSED_AGAIN_MS = 60_000;
 /** Coming in waits this long for the face; after that the class starts and the face joins later. */
 const FACE_HEAD_START_MS = 2_500;
 /** A face that is late waits for a silence, but not for ever. */
@@ -282,7 +285,8 @@ export class ClassVisit {
 
   private atTheDoor(): boolean {
     const { stage } = this.shown;
-    return stage === "loading" || stage === "waiting" || stage === "ready" || (stage === "refused" && this.shown.door?.state === "unavailable");
+    return stage === "loading" || stage === "waiting" || stage === "ready"
+      || (stage === "refused" && (this.shown.door?.state === "unavailable" || this.options.meeting !== undefined));
   }
 
   /** The whole batch waits here: the doors are asked about a moment apart. */
@@ -307,6 +311,10 @@ export class ClassVisit {
     } else {
       this.letGo();
       this.show({ stage: "refused", refusal: detail, connection: "idle", problem: null });
+      if (this.options.meeting && MAY_CHANGE.has(detail.reason)) {
+        // (The whole batch was refused together: a little apart.)
+        this.later("door", REFUSED_AGAIN_MS * (0.8 + Math.random() * 0.4), () => void this.askDoor());
+      }
     }
   }
 

@@ -28,6 +28,7 @@ import { transformFormToDTOStep1 } from '../../-constants/helper';
 import { NOTHING_PICKED, type MeetingAi } from '../../-utils/ai-class';
 import { useAiClassStep } from '../-hooks/useAiClassStep';
 import { sessionFormSchema } from '../-schema/schema';
+import { toast } from 'sonner';
 import { AiClassMeetFields } from './AiClassMeetFields';
 
 type FormValues = z.infer<typeof sessionFormSchema>;
@@ -294,6 +295,60 @@ describe('the AI teacher in a Vacademy Meet class', () => {
         expect(await save()).toBe(false);
         expect(put).not.toHaveBeenCalled();
         expect(step.saveError).toBe(english.form.setupFailed);
+    });
+
+    it('who teaches cannot be changed while a date of the class is on, only undone', async () => {
+        setup = () => ({ ...samples.setup_get.body, host: 'bbb', lead: 'person', locked: true });
+        show({ id: 'live-1', bbbAiClass: 'TEACHER' });
+        expect(await screen.findByText(words.locked)).toBeInTheDocument();
+        expect(screen.getByRole('radio', { name: words.AI })).toBeDisabled();
+        await choose('OFF');
+        expect(screen.getByRole('radio', { name: words.AI })).toBeDisabled();
+        await choose('TEACHER'); // back to how it was
+        expect(screen.getByRole('radio', { name: words.TEACHER })).toBeChecked();
+        expect(await save()).toBe(true);
+        expect(put).not.toHaveBeenCalled();
+    });
+
+    it('a date that began while the form was open keeps who teaches, and the rest is saved', async () => {
+        let locked = false;
+        setup = () => ({ ...samples.setup_get.body, host: 'bbb', lead: 'person', locked });
+        show({ id: 'live-1', bbbAiClass: 'TEACHER' });
+        await waitFor(() => expect(form.getValues('aiClass')?.lessons.length).toBeGreaterThan(0));
+        await choose('AI');
+        const settle = async () => {
+            let settled = form.getValues();
+            await act(async () => {
+                settled = await step.whoMayTeach(form.getValues());
+            });
+            return settled;
+        };
+        expect((await settle()).bbbAiClass).toBe('AI'); // nothing is on: as chosen
+        locked = true;
+        act(() => form.setValue('title', 'A new title'));
+        const kept = await settle();
+        expect(kept).toMatchObject({ bbbAiClass: 'TEACHER', title: 'A new title' });
+        expect(toast.error).toHaveBeenCalledWith(words.locked);
+        expect(screen.getByRole('radio', { name: words.TEACHER })).toBeChecked();
+        let went: boolean | undefined;
+        await act(async () => {
+            went = await step.save('live-1', kept);
+        });
+        expect(went).toBe(true);
+        expect(put).not.toHaveBeenCalled();
+        // Taking her out is always possible, and a class nobody saved yet has nothing to ask about.
+        get.mockClear();
+        await choose('OFF');
+        expect((await settle()).bbbAiClass).toBe('OFF');
+        expect(get).not.toHaveBeenCalled();
+    });
+
+    it('tells whoever hides the number of learners from hosts that her panel shows it', async () => {
+        show();
+        await choose('TEACHER');
+        expect(screen.queryByText(words.countShown)).toBeNull();
+        act(() => form.setValue('bbbHostShowParticipantCount', false));
+        expect(await screen.findByText(words.countShown)).toBeInTheDocument();
     });
 
     it('stays as it was after it is switched off for the institute, and can be taken out', async () => {

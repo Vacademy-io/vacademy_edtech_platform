@@ -732,7 +732,9 @@ async def test_a_question_asked_on_the_spot_is_timed_marked_kept_and_then_the_le
     assert said[at - 1] == SECOND and SECOND in said[at + 1:] and room.spoken.count(SECOND) == 1
     assert room.spoken.count(FIRST) == 1                                      # what was heard whole is not said twice
     # the lesson's own questions follow, numbered as if nothing had happened
-    assert [r["round_id"] for r in opened[1:3]] == ["q1-t1c1", "q2-t1c2"] and summary["questions"] == 3
+    assert [r["round_id"] for r in opened[1:3]] == ["q1-t1c1", "q2-t1c2"]
+    # ... and a result is out of everything that was marked, the question asked on the spot too: "4 of 4"
+    assert summary["questions"] == 4 and [p["correct"] for p in summary["learners"]] == [4, 4, 4]
     assert [p["phase"] for p in room.all("phase")][2:6] == ["teaching", "quiz", "reveal", "teaching"]
 
 

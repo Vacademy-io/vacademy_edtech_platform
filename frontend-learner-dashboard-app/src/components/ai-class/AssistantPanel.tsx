@@ -465,6 +465,8 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ controller, came
   const speaking = assist.floor !== "none" || state.speaker !== null;
   const { led } = state;
   const over = state.phase === "ended";
+  // In a meeting she waits for learners. Whoever runs the class can have her begin, or go on, without one.
+  const alone = meeting !== null && desk?.no_learner === true;
   const lesson = lessonTopics(controller).length > 0 && (
     <Part icon={<ListNumbers size={18} aria-hidden="true" />} title={t("assist.outline.title")}>
       <LessonSteps controller={controller} lobby={lobby} />
@@ -519,8 +521,22 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ controller, came
             {t(led && !meeting ? "assist.lead.start" : "assist.start")}
           </MyButton>
           <p className="text-caption text-muted-foreground">
-            {t(led ? "assist.lead.startHint" : state.waiting ? "assist.startWaiting" : "assist.startHint")}
+            {t(
+              alone ? (led ? "meet.startAloneLed" : "meet.startAlone")
+              : led ? "assist.lead.startHint"
+              : state.waiting ? "assist.startWaiting"
+              : "assist.startHint",
+            )}
           </p>
+        </div>
+      )}
+      {alone && !lobby && !led && (
+        <div className="flex flex-col gap-2 rounded-xl border border-border bg-muted p-3">
+          <p role="status" className="text-body text-foreground">{t("meet.alone")}</p>
+          <MyButton type="button" buttonType="secondary" onClick={assist.start} className="min-h-11 w-full gap-2">
+            <Play size={18} weight="fill" />
+            {t("meet.goOn")}
+          </MyButton>
         </div>
       )}
 
@@ -607,7 +623,8 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ controller, came
 
       {state.roster && (
         <Part icon={<UsersThree size={18} aria-hidden="true" />} title={t("assist.roster.title")}>
-          <Roster controller={controller} roster={state.roster} />
+          {/* Names with marks: not for everyone who sees this person's shared screen. */}
+          {meeting?.sharing ? <p className="text-caption text-foreground">{t("meet.sharingNames")}</p> : <Roster controller={controller} roster={state.roster} />}
         </Part>
       )}
 
@@ -618,7 +635,9 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ controller, came
         icon={<HandPalm size={18} aria-hidden="true" />}
         title={desk && desk.hands_up > 0 ? t("assist.hands.titleCount", { count: desk.hands_up, formattedCount: number(desk.hands_up) }) : t("assist.hands.title")}
       >
-        {desk && desk.hands.length > 0 ? (
+        {desk && desk.hands.length > 0 && meeting?.sharing ? (
+          <p className="text-caption text-foreground">{t("meet.sharingNames")}</p>
+        ) : desk && desk.hands.length > 0 ? (
           <>
             {assist.floor !== "mine" && !meeting && <p className="text-caption text-muted-foreground">{t("assist.guest.hint")}</p>}
             <ul className="flex flex-col gap-1">

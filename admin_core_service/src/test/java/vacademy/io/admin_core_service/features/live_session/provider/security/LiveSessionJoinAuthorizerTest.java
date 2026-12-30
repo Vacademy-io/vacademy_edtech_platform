@@ -121,6 +121,17 @@ class LiveSessionJoinAuthorizerTest {
     }
 
     @Test
+    void aLearnerOfAClassIsEnrolledInItUnlessItIsOpenToAll() {
+        when(participantRepository.isUserParticipantOfSession(SESSION_ID, LEARNER_ID)).thenReturn(true);
+        LiveSession closed = LiveSession.builder().id(SESSION_ID).accessLevel("private").build();
+        LiveSession open = LiveSession.builder().id(SESSION_ID).accessLevel("PUBLIC").build();
+        LiveSession unsaid = LiveSession.builder().id(SESSION_ID).build();
+        assertEquals(java.util.List.of(true, false, true, false), java.util.List.of(
+                authorizer.isLearnerOf(user(LEARNER_ID), closed), authorizer.isLearnerOf(user("somebody"), closed),
+                authorizer.isLearnerOf(user("somebody"), open), authorizer.isLearnerOf(user("somebody"), unsaid)));
+    }
+
+    @Test
     void nonEnrolledLearnerIsRejected() {
         givenSession(CREATOR_ID, "private");
         when(participantRepository.isUserParticipantOfSession(SESSION_ID, LEARNER_ID)).thenReturn(false);

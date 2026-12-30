@@ -247,9 +247,15 @@ class GuestControllerBbbJoinTest {
         var tokens = mock(vacademy.io.admin_core_service.features.live_session.provider.service.BbbAiClassTokenService.class);
         ReflectionTestUtils.setField(controller, "aiClassTokenService", tokens);
         registered(SESSION, "Riya Jain");
+        var institutes = mock(vacademy.io.admin_core_service.features.institute.repository.InstituteRepository.class);
+        ReflectionTestUtils.setField(controller, "instituteRepository", institutes);
+        when(institutes.findById("inst-1")).thenReturn(Optional.empty());
         when(liveSessionRepository.findById(SESSION)).thenReturn(Optional.of(LiveSession.builder().id(SESSION)
-                .instituteId("inst-1").bbbConfigJson("{\"ai_class\":\"TEACHER\"}").build()));
-        when(tokens.joinParams(any(), eq(SCHEDULE), eq("inst-1"), eq(REGISTRATION), eq("Riya Jain"), eq(false)))
+                .instituteId("inst-1").bbbConfigJson("{\"ai_class\":\"TEACHER\",\"hide_user_list\":true}").build()));
+        // Marked as a visitor: whoever knows the email a registration was made with gets its id.
+        when(tokens.joinParams(any(), eq(SCHEDULE), eq("inst-1"),
+                eq(new vacademy.io.admin_core_service.features.live_session.provider.service.BbbAiClassTokenService.Joiner(
+                        REGISTRATION, "Riya Jain", false, true)), eq(java.util.List.of("class"))))
                 .thenReturn(Map.of("userdata-vacademy_ai_class", "t"));
         when(bbbMeetingManager.buildJoinUrlForUser(eq(MEETING), eq("Riya Jain"), eq(REGISTRATION), eq("VIEWER"), isNull(),
                 eq(SERVER), isNull(), isNull(), anyBoolean(), isNull(), eq(true), isNull(),
@@ -257,5 +263,10 @@ class GuestControllerBbbJoinTest {
 
         assertEquals("https://bbb/join?ai",
                 controller.guestBbbJoin(SCHEDULE, "Guest", REGISTRATION).getBody().get("joinUrl"));
+
+        // Trouble with the AI part never keeps a visitor out of the class.
+        when(institutes.findById("inst-1")).thenThrow(new RuntimeException("database down"));
+        assertTrue(controller.guestBbbJoin(SCHEDULE, "Guest", REGISTRATION).getBody().get("joinUrl")
+                .startsWith("https://bbb/join?name="));
     }
 }

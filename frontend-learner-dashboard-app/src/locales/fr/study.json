@@ -367,6 +367,7 @@
                 "expired": "Enregistrement expiré",
                 "part": "Partie {{number}}",
                 "watch": "Voir l'enregistrement",
+                "aiClass": "Revoir le cours du professeur IA",
                 "attendeesOnly": "L'enregistrement de ce cours est partagé avec les apprenants présents."
             },
             "toast": {

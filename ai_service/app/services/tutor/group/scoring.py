@@ -285,6 +285,12 @@ class Scoreboard:
     def get(self, identity: str) -> Optional[Standing]:
         return self._by_id.get(identity)
 
+    def rename(self, identity: str, name: str) -> None:
+        """Shown to the class by this name from here on."""
+        st = self._by_id.get(identity)
+        if st is not None and name:
+            st.name = name
+
     def record(self, identity: str, *, correct: Optional[bool], gained: int, concept_id: Optional[str]) -> Standing:
         """Apply one round's outcome. `correct=None` = an ungraded round
         (a poll, the quick guess): points only. The streak is left alone and

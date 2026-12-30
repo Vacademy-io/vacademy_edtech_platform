@@ -200,6 +200,8 @@ export interface ClassYou {
   correct: number;
   /** Marked questions this learner answered (the quick guess and polls are not counted). */
   answered: number;
+  /** What the list of scores calls them, where it does not have their name (a meeting that hides names). */
+  name?: string;
 }
 
 export interface QuizRevealBody {
@@ -614,6 +616,8 @@ export interface ClassReport {
   joined_ms: number | null;
   /** Absent from an older server, and in a report of the whole class. */
   asked?: AskedQuestion[];
+  /** What the class knew them by, where names were hidden from it. */
+  label?: string;
 }
 
 /** A doubt as the assistant sees it: also the ones waiting to be looked at and the ones held back from the room. */
@@ -714,6 +718,8 @@ export interface DeskEvent {
   hands_up: number;
   people: number;
   staff: number;
+  /** Nobody is here to be taught, so the AI teacher waits; `start` has her go on without learners (absent from an older server). */
+  no_learner?: boolean;
   /** Questions the assistant asked on the spot that have not been put yet. */
   questions_waiting: number;
   /** `can_jump`: an explanation is being given now, so it can be skipped or said again. */

@@ -12,6 +12,7 @@ import {
 } from '../../-constants/enums';
 import {
     forgetAiClassSetup,
+    getAiClassSetup,
     hasAiClassSetup,
     rememberAiClassSetup,
     removeAiClassSetup,
@@ -95,6 +96,29 @@ export function useAiClassStep(form: UseFormReturn<FormValues>) {
         offerAiClass(options, aiClassOption, { isSaved, isAiClass, enabled: enabled === true });
 
     /**
+     * Who teaches is saved with the class itself, and what the AI teacher does right after it. While
+     * a date of the class is on, the second is refused, so the first has to stay as it was too. Asked
+     * before anything is saved: the date may have begun while this form was open.
+     */
+    const whoMayTeach = useCallback(
+        async (data: FormValues): Promise<FormValues> => {
+            const before = meetingAiOf(
+                form.formState.defaultValues?.bbbAiClass as string | undefined
+            );
+            const next = meetingAiIn(data);
+            if (!data.id || !next || before === 'OFF' || next === before) return data;
+            const setup = await getAiClassSetup(data.id).catch(() => null);
+            if (!setup?.locked) return data;
+            toast.error(t('meeting.locked'));
+            const aiClass = data.aiClass && { ...data.aiClass, locked: true };
+            setValue('bbbAiClass', before);
+            setValue('aiClass', aiClass);
+            return { ...data, bbbAiClass: before, aiClass };
+        },
+        [form, setValue, t]
+    );
+
+    /**
      * Saves what the class teaches, once the class itself is saved. False when it was refused:
      * the class would have nothing to teach, so the admin has to stay and put it right.
      */
@@ -175,6 +199,7 @@ export function useAiClassStep(form: UseFormReturn<FormValues>) {
         isAiClass,
         isSaved,
         offer,
+        whoMayTeach,
         save,
         hasMoreToSave,
         saveError,

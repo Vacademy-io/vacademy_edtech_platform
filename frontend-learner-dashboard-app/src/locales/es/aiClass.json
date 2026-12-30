@@ -790,6 +790,19 @@
         "listenWaits": "Escucha mientras tu micrófono está activado en la reunión.",
         "end": "Despedir a la profesora de IA",
         "endTitle": "¿Despedir a la profesora de IA?",
-        "endBody": "Sale de esta clase para todos y no puede volver a ella. La reunión continúa."
+        "endBody": "Sale de esta clase para todos y no puede volver a ella. La reunión continúa.",
+        "startAlone": "Aún no ha llegado ningún alumno. La profesora de IA empieza cuando llega el primero. Empieza ahora si quieres hacerlo sin ellos.",
+        "startAloneLed": "Aún no ha llegado ningún alumno. La profesora de IA se une a ti cuando llega el primero. Empieza ahora si quieres probarla.",
+        "noLearner": "Aún no ha llegado ningún alumno. La profesora de IA empieza cuando llega el primero.",
+        "alone": "Ahora no hay ningún alumno. La profesora de IA espera hasta que vuelva alguno.",
+        "goOn": "Seguir sin alumnos",
+        "goesOn": "La reunión continúa.",
+        "back": "Volver a la reunión",
+        "backIn": "Esta página se cierra en {{time}}.",
+        "stay": "Quedarme aquí",
+        "micsOff": "Los micrófonos y el chat de los alumnos están desactivados en esta reunión.",
+        "micsHow": "Cómo activarlos",
+        "micsSteps": "En la reunión, abre la lista de personas y pulsa el engranaje («Gestionar usuarios»). Elige «Bloquear espectadores» y activa lo que los alumnos puedan usar. Quien quiera hablar elige después «Abandonar audio», «Unirse al audio» y «Micrófono».",
+        "sharingNames": "Deja de compartir tu pantalla para ver los nombres y los resultados."
     }
 }

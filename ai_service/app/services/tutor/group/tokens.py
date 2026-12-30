@@ -185,20 +185,24 @@ def _hosted_key(service_token: str) -> bytes:
 
 
 def hosted_ticket(service_token: str, *, schedule_id: str, institute_id: str, user_id: str, name: str, role: str,
-                  ttl_seconds: int = HOSTED_TICKET_TTL_SECONDS) -> str:
+                  guest: bool = False, hide: Iterable[str] = (), ttl_seconds: int = HOSTED_TICKET_TTL_SECONDS) -> str:
     """A ticket for one person in a meeting to be in the AI class of that
     meeting. (In production the meeting's service makes them, in the same
     form; this one is for tests and trials.)"""
     now = int(time.time())
     return jwt.encode({"aud": _HOSTED_AUDIENCE, "sub": user_id, "cls": schedule_id, "ins": institute_id, "role": role,
-                       "name": (name or "")[:120], "iat": now, "exp": now + int(ttl_seconds)},
+                       "name": (name or "")[:120], "iat": now, "exp": now + int(ttl_seconds),
+                       **({"guest": True} if guest else {}), **({"hide": list(hide)} if hide else {})},
                       _hosted_key(service_token), algorithm="HS256")
 
 
-def read_hosted_ticket(service_tokens: Iterable[Optional[str]], ticket: Any) -> Optional[Dict[str, str]]:
+def read_hosted_ticket(service_tokens: Iterable[Optional[str]], ticket: Any) -> Optional[Dict[str, Any]]:
     """Who a meeting's ticket is for, which class, and whether they are its
-    staff; None when it is not a good one. `service_tokens`: every value
-    accepted now (more than one while the token is being changed)."""
+    staff; None when it is not a good one. `guest` = nobody checked that they
+    are who they say (an open meeting, entered with an email or a phone
+    number); `hide` = from whom the meeting keeps learners' names (class,
+    staff). `service_tokens`: every value accepted now (more than one while
+    the token is being changed)."""
     if not isinstance(ticket, str) or not ticket or len(ticket) > 2000:
         return None
     for token in service_tokens:
@@ -213,7 +217,9 @@ def read_hosted_ticket(service_tokens: Iterable[Optional[str]], ticket: Any) -> 
         out = {"user_id": got.get("sub"), "schedule_id": got.get("cls"), "institute_id": got.get("ins"), "role": got.get("role")}
         if not all(isinstance(v, str) and v for v in out.values()) or out["role"] not in HOSTED_ROLES:
             return None
-        return {**out, "name": str(got.get("name") or "")}
+        hide = got.get("hide") if isinstance(got.get("hide"), list) else []
+        return {**out, "name": str(got.get("name") or ""), "guest": got.get("guest") is True,
+                "hide": [who for who in ("class", "staff") if who in hide]}
     return None
 
 

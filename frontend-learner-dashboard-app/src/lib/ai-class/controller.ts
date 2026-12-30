@@ -79,6 +79,10 @@ export interface ClassMeeting {
   mic: boolean;
   /** They share their screen in the meeting: everyone may see what is on it. */
   sharing: boolean;
+  /** This page is in view there now, not behind a closed panel. */
+  visible: boolean;
+  /** It lies over the meeting's main part, where a shared screen or the whiteboard would be. */
+  main: boolean;
 }
 
 export interface ClassDoor {
@@ -117,6 +121,9 @@ export interface ClassFaceView {
 /** The microphone can be offered: the class has begun (the server takes no recording before) and voice answers are left. */
 export const canSpeak = (controller: Pick<AiClassController, "voiceLeft" | "state">): boolean =>
   controller.voiceLeft && controller.state.snapshotSeen && controller.state.phase !== "lobby" && controller.state.phase !== "ended";
+
+/** In a meeting this page may be behind a closed panel, where it keeps its place and size: nothing on it is seen then. */
+export const inView = ({ meeting }: Pick<AiClassController, "meeting">): boolean => !meeting || meeting.visible;
 
 /** The picture of the assistant who is speaking to the room (`state.speaker`). */
 export interface ClassSpeakerView {

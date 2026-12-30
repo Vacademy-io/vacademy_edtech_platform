@@ -44,9 +44,13 @@ export function passFrom(rows: unknown): Pass | null {
   }
 }
 
+/** How the page stands: the learner app's `MeetingNews`. */
 export interface News {
   stage: "loading" | "waiting" | "in" | "over" | "off";
-  wanted: boolean;
+  /** It belongs beside the meeting now. */
+  aside: boolean;
+  /** What on it needs this person now, under a name of its own. */
+  wanted: string | null;
   waiting: number;
 }
 
@@ -57,30 +61,49 @@ export function newsFrom(data: unknown): News | null {
   const said = data as Record<string, unknown>;
   if (said.from !== FROM_PAGE || typeof said.stage !== "string" || !STAGES.has(said.stage)) return null;
   const waiting = typeof said.waiting === "number" && Number.isFinite(said.waiting) ? Math.max(0, Math.floor(said.waiting)) : 0;
-  return { stage: said.stage as News["stage"], wanted: said.wanted === true, waiting };
+  const wanted = typeof said.wanted === "string" && said.wanted !== "" ? said.wanted.slice(0, 80) : null;
+  return { stage: said.stage as News["stage"], aside: said.aside === true, wanted, waiting };
 }
 
 export const badge = (waiting: number): string | null => (waiting <= 0 ? null : waiting > 99 ? "99+" : String(waiting));
 
-export interface Shown {
-  /** There is a place for the page in the meeting. */
-  place: boolean;
-  /** Bring it into view now. */
-  open: boolean;
-  badge: string | null;
+/** main = over the meeting's main part; side = a panel beside the chat. */
+export type Where = "main" | "side";
+
+/** What has happened with the page so far. */
+export interface Story {
+  /** Where its place is. Null = it has none: nothing to show. */
+  where: Where | null;
+  /** Where it was brought into view as the class began. */
+  begun: Where[];
+  /** What it was brought into view for already, as long as anything needs this person. */
+  shown: string[];
 }
 
+export const NOTHING_YET: Story = { where: null, begun: [], shown: [] };
+
 /**
- * What one piece of news changes. The panel is opened when the class begins
- * (once, and not over a phone's whole screen) and each time something begins
- * that needs this person; never again and again while that lasts, so that
- * closing it is respected.
+ * What one piece of news changes. BBB draws no whiteboard under the main part's plugin content, so she only has that
+ * part while she gives the class (`aside`: a person has it). Wherever it is, the page is brought into view when the
+ * class begins (once, and not over a phone's whole screen) and for each thing that needs this person: once for each,
+ * so that closing it is respected.
  */
-export function follow(before: News | null, news: News, about: { visible: boolean; phone: boolean; begun: boolean }): Shown {
-  const place = news.stage === "waiting" || news.stage === "in" || news.stage === "over";
-  const begins = news.stage === "in" && !about.begun && !about.phone;
-  const needed = news.wanted && before?.wanted !== true;
-  return { place, open: place && !about.visible && (begins || needed), badge: about.visible ? null : badge(news.waiting) };
+export function follow(story: Story, news: News, about: { mode: Mode; visible: boolean; phone: boolean }): { story: Story; open: boolean } {
+  if (news.stage === "loading") return { story, open: false }; // whatever is there stays there
+  if (news.stage === "off") return { story: { ...story, where: null, shown: [] }, open: false };
+  const where: Where = about.mode === "ai" && !news.aside ? "main" : "side";
+  const moves = where !== story.where;
+  const shown = moves || news.wanted === null ? [] : story.shown;
+  const first = news.stage === "in" && !story.begun.includes(where);
+  const needed = news.wanted !== null && !shown.includes(news.wanted);
+  return {
+    story: {
+      where,
+      begun: first ? [...story.begun, where] : story.begun,
+      shown: needed ? [...shown, news.wanted as string] : shown,
+    },
+    open: (moves || !about.visible) && (needed || (first && !(where === "side" && about.phone))),
+  };
 }
 
 /** Silent this long after loading: the page did not start. Try it again, later each time. */

@@ -18,6 +18,7 @@ from sqlalchemy import text
 from app.routers import tutor_class as api
 from app.services.tutor.group import engine as eng
 from app.services.tutor.group import lessons, lines, runner, store, tokens
+from app.services.tutor.group.doubts import DoubtBoard
 from test_tutor_group_api import SECRET, Session, reason, scheduled, world  # noqa: F401 - fixtures
 from test_tutor_group_assistant import FIRST, SECOND, CuttableRoom, _class, _everyone_answers
 from test_tutor_group_class import FakeBrain, FakeStore, _cfg, _join, _run
@@ -167,7 +168,8 @@ def _ticket(role="learner", user="amit", schedule="sched-1", institute=INSTITUTE
 def test_a_ticket_is_read_only_when_it_is_whole_in_time_and_signed_with_an_accepted_value():
     good = _ticket()
     assert tokens.read_hosted_ticket([SERVICE], good) == {
-        "user_id": "amit", "schedule_id": "sched-1", "institute_id": INSTITUTE, "role": "learner", "name": "Amit Shah"}
+        "user_id": "amit", "schedule_id": "sched-1", "institute_id": INSTITUTE, "role": "learner", "name": "Amit Shah",
+        "guest": False, "hide": []}
     assert tokens.read_hosted_ticket(["new-value", SERVICE], good) is not None      # while the shared value is being changed
     assert tokens.read_hosted_ticket(["new-value", None, ""], good) is None
     assert tokens.read_hosted_ticket([], good) is None
@@ -191,7 +193,20 @@ def test_a_ticket_made_by_the_meetings_service_is_read_here():
             "bmFtZSI6IkFzaGEgUmFvIiwiaWF0IjoxNzk4NTg4ODAwLCJleHAiOjQxMDI0NDQ4MDB9.")
     signed = made + _vector_signature(made[:-1])
     assert tokens.read_hosted_ticket(["shared-secret"], signed) == {
-        "user_id": "user-1", "schedule_id": "sched-1", "institute_id": "inst-1", "role": "staff", "name": "Asha Rao"}
+        "user_id": "user-1", "schedule_id": "sched-1", "institute_id": "inst-1", "role": "staff", "name": "Asha Rao",
+        "guest": False, "hide": []}
+
+
+def test_a_visitors_ticket_made_by_the_meetings_service_is_read_here():
+    """Also in BbbAiClassTokenServiceTest (sharedVectorOfAVisitor)."""
+    signed = ("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
+              "eyJhdWQiOiJhaS1jbGFzcy1ob3N0ZWQiLCJzdWIiOiJyZWctMSIsImNscyI6InNjaGVkLTEiLCJpbnMiOiJpbnN0LTEiLCJyb2xlIjoibGVhcm"
+              "5lciIsIm5hbWUiOiJCZWxhIiwiZ3Vlc3QiOnRydWUsImhpZGUiOlsiY2xhc3MiLCJzdGFmZiJdLCJpYXQiOjE3OTg1ODg4MDAsImV4cCI6NDEw"
+              "MjQ0NDgwMH0."
+              "-7g3On0jvqgjDe6TwghyyCRetV9X56wNFYC8I68ZCrg")
+    assert tokens.read_hosted_ticket(["shared-secret"], signed) == {
+        "user_id": "reg-1", "schedule_id": "sched-1", "institute_id": "inst-1", "role": "learner", "name": "Bela",
+        "guest": True, "hide": ["class", "staff"]}
 
 
 def _vector_signature(signed_part):
@@ -246,6 +261,14 @@ def test_everyone_in_the_meeting_comes_in_with_their_ticket_and_nobody_can_send_
         assert store.staff_in(db, row["id"]) == ["host-9"]
         cfg = runner.class_config(row)
     assert cfg.hosted and cfg.led and cfg.leader_gone_seconds == 0 and cfg.start_wait_seconds > 0
+    assert cfg.leader_gone_takes_back is False                   # it is that person's class: nobody goes on without them
+
+
+def test_in_a_class_of_her_own_she_goes_on_when_whoever_took_it_over_is_gone():
+    row = {"id": "c", "title": "Optics", "language": "en", "starts_at": None}
+    in_meeting_, alone = (runner.class_config({**row, "config": {**more, "assistants": ["t"]}}) for more in ({"host": "bbb"}, {}))
+    assert in_meeting_.hosted and in_meeting_.leader_gone_takes_back and in_meeting_.leader_gone_seconds == 300
+    assert not alone.leader_gone_takes_back and alone.leader_gone_seconds == eng.ClassConfig.leader_gone_seconds
 
 
 def test_a_learners_ticket_opens_nothing_that_is_for_staff(meet):
@@ -282,7 +305,7 @@ def test_a_ticket_is_good_for_its_own_class_and_only_for_one_in_a_meeting(meet):
 
 
 def test_the_meeting_decides_when_a_class_in_it_is_on(meet):
-    early = in_meeting(meet, starts_in=timedelta(hours=1))[1]
+    early = in_meeting(meet, starts_in=timedelta(minutes=50))[1]
     late = in_meeting(meet, starts_in=timedelta(hours=-3), length=timedelta(minutes=40))[1]
     ai_early = in_meeting(meet, lead="ai", starts_in=timedelta(hours=1))[1]
     ai_late = in_meeting(meet, lead="ai", starts_in=timedelta(hours=-3), length=timedelta(minutes=40))[1]
@@ -290,9 +313,15 @@ def test_the_meeting_decides_when_a_class_in_it_is_on(meet):
         ticket = _ticket("staff", "host-9", ss)
         assert _post(meet, "/hosted/status", ticket=ticket).json()["can_join"] is True
         assert _post(meet, "/hosted/join", ticket=ticket).status_code == 200
-    ticket = _ticket("staff", "host-9", ai_early)
-    assert _post(meet, "/hosted/status", ticket=ticket).json()["state"] == "not_open"
-    assert reason(_post(meet, "/hosted/join", ticket=ticket)) == "not_open"
+    morning = in_meeting(meet, starts_in=timedelta(hours=3))[1]      # whoever opens it hours before only looks at it
+    for ss, minutes in ((ai_early, 10), (morning, 60)):
+        ticket = _ticket("staff", "host-9", ss)
+        state = _post(meet, "/hosted/status", ticket=ticket).json()
+        assert state["state"] == "not_open" and state["can_join"] is False
+        assert state["opens_at_ms"] == state["starts_at_ms"] - minutes * 60_000
+        assert reason(_post(meet, "/hosted/join", ticket=ticket)) == "not_open"
+        with meet.scratch() as db:
+            assert store.class_by_schedule(db, ss) is None           # nothing is used up by looking
 
 
 def test_a_class_with_nothing_prepared_is_for_a_person_who_teaches_in_a_meeting(meet):
@@ -307,7 +336,7 @@ def test_a_class_with_nothing_prepared_is_for_a_person_who_teaches_in_a_meeting(
     assert got.status_code == 200, got.text
     view = got.json()
     assert (view["host"], view["lead"], view["ready"], view["language"], view["answers"]) == ("bbb", "person", True, "hi", "auto")
-    assert (view["camera"], view["show_names"], view["record"], view["estimate"]["minutes"]) == ("off", False, False, 0)
+    assert (view["camera"], view["show_names"], view["record"], view["estimate"]["minutes"]) == ("off", False, True, 0)   # "record" as it was chosen
     body = _post(meet, "/hosted/join", ticket=_ticket("staff", "host-9", ss)).json()
     assert body["class"]["open"] is True and body["class"]["led"] is True
     with meet.scratch() as db:
@@ -414,3 +443,311 @@ def test_a_class_moved_to_another_platform_has_no_ai_in_it_any_more(meet):
         db.execute(text("UPDATE live_session SET link_type = 'ZOOM_MEETING' WHERE id = :l"), {"l": ls})
         db.execute(text("UPDATE session_schedules SET link_type = 'ZOOM_MEETING' WHERE id = :s"), {"s": ss})
     assert reason(_post(meet, "/hosted/join", ticket=_ticket("staff", "host-9", ss))) == "not_found"
+
+
+# ── who teaches, as the meeting itself was saved ─────────────────────────────
+
+def _saved_meeting(world, ls, **config):  # noqa: F811
+    with world.scratch() as db:
+        db.execute(text("UPDATE live_session SET bbb_config_json = :c WHERE id = :l"), {"c": json.dumps(config) if config else None, "l": ls})
+
+
+def test_the_meeting_and_the_class_never_disagree_about_who_teaches(meet):
+    """Two services save them, one after the other: the meeting is laid out by its own word."""
+    ls, ss, _slides = in_meeting(meet, lead="ai")
+    client = meet.as_staff()
+
+    def says():
+        with meet.scratch() as db:
+            return store.schedule_facts(db, ss).led, runner.led_by_person(store.get_setup(db, ls)), store.get_setup(db, ls)["updated_at"]
+    assert says()[:2] == (False, False) and client.get(f"{V1}/setup/{ls}").json()["lead"] == "ai"
+    before = says()[2]
+    _saved_meeting(meet, ls, ai_class="TEACHER", hide_user_list=True)
+    assert says()[:2] == (True, True) and says()[2] != before        # a class that waits is planned afresh for it
+    assert client.get(f"{V1}/setup/{ls}").json()["lead"] == "person"
+    body = _post(meet, "/hosted/join", ticket=_ticket("staff", "host-9", ss)).json()
+    assert body["class"]["led"] is True
+    ls2, ss2, _s = in_meeting(meet, lead="person")
+    _saved_meeting(meet, ls2, ai_class="AI")
+    assert _post(meet, "/hosted/join", ticket=_ticket("staff", "host-9", ss2)).json()["class"]["led"] is False
+    # What says nothing about it, or cannot be read, leaves the class's own setup as it is.
+    for raw in (None, "", "{", "[]", "3", json.dumps({"ai_class": "OFF"}), json.dumps({"ai_class": None}), json.dumps({"ai_class": 4})):
+        assert store._lead_in_meeting(raw) == ""
+    assert store._lead_in_meeting({"ai_class": "teacher"}) == "person"
+
+
+def test_a_class_on_our_own_screen_does_not_ask_the_meeting_who_leads(meet):
+    ls, ss, _slides = scheduled(meet)
+    _saved_meeting(meet, ls, ai_class="TEACHER")
+    with meet.scratch() as db:
+        assert store.schedule_facts(db, ss).led is False and "lead" not in store.get_setup(db, ls)["options"]
+
+
+# ── a class that is over, and is to be given all the same ────────────────────
+
+def _over(world, ss, *, began=True, reason_="ended_by_leader", ago=timedelta(0), said="somebody hits me"):  # noqa: F811
+    with world.scratch() as db:
+        db.execute(text("UPDATE tutor_class SET status = 'ENDED', ended_at = (now() AT TIME ZONE 'utc') - CAST(:ago AS interval), "
+                        "started_at = CASE WHEN :b THEN (now() AT TIME ZONE 'utc') - CAST(:ago AS interval) - interval '5 minutes' END, "
+                        "end_reason = :r, summary_json = CAST(:s AS jsonb) WHERE schedule_id = :ss"),
+                   {"ago": ago, "b": began, "r": reason_, "ss": ss, "s": json.dumps({"doubts": [
+                       {"id": "d1", "text": said, "by": "u_1", "by_name": "Amit", "full_name": "Amit Shah", "care": True}]})})
+        return store.class_by_schedule(db, ss)
+
+
+def _move(world, ss, by):  # noqa: F811
+    with world.scratch() as db:
+        db.execute(text("UPDATE session_schedules SET meeting_date = CAST(meeting_date + start_time + CAST(:b AS interval) AS date), "
+                        "start_time = CAST(meeting_date + start_time + CAST(:b AS interval) AS time), "
+                        "last_entry_time = CAST(meeting_date + last_entry_time + CAST(:b AS interval) AS time) WHERE id = :s"), {"b": by, "s": ss})
+
+
+def test_a_class_a_person_tried_out_before_its_bell_is_given_at_its_bell_all_the_same(meet):
+    ls, ss, _slides = in_meeting(meet, starts_in=timedelta(minutes=40))
+    host = _ticket("staff", "host-9", ss)
+    assert _post(meet, "/hosted/join", ticket=host).status_code == 200
+    tried = _over(meet, ss)
+    state = _post(meet, "/hosted/status", ticket=host).json()
+    assert (state["state"], state["can_join"]) == ("open", True)
+    assert _post(meet, "/hosted/join", ticket=host).status_code == 200
+    with meet.scratch() as db:
+        now = store.class_by_schedule(db, ss)
+        kept = store.class_by_id(db, tried["id"]) if hasattr(store, "class_by_id") else None
+        assert now["id"] != tried["id"] and now["status"] == store.WAITING
+        assert kept["status"] == store.ENDED and kept["schedule_id"].startswith(ss + "#")
+        assert [r["id"] for r in store.set_aside_before(db, ls, ss)] == [tried["id"]]
+    # What a learner in trouble wrote in the first one is still found in the report, by whoever may read it.
+    private = meet.as_staff("teacher-1").get(f"{V1}/classes/{ss}/report").json()["private"]
+    assert private["n"] == 1 and private["items"][0]["text"] == "somebody hits me" and private["items"][0]["by_name"] == "Amit Shah"
+    other = meet.as_staff("teacher-2").get(f"{V1}/classes/{ss}/report").json()["private"]
+    assert other["n"] == 1 and not other.get("items")
+
+
+def test_each_class_of_a_date_that_was_put_off_keeps_its_private_messages_with_its_own_people(meet):
+    ls, ss, _slides = in_meeting(meet, starts_in=timedelta(minutes=40))
+    for host, said in (("host-1", "somebody hits me"), ("host-2", "my uncle shouts")):
+        assert _post(meet, "/hosted/join", ticket=_ticket("staff", host, ss)).status_code == 200
+        _over(meet, ss, said=said)
+
+    def read(user, roles=("TEACHER",)):
+        meet.caller = api.Caller(INSTITUTE, user, list(roles), "Somebody")
+        got = meet.client.get(f"{V1}/classes/{ss}/report").json()["private"]
+        assert got["items"] is None or got["items"]
+        return got["n"], [d["text"] for d in got["items"] or []]
+    both = ["my uncle shouts", "somebody hits me"]
+    # Everyone on the staff sees how many there are; each host reads what was written in the class they ran.
+    assert read("host-1") == (2, both[1:]) and read("host-2") == (2, both[:1]) and read("teacher-5") == (2, [])
+    assert read("teacher-1") == (2, both) and read("boss", ["ADMIN"]) == (2, both)      # who set it up; the institute's admins
+    # The AI is taken out of the meeting: what learners wrote is still found, and the class's page says on which date.
+    assert meet.as_staff().delete(f"{V1}/setup/{ls}").status_code == 200
+    assert read("host-1") == (2, both[1:]) and read("host-2") == (2, both[:1]) and read("boss", ["ADMIN"]) == (2, both)
+    assert [(c["schedule_id"], c["private"]) for c in meet.as_staff().get(f"{V1}/sessions/{ls}/classes").json()["classes"]] == [(ss, 2)]
+
+
+def test_a_class_that_is_over_stays_over_unless_it_was_put_off(meet):
+    _ls, given_, _s = in_meeting(meet, starts_in=timedelta(minutes=-30))
+    _ls, early, _s = in_meeting(meet, lead="ai", starts_in=timedelta(minutes=8))
+    for ss in (given_, early):
+        ticket = _ticket("staff", "host-9", ss)
+        assert _post(meet, "/hosted/join", ticket=ticket).status_code == 200
+        _over(meet, ss, reason_="ended_by_staff")
+        # Taught at its time; or hers, and ended by staff before the bell: they did not want her.
+        assert _post(meet, "/hosted/status", ticket=ticket).json()["state"] == "ended"
+        assert reason(_post(meet, "/hosted/join", ticket=ticket)) == "ended"
+    for ss in (given_, early):
+        with meet.scratch() as db:
+            over = store.class_by_schedule(db, ss)["id"]
+        _move(meet, ss, timedelta(days=2))
+        ticket = _ticket("staff", "host-9", ss)
+        assert _post(meet, "/hosted/status", ticket=ticket).json()["state"] == "not_open"      # the new day has its own
+        assert reason(_post(meet, "/hosted/join", ticket=ticket)) == "not_open"
+        with meet.scratch() as db:
+            assert store.class_by_schedule(db, ss)["id"] == over                              # not set aside by looking
+        _move(meet, ss, timedelta(days=-2, minutes=35 if ss == given_ else 1))
+        assert _post(meet, "/hosted/join", ticket=ticket).status_code == 200
+        with meet.scratch() as db:
+            assert store.class_by_schedule(db, ss)["id"] != over
+
+
+def test_a_class_on_our_own_screen_that_is_over_is_not_given_again(meet):
+    _ls, ss, _slides = scheduled(meet, starts_in=timedelta(minutes=5))
+    assert meet.as_staff().post(f"{V1}/classes/{ss}/join").status_code == 200
+    _over(meet, ss)
+    assert reason(meet.as_staff().post(f"{V1}/classes/{ss}/join")) == "ended"
+    _move(meet, ss, timedelta(minutes=2))
+    assert reason(meet.as_staff().post(f"{V1}/classes/{ss}/join")) == "ended"
+
+
+def test_a_pass_lasts_to_the_end_of_a_meetings_class_counted_from_its_bell(meet):
+    _ls, ss, _slides = in_meeting(meet, starts_in=timedelta(minutes=50))
+    _post(meet, "/hosted/join", ticket=_ticket("staff", "host-9", ss))
+    with meet.scratch() as db:
+        row = store.class_by_schedule(db, ss)
+        cap = runner.class_config(row).max_minutes * 60
+        now = row["starts_at"] - timedelta(minutes=50)
+        began = {**row, "started_at": now}
+        ahead = runner.pass_seconds(began, now)
+        assert ahead >= cap + 50 * 60 - 1
+        ordinary = {**began, "config": {k: v for k, v in row["config"].items() if k != "host"}}
+        assert runner.pass_seconds(ordinary, now) < ahead - 45 * 60
+
+
+# ── whose names are shown ────────────────────────────────────────────────────
+
+def test_what_the_meeting_hides_is_kept_with_its_class_and_never_shown_again(meet):
+    ls, ss, slides = in_meeting(meet)
+    config = lambda: _class_row(meet, ss)["config"].get("hide")  # noqa: E731
+    assert _post(meet, "/hosted/join", ticket=_ticket("staff", "host-9", ss)).status_code == 200
+    assert config() is None
+    assert _post(meet, "/hosted/join", ticket=_ticket("learner", "amit", ss, hide=["class"])).status_code == 200
+    assert config() == {"class": True, "staff": False}
+    assert _post(meet, "/hosted/join", ticket=_ticket("learner", "bela", ss)).status_code == 200          # a pass from before
+    assert config() == {"class": True, "staff": False}
+    assert _post(meet, "/hosted/join", ticket=_ticket("staff", "host-9", ss, hide=["staff"])).status_code == 200
+    assert config() == {"class": True, "staff": True}
+    row = _class_row(meet, ss)
+    cfg = runner.class_config(row)
+    assert (cfg.hide_from_class, cfg.hide_from_staff) == (True, True) and store.hidden_names(row["id"]) == (True, True)
+    # Planned afresh (its lesson was changed, or nobody had come): the class goes on hiding them.
+    with meet.scratch() as db:
+        db.execute(text("UPDATE tutor_class SET claimed_by = 'me' WHERE id = :c"), {"c": row["id"]})
+        assert store.replan_waiting(db, row["id"], "me", language="en", plan_ids=row["plan_ids"], config={"host": "bbb", "led": True})
+    assert config() == {"class": True, "staff": True} and _class_row(meet, ss)["config"]["led"] is True
+    with meet.scratch() as db:
+        db.execute(text("UPDATE tutor_class SET status = 'ENDED', end_reason = 'nobody_came', ended_at = now() WHERE id = :c"), {"c": row["id"]})
+        assert store.reopen_unattended(db, row["id"], language="en", plan_ids=row["plan_ids"], config={"host": "bbb"})
+    assert config() == {"class": True, "staff": True}
+    for odd in (None, [], "x", {"class": "yes"}, {"class": 1}):
+        assert store.hides(odd) == (False, False)
+
+
+def _class_row(world, ss):  # noqa: F811
+    with world.scratch() as db:
+        return store.class_by_schedule(db, ss)
+
+
+@pytest.mark.parametrize("hide", [["class"], ["class", "staff"]])
+def test_a_report_shows_names_to_those_who_may_have_them(meet, hide):
+    _ls, ss, _slides = in_meeting(meet)
+    host = _ticket("staff", "host-9", ss, hide=hide)
+    assert _post(meet, "/hosted/join", ticket=host).status_code == 200
+    assert _post(meet, "/hosted/join", ticket=_ticket("learner", "amit", ss, name="Amit Shah", hide=hide)).status_code == 200
+    class_id = _class_row(meet, ss)["id"]
+    with meet.scratch() as db:
+        db.execute(text("UPDATE tutor_class_member SET result_json = CAST(:r AS jsonb) WHERE class_id = :c AND user_id = 'amit'"),
+                   {"c": class_id, "r": json.dumps({"points": 900, "rank": 1, "of": 1, "correct": 1, "answered": 1, "questions": 1,
+                                                    "label": "Learner 1"})})
+        db.execute(text("UPDATE tutor_class SET status = 'ENDED', started_at = now(), ended_at = now(), end_reason = 'completed', "
+                        "summary_json = CAST(:s AS jsonb) WHERE id = :c"), {"c": class_id, "s": json.dumps({
+                            "podium": [{"rank": 1, "name": "Learner 1", "points": 900}],
+                            "doubts": [{"id": "d1", "text": "What is a pull?", "by": "u_1", "by_name": "Learner 1", "care": False}]})})
+    inside = _post(meet, "/assist/report", ticket=host).json()
+    outside = meet.as_staff().get(f"{V1}/classes/{ss}/report").json()
+
+    def shown(got):
+        return got["learners"][0]["name"], got["podium"][0]["name"], got["doubts"][0]["by_name"]
+    assert shown(outside) == ("Amit Shah", "Amit Shah", "Amit Shah")
+    assert shown(inside) == (("Learner 1",) * 3 if "staff" in hide else ("Amit Shah",) * 3)
+
+
+# ── whoever comes into an open meeting only says who they are ────────────────
+
+def test_a_guests_seat_goes_with_their_browser_and_is_never_a_staff_seat(meet):
+    _ls, ss, _slides = in_meeting(meet)
+    ticket = _ticket("learner", "friend@example.com", ss, name="A Friend", guest=True)
+    first = _post(meet, "/hosted/join", ticket=ticket, device="phone-1").json()
+    again = _post(meet, "/hosted/join", ticket=ticket, device="phone-1").json()
+    other = _post(meet, "/hosted/join", ticket=ticket, device="phone-2").json()
+    bare = _post(meet, "/hosted/join", ticket=ticket).json()
+
+    def seat(body):
+        return jwt.decode(body["room"]["token"], SECRET, algorithms=["HS256"], options={"verify_aud": False})["sub"]
+    assert seat(first) == seat(again) and len({seat(first), seat(other), seat(bare)}) == 3
+    with meet.scratch() as db:
+        users = [r[0] for r in db.execute(text("SELECT user_id FROM tutor_class_member WHERE class_id = :c"),
+                                          {"c": store.class_by_schedule(db, ss)["id"]}).fetchall()]
+    assert len(users) == 3 and all(u.startswith("guest:") and "example" not in u for u in users)
+    # Another person who knows the address reads nothing of theirs.
+    with meet.scratch() as db:
+        db.execute(text("UPDATE tutor_class_member SET result_json = CAST(:r AS jsonb) WHERE user_id = :u"),
+                   {"r": json.dumps({"points": 700}), "u": api._hosted_caller(ticket, "phone-1")[0].user_id})
+        db.execute(text("UPDATE tutor_class SET status = 'ENDED', started_at = now(), ended_at = now() WHERE schedule_id = :s"), {"s": ss})
+    mine, theirs = (_post(meet, "/hosted/my-report", ticket=ticket, device=d).json()["result"] for d in ("phone-1", "phone-2"))
+    assert mine == {"points": 700} and theirs is None
+    # Called staff in a pass that nobody checked: not staff.
+    sly = _ticket("staff", "teacher-1", ss, guest=True)
+    assert api._hosted_caller(sly, "x")[0].is_staff is False
+    assert _post(meet, "/hosted/status", ticket=sly).json()["role"] == "learner"
+
+
+def test_a_person_who_signed_in_keeps_their_seat_on_any_device(meet):
+    _ls, ss, _slides = in_meeting(meet)
+    ticket = _ticket("learner", "amit", ss)
+    assert {api._hosted_caller(ticket, d)[0].user_id for d in (None, "a", "b")} == {"amit"}
+    assert _post(meet, "/hosted/status", ticket=ticket, device="x" * 81).status_code == 422
+
+
+def test_what_a_ticket_says_about_names_is_read_strictly():
+    assert tokens.read_hosted_ticket([SERVICE], _ticket(hide=["staff", "class", "everyone"]))["hide"] == ["class", "staff"]
+    assert tokens.read_hosted_ticket([SERVICE], _ticket(guest=True))["guest"] is True
+    for odd in ("class", {"class": True}, 1, None):
+        made = jwt.encode({"aud": "ai-class-hosted", "sub": "u", "cls": "s", "ins": "i", "role": "learner", "name": "n", "guest": "yes",
+                           "hide": odd, "iat": int(time.time()), "exp": int(time.time()) + 60}, tokens._hosted_key(SERVICE), algorithm="HS256")
+        got = tokens.read_hosted_ticket([SERVICE], made)
+        assert got["hide"] == [] and got["guest"] is False
+
+
+# ── how it went, on the class's page ─────────────────────────────────────────
+
+def test_the_classs_page_finds_every_date_that_was_held_even_after_the_ai_was_taken_out(meet):
+    ls, first, slides = in_meeting(meet)
+    with meet.scratch() as db:
+        second, third = (make_session(db, link_type="BBB_MEETING", starts_in=timedelta(days=d))[1] for d in (-7, 7))
+        db.execute(text("UPDATE session_schedules SET session_id = :l WHERE id IN (:a, :b)"), {"l": ls, "a": second, "b": third})
+        _other, elsewhere = make_session(db, link_type="BBB_MEETING")
+        for n, (ss, session, status, begun) in enumerate(((first, ls, "LIVE", "now()"), (second, ls, "ENDED", "now() - interval '7 days'"),
+                                                          (second + "#1700000000", ls, "ENDED", "now() - interval '8 days'"),
+                                                          (elsewhere, _other, "ENDED", "now()"))):
+            db.execute(text(f"INSERT INTO tutor_class (id, institute_id, live_session_id, schedule_id, title, language, room_name, status, "
+                            f"starts_at, started_at, created_at, updated_at) VALUES (:id, :i, :l, :s, 'T', 'en', :id, :st, {begun}, {begun}, "
+                            f"now(), now())"), {"id": f"held-{n}", "i": INSTITUTE, "l": session, "s": ss, "st": status})
+        # What a learner in trouble wrote: in the one that is still on it is in its last save, in the one from before in what it kept.
+        board = DoubtBoard()
+        board.add("u_1", "Amit", "what is a force", now_ms=1000)
+        db.execute(text("UPDATE tutor_class SET checkpoint_json = CAST(:c AS jsonb) WHERE id = 'held-0'"), {"c": json.dumps({"doubts": board.dump()})})
+        db.execute(text("UPDATE tutor_class SET summary_json = CAST(:s AS jsonb), checkpoint_json = CAST(:c AS jsonb) WHERE id = 'held-1'"),
+                   {"s": json.dumps({"doubts": [{"id": "d1", "text": "why", "care": False}, {"id": "d2", "text": "how"}]}),
+                    "c": json.dumps({"doubts": {"items": [{"id": "d9", "text": "x", "care": True}]}})})
+    listed = lambda: meet.as_staff().get(f"{V1}/sessions/{ls}/classes").json()["classes"]  # noqa: E731
+    assert [c["private"] for c in listed()] == [0, 0]
+    with meet.scratch() as db:
+        board.add("u_1", "Amit", "my uncle hits me", now_ms=2000).care = True
+        db.execute(text("UPDATE tutor_class SET checkpoint_json = CAST(:c AS jsonb) WHERE id = 'held-0'"), {"c": json.dumps({"doubts": board.dump()})})
+        db.execute(text("UPDATE tutor_class SET summary_json = CAST(:s AS jsonb) WHERE id = 'held-2'"),
+                   {"s": json.dumps({"doubts": [{"id": f"d{n}", "text": "help", "care": n > 1} for n in (1, 2, 3)]})})
+    got = listed()
+    assert [c["private"] for c in got] == [1, 2]
+    assert [(c["schedule_id"], c["state"]) for c in got] == [(first, "live"), (second, "ended")]     # the date to come has none yet
+    assert got[0]["at_ms"] > got[1]["at_ms"] > 0
+    with meet.scratch() as db:
+        store.drop_setup(db, ls, INSTITUTE)
+    assert listed() == got
+    assert meet.as_staff().get(f"{V1}/classes/{second}/report").json()["state"] == "ended"
+    assert meet.as_staff(institute=OTHER_INSTITUTE).get(f"{V1}/sessions/{ls}/classes").status_code == 404
+    assert meet.as_learner("amit").get(f"{V1}/sessions/{ls}/classes").status_code == 403
+
+
+def test_the_report_says_whether_the_class_can_be_watched_again(meet):
+    _ls, ss, _slides = in_meeting(meet, lead="ai")
+    assert _post(meet, "/hosted/join", ticket=_ticket("staff", "host-9", ss)).status_code == 200
+    recorded = lambda: meet.as_staff().get(f"{V1}/classes/{ss}/report").json()["recorded"]  # noqa: E731
+    class_id = _class_row(meet, ss)["id"]
+    assert recorded() is False
+    store.save_timeline(class_id, 10, 19, json.dumps([{"type": "snapshot", "t": 10}]))
+    assert recorded() is False                                   # it is still on
+    with meet.scratch() as db:
+        db.execute(text("UPDATE tutor_class SET status = 'ENDED', started_at = now(), ended_at = now() WHERE id = :c"), {"c": class_id})
+    assert recorded() is True
+    with meet.scratch() as db:
+        store.drop_setup(db, _ls, INSTITUTE)
+    assert recorded() is False and meet.as_staff().get(f"{V1}/classes/{ss}/replay").status_code == 404

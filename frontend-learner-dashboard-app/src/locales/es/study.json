@@ -367,6 +367,7 @@
                 "expired": "Grabación caducada",
                 "part": "Parte {{number}}",
                 "watch": "Ver grabación",
+                "aiClass": "Ver la clase del profesor de IA",
                 "attendeesOnly": "La grabación de esta clase se comparte con quienes asistieron."
             },
             "toast": {

@@ -755,6 +755,34 @@ async def test_someone_who_drops_and_is_back_before_their_seat_was_found_keeps_w
 
 
 @pytest.mark.asyncio
+async def test_someone_who_comes_back_is_who_they_are_now_or_who_they_were_when_it_cannot_be_asked():
+    seats, away = dict(SEATS), [False]
+
+    async def who(identity):
+        if away[0]:
+            raise RuntimeError("the database is away")
+        return seats.get(identity)
+    r, engine, _v, b = await _open(who=who)
+
+    async def come_and_go(*what):
+        for ev in what:
+            b.on_event({"ev": ev, "identity": "u_aaaa", "name": "", "metadata": ""})
+        await _settle()
+    await come_and_go("join")
+    # They came as a learner, and come back to run the class: told so by the room at once, not only by the next server.
+    seats["u_aaaa"] = room_mod.Seat("Asha Rao", staff=True)
+    await come_and_go("leave", "join")
+    assert engine.calls == [("join", "u_aaaa", "Asha Rao", False), ("leave", "u_aaaa"), ("join", "u_aaaa", "Asha Rao", True)]
+    away[0] = True
+    await come_and_go("leave", "join")
+    assert engine.calls[3:] == [("leave", "u_aaaa"), ("join", "u_aaaa", "Asha Rao", True)] and r.present() == 1
+    b.on_event(_msg("u_aaaa", {"type": "hello"}))
+    await _settle()
+    assert engine.calls[-1] == ("msg", "u_aaaa", {"type": "hello"})
+    await r.close()
+
+
+@pytest.mark.asyncio
 async def test_a_whole_batch_walking_in_at_the_bell_is_looked_up_a_few_at_a_time_and_everyone_gets_in():
     busy = {"now": 0, "most": 0}
 

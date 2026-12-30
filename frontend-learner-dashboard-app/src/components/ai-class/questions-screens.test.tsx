@@ -383,6 +383,31 @@ describe("learners' questions on the screen", () => {
       expect(text()).toBe("");
     });
 
+    it("keeps a private reply shut on a screen they share in a meeting, and counts nothing as read there or behind a closed panel", () => {
+      const s = state({ written: true }, mine(1, { ...care, answer: "Stay after the class.", by: "staff", name: "Omar" }), mine(2, { answer: "Because.", by: "ai" }));
+      const at = (over: object) => controller(s, {}, { meeting: { mic: false, sharing: false, visible: true, main: false, ...over } });
+      const page = (over: object) => show(<DoubtsPanel controller={at(over)} teacherName="Riya" draft={{ text: "", spoken: false }} setDraft={() => undefined} />);
+      const strips = (over: object) => {
+        show(<NoticeStrips controller={at(over)} onLook={() => undefined} />);
+        act(() => void vi.advanceTimersByTime(1_300));
+      };
+      page({ visible: false });
+      expect(text()).toContain("Stay after the class.");
+      expect(calls.readAnswer).not.toHaveBeenCalled();
+      page({ sharing: true });
+      expect(text()).toContain(en.assist.private.sharing);
+      expect(text()).toContain("Because."); // an answer about the lesson is nobody's secret
+      for (const secret of ["Stay after the class.", "Omar", care.say]) expect(text()).not.toContain(secret);
+      expect(calls.readAnswer.mock.calls).toEqual([["d2"]]);
+      strips({ sharing: true });
+      expect(text()).not.toContain(en.notice.answerPrivate);
+      strips({});
+      expect(text()).toContain(en.notice.answerPrivate);
+      page({});
+      expect(text()).toContain("Stay after the class.");
+      expect(calls.readAnswer).toHaveBeenCalledWith("d1");
+    });
+
     it("brings the one that was asked for into view", () => {
       const into = vi.fn();
       Element.prototype.scrollIntoView = into;
@@ -475,9 +500,10 @@ describe("learners' questions on the screen", () => {
       look?: LookAt | null;
       /** The panel is on the screen. (On a phone it goes with its sheet.) */
       there?: boolean;
+      meeting?: AiClassController["meeting"];
     }
-    const Panel: React.FC<PanelProps> = ({ s, assist, heard = true, look = null, there = true }) => {
-      const run = controller(s, { ...done, ...assist }, { heard });
+    const Panel: React.FC<PanelProps> = ({ s, assist, heard = true, look = null, there = true, meeting }) => {
+      const run = controller(s, { ...done, ...assist }, { heard, meeting });
       work = useDeskWork(run);
       return there ? <AssistantPanel controller={run} camera={camera} work={work} look={look} /> : null;
     };
@@ -956,9 +982,9 @@ describe("learners' questions on the screen", () => {
       const onLook = vi.fn();
       const s = state(runs, desk(doubt(1)), answers());
       // On a phone the panel is behind its sheet.
-      const Class: React.FC<{ there: boolean; now?: ClassState }> = ({ there, now = s }) => (
+      const Class: React.FC<{ there: boolean; now?: ClassState; meeting?: PanelProps["meeting"] }> = ({ there, now = s, meeting }) => (
         <>
-          <Panel s={now} there={there} />
+          <Panel s={now} there={there} meeting={meeting} />
           <NoticeStrips controller={controller(now, done)} work={work} onLook={onLook} />
         </>
       );
@@ -975,6 +1001,10 @@ describe("learners' questions on the screen", () => {
       expect(text()).toContain(en.notice.replyBack);
       press(en.notice.show);
       expect(onLook).toHaveBeenCalledWith("d1");
+      show(<Class there meeting={{ mic: false, sharing: false, visible: false, main: false }} />); // not seen behind a closed panel in a meeting
+      show(<Class there={false} />);
+      later(1_300);
+      expect(text()).toContain(en.notice.replyBack);
       show(<Class there />); // here it is seen
       expect(text()).toContain(en.assist.doubts.unsure);
       show(<Class there={false} />);
@@ -1694,6 +1724,20 @@ describe("learners' questions on the screen", () => {
     const card = (s: ClassSummary) =>
       show(<ClassSummaryCard controller={controller(state({}), {}, { summary: s, summaryStatus: "ready", retry: () => undefined })} />);
     const asked = { by_name: "Priya", votes: 0, answered: false };
+
+    it("shows no name and no result while whoever reads it shares their screen in the meeting, which goes on", () => {
+      const learners = [{ user_id: "u1", name: "Bela Rao", result: null }];
+      const at = (sharing: boolean) =>
+        show(<ClassSummaryCard controller={controller(state({}), {}, {
+          summary: summary({ learners, doubts: [{ ...asked, id: "1", text: "Kept one", held: true }] }), summaryStatus: "ready", retry: () => undefined,
+          meeting: { mic: false, sharing, visible: true, main: false },
+        })} />);
+      at(false);
+      for (const known of ["Bela Rao", "Kept one", "Priya"]) expect(text()).toContain(known);
+      at(true);
+      for (const secret of ["Bela Rao", "Kept one", "Priya"]) expect(text()).not.toContain(secret);
+      expect(text()).toContain(en.meet.sharingNames);
+    });
 
     it("puts private messages first, for those who may read them, and the open questions with what was not clear", async () => {
       const message = { id: "p1", text: "Somebody hits me", by_name: "Amit", answer: null, answer_name: null, care_by: null };
