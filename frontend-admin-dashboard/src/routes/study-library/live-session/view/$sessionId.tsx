@@ -543,6 +543,17 @@ function ViewLiveSession() {
             .filter((occ) => !isNaN(occ.start.getTime()) && occ.start <= now)
             .sort((a, b) => b.start.getTime() - a.start.getTime());
     }, [groupedSchedules, sessionData]);
+    /**
+     * The class picked for attendance has ended (session timezone), so the table shows anyone
+     * not marked present as Absent. Before / during the class it still shows Unmarked.
+     */
+    const attendanceClassIsOver = useMemo(() => {
+        const occ = attendanceOccurrences.find((o) => o.id === selectedScheduleForAttendance);
+        // A missing / blank / odd duration (Number(null) is 0) keeps the old Unmarked view.
+        const minutes = Number(occ?.duration);
+        if (!occ || !(minutes > 0)) return false;
+        return addMinutes(occ.start, minutes) <= new Date();
+    }, [attendanceOccurrences, selectedScheduleForAttendance]);
     const [showAllAttendanceDates, setShowAllAttendanceDates] = useState(false);
     /** First occurrence not yet started, for the empty-picker hint. */
     const nextAttendanceDate = useMemo(() => {
@@ -1540,6 +1551,7 @@ function ViewLiveSession() {
                                         packageSessionDetails={
                                             sessionData?.schedule?.package_session_details
                                         }
+                                        unmarkedAsAbsent={attendanceClassIsOver}
                                         onSaved={async () => {
                                             if (selectedScheduleForAttendance) {
                                                 const data = await getLiveSessionReport(
