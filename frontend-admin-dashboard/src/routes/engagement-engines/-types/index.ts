@@ -81,6 +81,12 @@ export interface ChannelsExtras {
     actions?: CrmActionEntry[];
     /** What the engine does on its own besides messaging leads; each off until switched on. */
     automations?: import('../-components/AutomationsSettings').Automations;
+    /** B5: messages one person may get in a week before this engine waits (1-50); unset = 4. */
+    touchesPerWeek?: number;
+    /** B5: what counts towards that limit: every system (default) or only this engine. */
+    touchCount?: 'ALL' | 'ENGINE';
+    /** B5: a new lead's first message always goes out, whatever other systems sent them (default true). */
+    firstTouchAlways?: boolean;
 }
 
 export type CrmActionEntry = string | { type: string; auto?: boolean };

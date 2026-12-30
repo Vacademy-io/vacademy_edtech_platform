@@ -134,12 +134,21 @@
     },
     "autonomy": {
         "title": "Advanced settings",
-        "hint": "Optional. When channels start sending on their own, and a test group.",
+        "hint": "Optional. When channels start sending on their own, a test group, and how often one person may hear from you.",
         "firstN": "Approvals before auto-send starts",
         "firstNPlaceholder": "5 (default)",
         "firstNHint": "For channels set to send on their own: you approve this many of their messages first, then the channel sends by itself. Leave blank for 5.",
         "holdout": "Test group (%)",
-        "holdoutHint": "This share of people is added but never messaged, so you can compare and see whether the engine helps. Leave 0 if unsure."
+        "holdoutHint": "This share of people is added but never messaged, so you can compare and see whether the engine helps. Leave 0 if unsure.",
+        "touchesPerWeek": "Messages per person per week",
+        "touchesPerWeekPlaceholder": "4 (default)",
+        "touchesPerWeekHint": "Once a person has had this many messages in 7 days, the engine waits before sending more. Leave blank for 4.",
+        "touchCount": "Count messages from",
+        "touchCountAll": "All systems (recommended)",
+        "touchCountEngine": "Only this engine",
+        "touchCountHint": "All systems counts what every engine, workflow, campaign and AI call sent them, so nobody is flooded. Pick only this engine for a test or demo engine.",
+        "firstTouchAlways": "Always send the first message to a new lead",
+        "firstTouchAlwaysHint": "A new enquiry gets its first message even if other systems already messaged them this week. The limit applies from the second message."
     },
     "review": {
         "name": "Name",

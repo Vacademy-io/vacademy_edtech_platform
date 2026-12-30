@@ -459,6 +459,10 @@ function CreateEnginePage() {
     const [firstN, setFirstN] = useState('');
     // C1: Autopilot is the default for a new engine; an edited engine shows what it is saved as.
     const [autopilot, setAutopilot] = useState(true);
+    // B5, per engine: the weekly contact limit, what counts towards it, and the first message always going.
+    const [touchesPerWeek, setTouchesPerWeek] = useState('');
+    const [touchCount, setTouchCount] = useState<'ALL' | 'ENGINE'>('ALL');
+    const [firstTouchAlways, setFirstTouchAlways] = useState(true);
     // Advanced (auto-send limit, test group) stays folded unless a value differs from the default.
     const [advancedOpen, setAdvancedOpen] = useState(false);
     // What the engine is for (create only): picks the starting settings and the brief writer.
@@ -485,8 +489,14 @@ function CreateEnginePage() {
             interestedContactMinutes: savedContactMinutes,
             actions: savedActions,
             automations: savedAutomations,
+            touchesPerWeek: savedTouchesPerWeek,
+            touchCount: savedTouchCount,
+            firstTouchAlways: savedFirstTouchAlways,
             ...savedChannels
         } = safeParse<ChannelsConfig & ChannelsExtras>(e.channels, {});
+        setTouchesPerWeek(savedTouchesPerWeek != null ? String(savedTouchesPerWeek) : '');
+        setTouchCount(savedTouchCount === 'ENGINE' ? 'ENGINE' : 'ALL');
+        setFirstTouchAlways(savedFirstTouchAlways !== false);
         setChannels(savedChannels);
         setStopOnMeeting(exitOnMeetingBooked === true);
         setAutomations(savedAutomations ?? {});
@@ -514,7 +524,13 @@ function CreateEnginePage() {
         setFirstN(e.firstN != null ? String(e.firstN) : '');
         setAutopilot(isAutopilot(savedChannels, e.firstN));
         setNotifyUserIds(safeParse<string[]>(e.notifyUserIds, []));
-        setAdvancedOpen((e.holdoutPct ?? 0) > 0 || e.firstN != null);
+        setAdvancedOpen(
+            (e.holdoutPct ?? 0) > 0 ||
+                e.firstN != null ||
+                savedTouchesPerWeek != null ||
+                savedTouchCount === 'ENGINE' ||
+                savedFirstTouchAlways === false
+        );
         setBrief('');
         setPrefilledFor(e.id);
     }, [editData, prefilledFor]);
@@ -815,6 +831,11 @@ function CreateEnginePage() {
                     }
                   : {}),
             actions: crmActions,
+            ...(touchesPerWeek.trim() && Number(touchesPerWeek) >= 1
+                ? { touchesPerWeek: Math.min(50, Math.round(Number(touchesPerWeek))) }
+                : {}),
+            touchCount,
+            firstTouchAlways,
         };
         return {
             name: name.trim(),
@@ -1788,7 +1809,68 @@ function CreateEnginePage() {
                                 {t('autonomy.holdoutHint')}
                             </p>
                         </div>
+                        <div className="flex flex-col gap-1">
+                            <MyInput
+                                label={t('autonomy.touchesPerWeek')}
+                                inputType="number"
+                                inputPlaceholder={t('autonomy.touchesPerWeekPlaceholder')}
+                                input={touchesPerWeek}
+                                onChangeFunction={(e) => {
+                                    const v = e.target.value;
+                                    if (v === '') return setTouchesPerWeek('');
+                                    const n = Number(v);
+                                    if (Number.isNaN(n)) return;
+                                    setTouchesPerWeek(
+                                        String(Math.max(1, Math.min(50, Math.round(n))))
+                                    );
+                                }}
+                            />
+                            <p className="text-caption text-neutral-500">
+                                {t('autonomy.touchesPerWeekHint')}
+                            </p>
+                        </div>
+                        <div className="flex flex-col gap-1">
+                            <label className="mb-1 block text-subtitle font-regular">
+                                {t('autonomy.touchCount')}
+                            </label>
+                            <Select
+                                value={touchCount}
+                                onValueChange={(v) =>
+                                    setTouchCount(v === 'ENGINE' ? 'ENGINE' : 'ALL')
+                                }
+                            >
+                                <SelectTrigger aria-label={t('autonomy.touchCount')}>
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="ALL">
+                                        {t('autonomy.touchCountAll')}
+                                    </SelectItem>
+                                    <SelectItem value="ENGINE">
+                                        {t('autonomy.touchCountEngine')}
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <p className="text-caption text-neutral-500">
+                                {t('autonomy.touchCountHint')}
+                            </p>
+                        </div>
                     </div>
+                    <label className="mt-4 flex items-start gap-3 border-t border-neutral-100 pt-4">
+                        <span className="flex min-w-0 flex-1 flex-col">
+                            <span className="text-subtitle font-regular text-neutral-800">
+                                {t('autonomy.firstTouchAlways')}
+                            </span>
+                            <span className="text-caption text-neutral-500">
+                                {t('autonomy.firstTouchAlwaysHint')}
+                            </span>
+                        </span>
+                        <Switch
+                            aria-label={t('autonomy.firstTouchAlways')}
+                            checked={firstTouchAlways}
+                            onCheckedChange={setFirstTouchAlways}
+                        />
+                    </label>
                 </CollapsibleContent>
             </Collapsible>
         </div>
