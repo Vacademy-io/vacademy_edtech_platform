@@ -1256,6 +1256,52 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         }
     }
 
+    /** What BBB says about a room that nobody is in. */
+    public enum RoomState {
+        /** BBB has the room and it has not ended, so a join link still works. */
+        OPEN,
+        /** The room ended, or BBB no longer knows it. */
+        ENDED,
+        /** BBB could not be asked. Never treat this as ended: people may be inside. */
+        UNKNOWN
+    }
+
+    /** Tells a room that is only empty from one that is over; {@code isMeetingRunning} is false for both. */
+    public RoomState getRoomState(String providerMeetingId, String bbbServerId) {
+        try {
+            BbbServerPool server = serverRouter.getServer(bbbServerId);
+            Map<String, String> params = new LinkedHashMap<>();
+            params.put("meetingID", providerMeetingId);
+            String queryString = buildQueryString(params);
+            String checksum = sha256("getMeetingInfo" + queryString + server.getSecret());
+            return roomStateOf(webClientBuilder.build()
+                    .get().uri(URI.create(server.getApiUrl() + "/getMeetingInfo?" + queryString + "&checksum=" + checksum))
+                    .retrieve()
+                    .bodyToMono(String.class)
+                    .block());
+        } catch (Exception e) {
+            log.warn("[BBB] getRoomState failed for meetingId={}: {}", providerMeetingId, e.getMessage());
+            return RoomState.UNKNOWN;
+        }
+    }
+
+    /** Reads a getMeetingInfo answer. */
+    RoomState roomStateOf(String xmlResponse) {
+        try {
+            Document doc = parseXml(xmlResponse);
+            if (!"SUCCESS".equals(getXmlText(doc, "returncode"))) {
+                return "notFound".equals(getXmlText(doc, "messageKey")) ? RoomState.ENDED : RoomState.UNKNOWN;
+            }
+            // BBB keeps an ended room for a while; its end time is 0 until it ends.
+            String endTime = getXmlText(doc, "endTime");
+            boolean over = "true".equalsIgnoreCase(getXmlText(doc, "hasBeenForciblyEnded"))
+                    || (endTime != null && !endTime.isBlank() && !"0".equals(endTime.trim()));
+            return over ? RoomState.ENDED : RoomState.OPEN;
+        } catch (Exception e) {
+            return RoomState.UNKNOWN;
+        }
+    }
+
     /**
      * Where the learner app should show this class: "IN_APP" (inside the app, in a
      * frame) or "EXTERNAL" (a new tab / Chrome / Safari — the behaviour every app

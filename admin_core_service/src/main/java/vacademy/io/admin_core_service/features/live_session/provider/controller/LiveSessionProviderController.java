@@ -596,6 +596,33 @@ public class LiveSessionProviderController {
         // until the first participant joins, which would cause an infinite recreate loop.
         if (!justCreated) {
             boolean isRunning = bbbMeetingManager.isMeetingRunning(providerMeetingId, null, room.getBbbServerId());
+            // The timetable decides when a class is over, not its room. A room opened by mistake the
+            // evening before, or closed by accident mid-class, only means "not open right now".
+            if (!isRunning && notOver(schedule, room)) {
+                if (!"MODERATOR".equalsIgnoreCase(role)) {
+                    return ResponseEntity.ok(Map.of(
+                            "status", "NOT_STARTED",
+                            "message", "Your teacher hasn't opened this class yet. Please wait a moment and try again."));
+                }
+                BbbMeetingManager.RoomState state = bbbMeetingManager.getRoomState(
+                        providerMeetingId, room.getBbbServerId());
+                if (state == BbbMeetingManager.RoomState.ENDED) {
+                    try {
+                        providerMeetingId = providerService.replaceEndedRoom(roomScheduleId, providerMeetingId,
+                                () -> buildBbbCreateRequest(roomScheduleId)).getProviderMeetingId();
+                    } catch (org.springframework.dao.PessimisticLockingFailureException e) {
+                        log.warn("[BBB] Lock timeout reopening scheduleId={}: {}", scheduleId, e.getMessage());
+                        return ResponseEntity.status(503).body(Map.of(
+                                "error", "Meeting is being created, please retry"));
+                    }
+                    schedule = scheduleRepository.findById(scheduleId).orElse(schedule);
+                    room = roomScheduleId.equals(scheduleId) ? schedule
+                            : scheduleRepository.findById(roomScheduleId).orElse(room);
+                }
+                // OPEN: the room is there and only empty, so the host simply goes in.
+                // UNKNOWN: people may be inside, so ask the host below instead of replacing the room.
+                isRunning = state != BbbMeetingManager.RoomState.UNKNOWN;
+            }
             if (!isRunning && "MODERATOR".equalsIgnoreCase(role)) {
                 // Meeting ended — tell the moderator so they can choose to recreate
                 return ResponseEntity.ok(Map.of(
@@ -1585,6 +1612,28 @@ public class LiveSessionProviderController {
     // -----------------------------------------------------------------------
     // Helpers for /meeting/join
     // -----------------------------------------------------------------------
+
+    /** The class the user opened, or the one whose room it uses, is still before the end of its slot. */
+    private boolean notOver(SessionSchedule schedule, SessionSchedule room) {
+        java.time.Instant now = java.time.Instant.now();
+        for (SessionSchedule s : room == schedule ? List.of(schedule) : List.of(schedule, room)) {
+            java.time.ZoneId zone;
+            try {
+                zone = java.time.ZoneId.of(vacademy.io.admin_core_service.features.live_session.util.TimezoneNormalizer
+                        .normalize(liveSessionRepository.findById(s.getSessionId()).map(
+                                vacademy.io.admin_core_service.features.live_session.entity.LiveSession::getTimezone)
+                                .orElse(null)));
+            } catch (Exception e) {
+                zone = java.time.ZoneId.of(
+                        vacademy.io.admin_core_service.features.live_session.util.TimezoneNormalizer.DEFAULT_TIMEZONE);
+            }
+            if (vacademy.io.admin_core_service.features.live_session.util.ScheduleWindow.notOver(
+                    s.getMeetingDate(), s.getStartTime(), s.getLastEntryTime(), zone, now)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /**
      * Builds the BBB create-meeting request for a given schedule, pulling

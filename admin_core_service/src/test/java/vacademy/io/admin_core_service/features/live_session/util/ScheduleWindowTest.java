@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Test;
 import java.sql.Time;
 import java.time.LocalTime;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -45,5 +47,20 @@ class ScheduleWindowTest {
     @Test
     void jdbcTimeOverload() {
         assertEquals(630L, ScheduleWindow.minutes(Time.valueOf("14:17:00"), Time.valueOf("00:47:00")));
+    }
+
+    @Test
+    void notOverUntilTheEndOfTheSlotInTheClassTimezone() {
+        java.time.ZoneId ist = java.time.ZoneId.of("Asia/Kolkata");
+        java.util.Date day = java.sql.Date.valueOf("2026-12-30");
+        java.sql.Time from = java.sql.Time.valueOf("19:30:00");
+        java.sql.Time to = java.sql.Time.valueOf("20:30:00");
+        assertTrue(ScheduleWindow.notOver(day, from, to, ist, java.time.Instant.parse("2026-12-29T16:05:00Z")));
+        assertTrue(ScheduleWindow.notOver(day, from, to, ist, java.time.Instant.parse("2026-12-30T14:59:59Z")));
+        assertFalse(ScheduleWindow.notOver(day, from, to, ist, java.time.Instant.parse("2026-12-30T15:00:00Z")));
+        // Past midnight: 23:30 to 00:30 ends on the next day.
+        assertTrue(ScheduleWindow.notOver(day, java.sql.Time.valueOf("23:30:00"), java.sql.Time.valueOf("00:30:00"),
+                ist, java.time.Instant.parse("2026-12-30T18:45:00Z")));
+        assertFalse(ScheduleWindow.notOver(day, from, null, ist, java.time.Instant.EPOCH));
     }
 }

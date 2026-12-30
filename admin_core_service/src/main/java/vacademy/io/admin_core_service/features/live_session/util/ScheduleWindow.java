@@ -2,7 +2,12 @@ package vacademy.io.admin_core_service.features.live_session.util;
 
 import java.sql.Time;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.Date;
 
 /**
  * Length of a class slot stored as {@code session_schedules.start_time} →
@@ -45,5 +50,19 @@ public final class ScheduleWindow {
             return null;
         }
         return minutes(start.toLocalTime(), lastEntry.toLocalTime());
+    }
+
+    /**
+     * True while the class's timetable slot has not ended yet, which includes any time before it
+     * starts. False when the date, the start or the end is missing: without a slot nothing is known.
+     */
+    public static boolean notOver(Date meetingDate, Time start, Time lastEntry, ZoneId zone, Instant now) {
+        Long minutes = minutes(start, lastEntry);
+        if (meetingDate == null || minutes == null) {
+            return false;
+        }
+        LocalDate day = meetingDate instanceof java.sql.Date sqlDate ? sqlDate.toLocalDate()
+                : meetingDate.toInstant().atZone(ZoneOffset.UTC).toLocalDate();
+        return now.isBefore(day.atTime(start.toLocalTime()).plusMinutes(minutes).atZone(zone).toInstant());
     }
 }

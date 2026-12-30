@@ -189,8 +189,7 @@ public class LiveSessionProviderService {
             boolean recreate, String role) {
 
         boundScheduleLockWait();
-        SessionSchedule schedule = scheduleRepository.findByIdForUpdate(scheduleId)
-                .orElseThrow(() -> new VacademyException("Schedule not found: " + scheduleId));
+        SessionSchedule schedule = lockedSchedule(scheduleId);
 
         // Moderator-only recreate: clear the old IDs so the create branch below
         // runs. Honored unconditionally because BBB reports just-created
@@ -201,11 +200,46 @@ public class LiveSessionProviderService {
                 && schedule.getProviderMeetingId() != null && !schedule.getProviderMeetingId().isBlank()) {
             log.info("[BBB] Moderator requested recreate for scheduleId={}, clearing old meetingId={}",
                     scheduleId, schedule.getProviderMeetingId());
-            schedule.setProviderMeetingId(null);
-            schedule.setCustomMeetingLink(null);
-            schedule.setProviderHostUrl(null);
+            forgetRoom(schedule);
         }
+        return existingOrNewRoom(schedule, requestSupplier);
+    }
 
+    /**
+     * Gives a class a new room in place of one that has ended. Only the room the caller saw ended is
+     * replaced: when two hosts start together, the second finds the first one's new room and joins it.
+     */
+    @Transactional
+    public CreateMeetingResponseDTO replaceEndedRoom(String scheduleId, String endedMeetingId,
+            Supplier<ProviderMeetingCreateRequestDTO> requestSupplier) {
+        boundScheduleLockWait();
+        SessionSchedule schedule = lockedSchedule(scheduleId);
+        if (endedMeetingId.equals(schedule.getProviderMeetingId())) {
+            log.info("[BBB] Class not over; replacing ended room {} for scheduleId={}", endedMeetingId, scheduleId);
+            forgetRoom(schedule);
+        }
+        return existingOrNewRoom(schedule, requestSupplier);
+    }
+
+    /**
+     * The row, locked and re-read. The caller loaded it before it waited for the lock, and Hibernate
+     * hands that same copy back, so without the refresh a room made meanwhile would not be seen.
+     */
+    private SessionSchedule lockedSchedule(String scheduleId) {
+        SessionSchedule schedule = scheduleRepository.findByIdForUpdate(scheduleId)
+                .orElseThrow(() -> new VacademyException("Schedule not found: " + scheduleId));
+        entityManager.refresh(schedule);
+        return schedule;
+    }
+
+    private static void forgetRoom(SessionSchedule schedule) {
+        schedule.setProviderMeetingId(null);
+        schedule.setCustomMeetingLink(null);
+        schedule.setProviderHostUrl(null);
+    }
+
+    private CreateMeetingResponseDTO existingOrNewRoom(SessionSchedule schedule,
+            Supplier<ProviderMeetingCreateRequestDTO> requestSupplier) {
         // Race-loser path: another concurrent caller created the meeting while
         // we waited on the lock. Return the persisted IDs without calling BBB.
         if (schedule.getProviderMeetingId() != null && !schedule.getProviderMeetingId().isBlank()) {
@@ -266,7 +300,7 @@ public class LiveSessionProviderService {
             });
         }
 
-        log.info("Schedule {} updated with meetingKey={} for provider={}", scheduleId,
+        log.info("Schedule {} updated with meetingKey={} for provider={}", schedule.getId(),
                 response.getProviderMeetingId(), providerName);
 
         response.setJustCreated(true);
