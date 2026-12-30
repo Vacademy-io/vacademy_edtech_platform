@@ -66,6 +66,16 @@ public class EngagementCoordinationService {
     @Value("${engagement.quiet.timezone:Asia/Kolkata}")
     private String timezone = "Asia/Kolkata";
 
+    /** The institute-wide limit, used by an engine that sets none of its own. */
+    public int defaultMaxTouches() {
+        return maxTouches;
+    }
+
+    /** The contact window in days. */
+    public int windowDays() {
+        return windowDays;
+    }
+
     /** Per member: whether the contact limit is reached, and why its decision may only draft. */
     /**
      * {@code otherSentAt}: when a campaign (announcement) last reached them (Q10), within the
@@ -120,7 +130,10 @@ public class EngagementCoordinationService {
             else if (recent(m.getHumanTouchAt(), now) || recent(lastInbox, now)) hold = HOLD_HUMAN_TOUCH;
             else if (row != null && followupToday.contains(row)) hold = HOLD_FOLLOWUP_TODAY;
             boolean limit = touches >= maxTouches;
-            if (limit || hold != null || otherSent != null) out.put(m.getId(), new Verdict(limit, hold, touches, otherSent));
+            // The touch count goes back whenever there is one: an engine can set a lower limit than the default.
+            if (limit || hold != null || otherSent != null || touches > 0) {
+                out.put(m.getId(), new Verdict(limit, hold, touches, otherSent));
+            }
         }
         return out;
     }

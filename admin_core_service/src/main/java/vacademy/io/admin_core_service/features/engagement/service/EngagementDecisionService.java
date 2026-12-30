@@ -308,9 +308,9 @@ public class EngagementDecisionService {
         // 1d. One contact limit across all systems (B5 / S1): the person already heard enough this
         // week from the engine, workflows, announcements, the chatbot and AI calls together. No LLM;
         // look again tomorrow, like the engine's own cap.
-        if (coordinated.contactLimitReached()) {
-            log.debug("Member {}: {} touches from all systems this window — not deciding", member.getId(),
-                    coordinated.touches());
+        // Set per engine (EngagementContactLimit): the limit, whether every system or only this engine counts,
+        // and a new lead's first message always going out.
+        if (contactLimitHolds(engine, member, coordinated, now)) {
             rescheduleCapped(member, now);
             return false;
         }
@@ -1452,6 +1452,74 @@ public class EngagementDecisionService {
     }
 
     /** Contact cap reached: try tomorrow. (A gate sleep goes through recordGateSleep instead.) */
+    /**
+     * B5 / S1 per engine: whether the weekly contact limit holds this member now. When it does, the member's
+     * history gets one visible note saying why and when the engine looks again (not one per daily look).
+     */
+    boolean contactLimitHolds(EngagementEngine engine, EngagementMember member,
+                              EngagementCoordinationService.Verdict coordinated, Instant now) {
+        // The institute-wide default, else 4 (a missing or zero setting never means one message a week).
+        int fallback = coordination != null && coordination.defaultMaxTouches() > 0 ? coordination.defaultMaxTouches() : 4;
+        int windowDays = coordination != null && coordination.windowDays() > 0 ? coordination.windowDays() : 7;
+        EngagementContactLimit limit = EngagementContactLimit.of(engine.getChannels(), fallback);
+        if (limit.firstAlways() && actionRepository.countTouches(member.getId()) == 0) return false;
+        long touches = limit.engineOnly()
+                ? actionRepository.countSentByMemberSince(member.getId(), now.minus(Duration.ofDays(windowDays)))
+                : coordinated.touches();
+        if (touches < limit.perWeek()) return false;
+        log.debug("Member {}: {} touches this window (limit {}, {}), not deciding", member.getId(), touches,
+                limit.perWeek(), limit.engineOnly() ? "this engine" : "all systems");
+        noteContactLimit(engine, member, touches, limit, windowDays, now);
+        return true;
+    }
+
+    /** variables_json key of the waiting note, so a held member gets one note, not one a day. */
+    static final String WAITING_MARKER = "_contactLimit";
+
+    private void noteContactLimit(EngagementEngine engine, EngagementMember member, long touches,
+                                  EngagementContactLimit limit, int windowDays, Instant now) {
+        try {
+            EngagementAction last = actionRepository.findFirstByMemberIdOrderByCreatedAtDesc(member.getId());
+            if (last != null && last.getVariablesJson() != null && last.getVariablesJson().contains(WAITING_MARKER)) {
+                return;
+            }
+            EngagementAction note = new EngagementAction();
+            note.setEngineId(engine.getId());
+            note.setMemberId(member.getId());
+            note.setInstituteId(engine.getInstituteId());
+            note.setKind("NO_OP");
+            note.setStatus("DONE");
+            note.setScheduledFor(now);
+            note.setRationale(contactLimitNote(touches, limit, windowDays, now.plus(Duration.ofDays(1)), zoneOf(engine)));
+            note.setVariablesJson("{\"" + WAITING_MARKER + "\":\"" + touches + "\"}");
+            actionRepository.save(note);
+        } catch (RuntimeException e) {
+            log.debug("Contact-limit note for member {} not written: {}", member.getId(), e.getMessage());
+        }
+    }
+
+    /** "Waiting: this person already got 4 messages in the last 7 days from all systems (limit 4). ..." */
+    static String contactLimitNote(long touches, EngagementContactLimit limit, int windowDays, Instant nextLook,
+                                   java.time.ZoneId zone) {
+        String day = java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.ENGLISH)
+                .format(nextLook.atZone(zone));
+        return "Waiting: this person already got " + touches + (touches == 1 ? " message" : " messages")
+                + " in the last " + windowDays + " days " + (limit.engineOnly() ? "from this engine" : "from all systems")
+                + " (this engine's limit is " + limit.perWeek() + " a week). Nothing is sent until that drops; "
+                + "the engine looks again on " + day + ". Change it in the engine's Advanced settings.";
+    }
+
+    /** The engine's time zone (its quiet hours), else the institute default. */
+    private java.time.ZoneId zoneOf(EngagementEngine engine) {
+        try {
+            String tz = engine.getQuietHours() != null
+                    ? objectMapper.readTree(engine.getQuietHours()).path("timezone").asText("") : "";
+            return tz.isBlank() ? java.time.ZoneId.of("Asia/Kolkata") : java.time.ZoneId.of(tz);
+        } catch (Exception e) {
+            return java.time.ZoneId.of("Asia/Kolkata");
+        }
+    }
+
     private void rescheduleCapped(EngagementMember m, Instant now) {
         m.setNextActionAt(now.plus(Duration.ofDays(1)));
         memberRepository.save(m);

@@ -396,12 +396,76 @@ class EngagementCrmCoordinationTest {
         }
 
         @Test
-        @DisplayName("S1_limitReachedSkipsTheLlm: zero tokens, look again tomorrow")
+        @DisplayName("S1_limitReachedSkipsTheLlm: zero tokens, look again tomorrow, and the history says why")
         void S1_limitReachedSkipsTheLlm() {
+            when(coordination.defaultMaxTouches()).thenReturn(4);
+            when(coordination.windowDays()).thenReturn(7);
+            when(actions.countTouches("m1")).thenReturn(2L);
             verdict(true, null);
             service.decideCohort(engine, List.of(member));
             verify(brain, never()).decide(any(), anyString(), any(), any(), any(), any());
             verify(members).save(argThat(m -> m.getNextActionAt().isAfter(Instant.now().plus(Duration.ofHours(23)))));
+            verify(actions).save(argThat(a -> "NO_OP".equals(a.getKind()) && a.getRationale() != null
+                    && a.getRationale().startsWith("Waiting: this person already got 4 messages in the last 7 days from all systems")));
+        }
+
+        @Test
+        @DisplayName("B5_firstMessageAlwaysGoes: a new lead is not held by what other systems sent them")
+        void B5_firstMessageAlwaysGoes() {
+            when(coordination.defaultMaxTouches()).thenReturn(4);
+            when(actions.countTouches("m1")).thenReturn(0L);
+            verdict(true, null);
+            service.decideCohort(engine, List.of(member));
+            verify(brain).decide(any(), anyString(), any(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("B5_firstMessageSwitchOff: with the setting off, a new lead waits like anyone else")
+        void B5_firstMessageSwitchOff() {
+            when(coordination.defaultMaxTouches()).thenReturn(4);
+            when(actions.countTouches("m1")).thenReturn(0L);
+            engine.setChannels(engine.getChannels().replaceFirst("\\{", "{\"firstTouchAlways\":false,"));
+            verdict(true, null);
+            service.decideCohort(engine, List.of(member));
+            verify(brain, never()).decide(any(), anyString(), any(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("B5_engineLimit: an engine's own higher limit lets a 5th message go")
+        void B5_engineLimit() {
+            when(coordination.defaultMaxTouches()).thenReturn(4);
+            when(actions.countTouches("m1")).thenReturn(3L);
+            engine.setChannels(engine.getChannels().replaceFirst("\\{", "{\"touchesPerWeek\":6,"));
+            verdict(true, null);
+            service.decideCohort(engine, List.of(member));
+            verify(brain).decide(any(), anyString(), any(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("B5_engineOnlyCount: only this engine's own messages count, not the other systems")
+        void B5_engineOnlyCount() {
+            when(coordination.defaultMaxTouches()).thenReturn(4);
+            when(coordination.windowDays()).thenReturn(7);
+            when(actions.countTouches("m1")).thenReturn(1L);
+            when(actions.countSentByMemberSince(anyString(), any())).thenReturn(1L);
+            engine.setChannels(engine.getChannels().replaceFirst("\\{", "{\"touchCount\":\"ENGINE\","));
+            verdict(true, null);
+            service.decideCohort(engine, List.of(member));
+            verify(brain).decide(any(), anyString(), any(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("B5_oneNoteNotOneADay: a member already showing the waiting note gets no second one")
+        void B5_oneNoteNotOneADay() {
+            when(coordination.defaultMaxTouches()).thenReturn(4);
+            when(coordination.windowDays()).thenReturn(7);
+            when(actions.countTouches("m1")).thenReturn(2L);
+            EngagementAction last = new EngagementAction();
+            last.setVariablesJson("{\"_contactLimit\":\"4\"}");
+            when(actions.findFirstByMemberIdOrderByCreatedAtDesc("m1")).thenReturn(last);
+            verdict(true, null);
+            service.decideCohort(engine, List.of(member));
+            verify(actions, never()).save(argThat(a -> "NO_OP".equals(a.getKind())));
         }
 
         @Test

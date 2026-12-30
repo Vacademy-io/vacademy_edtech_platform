@@ -487,6 +487,22 @@ public interface EngagementActionRepository extends JpaRepository<EngagementActi
             """, nativeQuery = true)
     long countExpiredAiCalls(@Param("memberId") String memberId);
 
+    /**
+     * B5 per engine: messages and AI calls this engine actually sent one member since :since, for an engine
+     * that counts only its own messages towards the weekly limit.
+     */
+    @Query(value = """
+            SELECT count(*) FROM engagement_action
+             WHERE member_id = :memberId AND kind = 'SEND'
+               AND channel IN ('EMAIL', 'WHATSAPP', 'AI_CALL', 'IN_APP')
+               AND status IN ('SENT', 'DONE')
+               AND dispatched_at IS NOT NULL AND dispatched_at >= :since
+            """, nativeQuery = true)
+    long countSentByMemberSince(@Param("memberId") String memberId, @Param("since") Instant since);
+
+    /** The newest action of one member, or nothing. */
+    EngagementAction findFirstByMemberIdOrderByCreatedAtDesc(String memberId);
+
     /** Touches of one member (TOUCH_PREDICATE). Zero means the next thing it does is the first touch. */
     @Query(value = "SELECT count(*) FROM engagement_action WHERE member_id = :memberId AND " + TOUCH_PREDICATE,
             nativeQuery = true)
