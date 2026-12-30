@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
     ArrowDown,
@@ -6,11 +6,13 @@ import {
     ArrowSquareOut,
     ArrowUp,
     Code,
+    Copy,
     Eye,
     Lightbulb,
     Plus,
     TextAa,
     Trash,
+    UploadSimple,
     Warning,
     X,
 } from '@phosphor-icons/react';
@@ -35,7 +37,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { TipTapEditor } from '@/components/tiptap/TipTapEditor';
-import { MonacoHtmlEditor } from '@/components/ai-video-editor/MonacoHtmlEditor';
+import { MonacoHtmlEditor, type MonacoHtmlEditorApi } from '@/components/ai-video-editor/MonacoHtmlEditor';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { fetchBothInstituteAPIs } from '@/services/student-list-section/getInstituteDetails';
 import { ImageUploadField } from '../ImageUploadField';
@@ -96,6 +98,10 @@ import {
  */
 
 type Mode = 'visual' | 'html';
+
+/** Largest file "Upload a file for its link" takes (Custom HTML). */
+const LINK_FILE_MAX_MB = 25;
+const LINK_FILE_MAX_BYTES = LINK_FILE_MAX_MB * 1024 * 1024;
 
 interface FormState {
     title: string;
@@ -531,6 +537,11 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
     const instituteId = getCurrentInstituteId();
     const { toast } = useToast();
     const queryClient = useQueryClient();
+    // Custom HTML: upload a file (a PDF, a doc) and put its public link in the code.
+    const htmlEditorApi = useRef<MonacoHtmlEditorApi | null>(null);
+    const linkFileInput = useRef<HTMLInputElement | null>(null);
+    const [linkUploading, setLinkUploading] = useState(false);
+    const [uploadedLink, setUploadedLink] = useState<{ name: string; url: string } | null>(null);
     const { canWrite, canPublish } = useCataloguePermissions();
     const { instituteDetails, setInstituteDetails, getCourseFromPackage } =
         useInstituteDetailsStore();
@@ -725,6 +736,47 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
             true
         );
         return fileId ? getPublicUrl(fileId) : '';
+    };
+
+    // The link replaces the one the cursor is in (click inside href="…" first);
+    // with no link at the cursor it is copied instead, and stays shown under the editor.
+    const uploadFileForLink = async (file: File) => {
+        if (file.size > LINK_FILE_MAX_BYTES) {
+            toast({
+                title: 'File too large',
+                description: `${file.name} is ${(file.size / (1024 * 1024)).toFixed(1)} MB. The limit is ${LINK_FILE_MAX_MB} MB.`,
+                variant: 'destructive',
+            });
+            return;
+        }
+        setLinkUploading(true);
+        try {
+            const url = await uploadInlineImage(file);
+            if (!url) throw new Error('The file uploaded but no link came back. Please try again.');
+            setUploadedLink({ name: file.name, url });
+            if (htmlEditorApi.current?.replaceLinkAtCursor(url)) {
+                toast({ title: 'Link added', description: `${file.name} is uploaded and its link is in the HTML.` });
+                return;
+            }
+            const copied = await navigator.clipboard
+                ?.writeText(url)
+                .then(() => true)
+                .catch(() => false);
+            toast({
+                title: 'File uploaded',
+                description: copied
+                    ? 'Its link is copied. Paste it where you need it.'
+                    : 'Copy its link from under the editor.',
+            });
+        } catch (err) {
+            toast({
+                title: 'Upload failed',
+                description: err instanceof Error && err.message ? err.message : 'Please try again.',
+                variant: 'destructive',
+            });
+        } finally {
+            setLinkUploading(false);
+        }
     };
 
     const invalidate = () => {
@@ -1148,8 +1200,66 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
                                     stretched editor ran past the dialog's bottom edge and a long paste looked cut off
                                     (the code scrolls inside, and the editor eats the wheel so the dialog can't). */}
                                 <div className="h-code-editor min-h-96 bg-neutral-900">
-                                    <MonacoHtmlEditor value={form.contentHtml} onChange={(html) => set('contentHtml', html)} />
+                                    <MonacoHtmlEditor
+                                        value={form.contentHtml}
+                                        onChange={(html) => set('contentHtml', html)}
+                                        scrollPageAtEnds
+                                        apiRef={htmlEditorApi}
+                                    />
                                 </div>
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-neutral-200 px-3 py-2">
+                                    <MyButton
+                                        type="button"
+                                        buttonType="secondary"
+                                        scale="small"
+                                        disable={linkUploading}
+                                        onClick={() => linkFileInput.current?.click()}
+                                    >
+                                        <UploadSimple className="size-3.5" />
+                                        {linkUploading ? 'Uploading…' : 'Upload a file for its link'}
+                                    </MyButton>
+                                    <input
+                                        ref={linkFileInput}
+                                        type="file"
+                                        accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,image/*"
+                                        className="hidden"
+                                        onChange={(e) => {
+                                            const file = e.target.files?.[0];
+                                            e.target.value = '';
+                                            if (file) void uploadFileForLink(file);
+                                        }}
+                                    />
+                                    <span className="min-w-0 flex-1 text-caption text-neutral-500">
+                                        PDF, doc or image, up to {LINK_FILE_MAX_MB} MB. Click inside a link in the code first (href=&quot;…&quot;)
+                                        and the file&apos;s link replaces it; otherwise it is copied for you to paste.
+                                    </span>
+                                </div>
+                                {uploadedLink && (
+                                    <div className="flex items-center gap-2 border-t border-neutral-200 px-3 py-2 text-caption">
+                                        <span className="shrink-0 text-neutral-500">{uploadedLink.name}:</span>
+                                        <a
+                                            href={uploadedLink.url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="min-w-0 flex-1 truncate text-primary-500 hover:underline"
+                                        >
+                                            {uploadedLink.url}
+                                        </a>
+                                        <MyButton
+                                            type="button"
+                                            buttonType="text"
+                                            scale="small"
+                                            onClick={() => {
+                                                void navigator.clipboard
+                                                    ?.writeText(uploadedLink.url)
+                                                    .then(() => toast({ title: 'Link copied' }))
+                                                    .catch(() => undefined);
+                                            }}
+                                        >
+                                            <Copy className="size-3.5" /> Copy
+                                        </MyButton>
+                                    </div>
+                                )}
                                 <p className="border-t border-neutral-200 px-3 py-2 text-caption text-neutral-500">
                                     Paste any HTML — from an AI, a document export, an old site. Scripts, forms and
                                     unknown embeds are removed when the article renders; YouTube and Vimeo embeds are kept.
