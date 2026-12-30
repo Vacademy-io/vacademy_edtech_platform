@@ -55,6 +55,11 @@ interface MonacoHtmlEditorProps {
     onChange: (next: string) => void;
     /** Triggered on ⌘/Ctrl + Enter. */
     onApply?: () => void;
+    /**
+     * For an editor inside a scrolling page or dialog: once the code is scrolled
+     * to its top or bottom, the mouse wheel scrolls the page instead of stopping.
+     */
+    scrollPageAtEnds?: boolean;
 }
 
 /**
@@ -63,7 +68,12 @@ interface MonacoHtmlEditorProps {
  * marker line and reveals an image thumbnail on hover. The underlying text is
  * never modified — folding is a pure display transform.
  */
-export function MonacoHtmlEditor({ value, onChange, onApply }: MonacoHtmlEditorProps) {
+export function MonacoHtmlEditor({
+    value,
+    onChange,
+    onApply,
+    scrollPageAtEnds = false,
+}: MonacoHtmlEditorProps) {
     const editorRef = useRef<MonacoEditor | null>(null);
     const monacoRef = useRef<MonacoNs | null>(null);
     // Hits are recomputed on every content change; refolding happens after.
@@ -236,6 +246,8 @@ export function MonacoHtmlEditor({ value, onChange, onApply }: MonacoHtmlEditorP
                 foldingStrategy: 'auto',
                 renderLineHighlight: 'line',
                 automaticLayout: true,
+                // Only read when the editor is created, so it can't change later.
+                scrollbar: { alwaysConsumeMouseWheel: !scrollPageAtEnds },
             }}
         />
     );

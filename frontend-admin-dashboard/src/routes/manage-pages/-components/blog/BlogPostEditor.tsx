@@ -1148,7 +1148,11 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
                                     stretched editor ran past the dialog's bottom edge and a long paste looked cut off
                                     (the code scrolls inside, and the editor eats the wheel so the dialog can't). */}
                                 <div className="h-code-editor min-h-96 bg-neutral-900">
-                                    <MonacoHtmlEditor value={form.contentHtml} onChange={(html) => set('contentHtml', html)} />
+                                    <MonacoHtmlEditor
+                                        value={form.contentHtml}
+                                        onChange={(html) => set('contentHtml', html)}
+                                        scrollPageAtEnds
+                                    />
                                 </div>
                                 <p className="border-t border-neutral-200 px-3 py-2 text-caption text-neutral-500">
                                     Paste any HTML — from an AI, a document export, an old site. Scripts, forms and
