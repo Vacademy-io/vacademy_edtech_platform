@@ -50,8 +50,9 @@ import java.util.stream.Collectors;
  * not end the run either. Missed = no PRESENT mark. Attending any counted class ends the run.
  *
  * <p><b>Stages.</b> UL1, UL2… up to {@code max_stage} (the stage stays there for later misses). A learner
- * who has never attended the batch since their first class is on F1, F2… instead: they missed their first
- * class.
+ * who missed their first class and has not attended since is on F1, F2… instead. The first class is the
+ * first class day set by staff, or without one the first class after joining the institute. A missed extra
+ * class (a short visit to another batch) or the first class after changing batches is UL1, never F1.
  *
  * <p><b>What happens.</b> Right after a miss at a student-message stage the learner gets the "you missed
  * class" message; before the next class, learners at a reminder stage get a reminder and staff get a
@@ -152,7 +153,7 @@ public class AbsenceFollowupService {
      */
     Map<String, Run> runs(String instituteId, LocalDate from) {
         Map<String, List<ClassMark>> marks = new LinkedHashMap<>();
-        Map<String, LocalDate> enrolled = new HashMap<>();
+        Set<String> extraOnly = new HashSet<>();
         jdbc.query("""
                 WITH held AS (
                     SELECT DISTINCT ss.id AS schedule_id, lsp.source_id AS package_session_id, ss.meeting_date, ss.start_time
@@ -175,12 +176,13 @@ public class AbsenceFollowupService {
                       FROM held h
                 ),
                 learner AS (
-                    SELECT m.user_id, m.package_session_id, MIN(m.enrolled_date) AS enrolled_date
+                    SELECT m.user_id, m.package_session_id, MIN(m.enrolled_date) AS enrolled_date,
+                           bool_and(m.source IS NOT DISTINCT FROM 'EXTRA_CLASS') AS extra_only
                       FROM student_session_institute_group_mapping m
                      WHERE m.institute_id = ? AND m.status = 'ACTIVE'
                      GROUP BY m.user_id, m.package_session_id
                 )
-                SELECT e.user_id, e.package_session_id, CAST(e.enrolled_date AS DATE) AS enrolled_on,
+                SELECT e.user_id, e.package_session_id, e.extra_only,
                        h.schedule_id, h.meeting_date,
                        EXISTS (SELECT 1 FROM live_session_logs l
                                 WHERE l.schedule_id = h.schedule_id AND l.user_source_id = e.user_id
@@ -202,8 +204,7 @@ public class AbsenceFollowupService {
                     String key = rs.getString("user_id") + "|" + rs.getString("package_session_id");
                     marks.computeIfAbsent(key, k -> new ArrayList<>()).add(new ClassMark(rs.getString("schedule_id"),
                             rs.getDate("meeting_date").toLocalDate(), rs.getBoolean("present")));
-                    Date en = rs.getDate("enrolled_on");
-                    if (en != null) enrolled.put(key, en.toLocalDate());
+                    if (rs.getBoolean("extra_only")) extraOnly.add(key);
                 }, instituteId, Date.valueOf(from), GRACE_MINUTES, instituteId, CLASSES_PER_BATCH, instituteId);
         if (marks.isEmpty()) return Map.of();
 
@@ -211,6 +212,8 @@ public class AbsenceFollowupService {
         Set<String> withStartDay = new HashSet<>(jdbc.queryForList(
                 "SELECT user_id || '|' || package_session_id FROM learner_class_start WHERE institute_id = ?",
                 String.class, instituteId));
+        Set<String> attendedAny = everPresent.stream().map(k -> k.split("\\|", 2)[0]).collect(Collectors.toSet());
+        Map<String, LocalDate> joined = joinedInstitute(instituteId);
         Map<String, Run> out = new LinkedHashMap<>();
         for (Map.Entry<String, List<ClassMark>> e : marks.entrySet()) {
             String[] k = e.getKey().split("\\|", 2);
@@ -218,13 +221,46 @@ public class AbsenceFollowupService {
             int i = all.size();
             while (i > 0 && !all.get(i - 1).present()) i--;
             List<ClassMark> missed = new ArrayList<>(all.subList(i, all.size()));
-            LocalDate en = enrolled.get(e.getKey());
-            // Never attended this batch, and new to it (a first class day was set, or they joined after
-            // counting began): they missed their first class.
-            boolean first = !missed.isEmpty() && !everPresent.contains(e.getKey())
-                    && (withStartDay.contains(e.getKey()) || (en != null && !en.isBefore(from)));
+            boolean first = !missed.isEmpty() && missedFirstClass(extraOnly.contains(e.getKey()),
+                    everPresent.contains(e.getKey()), withStartDay.contains(e.getKey()),
+                    attendedAny.contains(k[0]), joined.get(k[0]), from);
             out.put(e.getKey(), new Run(k[0], k[1], first, missed));
         }
+        return out;
+    }
+
+    /**
+     * Whether a learner missing classes of a batch missed their first class (F1, F2…) rather than a later
+     * one (UL1, UL2…).
+     *
+     * @param extraOnly     they are in the batch only for extra classes
+     * @param attendedBatch ever present in a class of the batch
+     * @param startDaySet   staff set their first class day in the batch
+     * @param attendedAny   ever present in any class of the institute
+     * @param joined        the day they joined the institute; null when not known
+     * @param from          the day counting starts
+     */
+    static boolean missedFirstClass(boolean extraOnly, boolean attendedBatch, boolean startDaySet,
+                                    boolean attendedAny, LocalDate joined, LocalDate from) {
+        if (extraOnly || attendedBatch) return false;
+        if (startDaySet) return true;
+        // No first class day: only someone new to the institute, not a learner who changed batches.
+        return !attendedAny && joined != null && !joined.isBefore(from);
+    }
+
+    /** userId → the first day of their first enrolment in the institute, past ones too, extra classes aside. */
+    private Map<String, LocalDate> joinedInstitute(String instituteId) {
+        Map<String, LocalDate> out = new HashMap<>();
+        jdbc.query("""
+                SELECT m.user_id, CAST(MIN(m.enrolled_date) AS DATE) AS joined_on
+                  FROM student_session_institute_group_mapping m
+                 WHERE m.institute_id = ? AND m.enrolled_date IS NOT NULL AND m.user_id IS NOT NULL
+                   AND m.source IS DISTINCT FROM 'EXTRA_CLASS'
+                   AND m.status IN ('ACTIVE', 'INACTIVE', 'EXPIRED', 'TERMINATED')
+                 GROUP BY m.user_id
+                """, rs -> {
+            out.put(rs.getString("user_id"), rs.getDate("joined_on").toLocalDate());
+        }, instituteId);
         return out;
     }
 
