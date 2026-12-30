@@ -61,8 +61,10 @@ interface LeadCollectionModalProps {
    *  context). Used as a fallback for the lead payload when the form itself
    *  doesn't carry one via a Level dropdown. */
   packageSessionId?: string;
-  /** Name of the course this modal was opened from. Sent as the `course` answer,
-   *  so a lead list with a "Course" field shows it (a list without one skips it). */
+  /** Name of the course this modal was opened from (only on sites using the new
+   *  lead options). Sent as the `course` answer, so a lead list with a "Course"
+   *  field shows it (a list without one skips it); not sent when the form asks
+   *  for a course itself. */
   courseName?: string;
   /** The thank-you screen on a course page: its own heading and message, and
    *  a button that goes on to buy (closes the form, then calls onAction).
@@ -383,12 +385,13 @@ export const LeadCollectionModal: React.FC<LeadCollectionModalProps> = ({
           customFieldValues[field.name] = String(value);
         }
       });
-      // The course the visitor asked from, unless the form has its own "course" field.
-      if (
-        courseName &&
-        courseName.trim() &&
-        !Object.keys(customFieldValues).some((key) => key.trim().toLowerCase() === "course")
-      ) {
+      // The course the visitor asked from, unless the form asks for a course itself.
+      const formAsksCourse = settings.fields.some(
+        (field) =>
+          field.name.trim().toLowerCase() === "course" ||
+          (field.label || "").trim().toLowerCase() === "course",
+      );
+      if (courseName && courseName.trim() && !formAsksCourse) {
         customFieldValues.course = courseName.trim();
       }
 

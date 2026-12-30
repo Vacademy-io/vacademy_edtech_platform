@@ -19,6 +19,7 @@ import {
   hasSubmittedLeadForm,
   leadCourseButton,
   leadFormShowOn,
+  leadFormUsesCourseOptions,
   rememberLeadFormSubmitted,
 } from "../../-utils/lead-collection-trigger";
 import { useDomainRouting } from "@/hooks/use-domain-routing";
@@ -1259,6 +1260,16 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
           leadFormShowOn(leadCollectionConfig) === "site"
         ) {
           setTimeout(() => {
+            // With a course page lead button the visitor may have opened (or
+            // already sent) the form in these 2 s: a sent form is not asked
+            // again, an open one becomes this mandatory ask.
+            if (
+              leadFormUsesCourseOptions(leadCollectionConfig) &&
+              hasSubmittedLeadForm(instituteId, tagName)
+            ) {
+              return;
+            }
+            setLeadFromButton(false);
             setShowLeadCollection(true);
           }, 2000);
         }
@@ -1985,7 +1996,14 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
   // only: with payment off the buy button already opens the form.
   const leadPaymentOn = (catalogueData?.globalSettings as any)?.payment?.enabled === true;
   const leadButtonMode =
-    !!leadFormSettings?.enabled && leadPaymentOn && !comingSoon && !showModes && !siteCartMode
+    !!leadFormSettings?.enabled &&
+    leadPaymentOn &&
+    courseData.price > 0 &&
+    !comingSoon &&
+    !showModes &&
+    !isEnrollmentClosed &&
+    !siteCartMode &&
+    !siteCartActive
       ? leadCourseButton(leadFormSettings)
       : "none";
   const askBeforeBuy = leadButtonMode === "beforeBuy" && !leadGiven;
@@ -2019,7 +2037,7 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
   // On a course page the thank-you screen thanks the visitor and offers to buy
   // right away (with the "course" form, or after the lead button).
   const leadThanks =
-    leadPaymentOn && !comingSoon && (leadFormOnCourse || leadButtonMode !== "none")
+    leadPaymentOn && !comingSoon && !isEnrollmentClosed && (leadFormOnCourse || leadButtonMode !== "none")
       ? {
           title: t("courseDetails.leadThanks.title", "Thank you!"),
           message: t(
@@ -3109,7 +3127,7 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
           instituteId={instituteId}
           mandatory={leadFormHolds}
           packageSessionId={courseData.packageSessionId}
-          courseName={courseData.title}
+          courseName={leadFormUsesCourseOptions(leadFormSettings) ? courseData.title : undefined}
           success={leadThanks}
         />
       )}
