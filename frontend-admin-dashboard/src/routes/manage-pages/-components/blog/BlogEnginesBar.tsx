@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Buildings, Globe, Plus } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
@@ -38,12 +38,31 @@ const ConnectionPill = ({ c }: { c: WebsiteConnection }) => (
     </span>
 );
 
+/**
+ * Tab order: websites whose posts are live first, then the other websites,
+ * then the institute's own blog.
+ */
+const RANK: Record<WebsiteConnection['state'], number> = {
+    connected: 0,
+    updating: 1,
+    no_hook: 2,
+    waiting: 2,
+    not_showing: 2,
+    hook_failed: 2,
+    paused: 3,
+};
+export const sortEngines = (list: BlogEngineSummary[]) =>
+    [...list].sort((a, b) => {
+        const rank = (e: BlogEngineSummary) => (e.destination_id ? RANK[e.connection?.state ?? 'waiting'] ?? 2 : 9);
+        return rank(a) - rank(b);
+    });
+
 export const engineLabel = (e: BlogEngineSummary) =>
     e.destination_id ? e.website?.name || e.name || 'Website' : 'Your institute';
 
 interface BlogEnginesBarProps {
-    /** null = the institute's own engine. */
-    selectedId: string | null;
+    /** null = the institute's own engine; undefined = nothing chosen yet (opens the first tab). */
+    selectedId: string | null | undefined;
     /** justAdded = a website added right now: its tab opens "Connect your website". */
     onSelect: (engine: BlogEngineSummary | null, justAdded?: boolean) => void;
 }
@@ -70,7 +89,14 @@ export const BlogEnginesBar = ({ selectedId, onSelect }: BlogEnginesBarProps) =>
         enabled: !!instituteId && canManage,
     });
 
-    const list = Array.isArray(engines.data) ? engines.data : [];
+    const list = sortEngines(Array.isArray(engines.data) ? engines.data : []);
+    const first = list[0];
+
+    // nothing chosen yet: open the first tab (a live website when there is one)
+    useEffect(() => {
+        if (selectedId !== undefined || !engines.data) return;
+        onSelect(first?.destination_id ? first : null);
+    }, [selectedId, engines.data, first, onSelect]);
     const withEngine = new Set(list.map((e) => e.destination_id).filter(Boolean));
     // websites added before engines were per website: one click gives them theirs
     const withoutEngine = (Array.isArray(websites.data) ? websites.data : []).filter((w) => !withEngine.has(w.id));
