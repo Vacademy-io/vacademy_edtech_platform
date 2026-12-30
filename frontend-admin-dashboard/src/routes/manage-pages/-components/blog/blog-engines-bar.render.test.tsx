@@ -72,4 +72,23 @@ describe('BlogEnginesBar', () => {
         expect(pill.getAttribute('title')).toBe('Your newest post opens on the website.');
         expect(screen.getByText('Open the newest post').getAttribute('href')).toBe('https://yourdomain.com/blog/first/');
     });
+
+    it('puts live websites first and your institute last', () => {
+        render(<BlogEnginesBar selectedId={null} onSelect={vi.fn()} />);
+        const tabs = screen.getAllByRole('tab').map((t) => t.textContent ?? '');
+        expect(tabs[0]).toMatch(/Brand A/);
+        expect(tabs[tabs.length - 1]).toMatch(/Your institute/);
+    });
+
+    it('opens the first live website when nothing is chosen yet', () => {
+        const onSelect = vi.fn();
+        render(<BlogEnginesBar selectedId={undefined} onSelect={onSelect} />);
+        expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'e-brand' }));
+    });
+
+    it('does not change a tab someone already chose', () => {
+        const onSelect = vi.fn();
+        render(<BlogEnginesBar selectedId={null} onSelect={onSelect} />);
+        expect(onSelect).not.toHaveBeenCalled();
+    });
 });

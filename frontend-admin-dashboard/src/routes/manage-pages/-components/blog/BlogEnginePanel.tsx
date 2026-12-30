@@ -119,6 +119,8 @@ interface BlogEnginePanelProps {
     websiteName?: string | null;
     /** The website's blog address: its home page is offered as context. */
     websiteUrl?: string | null;
+    /** Shown right under the results (a website's connection). */
+    afterResults?: ReactNode;
 }
 
 export const BlogEnginePanel = ({
@@ -127,6 +129,7 @@ export const BlogEnginePanel = ({
     engineId = null,
     websiteName = null,
     websiteUrl = null,
+    afterResults = null,
 }: BlogEnginePanelProps) => {
     const [customPosts, setCustomPosts] = useState(false);
     const { toast } = useToast();
@@ -366,6 +369,10 @@ export const BlogEnginePanel = ({
                 )}
             </div>
 
+            {state.traffic && <TrafficCard traffic={state.traffic} isWebsite={!!engineId} />}
+
+            {afterResults}
+
             {engineId && state.site && (
                 <SiteLearningCard
                     site={state.site}
@@ -395,8 +402,6 @@ export const BlogEnginePanel = ({
                     isWebsite={!!engineId}
                 />
             )}
-
-            {state.traffic && <TrafficCard traffic={state.traffic} isWebsite={!!engineId} />}
 
             <NextTopicsCard
                 queue={state.queue ?? []}

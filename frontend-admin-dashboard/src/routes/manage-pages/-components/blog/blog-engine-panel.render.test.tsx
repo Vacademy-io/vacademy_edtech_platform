@@ -286,4 +286,19 @@ describe('BlogEnginePanel', () => {
         expect(screen.getByText('About this website')).toBeTruthy();
         expect(screen.queryByText('About this, for my institute')).toBeNull();
     });
+    it('shows the results first, then what comes after them, then the next topics', () => {
+        query = {
+            data: {
+                ...state,
+                traffic: { days: 30, posts_live: 2, visitors: 12, views: 15, from_search: 9, visitors_7d: 5,
+                           google_clicks: null, google_impressions: null, top: [], daily: [] },
+            },
+            isLoading: false,
+            isError: false,
+        };
+        render(<BlogEnginePanel onOpenPost={vi.fn()} engineId="e1" afterResults={<p>Connection card</p>} />);
+        const results = screen.getByText(/Results: readers from these posts/);
+        const after = screen.getByText('Connection card');
+        expect(results.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
 });
