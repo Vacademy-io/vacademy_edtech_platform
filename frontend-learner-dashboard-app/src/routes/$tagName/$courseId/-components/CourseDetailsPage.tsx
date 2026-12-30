@@ -3127,7 +3127,12 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
           instituteId={instituteId}
           mandatory={leadFormHolds}
           packageSessionId={courseData.packageSessionId}
-          courseName={leadFormUsesCourseOptions(leadFormSettings) ? courseData.title : undefined}
+          courseName={
+            leadFormUsesCourseOptions(leadFormSettings) ||
+            leadFormSettings?.fields?.some((field) => field.type === "course")
+              ? courseData.title
+              : undefined
+          }
           success={leadThanks}
         />
       )}

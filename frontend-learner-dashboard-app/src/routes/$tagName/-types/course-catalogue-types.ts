@@ -102,7 +102,7 @@ export interface GlobalSettings {
     fields: Array<{
       name: string;
       label: string;
-      type: "text" | "email" | "tel" | "chips" | "dropdown";
+      type: "text" | "email" | "tel" | "chips" | "dropdown" | "course";
       required: boolean;
       step: number;
       options?: Array<{
@@ -644,7 +644,7 @@ export interface CourseDetailsProps {
     fields: Array<{
       name: string;
       label: string;
-      type: "text" | "email" | "tel" | "chips" | "dropdown";
+      type: "text" | "email" | "tel" | "chips" | "dropdown" | "course";
       required: boolean;
       step: number;
       options?: Array<{

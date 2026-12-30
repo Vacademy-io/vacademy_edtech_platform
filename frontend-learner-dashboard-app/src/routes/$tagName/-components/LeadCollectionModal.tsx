@@ -26,7 +26,8 @@ interface FieldOption {
 interface FormField {
   name: string;
   label: string;
-  type: 'text' | 'email' | 'tel' | 'chips' | 'dropdown';
+  /** 'course': read-only, filled with the course the form was opened from (hidden elsewhere). */
+  type: 'text' | 'email' | 'tel' | 'chips' | 'dropdown' | 'course';
   required: boolean;
   step: number;
   options?: FieldOption[];
@@ -144,16 +145,27 @@ export const LeadCollectionModal: React.FC<LeadCollectionModalProps> = ({
     transition: 'slide'
   };
 
+  // A "course" field shows only where the form knows its course (a course page).
+  const courseTitle = courseName?.trim() || "";
+  const fields = settings.fields.filter((field) => field.type !== "course" || !!courseTitle);
+
   // Get total steps
-  const totalSteps = Math.max(...settings.fields.map(field => field.step), 1);
+  const totalSteps = Math.max(...fields.map(field => field.step), 1);
 
   // Get fields for current step
-  const currentStepFields = settings.fields.filter(field => field.step === currentStep);
+  const currentStepFields = fields.filter(field => field.step === currentStep);
 
   // Initialize form data when modal opens
   useEffect(() => {
     if (isOpen) {
-      setFormData({});
+      // "course" fields start filled with the course name; the rest empty.
+      const prefill: FormData = {};
+      if (courseTitle) {
+        settings.fields.forEach((field) => {
+          if (field.type === "course") prefill[field.name] = courseTitle;
+        });
+      }
+      setFormData(prefill);
       setCurrentStep(1);
       setSelectedPackageSessionId(null);
       setEmailOtpSent(false);
@@ -161,7 +173,8 @@ export const LeadCollectionModal: React.FC<LeadCollectionModalProps> = ({
       setIsVerifyingOtp(false);
       setEmailVerified(false);
     }
-  }, [isOpen]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, courseTitle]);
 
   // Validation functions
   const validateEmail = (email: string): boolean => {
@@ -198,7 +211,7 @@ export const LeadCollectionModal: React.FC<LeadCollectionModalProps> = ({
   const rendersAsPhoneInput = (field: FormField) =>
     !(field.type === "chips" && field.options) && isPhoneField(field);
 
-  const hasTypedPhone = settings.fields.some(
+  const hasTypedPhone = fields.some(
     (field) => rendersAsPhoneInput(field) && phoneFieldHasInput(formData[field.name]),
   );
   const { defaultCountry: defaultPhoneCountry, preferredCountries } =
@@ -349,7 +362,7 @@ export const LeadCollectionModal: React.FC<LeadCollectionModalProps> = ({
     e.preventDefault();
     
     // Check all required fields across all steps
-    const allRequiredFields = settings.fields.filter(field => field.required);
+    const allRequiredFields = fields.filter(field => field.required);
     const missingRequiredFields = allRequiredFields.filter(field => 
       !formData[field.name]?.trim()
     );
@@ -360,7 +373,7 @@ export const LeadCollectionModal: React.FC<LeadCollectionModalProps> = ({
     }
 
     // Validate formats (email + phone) before submitting — don't submit bad data.
-    for (const field of settings.fields) {
+    for (const field of fields) {
       const value = formData[field.name];
       if (!value) continue;
       if (field.type === "email" && !validateEmail(value)) {
@@ -379,15 +392,16 @@ export const LeadCollectionModal: React.FC<LeadCollectionModalProps> = ({
       // Carry every filled form field as a custom field value so the Recent
       // Leads table can show them (name/email/phone are also sent top-level).
       const customFieldValues: Record<string, string> = {};
-      settings.fields.forEach((field) => {
+      fields.forEach((field) => {
         const value = formData[field.name];
         if (value != null && String(value).trim() !== "") {
           customFieldValues[field.name] = String(value);
         }
       });
       // The course the visitor asked from, unless the form asks for a course itself.
-      const formAsksCourse = settings.fields.some(
+      const formAsksCourse = fields.some(
         (field) =>
+          field.type === "course" ||
           field.name.trim().toLowerCase() === "course" ||
           (field.label || "").trim().toLowerCase() === "course",
       );
@@ -552,6 +566,24 @@ export const LeadCollectionModal: React.FC<LeadCollectionModalProps> = ({
   // Render field based on type
   const renderField = (field: FormField) => {
     const fieldValue = formData[field.name] || "";
+
+    if (field.type === "course") {
+      return (
+        <div key={field.name} className="space-y-3">
+          <label htmlFor={field.name} className="block text-sm font-medium text-gray-700 mb-1">
+            {siteT(field.label)}
+          </label>
+          <input
+            type="text"
+            id={field.name}
+            value={fieldValue}
+            readOnly
+            aria-readonly="true"
+            className="w-full cursor-default rounded-catalogue-sm border border-gray-300 bg-gray-50 px-3 py-2 text-gray-700"
+          />
+        </div>
+      );
+    }
 
     if (field.type === 'chips' && field.options) {
       return (
@@ -767,7 +799,7 @@ export const LeadCollectionModal: React.FC<LeadCollectionModalProps> = ({
                   {currentStepFields.map(renderField)}
                 </div>
               ) : (
-                settings.fields.map(renderField)
+                fields.map(renderField)
               )}
             </div>
 
