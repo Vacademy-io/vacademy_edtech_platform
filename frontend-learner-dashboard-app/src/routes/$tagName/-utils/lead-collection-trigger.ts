@@ -46,7 +46,7 @@ export function leadCourseButton(
 export function leadFormBlocksSitePages(
   settings: { mandatory?: unknown; showOn?: unknown } | null | undefined,
 ): boolean {
-  return settings?.mandatory === true && leadFormShowOn(settings) === "site";
+  return !!settings?.mandatory && leadFormShowOn(settings) === "site";
 }
 
 /** Whether the site uses showOn / courseButton, so every submit must be remembered. */

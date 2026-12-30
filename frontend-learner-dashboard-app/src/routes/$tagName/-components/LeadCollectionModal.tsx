@@ -384,7 +384,11 @@ export const LeadCollectionModal: React.FC<LeadCollectionModalProps> = ({
         }
       });
       // The course the visitor asked from, unless the form has its own "course" field.
-      if (courseName && courseName.trim() && !customFieldValues.course) {
+      if (
+        courseName &&
+        courseName.trim() &&
+        !Object.keys(customFieldValues).some((key) => key.trim().toLowerCase() === "course")
+      ) {
         customFieldValues.course = courseName.trim();
       }
 
