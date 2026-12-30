@@ -316,3 +316,57 @@ describe('AttendanceMarkingTable — Teacher remark column', () => {
         expect(within(gopal).queryByRole('button', { name: /Add remark/ })).toBeNull();
     });
 });
+
+describe('AttendanceMarkingTable — class is over (unmarkedAsAbsent)', () => {
+    it('default (prop off) still shows Unmarked for someone not marked', async () => {
+        renderTable();
+        await screen.findByText('Guest School');
+        expect(screen.getByText('summary.unmarked')).toBeInTheDocument();
+        const asha = screen.getByText('Asha Learner').closest('tr')!;
+        expect(within(asha).getByText('status.unmarked')).toBeInTheDocument();
+    });
+
+    it('shows and exports someone not marked as Absent, with no Unmarked anywhere', async () => {
+        renderTable(undefined, { unmarkedAsAbsent: true });
+        await screen.findByText('Guest School');
+        expect(screen.queryByText('summary.unmarked')).toBeNull();
+        expect(screen.queryByText('status.unmarked')).toBeNull();
+        // Nothing to save just by opening the report.
+        expect(screen.queryByRole('button', { name: 'saveAttendance' })).toBeNull();
+
+        exportCsv();
+        const rows = lastCsvRows();
+        expect(rows.find((r) => r['csv.name'] === 'Asha Learner')!['csv.status']).toBe('status.absent');
+        expect(rows.find((r) => r['csv.name'] === 'Gopal Guest')!['csv.status']).toBe('status.present');
+    });
+
+    it('P / A is a two-way choice: A on an absent row changes nothing, P marks present and saves', async () => {
+        renderTable(undefined, { unmarkedAsAbsent: true });
+        await screen.findByText('Guest School');
+        const asha = screen.getByText('Asha Learner').closest('tr')!;
+        fireEvent.click(within(asha).getByRole('button', { name: /A/ }));
+        expect(screen.queryByRole('button', { name: 'saveAttendance' })).toBeNull();
+
+        fireEvent.click(within(asha).getByRole('button', { name: /P/ }));
+        fireEvent.click(within(asha).getByRole('button', { name: /P/ })); // stays present
+        fireEvent.click(screen.getByRole('button', { name: 'saveAttendance' }));
+        await waitFor(() => expect(adminMarkAttendance).toHaveBeenCalledTimes(1));
+        expect(vi.mocked(adminMarkAttendance).mock.calls[0]![0].entries).toEqual([
+            { userSourceId: 'u1', userSourceType: 'USER', status: 'PRESENT' },
+        ]);
+    });
+
+    it('un-marking a present learner turns them Absent (saved as ABSENT, never UNMARKED)', async () => {
+        renderTable(undefined, { unmarkedAsAbsent: true });
+        await screen.findByText('Guest School');
+        const gopal = screen.getByText('Gopal Guest').closest('tr')!;
+        fireEvent.click(within(gopal).getByRole('button', { name: /P/ })); // stays present
+        expect(screen.queryByRole('button', { name: 'saveAttendance' })).toBeNull();
+        fireEvent.click(within(gopal).getByRole('button', { name: /A/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'saveAttendance' }));
+        await waitFor(() => expect(adminMarkAttendance).toHaveBeenCalledTimes(1));
+        expect(vi.mocked(adminMarkAttendance).mock.calls[0]![0].entries).toEqual([
+            { userSourceId: 'g1', userSourceType: 'EXTERNAL_USER', status: 'ABSENT' },
+        ]);
+    });
+});

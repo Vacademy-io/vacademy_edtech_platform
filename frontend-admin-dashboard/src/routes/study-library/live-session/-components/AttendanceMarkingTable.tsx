@@ -84,6 +84,12 @@ interface AttendanceMarkingTableProps {
      * Report dialog's own CSV button) downloads exactly the columns picked here.
      */
     exportCsvRef?: MutableRefObject<(() => void) | null>;
+    /**
+     * For a class that is over: anyone not marked PRESENT shows (and exports) as Absent, and
+     * P / A are a plain two-way choice. Off by default, so upcoming / live classes still show
+     * Unmarked. Display only — nothing is saved until the admin changes a mark.
+     */
+    unmarkedAsAbsent?: boolean;
 }
 
 type SortField = 'status' | 'duration' | 'activePoints' | 'activeness';
@@ -279,6 +285,7 @@ export function AttendanceMarkingTable({
     packageSessionDetails,
     onSaved,
     exportCsvRef,
+    unmarkedAsAbsent = false,
 }: AttendanceMarkingTableProps) {
     const { t } = useTranslation('studyLibraryLiveSessionAttendanceMarkingTable');
     const [statusOverrides, setStatusOverrides] = useState<Record<string, string>>({});
@@ -452,9 +459,9 @@ export function AttendanceMarkingTable({
             const raw = student.attendanceStatus?.toUpperCase();
             if (raw === 'PRESENT') return 'PRESENT';
             if (raw === 'ABSENT') return 'ABSENT';
-            return 'UNMARKED';
+            return unmarkedAsAbsent ? 'ABSENT' : 'UNMARKED';
         },
-        []
+        [unmarkedAsAbsent]
     );
 
     const getStatus = useCallback(
@@ -673,7 +680,12 @@ export function AttendanceMarkingTable({
                     <div className="flex items-center gap-1">
                         <button
                             type="button"
-                            onClick={() => setStudentStatus(student, status === 'PRESENT' ? 'UNMARKED' : 'PRESENT')}
+                            onClick={() =>
+                                setStudentStatus(
+                                    student,
+                                    status === 'PRESENT' && !unmarkedAsAbsent ? 'UNMARKED' : 'PRESENT'
+                                )
+                            }
                             className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
                                 status === 'PRESENT'
                                     ? 'bg-green-100 text-green-700 hover:bg-green-200'
@@ -685,7 +697,12 @@ export function AttendanceMarkingTable({
                         </button>
                         <button
                             type="button"
-                            onClick={() => setStudentStatus(student, status === 'ABSENT' ? 'UNMARKED' : 'ABSENT')}
+                            onClick={() =>
+                                setStudentStatus(
+                                    student,
+                                    status === 'ABSENT' && !unmarkedAsAbsent ? 'UNMARKED' : 'ABSENT'
+                                )
+                            }
                             className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
                                 status === 'ABSENT'
                                     ? 'bg-red-100 text-red-700 hover:bg-red-200'
@@ -948,6 +965,7 @@ export function AttendanceMarkingTable({
     }, [
         t,
         setStudentStatus,
+        unmarkedAsAbsent,
         courseValue,
         learnerSysData,
         customFieldColumns,
@@ -1083,10 +1101,12 @@ export function AttendanceMarkingTable({
                         <span className="h-2 w-2 rounded-full bg-red-500" />
                         {t('summary.absent', { count: absentCount })}
                     </span>
-                    <span className="flex items-center gap-1 text-gray-400">
-                        <span className="h-2 w-2 rounded-full bg-gray-300" />
-                        {t('summary.unmarked', { count: unmarkedCount })}
-                    </span>
+                    {!unmarkedAsAbsent && (
+                        <span className="flex items-center gap-1 text-gray-400">
+                            <span className="h-2 w-2 rounded-full bg-gray-300" />
+                            {t('summary.unmarked', { count: unmarkedCount })}
+                        </span>
+                    )}
                     <span className="text-gray-500">{t('summary.total', { count: data.length })}</span>
                 </div>
                 <div className="flex items-center gap-2">
