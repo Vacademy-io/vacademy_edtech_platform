@@ -54,6 +54,7 @@ import { isMissingPage, type Lookup, type SitePage } from "../src/routes/$tagNam
 import { IMAGE_SIZES } from "../src/routes/$tagName/-components/commerce/logic/media";
 import { isCommerceReservedSegment } from "../src/routes/$tagName/-components/commerce/routes";
 import { isHiddenFromSearch, staticSiteOf, staticTarget, type StaticTarget } from "../src/lib/static-site";
+import { composePrint, printedPageUrl, readPrint, type PrintedPage } from "../src/lib/site-print";
 import type { Category, ProductDetail, ProductList } from "../src/routes/$tagName/-components/commerce/api/types";
 
 // Search Console's URL-inspection and site-verification fetchers do not call
@@ -1716,6 +1717,44 @@ export const onRequest: PagesFunction = async (context) => {
   return hidden;
 };
 
+// ── Printed pages (src/lib/site-print.ts) ───────────────────────────────────
+
+/** Past this the page is drawn by the app instead. */
+const PRINT_DEADLINE_MS = 1500;
+
+async function fetchPrint(url: URL): Promise<PrintedPage | null> {
+  const file = printedPageUrl(url);
+  if (!file) return null;
+  try {
+    const res = await fetch(file, {
+      signal: AbortSignal.timeout(PRINT_DEADLINE_MS),
+      cf: { cacheTtl: 60, cacheEverything: true },
+    } as RequestInit);
+    return res.ok ? readPrint(await res.json()) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The app's page with the printed one in it, or null when there is none. */
+async function withPrint(page: Response, print: PrintedPage | null, forCrawler: boolean): Promise<Response | null> {
+  if (!print || page.status !== 200 || !(page.headers.get("content-type") || "").includes("text/html")) return null;
+  const html = composePrint(await page.clone().text(), print, forCrawler);
+  if (!html) return null;
+  const headers = new Headers(page.headers);
+  // index.html's validators would let a later visit be answered 304 from this copy.
+  for (const name of ["content-length", "content-encoding", "etag", "last-modified"]) headers.delete(name);
+  return new Response(html, { status: 200, headers });
+}
+
+/** index.html whole: a 304 would leave the browser on the copy it already has. */
+function wholePage(request: Request): Request {
+  const headers = new Headers(request.headers);
+  headers.delete("if-none-match");
+  headers.delete("if-modified-since");
+  return new Request(request.url, { headers });
+}
+
 const answer: PagesFunction = async (context) => {
   // An uncaught fault or a CPU-limit kill in this worker serves the static asset instead of
   // an error page. (Absent in tests and in older runtimes, hence the guard.)
@@ -1775,9 +1814,14 @@ const answer: PagesFunction = async (context) => {
   }
 
   const siteSegs = websiteSegments(request, url);
+  const print = request.method === "GET" && siteSegs ? await fetchPrint(url) : null;
 
   // Only intercept for crawlers
   if (!CRAWLER_UA_REGEX.test(ua)) {
+    if (print) {
+      const page = await context.next(wholePage(request));
+      return (await withPrint(page, print, false)) ?? page;
+    }
     if (request.method === "GET" && AUDIENCE_FORM_PATH.test(url.pathname)) {
       return serveAudienceFormShell(context, url);
     }
@@ -2017,9 +2061,11 @@ const answer: PagesFunction = async (context) => {
   headers.delete("content-length");
   headers.delete("content-encoding");
 
-  return new Response(html, {
+  const page = new Response(html, {
     status: response.status,
     statusText: response.statusText,
     headers,
   });
+  // Crawlers run no script: with a printed page they read its text too.
+  return (await withPrint(page, print, true)) ?? page;
 };

@@ -21,6 +21,8 @@
  * only that one off.
  */
 
+import { isTakingOverPrint } from '@/lib/site-print';
+
 export const HTML_PAGE_EFFECTS = [
     'preloader',
     'heroText',
@@ -599,8 +601,10 @@ const EFFECTS: Record<HtmlPageEffect, (ctx: Ctx) => void | Promise<void>> = {
  * Returns a function that undoes all of it (listeners, observers, the 3D scene,
  * host classes). Call it before the root is re-rendered or the page unmounts.
  */
-export const runHtmlPageEffects = (host: HTMLElement, names: HtmlPageEffect[]): Dispose => {
+export const runHtmlPageEffects = (host: HTMLElement, wanted: HtmlPageEffect[]): Dispose => {
     const root = host.shadowRoot;
+    // The visitor is already reading this page (src/lib/site-print.ts): no curtain, no headline sliding in.
+    const names = isTakingOverPrint() ? wanted.filter((n) => n !== 'preloader' && n !== 'heroText') : wanted;
     if (!root || !names.length) return () => {};
     const conn = (navigator as any).connection as { saveData?: boolean } | undefined;
     const lowMemory = typeof (navigator as any).deviceMemory === 'number' && (navigator as any).deviceMemory < 2;
