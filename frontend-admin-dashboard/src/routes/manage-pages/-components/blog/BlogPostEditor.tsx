@@ -1144,8 +1144,10 @@ export const BlogPostEditor = ({ postId, onBack, onCreated, onDirtyChange }: Blo
                             </div>
                         ) : (
                             <div className="flex flex-1 flex-col">
-                                {/* Grows with the column (the meta rail sets the row height), never below a token height. */}
-                                <div className="min-h-96 flex-1 bg-neutral-900">
+                                {/* Fixed to the screen, not the row: the meta rail makes the row ~2000px tall, so a
+                                    stretched editor ran past the dialog's bottom edge and a long paste looked cut off
+                                    (the code scrolls inside, and the editor eats the wheel so the dialog can't). */}
+                                <div className="h-code-editor min-h-96 bg-neutral-900">
                                     <MonacoHtmlEditor value={form.contentHtml} onChange={(html) => set('contentHtml', html)} />
                                 </div>
                                 <p className="border-t border-neutral-200 px-3 py-2 text-caption text-neutral-500">
