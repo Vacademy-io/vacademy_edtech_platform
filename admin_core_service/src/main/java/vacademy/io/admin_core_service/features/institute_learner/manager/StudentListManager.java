@@ -57,6 +57,7 @@ import java.time.LocalDate;
 import java.sql.Statement;
 import java.util.*;
 import java.util.function.BinaryOperator;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -801,20 +802,38 @@ public class StudentListManager {
         // enrollment in some other batch. The slim query intentionally joins ALL of
         // a user's ssigm rows (so allPackageSessionIds below can fan out for side-view
         // tabs), so we pick the matching row here at the collapse step.
+        //
+        // The same holds for a status filter: the slim query sorts ACTIVE rows first, so on
+        // Enroll Requests (statuses INVITED / PENDING_FOR_APPROVAL) a learner already ACTIVE
+        // in another course surfaced that ACTIVE row. Its destination_package_session_id is
+        // null, so Accept sent [null] and approved nothing. A row matching every given filter
+        // (the row the id query matched) now wins; without one, the batch rule below applies
+        // as before, and without any filter the first row wins as before.
         Set<String> filterPsIds = studentListFilter.getPackageSessionIds() == null
                 ? Collections.emptySet()
                 : new HashSet<>(studentListFilter.getPackageSessionIds());
-        BinaryOperator<StudentListV2Projection> pickWinner = filterPsIds.isEmpty()
-                ? (existing, incoming) -> existing
-                : (existing, incoming) -> {
-                    if (existing.getPackageSessionId() != null && filterPsIds.contains(existing.getPackageSessionId())) {
-                        return existing;
-                    }
-                    if (incoming.getPackageSessionId() != null && filterPsIds.contains(incoming.getPackageSessionId())) {
-                        return incoming;
-                    }
-                    return existing;
-                };
+        Set<String> filterStatuses = studentListFilter.getStatuses() == null
+                ? Collections.emptySet()
+                : new HashSet<>(studentListFilter.getStatuses());
+        Predicate<StudentListV2Projection> inFilteredBatch = p -> filterPsIds.isEmpty()
+                || (p.getPackageSessionId() != null && filterPsIds.contains(p.getPackageSessionId()));
+        Predicate<StudentListV2Projection> inFilteredStatus = p -> filterStatuses.isEmpty()
+                || (p.getStatus() != null && filterStatuses.contains(p.getStatus()));
+        BinaryOperator<StudentListV2Projection> pickWinner = (existing, incoming) -> {
+            if (inFilteredBatch.test(existing) && inFilteredStatus.test(existing)) {
+                return existing;
+            }
+            if (inFilteredBatch.test(incoming) && inFilteredStatus.test(incoming)) {
+                return incoming;
+            }
+            if (inFilteredBatch.test(existing)) {
+                return existing;
+            }
+            if (inFilteredBatch.test(incoming)) {
+                return incoming;
+            }
+            return existing;
+        };
         Map<String, StudentListV2Projection> projMap = projections.stream()
                 .filter(p -> p.getUserId() != null)
                 .collect(Collectors.toMap(StudentListV2Projection::getUserId, p -> p, pickWinner, LinkedHashMap::new));
