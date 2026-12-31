@@ -75,6 +75,10 @@ public class SelfSignupManager {
     public String requestOtp(SelfSignupOtpRequest request, String ip) {
         ProductConfigDTO product = requireProduct(request.getProduct());
         String email = requireEmail(request.getEmail());
+        // The demo refuses these addresses at the end anyway: say so before a code is mailed.
+        if (Boolean.TRUE.equals(request.getDemo())) {
+            assertDemoEmailAllowed(email);
+        }
         rateLimiter.checkOtp(email, ip);
         assertEmailIsFree(email);
         notificationService.sendOtp(EmailOTPRequest.builder()

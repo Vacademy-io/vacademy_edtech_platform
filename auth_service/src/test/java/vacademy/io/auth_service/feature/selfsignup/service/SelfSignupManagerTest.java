@@ -301,6 +301,28 @@ class SelfSignupManagerTest {
     }
 
     @Test
+    void aDemoCodeIsNotSentToAnAddressTheDemoRefuses() {
+        SelfSignupOtpRequest plus = new SelfSignupOtpRequest();
+        plus.setProduct("evalezy");
+        plus.setEmail("asha+2@gmail.com");
+        plus.setDemo(true);
+        assertThrows(VacademyException.class, () -> manager.requestOtp(plus, "1.1.1.1"));
+        SelfSignupOtpRequest throwaway = new SelfSignupOtpRequest();
+        throwaway.setProduct("evalezy");
+        throwaway.setEmail("asha@mailinator.com");
+        throwaway.setDemo(true);
+        assertThrows(VacademyException.class, () -> manager.requestOtp(throwaway, "1.1.1.1"));
+        verify(notificationService, never()).sendOtp(any(), anyString());
+
+        // The full sign-up keeps allowing a "+tag" address, as before.
+        SelfSignupOtpRequest trial = new SelfSignupOtpRequest();
+        trial.setProduct("evalezy");
+        trial.setEmail("asha+2@gmail.com");
+        manager.requestOtp(trial, "1.1.1.1");
+        verify(notificationService).sendOtp(any(), anyString());
+    }
+
+    @Test
     void demoOpensATrialWorkspaceTaggedForTheDemoCreditAmount() {
         JwtResponseDto tokens = manager.demoSignup(demo(" Asha@School.in "), "1.1.1.1");
         assertEquals("a", tokens.getAccessToken());
