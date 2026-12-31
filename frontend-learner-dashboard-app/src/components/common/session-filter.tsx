@@ -232,7 +232,8 @@ export function SessionFilter({
                     <div className="p-3 pb-2.5 space-y-2">
                         <p className="text-3xs font-bold uppercase tracking-wide-08 text-neutral-400 dark:text-neutral-500 px-0.5">
                             {t("sessionFilter.showSessionsInNext", {
-                                sessions: getTerminologyPlural(ContentTerms.Session, SystemTerms.Session),
+                                // The classes being filtered, never the word for an academic session.
+                                sessions: getTerminologyPlural(ContentTerms.LiveSession, SystemTerms.Session),
                             })}
                         </p>
                         <div className="flex flex-wrap gap-1.5">
