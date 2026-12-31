@@ -383,11 +383,27 @@ def live_runs(runs: List[Dict[str, Any]], posts: Dict[str, Dict[str, Any]],
 
 
 TRAFFIC_DAYS = 30
+# the periods the Results card offers (days)
+TRAFFIC_PERIODS = (7, 30, 90, 365)
 
 
-def with_traffic(agent: Dict[str, Any], runs: List[Dict[str, Any]], traffic: Dict[str, Any]) -> Dict[str, Any]:
-    """The readers the engine's posts brought in the last TRAFFIC_DAYS days: each run gets its post's
-    numbers (run["traffic"]), and the page gets the totals, the busiest posts and readers per day.
+def traffic_posts(runs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The engine's posts the Results card can be filtered to: published ones, newest first."""
+    out, seen = [], set()
+    for r in runs:
+        pid = r.get("post_id")
+        if pid and pid not in seen and r.get("post_status") == "published":
+            seen.add(pid)
+            out.append({"post_id": pid, "title": r.get("post_title") or r.get("topic_title")})
+    return out
+
+
+def with_traffic(agent: Dict[str, Any], runs: List[Dict[str, Any]], traffic: Dict[str, Any],
+                 days: int = TRAFFIC_DAYS, post_id: Optional[str] = None,
+                 previous: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """The readers the engine's posts brought in the last `days` days (one post when post_id is set):
+    each run gets its post's numbers (run["traffic"]), and the page gets the totals, the busiest posts,
+    readers per day, the same totals for the `days` before (previous) and the posts it can filter to.
     Google Search clicks and impressions are added per post when Search Console is connected."""
     from . import search_console
 
@@ -396,7 +412,7 @@ def with_traffic(agent: Dict[str, Any], runs: List[Dict[str, Any]], traffic: Dic
     posts, seen = [], set()
     for r in runs:
         pid = r.get("post_id")
-        if not pid or pid in seen:
+        if not pid or pid in seen or (post_id and pid != post_id):
             continue
         seen.add(pid)
         t = dict(per.get(pid) or {"visitors": 0, "views": 0, "from_search": 0, "visitors_7d": 0})
@@ -408,8 +424,17 @@ def with_traffic(agent: Dict[str, Any], runs: List[Dict[str, Any]], traffic: Dic
             posts.append({"post_id": pid, "title": r.get("post_title") or r.get("topic_title"),
                           "url": r.get("post_url"), "published": r.get("post_status") == "published", **t})
     live = [p for p in posts if p["published"]]
+    prev = None
+    if previous is not None:
+        ids = {p["post_id"] for p in posts}
+        rows = [v for k, v in (previous.get("posts") or {}).items() if k in ids]
+        prev = {"visitors": sum(int(v.get("visitors") or 0) for v in rows),
+                "from_search": sum(int(v.get("from_search") or 0) for v in rows)}
     return {
-        "days": TRAFFIC_DAYS,
+        "days": days,
+        "post_id": post_id,
+        "previous": prev,
+        "posts": traffic_posts(runs),
         "posts_live": len(live),
         "visitors": sum(p["visitors"] for p in posts),
         "views": sum(p["views"] for p in posts),

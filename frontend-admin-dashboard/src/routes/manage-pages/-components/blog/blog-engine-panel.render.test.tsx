@@ -97,6 +97,8 @@ const saveEngine = vi.fn<(...args: [unknown]) => Promise<typeof state>>(() =>
 const runEngine = vi.fn(() => Promise.resolve());
 vi.mock('../../-services/blog-topics-api', () => ({
     getEngine: vi.fn(),
+    getEngineTraffic: vi.fn(),
+    TRAFFIC_PERIODS: [7, 30, 90, 365],
     saveEngine: (s: unknown) => saveEngine(s),
     runEngine: () => runEngine(),
     apiError: () => ({}),

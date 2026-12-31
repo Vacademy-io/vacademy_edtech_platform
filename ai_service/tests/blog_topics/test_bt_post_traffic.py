@@ -48,3 +48,19 @@ def test_google_search_per_post_when_search_console_is_connected():
     out = engine.with_traffic(agent, runs, TRAFFIC)
     assert runs[0]["traffic"]["google"]["clicks"] == 32
     assert out["google_clicks"] == 32 and out["google_impressions"] == 1000
+
+
+def test_results_for_one_post_compare_with_the_period_before():
+    runs = _runs()
+    before = {"posts": {"p1": {"visitors": 60, "from_search": 20}, "p3": {"visitors": 9, "from_search": 9}}}
+    out = engine.with_traffic({"id": "a1", "cursor_json": {}}, runs, TRAFFIC, days=7, post_id="p1", previous=before)
+    assert out["days"] == 7 and out["post_id"] == "p1"
+    assert out["visitors"] == 120 and [p["post_id"] for p in out["top"]] == ["p1"]
+    assert out["previous"] == {"visitors": 60, "from_search": 20}  # only that post's period before
+    # the filter offers every published post, not only the filtered one
+    assert [p["post_id"] for p in out["posts"]] == ["p1", "p3"]
+
+
+def test_results_without_the_period_before_say_so():
+    out = engine.with_traffic({"id": "a1", "cursor_json": {}}, _runs(), TRAFFIC)
+    assert out["previous"] is None and out["days"] == engine.TRAFFIC_DAYS
