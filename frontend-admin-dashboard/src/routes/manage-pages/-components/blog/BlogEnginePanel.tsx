@@ -369,7 +369,7 @@ export const BlogEnginePanel = ({
                 )}
             </div>
 
-            {state.traffic && <TrafficCard traffic={state.traffic} isWebsite={!!engineId} />}
+            {state.traffic && <TrafficCard traffic={state.traffic} isWebsite={!!engineId} engineId={engineId} />}
 
             {afterResults}
 

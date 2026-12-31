@@ -865,14 +865,16 @@ def topic_signals(db: Session, topic_id: str, limit: int = 80) -> List[Dict[str,
     """), {"t": topic_id, "n": int(limit)}).mappings())
 
 
-def post_traffic(db: Session, institute_id: str, post_ids: Sequence[str], days: int = 30) -> Dict[str, Any]:
-    """Readers of these posts in the last `days` days, counted by the pages that show them
-    (catalogue_blog_post_visit, admin_core V861): {"posts": {post_id: {visitors, views, from_search,
-    visitors_7d}}, "daily": [{day, visitors}]}. Empty until that table exists."""
+def post_traffic(db: Session, institute_id: str, post_ids: Sequence[str], days: int = 30,
+                 before: int = 0) -> Dict[str, Any]:
+    """Readers of these posts in the `days` days ending `before` days ago (0 = up to today), counted
+    by the pages that show them (catalogue_blog_post_visit, admin_core V861): {"posts": {post_id:
+    {visitors, views, from_search, visitors_7d}}, "daily": [{day, visitors}]}. Empty until that table
+    exists."""
     ids = [p for p in dict.fromkeys(post_ids) if p]
     if not ids or not db.execute(text("SELECT to_regclass('catalogue_blog_post_visit') IS NOT NULL")).scalar():
         return {"posts": {}, "daily": []}
-    params = {"i": institute_id, "ids": ids, "d": int(days)}
+    params = {"i": institute_id, "ids": ids, "d": int(days) + int(before), "b": int(before)}
     rows = _rows(db.execute(text("""
         SELECT v.post_id, COUNT(*) AS visitors, SUM(v.views) AS views,
                COUNT(*) FILTER (WHERE v.from_search) AS from_search,
@@ -880,6 +882,7 @@ def post_traffic(db: Session, institute_id: str, post_ids: Sequence[str], days: 
           FROM catalogue_blog_post_visit v
           JOIN catalogue_blog_post p ON p.id = v.post_id AND p.institute_id = :i
          WHERE v.post_id = ANY(CAST(:ids AS VARCHAR[])) AND v.day > CURRENT_DATE - CAST(:d AS integer)
+           AND v.day <= CURRENT_DATE - CAST(:b AS integer)
          GROUP BY v.post_id
     """), params).mappings())
     daily = _rows(db.execute(text("""
@@ -887,6 +890,7 @@ def post_traffic(db: Session, institute_id: str, post_ids: Sequence[str], days: 
           FROM catalogue_blog_post_visit v
           JOIN catalogue_blog_post p ON p.id = v.post_id AND p.institute_id = :i
          WHERE v.post_id = ANY(CAST(:ids AS VARCHAR[])) AND v.day > CURRENT_DATE - CAST(:d AS integer)
+           AND v.day <= CURRENT_DATE - CAST(:b AS integer)
          GROUP BY v.day ORDER BY v.day
     """), params).mappings())
     return {"posts": {r["post_id"]: {k: int(r[k] or 0) for k in ("visitors", "views", "from_search", "visitors_7d")}

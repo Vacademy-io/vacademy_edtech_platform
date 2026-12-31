@@ -1,8 +1,19 @@
-import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render as rtlRender, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { TrafficCard } from './TrafficCard';
+import { changeText, summaryText, TrafficCard } from './TrafficCard';
 import type { EngineTraffic } from '../../-services/blog-topics-api';
+
+const getEngineTraffic = vi.hoisted(() => vi.fn());
+vi.mock('../../-services/blog-topics-api', () => ({
+    TRAFFIC_PERIODS: [7, 30, 90, 365],
+    getEngineTraffic: (...a: unknown[]) => getEngineTraffic(...a),
+}));
+
+const render = (ui: ReactElement) =>
+    rtlRender(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
 
 const today = format(new Date(), 'yyyy-MM-dd');
 const traffic = (over: Partial<EngineTraffic> = {}): EngineTraffic => ({
@@ -83,5 +94,41 @@ describe('TrafficCard', () => {
             />
         );
         expect(screen.getByText(/check that your website added the reader counter/)).toBeTruthy();
+    });
+
+    it('shows another period from the server, compared with the period before', async () => {
+        getEngineTraffic.mockResolvedValue(
+            traffic({ days: 7, visitors: 9, from_search: 3, previous: { visitors: 6, from_search: 1 } })
+        );
+        render(<TrafficCard traffic={traffic()} isWebsite engineId="e1" />);
+        fireEvent.click(screen.getByRole('button', { name: '7 days' }));
+        await waitFor(() => expect(screen.getByText('Readers · last 7 days')).toBeTruthy());
+        expect(getEngineTraffic).toHaveBeenCalledWith('e1', 7, null);
+        expect(screen.getByText('up 50% on the 7 days before (6)')).toBeTruthy();
+    });
+
+    it('says in words what the numbers mean', () => {
+        const t = traffic({ visitors: 3, from_search: 1, previous: { visitors: 0, from_search: 0 } });
+        expect(summaryText(t, null)).toBe(
+            'Your posts brought 3 readers in the last 30 days, none in the 30 days before. ' +
+                '1 came from Google and other search engines (33%), the readers SEO brings.'
+        );
+        expect(summaryText(traffic({ visitors: 2, from_search: 0 }), 'Gradescope cost')).toMatch(
+            /^“Gradescope cost” brought 2 readers in the last 30 days\. None came from Google yet/
+        );
+        expect(changeText(4, 8, 90)).toBe('down 50% on the 90 days before (8)');
+        expect(changeText(4, undefined, 30)).toBeNull();
+    });
+
+    it('shows a long post title on two lines, and in full on hover', () => {
+        const long = 'CSJMU’s AI Answer Sheet Evaluation Trial: what universities should check before a pilot';
+        render(
+            <TrafficCard
+                traffic={traffic({ top: [{ post_id: 'p1', title: long, url: null, visitors: 4, views: 4, from_search: 1, visitors_7d: 4 }] })}
+                isWebsite
+            />
+        );
+        const cell = screen.getAllByText(long).find((el) => el.className.includes('line-clamp-2'));
+        expect(cell).toBeTruthy();
     });
 });

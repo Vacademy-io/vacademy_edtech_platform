@@ -670,7 +670,28 @@ export interface EngineTraffic {
     google_impressions: number | null;
     top: (PostTraffic & { post_id: string; title: string | null; url: string | null })[];
     daily: { day: string; visitors: number }[];
+    /** the one post these results are for; null = all the engine's posts */
+    post_id?: string | null;
+    /** the same totals for the period just before; null = not worked out */
+    previous?: { visitors: number; from_search: number } | null;
+    /** the published posts the results can be filtered to */
+    posts?: { post_id: string; title: string | null }[];
 }
+
+/** The periods the Results card offers, in days. */
+export const TRAFFIC_PERIODS = [7, 30, 90, 365] as const;
+
+/** Results for another period, or for one post. */
+export const getEngineTraffic = async (
+    engineId: string | null,
+    days: number,
+    postId: string | null
+): Promise<EngineTraffic> => {
+    const res = await authenticatedAxiosInstance.get(`${BLOG_TOPICS_BASE}/engine/traffic`, {
+        params: { days, ...(engineId ? { engine_id: engineId } : {}), ...(postId ? { post_id: postId } : {}) },
+    });
+    return res.data;
+};
 
 /** One of the next topics, picked ahead: written at planned_for unless someone changes it. */
 export interface QueuedTopic {

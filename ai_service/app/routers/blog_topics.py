@@ -400,11 +400,13 @@ async def _engine_state(s: Staff, engine_id: Optional[str] = None) -> Dict[str, 
             posts = store.post_states(db, s.institute_id, [r.get("post_id") for r in runs])
             site = (store.destination_sites(db, s.institute_id, agent["destination_id"], active_only=False)
                     if agent.get("destination_id") else [])
-            traffic = store.post_traffic(db, s.institute_id, [r.get("post_id") for r in runs], engine.TRAFFIC_DAYS)
-            return job, posts, (site[0]["blog_url"] if site else None), traffic
-    job, posts, blog_url, traffic = await asyncio.to_thread(load)
+            ids = [r.get("post_id") for r in runs]
+            traffic = store.post_traffic(db, s.institute_id, ids, engine.TRAFFIC_DAYS)
+            before = store.post_traffic(db, s.institute_id, ids, engine.TRAFFIC_DAYS, before=engine.TRAFFIC_DAYS)
+            return job, posts, (site[0]["blog_url"] if site else None), traffic, before
+    job, posts, blog_url, traffic, before = await asyncio.to_thread(load)
     live = engine.live_runs(runs, posts, blog_url)
-    results = engine.with_traffic(agent, live, traffic)  # adds each run's numbers too
+    results = engine.with_traffic(agent, live, traffic, previous=before)  # adds each run's numbers too
     return {**_engine_view(agent, job, live), "engine": _engine_summary(agent), "traffic": results,
             "site": site_learn.summary(agent),
             "search_console": search_console.summary(agent) if agent.get("destination_id") else None,
@@ -414,6 +416,34 @@ async def _engine_state(s: Staff, engine_id: Optional[str] = None) -> Dict[str, 
 @router.get("/engine")
 async def get_engine(engine_id: Optional[str] = Query(None, max_length=64), s: Staff = Depends(staff)):
     return await _engine_state(s, engine_id)
+
+
+@router.get("/engine/traffic")
+async def get_engine_traffic(engine_id: Optional[str] = Query(None, max_length=64),
+                             days: int = Query(engine.TRAFFIC_DAYS, ge=1, le=366),
+                             post_id: Optional[str] = Query(None, max_length=64),
+                             s: Staff = Depends(staff)):
+    """Results for another period (7, 30, 90 or 365 days) or one post: readers, from search, page
+    opens, readers per day, the busiest posts and the same totals for the period before."""
+    if days not in engine.TRAFFIC_PERIODS:
+        raise _err(422, "bad_period", f"The period is one of {', '.join(map(str, engine.TRAFFIC_PERIODS))} days.")
+    agent = await _ready_agent(s, engine_id)
+    runs = engine.state_of(agent).get("runs") or []
+
+    def load():
+        with btdb.session() as db:
+            ids = [r.get("post_id") for r in runs]
+            posts = store.post_states(db, s.institute_id, ids)
+            site = (store.destination_sites(db, s.institute_id, agent["destination_id"], active_only=False)
+                    if agent.get("destination_id") else [])
+            now = store.post_traffic(db, s.institute_id, ids, days)
+            before = store.post_traffic(db, s.institute_id, ids, days, before=days)
+            return posts, (site[0]["blog_url"] if site else None), now, before
+    posts, blog_url, now, before = await asyncio.to_thread(load)
+    live = engine.live_runs(runs, posts, blog_url)
+    if post_id and post_id not in {r.get("post_id") for r in live}:
+        raise _err(404, "not_found", "That post is not one of this engine's posts.")
+    return engine.with_traffic(agent, live, now, days=days, post_id=post_id, previous=before)
 
 
 @router.put("/engine")
