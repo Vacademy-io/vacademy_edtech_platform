@@ -200,7 +200,7 @@
             "byAi": "{{name}} (AI)",
             "byStaff": "{{name}}, your teacher",
             "corrected": "Corrected by {{name}}, your teacher",
-            "first": "The first answer",
+            "first": "The answer you got",
             "from": "From: {{part}}",
             "again": "Still not clear"
         },
@@ -350,7 +350,7 @@
         "ask": {
             "open": "Ask a question",
             "title": "Ask the class a question",
-            "body": "Everyone gets it at the next pause in the lesson.",
+            "body": "Everyone gets it right away, or at the next pause if the AI teacher is speaking.",
             "prompt": "Question",
             "promptPlaceholder": "What do you want to ask?",
             "options": "Answer choices",
@@ -805,6 +805,8 @@
         "micsOff": "इस मीटिंग में विद्यार्थियों के माइक्रोफ़ोन और चैट बंद हैं।",
         "micsHow": "इन्हें कैसे चालू करें",
         "micsSteps": "मीटिंग में लोगों की सूची खोलें और वहाँ गियर (“उपयोगकर्ताओं को प्रबंधित करें”) दबाएँ। “बंद दर्शक” चुनें और विद्यार्थियों को जो इस्तेमाल करने देना है, उसे चालू करें। जो विद्यार्थी बोलना चाहे, वह फिर माइक्रोफ़ोन का बटन दबाए, अपना माइक्रोफ़ोन चुने और “Confirm” दबाए।",
-        "sharingNames": "नाम और नतीजे देखने के लिए अपनी स्क्रीन शेयर करना बंद करें।"
+        "sharingNames": "नाम और नतीजे देखने के लिए अपनी स्क्रीन शेयर करना बंद करें।",
+        "askClass": "Ask the class a question",
+        "settings": "Settings"
     }
 }

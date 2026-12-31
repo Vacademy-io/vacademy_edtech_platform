@@ -200,7 +200,7 @@
             "byAi": "{{name}} (ЖИ)",
             "byStaff": "{{name}}, your teacher",
             "corrected": "Corrected by {{name}}, your teacher",
-            "first": "The first answer",
+            "first": "The answer you got",
             "from": "From: {{part}}",
             "again": "Still not clear"
         },
@@ -350,7 +350,7 @@
         "ask": {
             "open": "Ask a question",
             "title": "Ask the class a question",
-            "body": "Everyone gets it at the next pause in the lesson.",
+            "body": "Everyone gets it right away, or at the next pause if the AI teacher is speaking.",
             "prompt": "Question",
             "promptPlaceholder": "What do you want to ask?",
             "options": "Answer choices",
@@ -805,6 +805,8 @@
         "micsOff": "Бұл кездесуде оқушылардың микрофондары мен чаты өшірулі.",
         "micsHow": "Оларды қалай қосуға болады",
         "micsSteps": "Кездесуде адамдар тізімін ашып, ондағы тісті дөңгелекті («Manage users») басыңыз. «Lock viewers» таңдап, оқушыларға рұқсат етілетінін қосыңыз. Сөйлегісі келген оқушы содан кейін микрофон түймесін басып, микрофонын таңдап, «Confirm» түймесін басады.",
-        "sharingNames": "Аттар мен нәтижелерді көру үшін экраныңызды көрсетуді тоқтатыңыз."
+        "sharingNames": "Аттар мен нәтижелерді көру үшін экраныңызды көрсетуді тоқтатыңыз.",
+        "askClass": "Ask the class a question",
+        "settings": "Settings"
     }
 }

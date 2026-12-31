@@ -200,7 +200,7 @@
             "byAi": "{{name}} (IA)",
             "byStaff": "{{name}}, your teacher",
             "corrected": "Corrected by {{name}}, your teacher",
-            "first": "The first answer",
+            "first": "The answer you got",
             "from": "From: {{part}}",
             "again": "Still not clear"
         },
@@ -350,7 +350,7 @@
         "ask": {
             "open": "Ask a question",
             "title": "Ask the class a question",
-            "body": "Everyone gets it at the next pause in the lesson.",
+            "body": "Everyone gets it right away, or at the next pause if the AI teacher is speaking.",
             "prompt": "Question",
             "promptPlaceholder": "What do you want to ask?",
             "options": "Answer choices",
@@ -805,6 +805,8 @@
         "micsOff": "Los micrófonos y el chat de los alumnos están desactivados en esta reunión.",
         "micsHow": "Cómo activarlos",
         "micsSteps": "En la reunión, abre la lista de personas y pulsa el engranaje («Gestionar usuarios»). Elige «Bloquear espectadores» y activa lo que los alumnos puedan usar. Quien quiera hablar pulsa después el botón del micrófono, elige un micrófono y pulsa «Confirmar».",
-        "sharingNames": "Deja de compartir tu pantalla para ver los nombres y los resultados."
+        "sharingNames": "Deja de compartir tu pantalla para ver los nombres y los resultados.",
+        "askClass": "Ask the class a question",
+        "settings": "Settings"
     }
 }

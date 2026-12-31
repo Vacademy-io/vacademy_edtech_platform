@@ -48,18 +48,21 @@ export function PickedLessons({
     onEdit,
     onRetry,
     retryingId,
+    emptyNote,
 }: {
     lessons: PickedLesson[];
     onChange?: (lessons: PickedLesson[]) => void;
     onEdit?: (lesson: PickedLesson) => void;
     onRetry?: (itemId: string) => void;
     retryingId?: string | null;
+    /** What to say while nothing is picked, where an empty class is fine. */
+    emptyNote?: string;
 }) {
     const { t } = useAiClassText();
     if (lessons.length === 0) {
         return (
             <p className="rounded-md border border-dashed border-neutral-300 p-4 text-body text-neutral-500">
-                {t('form.nothingYet')}
+                {emptyNote ?? t('form.nothingYet')}
             </p>
         );
     }

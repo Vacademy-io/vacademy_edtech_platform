@@ -186,6 +186,7 @@ export function AiClassEditor({ batches, saveError, meeting }: AiClassEditorProp
                     }
                     onRetry={(itemId) => void retry(itemId)}
                     retryingId={retryingId}
+                    emptyNote={meeting === 'TEACHER' ? t('meeting.optional') : undefined}
                 />
                 {errors?.lessons?.message ? (
                     <p role="alert" className="text-caption text-danger-600">
@@ -296,7 +297,7 @@ export function AiClassEditor({ batches, saveError, meeting }: AiClassEditorProp
                     <p className="text-caption text-neutral-500">{t('estimate.title')}</p>
                     <p className="text-subtitle text-neutral-700">
                         {teachableLessons(picks.lessons).length === 0
-                            ? t(meeting === 'TEACHER' ? 'meeting.optional' : 'estimate.none')
+                            ? t(meeting === 'TEACHER' ? 'meeting.nothingToCharge' : 'estimate.none')
                             : t('estimate.about', {
                                   minutes: minutes(estimate.minutes),
                                   credits: credits(estimate.credits),

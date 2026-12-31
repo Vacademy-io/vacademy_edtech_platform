@@ -139,6 +139,8 @@ export class ClassVisit {
   private server: Omit<RoomPass, "token"> | null = null;
   /** Whether this assistant was last live with their camera. */
   private liveCamera = false;
+  /** This page has asked for the class, or had it, since it was opened. */
+  private hadFloor = false;
   /** Turns what this assistant says into text, while they are live and want suggestions. */
   private listener: Pick<Listener, "hear" | "close"> | null = null;
 
@@ -867,6 +869,11 @@ export class ClassVisit {
     if (mine && floor === "asking") {
       this.cancel("floor");
       this.show({ floor: "mine" });
+    } else if (mine && floor === "none" && this.options.meeting && !this.hadFloor) {
+      // In a meeting they speak there, so a page that was opened again took nothing from the class:
+      // it is still theirs. (Handing it back for them would set the AI teacher talking over them.)
+      this.hadFloor = true;
+      this.show({ floor: "mine", floorProblem: null });
     } else if (mine && floor === "none") {
       // The class still names this seat (the page was opened again while speaking), and this device
       // is sending nothing: the room goes back to the AI teacher rather than sit in silence.
@@ -949,6 +956,7 @@ export class ClassVisit {
     if (this.shown.state.speaker && this.shown.state.speaker.identity !== this.myIdentity) return;
     const { meeting } = this.options;
     this.liveCamera = camera && !meeting;
+    this.hadFloor = true;
     this.show({ floor: "asking", floorProblem: null, comesBack: !meeting });
     // In a meeting they speak there: here the AI teacher only stops for them.
     const sending = meeting ? { mic: true, camera: false } : await room.publish({ mic: true, camera });

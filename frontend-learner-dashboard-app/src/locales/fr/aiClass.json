@@ -200,7 +200,7 @@
             "byAi": "{{name}} (IA)",
             "byStaff": "{{name}}, your teacher",
             "corrected": "Corrected by {{name}}, your teacher",
-            "first": "The first answer",
+            "first": "The answer you got",
             "from": "From: {{part}}",
             "again": "Still not clear"
         },
@@ -350,7 +350,7 @@
         "ask": {
             "open": "Ask a question",
             "title": "Ask the class a question",
-            "body": "Everyone gets it at the next pause in the lesson.",
+            "body": "Everyone gets it right away, or at the next pause if the AI teacher is speaking.",
             "prompt": "Question",
             "promptPlaceholder": "What do you want to ask?",
             "options": "Answer choices",
@@ -805,6 +805,8 @@
         "micsOff": "Les micros et le chat des élèves sont désactivés dans cette réunion.",
         "micsHow": "Comment les activer",
         "micsSteps": "Dans la réunion, ouvrez la liste des personnes et appuyez sur la roue dentée (« Gérer les utilisateurs »). Choisissez « Gestion des interactions » et activez ce que les élèves peuvent utiliser. Un élève qui veut parler appuie ensuite sur le bouton du micro, choisit un micro et appuie sur « Confirmer ».",
-        "sharingNames": "Arrêtez de partager votre écran pour voir les noms et les résultats."
+        "sharingNames": "Arrêtez de partager votre écran pour voir les noms et les résultats.",
+        "askClass": "Ask the class a question",
+        "settings": "Settings"
     }
 }

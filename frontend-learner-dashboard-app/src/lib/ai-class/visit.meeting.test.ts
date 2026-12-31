@@ -41,7 +41,7 @@ describe("staff in a class given inside a meeting", () => {
   };
   const control = (over: object = {}) => hear({ type: "control", t: Date.now(), seq: seq++, paused: false, ending: false, ...over });
   const controls = () => sent.flatMap((m) => (m.type === "control" ? [{ ...m, type: undefined }] : []));
-  const comeIn = async (over: object = {}) => {
+  const comeIn = async (over: object = {}, keepSent = false) => {
     visit.start();
     await wait();
     void now().join();
@@ -50,7 +50,7 @@ describe("staff in a class given inside a meeting", () => {
       ...(recording.seats.amit.events.find(([, e]) => (e as { type: string }).type === "snapshot")![1] as object),
       t: Date.now(), server_ms: Date.now(), phase: "teaching", staff: true, assistant: true, seq: seq++, led: true, ...over,
     });
-    sent.length = 0;
+    if (!keepSent) sent.length = 0;
   };
   const listening = () => heard.at(-1) ?? null;
 
@@ -151,6 +151,21 @@ describe("staff in a class given inside a meeting", () => {
     expect(now().assist.floor).toBe("none");
     expect(room.publish).not.toHaveBeenCalled();
     expect(room.shareScreen).not.toHaveBeenCalled();
+  });
+
+  it("keeps the class for whoever took it over when their page is opened again", async () => {
+    // The class still names them (they are speaking in the meeting), and this page has only just come in.
+    await comeIn({ led: false, speaker: { identity: ME, name: "Asha", camera: false } }, true);
+    await wait();
+    expect(now().assist.floor).toBe("mine");
+    expect(controls()).toEqual([]); // nothing is handed back for them
+    now().assist.giveBack();
+    await wait();
+    expect(controls()).toEqual([{ action: "give_back" }]);
+    expect(now().assist.floor).toBe("none"); // and it is not taken again while the class still names them
+    control({ speaker: null });
+    await wait();
+    expect(now().assist.floor).toBe("none");
   });
 
   it("listens only when asked to, while their microphone is on in the meeting, and lets it go the moment it is off", async () => {

@@ -200,7 +200,7 @@
             "byAi": "{{name}} (AI)",
             "byStaff": "{{name}}, your teacher",
             "corrected": "Corrected by {{name}}, your teacher",
-            "first": "The first answer",
+            "first": "The answer you got",
             "from": "From: {{part}}",
             "again": "Still not clear"
         },
@@ -350,7 +350,7 @@
         "ask": {
             "open": "Ask a question",
             "title": "Ask the class a question",
-            "body": "Everyone gets it at the next pause in the lesson.",
+            "body": "Everyone gets it right away, or at the next pause if the AI teacher is speaking.",
             "prompt": "Question",
             "promptPlaceholder": "What do you want to ask?",
             "options": "Answer choices",
@@ -805,6 +805,8 @@
         "micsOff": "ميكروفونات المتعلمين والدردشة متوقفة في هذا الاجتماع.",
         "micsHow": "كيفية تشغيلها",
         "micsSteps": "في الاجتماع، افتح قائمة الأشخاص واضغط على رمز الترس («التحكم في المستخدمين»). اختر «قفل المشاهدين» وشغّل ما يُسمح للمتعلمين باستخدامه. ومن يريد التحدث يضغط بعد ذلك على زر الميكروفون ويختار ميكروفونًا ثم يضغط على «موافقة».",
-        "sharingNames": "أوقف مشاركة شاشتك لترى الأسماء والنتائج."
+        "sharingNames": "أوقف مشاركة شاشتك لترى الأسماء والنتائج.",
+        "askClass": "Ask the class a question",
+        "settings": "Settings"
     }
 }

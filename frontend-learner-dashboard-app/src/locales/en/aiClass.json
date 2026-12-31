@@ -200,7 +200,7 @@
             "byAi": "{{name}} (AI)",
             "byStaff": "{{name}}, your teacher",
             "corrected": "Corrected by {{name}}, your teacher",
-            "first": "The first answer",
+            "first": "The answer you got",
             "from": "From: {{part}}",
             "again": "Still not clear"
         },
@@ -350,7 +350,7 @@
         "ask": {
             "open": "Ask a question",
             "title": "Ask the class a question",
-            "body": "Everyone gets it at the next pause in the lesson.",
+            "body": "Everyone gets it right away, or at the next pause if the AI teacher is speaking.",
             "prompt": "Question",
             "promptPlaceholder": "What do you want to ask?",
             "options": "Answer choices",
@@ -805,6 +805,8 @@
         "micsOff": "Learners' microphones and chat are off in this meeting.",
         "micsHow": "How to turn them on",
         "micsSteps": "In the meeting, open the list of people and press the gear there (“Manage users”). Choose “Lock viewers” and switch on what learners may use. A learner who wants to speak then presses the microphone button, chooses a microphone and presses “Confirm”.",
-        "sharingNames": "Stop sharing your screen to see names and results."
+        "sharingNames": "Stop sharing your screen to see names and results.",
+        "askClass": "Ask the class a question",
+        "settings": "Settings"
     }
 }

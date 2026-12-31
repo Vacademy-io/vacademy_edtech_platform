@@ -586,7 +586,7 @@ def test_voice_is_rationed_for_a_learner_and_for_a_class(world, monkeypatch):
         assert world.as_learner("bela").post(url, files=clip).status_code == 200
     r = world.client.post(url, files=clip)
     assert r.status_code == 429 and r.json()["detail"] == {
-        "reason": "voice_busy", "message": "Voice is busy right now. Please type your answer."}
+        "reason": "voice_busy", "message": "Voice is busy right now. Please type instead."}
     assert len(heard) == 5 and api._stt_used[(cid, "bela")] == 2     # refused for the class's sake: not counted as hers
     clock[0] += 61.0                                                # a minute later the class may speak again
     assert world.client.post(url, files=clip).status_code == 200

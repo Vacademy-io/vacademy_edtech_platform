@@ -100,7 +100,7 @@ _SENTENCES = {
     "started": "This class has already begun, so its lessons can no longer be changed.",
     "not_started": "Voice opens when the class begins.",
     "voice_limit": "You have used all your voice answers for this class. Please type instead.",
-    "voice_busy": "Voice is busy right now. Please type your answer.",
+    "voice_busy": "Voice is busy right now. Please type instead.",
     "not_assigned": "This class has its own assistants, and you are not one of them.",
     "bad_ticket": "This link to the class no longer works. Open the class again from the admin app.",
 }
@@ -1062,7 +1062,7 @@ async def _read_clip(row: Dict[str, Any], caller: Caller, file: UploadFile, *, c
         logger.warning("class stt provider error: status=%s %dB %s", exc.status, len(audio), content_type)
         if exc.completed_seconds > 0:
             await asyncio.to_thread(_used, exc.completed_seconds, 0)
-        raise HTTPException(status_code=502, detail="Voice is not available right now. Please type your answer.")
+        raise HTTPException(status_code=502, detail="Voice is not available right now. Please type instead.")
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001

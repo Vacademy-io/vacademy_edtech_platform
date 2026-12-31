@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowCounterClockwise, ChalkboardTeacher, ChatCircleDots, Check, EyeSlash, HandPalm, Info, Lightbulb, ListNumbers, Microphone, MicrophoneSlash, Pause, Play, PlayCircle, Question, Screencast,
+  ArrowCounterClockwise, CaretDown, CaretUp, ChalkboardTeacher, ChatCircleDots, Check, EyeSlash, GearSix, HandPalm, Info, Lightbulb, ListNumbers, Microphone, MicrophoneSlash, Pause, Play, PlayCircle, Question, Screencast,
   SkipForward, SquaresFour, Stop, UsersThree, VideoCamera, VideoCameraSlash, WarningCircle,
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
@@ -9,6 +9,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
   AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -18,7 +19,7 @@ import type { RosterEvent, RosterPerson } from "@/lib/ai-class/protocol";
 import { cn } from "@/lib/utils";
 
 import { useActiveness } from "./activeness";
-import { PrivateMessages, Questions } from "./AssistQuestions";
+import { PrivateMessages, Questions, WrittenAnswers } from "./AssistQuestions";
 import { DeviceCheck } from "./DeviceCheck";
 import { goLive, startClass } from "./go-live";
 import { LeadCard } from "./LeadCard";
@@ -64,7 +65,8 @@ const ControlNote: React.FC<{ controller: AiClassController; work: DeskWork }> =
   if (note.reason !== null) {
     return <Line tone="problem">{t(REFUSALS.has(note.reason) ? `assist.refused.${note.reason}` : "assist.refused.fallback")}</Line>;
   }
-  return note.action === "ask_now" ? <Line tone="note">{t("assist.ask.taken")}</Line> : null;
+  // Once the question is in front of the class, the class itself says so.
+  return note.action === "ask_now" && controller.state.question === null && controller.state.reveal === null ? <Line tone="note">{t("assist.ask.taken")}</Line> : null;
 };
 
 /** Give one learner a turn to speak aloud. Only somebody who is live can: the learner talks with them. */
@@ -433,6 +435,21 @@ const Part: React.FC<{ icon: React.ReactNode; title: string; children: React.Rea
   </section>
 );
 
+/** A part that stays shut until it is asked for: what is seldom needed, in a panel as narrow as the one beside a meeting. */
+const Folded: React.FC<{ icon: React.ReactNode; title: string; children: React.ReactNode }> = ({ icon, title, children }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <Collapsible open={open} onOpenChange={setOpen} className="border-t border-border pt-2">
+      <CollapsibleTrigger className="flex min-h-11 w-full items-center gap-2 rounded-xl text-start text-body font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
+        {icon}
+        <span className="min-w-0 flex-1">{title}</span>
+        {open ? <CaretUp size={16} className="shrink-0" aria-hidden="true" /> : <CaretDown size={16} className="shrink-0" aria-hidden="true" />}
+      </CollapsibleTrigger>
+      <CollapsibleContent className="flex flex-col gap-3 pb-2 pt-1">{children}</CollapsibleContent>
+    </Collapsible>
+  );
+};
+
 interface AssistantPanelProps {
   controller: AiClassController;
   camera: OwnCamera;
@@ -473,6 +490,15 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ controller, came
     </Part>
   );
   const canJump = desk?.step.can_jump === true && !speaking && !state.paused;
+  // Beside the meeting the panel is narrow: there what they do comes first, and what is set once is folded away.
+  // It is beside it for a class a person teaches, and for hers once somebody has taken it over.
+  const compact = Boolean(meeting) && (led || details?.led === true || assist.floor === "mine");
+  const suggesting = hasSuggestions(controller) && (!compact || assist.suggest.on || assist.suggest.problem !== null || state.suggestions.length > 0);
+  const waiting = desk !== null && desk.questions_waiting > 0 && (
+    <p role="status" className="text-caption text-muted-foreground">
+      {t("assist.ask.waiting", { count: desk.questions_waiting, formattedCount: number(desk.questions_waiting) })}
+    </p>
+  );
 
   if (!state.snapshotSeen) {
     return (
@@ -543,15 +569,24 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ controller, came
       {/* While she is at work for whoever leads, they are live again by themselves: stopping her is the way to speak sooner. */}
       {!meeting && !(led && state.call?.on && assist.comesBack && assist.floor === "none") && <Speak controller={controller} camera={camera} />}
       {meeting && !led && !lobby && <TakeOver controller={controller} />}
+      {compact && !lobby && (
+        <div className="flex flex-col gap-2">
+          <PanelButton type="button" buttonType="secondary" onClick={() => setAsking(true)} className="min-h-11 w-full gap-2">
+            <Question size={18} />
+            {t("meet.askClass")}
+          </PanelButton>
+          {waiting}
+        </div>
+      )}
 
       <Part
         icon={<ChatCircleDots size={18} aria-hidden="true" />}
         title={questions > 0 ? t("assist.doubts.titleCount", { count: questions, formattedCount: number(questions) }) : t("assist.doubts.title")}
       >
-        <Questions controller={controller} work={begun} look={look} teacherName={details?.teacherName ?? state.info?.teacher_name ?? t("assist.lead.title")} />
+        <Questions controller={controller} work={begun} look={look} teacherName={details?.teacherName ?? state.info?.teacher_name ?? t("assist.lead.title")} settings={!compact} />
       </Part>
 
-      {hasSuggestions(controller) && (
+      {suggesting && (
         <Part icon={<Lightbulb size={18} aria-hidden="true" />} title={t("assist.suggest.title")}>
           <Suggestions controller={controller} />
         </Part>
@@ -565,7 +600,8 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ controller, came
 
       {led && lesson}
 
-      {!lobby && (
+      {/* Beside a meeting only while she explains something: that is when skipping and saying it again work. */}
+      {!lobby && !(compact && led && (bare || !canJump)) && (
         <Part icon={<PlayCircle size={18} aria-hidden="true" />} title={t("assist.lesson")}>
           {state.paused && (
             <p role="status" className="text-caption font-semibold text-foreground">
@@ -585,10 +621,12 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ controller, came
                 {t(state.paused ? "assist.resume" : "assist.pause")}
               </PanelButton>
             )}
-            <PanelButton type="button" buttonType="secondary" onClick={() => setAsking(true)} className="min-h-11 min-w-0 flex-auto gap-2">
-              <Question size={18} />
-              {t("assist.ask.open")}
-            </PanelButton>
+            {!compact && (
+              <PanelButton type="button" buttonType="secondary" onClick={() => setAsking(true)} className="min-h-11 min-w-0 flex-auto gap-2">
+                <Question size={18} />
+                {t("assist.ask.open")}
+              </PanelButton>
+            )}
             {!bare && (
               <>
                 <PanelButton type="button" buttonType="secondary" disable={!canJump} onClick={assist.skip} className="min-h-11 min-w-0 flex-auto gap-2">
@@ -603,11 +641,7 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ controller, came
             )}
           </div>
           {!canJump && !bare && <p className="text-caption text-muted-foreground">{t("assist.jumpHint")}</p>}
-          {desk !== null && desk.questions_waiting > 0 && (
-            <p role="status" className="text-caption text-muted-foreground">
-              {t("assist.ask.waiting", { count: desk.questions_waiting, formattedCount: number(desk.questions_waiting) })}
-            </p>
-          )}
+          {!compact && waiting}
           {/* A server that sends the steps also knows how to be led. */}
           {!led && state.outline && (
             <>
@@ -621,11 +655,16 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ controller, came
         </Part>
       )}
 
-      {state.roster && (
+      {state.roster && !compact && (
         <Part icon={<UsersThree size={18} aria-hidden="true" />} title={t("assist.roster.title")}>
           {/* Names with marks: not for everyone who sees this person's shared screen. */}
           {meeting?.sharing ? <p className="text-caption text-foreground">{t("meet.sharingNames")}</p> : <Roster controller={controller} roster={state.roster} />}
         </Part>
+      )}
+      {state.roster && compact && (
+        <Folded icon={<UsersThree size={18} aria-hidden="true" />} title={t("assist.roster.title")}>
+          {meeting?.sharing ? <p className="text-caption text-foreground">{t("meet.sharingNames")}</p> : <Roster controller={controller} roster={state.roster} />}
+        </Folded>
       )}
 
       {!led && lesson}
@@ -653,6 +692,13 @@ export const AssistantPanel: React.FC<AssistantPanelProps> = ({ controller, came
           <p className="text-caption text-muted-foreground">{t("assist.hands.empty")}</p>
         )}
       </Part>}
+
+      {compact && (state.answers?.able === true || (hasSuggestions(controller) && !suggesting)) && (
+        <Folded icon={<GearSix size={18} aria-hidden="true" />} title={t("meet.settings")}>
+          {state.answers?.able === true && <WrittenAnswers controller={controller} mode={state.answers.mode} />}
+          {hasSuggestions(controller) && !suggesting && <Suggestions controller={controller} />}
+        </Folded>
+      )}
 
       <div className="border-t border-border pt-4">
         <PanelButton type="button" buttonType="secondary" onClick={() => setEnding(true)} className="min-h-11 w-full gap-2">

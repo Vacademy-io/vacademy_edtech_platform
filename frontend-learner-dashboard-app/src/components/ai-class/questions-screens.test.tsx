@@ -1706,6 +1706,40 @@ describe("learners' questions on the screen", () => {
       expect(text()).not.toContain(en.assist.answers.unheard);
     });
 
+    it("beside a class a person teaches in a meeting, puts asking the class on top and folds away what is set once", () => {
+      const MEET = { mic: true, sharing: false, visible: true, main: false, lent: false, closable: false, hand: null, backdrop: null };
+      const people = [{ identity: "u_7", name: "Bela Rao", here: true, now: null, hand: false, answered: 2, correct: 1, points: 100 }];
+      const s = state({ ...runs, led: true }, desk(), answers({}), { type: "roster", t: 6_000, here: 1, left: 0, people });
+      const listens = { suggest: { available: true, on: false, problem: null } };
+      panel(s, listens, { meeting: MEET });
+      // First what they do in class...
+      expect(text().indexOf(en.meet.askClass)).toBeLessThan(text().indexOf(en.assist.doubts.title));
+      // ...and nothing that is set once, or seldom looked at, until it is asked for.
+      for (const folded of [en.assist.answers.title, en.assist.suggest.switch, "Bela Rao", en.assist.ask.open]) expect(text()).not.toContain(folded);
+      press(en.meet.settings);
+      for (const set of [en.assist.answers.title, en.assist.suggest.switch]) expect(text()).toContain(set);
+      press(en.assist.answers.draft);
+      expect(done.setAnswers).toHaveBeenCalledWith("draft");
+      press(en.assist.roster.title);
+      expect(text()).toContain("Bela Rao");
+      // While people watch their shared screen, the opened list still names nobody.
+      panel(s, listens, { meeting: { ...MEET, sharing: true } });
+      expect(text()).not.toContain("Bela Rao");
+      expect(text()).toContain(en.meet.sharingNames);
+      // Once she listens, her suggestions have their own place again.
+      panel(s, { suggest: { available: true, on: true, problem: null } }, { meeting: MEET });
+      expect(text()).toContain(en.assist.suggest.title);
+      // Her own class is beside the meeting too once somebody has taken it over: the same order, and the lesson's buttons stay.
+      panel(state(runs, desk(), answers({})), { ...listens, floor: "mine" }, { meeting: MEET });
+      expect(text().indexOf(en.meet.askClass)).toBeLessThan(text().indexOf(en.assist.doubts.title));
+      expect(text()).not.toContain(en.assist.ask.open);
+      expect(text().indexOf(en.meet.settings)).toBeLessThan(text().indexOf(en.assist.answers.title)); // still open from before, and in its fold
+      for (const kept of [en.assist.pause, en.meet.settings]) expect(text()).toContain(kept);
+      // The same class on our own screen keeps everything open.
+      panel(s, listens);
+      for (const open of [en.assist.answers.title, en.assist.ask.open, "Bela Rao"]) expect(text()).toContain(open);
+    });
+
     it("works with a server that knows nothing of written answers", () => {
       const old = desk(...[1, 2, 3, 4].map((id) => doubt(id, { to: undefined })));
       panel(state(runs, old));

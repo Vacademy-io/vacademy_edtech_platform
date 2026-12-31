@@ -83,16 +83,20 @@ describe("an AI class inside a meeting", () => {
 
   it("gives whoever teaches her help, without a second microphone, camera or screen", () => {
     const html = show(controller(stateOf(staff, desk)));
-    for (const text of [en.assist.ask.open, en.assist.lead.askQuestions, en.assist.skip, en.meet.end]) expect(html).toContain(text);
+    for (const text of [en.meet.askClass, en.assist.lead.askQuestions, en.meet.end]) expect(html).toContain(text);
     for (const never of [en.assist.speak.take, en.assist.speak.screenOn, en.assist.lead.speakTitle, en.assist.hands.title, en.assist.end.action, "Ask Riya"]) {
       expect(html).not.toContain(never);
     }
+    // The panel is narrow: asking the class comes before learners' questions, and skipping shows only while she explains something.
+    expect(html.indexOf(en.meet.askClass)).toBeLessThan(html.indexOf(en.assist.doubts.title));
+    expect(html).not.toContain(en.assist.skip);
+    expect(show(controller(stateOf(staff, { ...desk, step: { can_jump: true } })))).toContain(en.assist.skip);
   });
 
   it("leaves out what needs a lesson when nothing was prepared", () => {
     const bare = { title: "Speed", teacherName: "Riya", led: true, bare: true, camera: "off" } as never;
     const html = show(controller(stateOf(staff, desk), { details: bare }));
-    expect(html).toContain(en.assist.ask.open);
+    expect(html).toContain(en.meet.askClass);
     expect(html).toContain(en.meet.idle);
     for (const never of [en.assist.skip, en.assist.repeat, en.assist.lead.askRest, en.assist.outline.title]) expect(html).not.toContain(never);
     // Nor is it said there that she answers from one.
@@ -191,9 +195,11 @@ describe("an AI class inside a meeting", () => {
       people: [{ identity: "u_7", name: "Bela Rao", here: true, now: null, hand: false, answered: 2, correct: 1, points: 100 }],
     };
     const at = (sharing: boolean) => show(controller(stateOf(staff, desk, roster), { meeting: { ...MEETING, sharing } }));
-    expect(at(false)).toContain("Bela Rao");
-    expect(at(true)).not.toContain("Bela Rao");
-    expect(at(true)).toContain(en.meet.sharingNames);
+    // Beside a class a person teaches the list is folded until it is asked for. (Opened, it names nobody while they share: see the panel's own tests.)
+    for (const sharing of [false, true]) {
+      expect(at(sharing)).toContain(en.assist.roster.title);
+      expect(at(sharing)).not.toContain("Bela Rao");
+    }
   });
 
   describe("what it tells the meeting", () => {

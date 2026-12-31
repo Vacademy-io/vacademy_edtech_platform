@@ -520,7 +520,7 @@ const Dealt: React.FC<DealtProps & { answers: AnswersEvent }> = ({ answers, ...p
 };
 
 /** Whether the AI teacher answers in writing, for the rest of this class. */
-const Mode: React.FC<{ controller: AiClassController; mode: AnswerMode }> = ({ controller, mode }) => {
+export const WrittenAnswers: React.FC<{ controller: AiClassController; mode: AnswerMode }> = ({ controller, mode }) => {
   const { t } = useTranslation("aiClass");
   return (
     <div className="flex flex-col gap-2">
@@ -548,8 +548,8 @@ const Mode: React.FC<{ controller: AiClassController; mode: AnswerMode }> = ({ c
 };
 
 /** Learners' questions: the ones a person is needed for first, then what was dealt with, then how the AI teacher takes part. */
-export const Questions: React.FC<{ controller: AiClassController; work: DeskWork; look: LookAt | null; teacherName: string }> = ({
-  controller, work, look, teacherName,
+export const Questions: React.FC<{ controller: AiClassController; work: DeskWork; look: LookAt | null; teacherName: string; settings?: boolean }> = ({
+  controller, work, look, teacherName, settings = true,
 }) => {
   const { t } = useTranslation("aiClass");
   const { number } = useNumbers();
@@ -603,7 +603,8 @@ export const Questions: React.FC<{ controller: AiClassController; work: DeskWork
           )}
         </div>
       )}
-      {answers?.able && <Mode controller={controller} mode={answers.mode} />}
+      {/* Where the panel is narrow, how she answers is with the other settings. */}
+      {settings && answers?.able && <WrittenAnswers controller={controller} mode={answers.mode} />}
     </div>
   );
 };
