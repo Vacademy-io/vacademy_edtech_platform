@@ -17,6 +17,8 @@ public class SelfSignupOtpRequest {
     @ToString.Exclude
     private String signupToken;
     private String phone;
+    /** The code is for the one-screen demo: its email rules are checked before the code is sent. */
+    private Boolean demo;
     /**
      * The first screen also asks who is signing up (name, phone above, institute), so the team can
      * reach a person who does not finish. Optional: an older page sends only the email.

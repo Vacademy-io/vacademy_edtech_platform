@@ -2,13 +2,13 @@ package vacademy.io.auth_service.feature.selfsignup.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
-import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import vacademy.io.auth_service.core.util.TrustedClientIp;
 import vacademy.io.auth_service.feature.auth.dto.JwtResponseDto;
 import vacademy.io.auth_service.feature.selfsignup.dto.SelfSignupConfigResponse;
 import vacademy.io.auth_service.feature.selfsignup.dto.SelfSignupDemoRequest;
@@ -57,22 +57,17 @@ public class SelfSignupController {
         return manager.signup(request, clientIp(http));
     }
 
-    /** The one-screen demo: name, email and phone, no code. Tokens come back at once. */
+    /** The one-screen demo: name, phone and the signup_token from verify-otp. Tokens come back at once. */
     @PostMapping("/demo")
     public JwtResponseDto demo(@RequestBody SelfSignupDemoRequest request, HttpServletRequest http) {
         return manager.demoSignup(request, clientIp(http));
     }
 
     /**
-     * The visitor as Cloudflare saw them. Behind Cloudflare the first X-Forwarded-For hop can be the
-     * edge, which would make unrelated visitors share one sign-up limit.
+     * The visitor's network, for the sign-up limits. A header the client writes itself never
+     * decides it: see {@link TrustedClientIp}.
      */
     static String clientIp(HttpServletRequest http) {
-        String cloudflare = http.getHeader("CF-Connecting-IP");
-        if (StringUtils.hasText(cloudflare)) {
-            return cloudflare.trim();
-        }
-        String forwarded = http.getHeader("X-Forwarded-For");
-        return StringUtils.hasText(forwarded) ? forwarded.split(",")[0].trim() : http.getRemoteAddr();
+        return TrustedClientIp.of(http);
     }
 }

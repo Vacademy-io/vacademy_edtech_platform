@@ -263,15 +263,63 @@ class SelfSignupManagerTest {
         assertEquals("/evalezy", manager.config("evalezy").getAppPath());
     }
 
-    private vacademy.io.auth_service.feature.selfsignup.dto.SelfSignupDemoRequest demo(String email) {
+    /** A demo request whose email was proven by the code: its proof carries {@code provenEmail}. */
+    private vacademy.io.auth_service.feature.selfsignup.dto.SelfSignupDemoRequest demo(String provenEmail) {
+        Claims proof = mock(Claims.class);
+        when(proof.get("email", String.class)).thenReturn(provenEmail);
+        when(tokenService.verify("proof:" + provenEmail)).thenReturn(proof);
         vacademy.io.auth_service.feature.selfsignup.dto.SelfSignupDemoRequest r =
                 new vacademy.io.auth_service.feature.selfsignup.dto.SelfSignupDemoRequest();
         r.setProduct("evalezy");
         r.setFullName("Asha Verma");
-        r.setEmail(email);
+        r.setSignupToken("proof:" + provenEmail);
+        r.setEmail(provenEmail);
         r.setPhone("+91 98765 43210");
         r.setSource("demo");
         return r;
+    }
+
+    @Test
+    void demoOpensNothingWithoutAProvenEmail() {
+        when(tokenService.verify(null)).thenThrow(
+                new VacademyException(org.springframework.http.HttpStatus.UNAUTHORIZED, "Please verify your email again"));
+        vacademy.io.auth_service.feature.selfsignup.dto.SelfSignupDemoRequest r = demo("asha@school.in");
+        r.setSignupToken(null);
+        assertThrows(VacademyException.class, () -> manager.demoSignup(r, "1.1.1.1"));
+        verify(authManager, never()).registerRootUser(any(), any());
+    }
+
+    @Test
+    void demoUsesTheProvenAddressNotTheTypedOne() {
+        vacademy.io.auth_service.feature.selfsignup.dto.SelfSignupDemoRequest r = demo("asha@school.in");
+        r.setEmail("someone.else@example.com");
+        manager.demoSignup(r, "1.1.1.1");
+        ArgumentCaptor<RegisterRequest> sent = ArgumentCaptor.forClass(RegisterRequest.class);
+        verify(authManager).registerRootUser(sent.capture(), any());
+        assertEquals("asha@school.in", sent.getValue().getEmail());
+        assertEquals("asha@school.in", sent.getValue().getInstitute().getEmail());
+    }
+
+    @Test
+    void aDemoCodeIsNotSentToAnAddressTheDemoRefuses() {
+        SelfSignupOtpRequest plus = new SelfSignupOtpRequest();
+        plus.setProduct("evalezy");
+        plus.setEmail("asha+2@gmail.com");
+        plus.setDemo(true);
+        assertThrows(VacademyException.class, () -> manager.requestOtp(plus, "1.1.1.1"));
+        SelfSignupOtpRequest throwaway = new SelfSignupOtpRequest();
+        throwaway.setProduct("evalezy");
+        throwaway.setEmail("asha@mailinator.com");
+        throwaway.setDemo(true);
+        assertThrows(VacademyException.class, () -> manager.requestOtp(throwaway, "1.1.1.1"));
+        verify(notificationService, never()).sendOtp(any(), anyString());
+
+        // The full sign-up keeps allowing a "+tag" address, as before.
+        SelfSignupOtpRequest trial = new SelfSignupOtpRequest();
+        trial.setProduct("evalezy");
+        trial.setEmail("asha+2@gmail.com");
+        manager.requestOtp(trial, "1.1.1.1");
+        verify(notificationService).sendOtp(any(), anyString());
     }
 
     @Test

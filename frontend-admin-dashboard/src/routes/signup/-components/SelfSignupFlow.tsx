@@ -36,8 +36,8 @@ import {
     type SignupTokens,
 } from '../-services/self-signup';
 
-const MAX_RESENDS = 3;
-const RESEND_SECONDS = 30;
+export const MAX_RESENDS = 3;
+export const RESEND_SECONDS = 30;
 
 /** 'phone' and 'phoneOtp' only for products that verify a phone (Telleo). */
 type Step = 'method' | 'otp' | 'phone' | 'phoneOtp' | 'details';
