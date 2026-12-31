@@ -39,7 +39,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * POST /auth-service/v1/signup-root: ADMIN, and only ADMIN, on the institute this very request
- * creates. These pin what main already does; this commit changes no signup-root code.
+ * creates, and never a product trial workspace.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -151,5 +151,29 @@ class SignupRootRoleScopeTest {
         RegisterRequest request = request(" New.Owner@Example.com ", List.of("ADMIN"), null);
         authManager.registerRootUser(request);
         assertEquals("new.owner@example.com", request.getEmail());
+    }
+
+    @Test
+    void thePublicSignUpCannotAskForAProductTrial() {
+        RegisterRequest request = request("owner@school.in", List.of("ADMIN"), null);
+        InstituteInfoDTO institute = request.getInstitute();
+        institute.setInstituteName("Sunrise School");
+        institute.setProduct("evalezy");
+        institute.setLeadTag("FREE_TRIAL");
+        institute.setDemoExpiresAt(new java.sql.Timestamp(System.currentTimeMillis() + 86_400_000L));
+        institute.setSourceQuoteId("quote-1");
+        institute.setTags(List.of("signup:demo_portal"));
+
+        authManager.registerPublicRootUser(request);
+
+        ArgumentCaptor<Object> sent = ArgumentCaptor.forClass(Object.class);
+        verify(internalClientUtils).makeHmacRequest(any(), any(), any(), any(), sent.capture());
+        InstituteInfoDTO created = (InstituteInfoDTO) sent.getValue();
+        assertEquals("Sunrise School", created.getInstituteName());
+        assertNull(created.getProduct());
+        assertNull(created.getLeadTag());
+        assertNull(created.getDemoExpiresAt());
+        assertNull(created.getSourceQuoteId());
+        assertEquals(List.of(), created.getTags());
     }
 }

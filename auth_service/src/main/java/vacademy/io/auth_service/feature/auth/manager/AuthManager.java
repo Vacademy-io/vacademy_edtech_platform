@@ -167,6 +167,23 @@ public class AuthManager {
         return registerRootUser(registerRequest, null);
     }
 
+    /**
+     * The public admin sign-up (POST /signup-root): always a plain institute, as the sign-up page
+     * creates. A product workspace, a free trial, its credits and its tags come only from the
+     * self sign-up flow, which proves the email first, so a request body can never ask for them.
+     */
+    public JwtResponseDto registerPublicRootUser(RegisterRequest registerRequest) {
+        if (registerRequest != null && registerRequest.getInstitute() != null) {
+            InstituteInfoDTO institute = registerRequest.getInstitute();
+            institute.setProduct(null);
+            institute.setLeadTag(null);
+            institute.setDemoExpiresAt(null);
+            institute.setSourceQuoteId(null);
+            institute.setTags(List.of());
+        }
+        return registerRootUser(registerRequest, null);
+    }
+
     /** @param ownProduct set by a self sign-up only: its welcome mail goes out under that product */
     public JwtResponseDto registerRootUser(RegisterRequest registerRequest, ProductConfigDTO ownProduct) {
         if (Objects.isNull(registerRequest))
