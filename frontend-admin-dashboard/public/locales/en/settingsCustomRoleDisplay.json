@@ -159,7 +159,7 @@
         "allowPortalAccess": "Allow Learner Portal Access",
         "allowViewPassword": "Allow Viewing Learner Password",
         "allowEditCredentials": "Allow Editing Learner Username & Password",
-        "allowEditLogins": "Allow Editing Learner Username, Password, Email & Phone",
+        "allowEditLogins": "Allow Editing Learner Username, Password, Email & Phone, and Linking Guardians",
         "openLearnerPortal": "Allow Opening the Learner's Portal",
         "viewLearnerLogins": "Allow Viewing Learner Username & Password",
         "allowEditStudentDetails": "Allow editing learner details (name, email, phone, custom fields)",

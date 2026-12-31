@@ -327,8 +327,12 @@ export const BulkAssignDialog = ({
     };
 
     const extractErrorMessage = (reason: unknown): string => {
-        const err = reason as { response?: { data?: { message?: string } }; message?: string };
-        return err?.response?.data?.message || err?.message || t('errors.guardianLinkFallback');
+        const err = reason as {
+            response?: { data?: { message?: string; ex?: string } };
+            message?: string;
+        };
+        const body = err?.response?.data;
+        return body?.message || body?.ex || err?.message || t('errors.guardianLinkFallback');
     };
 
     /**

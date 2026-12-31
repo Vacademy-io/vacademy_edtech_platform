@@ -3,7 +3,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { api, post, toastError } = vi.hoisted(() => ({
+const { api, post, toastError, linking } = vi.hoisted(() => ({
+    linking: { enabled: false },
     api: vi.fn(),
     post: vi.fn(),
     toastError: vi.fn(),
@@ -24,7 +25,7 @@ vi.mock('@/services/display-settings', () => ({
 vi.mock('@/services/student-list-section/getStudentCredentails', () => ({
     useStudentCredentails: () => ({ data: undefined, isLoading: false }),
 }));
-vi.mock('@/hooks/use-parent-settings', () => ({ useParentSettings: () => ({ enabled: false }) }));
+vi.mock('@/hooks/use-parent-settings', () => ({ useParentSettings: () => linking }));
 vi.mock('../../../../-hooks/useParentLink', () => ({
     useParentLink: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
@@ -32,7 +33,7 @@ vi.mock('../../../../-components/enroll-bulk/components/GuardianLinkPanel', () =
     GuardianLinkPanel: () => null,
 }));
 
-import { GET_PARENT_LINK_CHILDREN } from '@/constants/urls';
+import { GET_PARENT_LINK_CHILDREN, LEARNER_LOGIN_RIGHTS } from '@/constants/urls';
 import { StudentParentProfile } from './student-parent-profile';
 
 /** A student with a guardian; asks for the guardian's login details to be sent. */
@@ -77,5 +78,41 @@ describe("a guardian's login details that are not sent", () => {
         await waitFor(() =>
             expect(toastError.mock.calls).toEqual([['toast.guardianCredentialsSendFailed']])
         );
+    });
+});
+
+describe('adding a guardian to a student who has none', () => {
+    const open = (edit: boolean, enforced = true) => {
+        linking.enabled = true;
+        const answer = (url: string) => {
+            if (url === LEARNER_LOGIN_RIGHTS) return { enforced, view: edit, edit, portal: edit };
+            return url === GET_PARENT_LINK_CHILDREN ? [] : null;
+        };
+        api.mockImplementation(({ url }: { url: string }) =>
+            Promise.resolve({ data: answer(url) })
+        );
+        Object.assign(api, { get: (url: string) => Promise.resolve({ data: answer(url) }) });
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <StudentParentProfile userId="student-1" />
+            </QueryClientProvider>
+        );
+    };
+
+    it('is offered to a person the server lets link', async () => {
+        open(true);
+        expect(await screen.findByText('linkGuardianSection.addGuardian')).toBeTruthy();
+    });
+
+    it('is offered to everyone where the server does not enforce it', async () => {
+        open(false, false);
+        expect(await screen.findByText('linkGuardianSection.addGuardian')).toBeTruthy();
+    });
+
+    it('is not offered to a person the server refuses', async () => {
+        open(false);
+        await screen.findByText('noGuardian.title');
+        await waitFor(() => expect(screen.queryByText('ownLogin.passwordHidden')).toBeTruthy());
+        expect(screen.queryByText('linkGuardianSection.addGuardian')).toBeNull();
     });
 });

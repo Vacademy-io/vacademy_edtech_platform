@@ -19,6 +19,7 @@ import { LearnerGuardianControls } from '../../components/LearnerGuardianControl
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import { useParentSettings } from '@/hooks/use-parent-settings';
+import { useMayLinkGuardian } from '@/services/learner-login-rights';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -45,8 +46,12 @@ export const Step1LearnerSelector = ({
 }: Props) => {
     const { t } = useTranslation('manageStudentsStep1LearnerSelector');
     const { enabled: guardianLinkingEnabled, isLoading: guardianSettingsLoading } = useParentSettings();
+    const mayLinkGuardian = useMayLinkGuardian();
     const showGuardianControls =
-        !hideGuardianControls && guardianLinkingEnabled && !guardianSettingsLoading;
+        !hideGuardianControls &&
+        mayLinkGuardian &&
+        guardianLinkingEnabled &&
+        !guardianSettingsLoading;
     const [searchQuery, setSearchQuery] = useState('');
     const [mode, setMode] = useState<LearnerSourceMode>('manual');
     const [editingIndex, setEditingIndex] = useState<number | null>(null);

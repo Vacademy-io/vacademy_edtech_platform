@@ -28,7 +28,7 @@ import { BASE_URL, GET_INSITITUTE_SETTINGS, EXPORT_GUARDIAN_CREDENTIALS } from '
 import {
     getCurrentInstituteId,
 } from '@/lib/auth/instituteUtils';
-import { useLearnerLoginAccess } from '@/services/learner-login-rights';
+import { useLearnerLoginAccess, useMayLinkGuardian } from '@/services/learner-login-rights';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -239,6 +239,7 @@ const saveCredentialTemplateConfig = async (templateId: string): Promise<void> =
 export default function GuardianSettings() {
     const { t } = useTranslation('settingsGuardian');
     const queryClient = useQueryClient();
+    const mayLinkGuardian = useMayLinkGuardian();
     const [settings, setSettings] = useState<GuardianSettingsData>(DEFAULT_GUARDIAN_SETTINGS);
     const [hasChanges, setHasChanges] = useState(false);
     const parentPortalModules = getParentPortalModules(t);
@@ -513,7 +514,7 @@ export default function GuardianSettings() {
 
                 {/* ── Backfill Existing Students ── */}
                 <BackfillSection
-                    settingsEnabled={settings.enabled}
+                    settingsEnabled={settings.enabled && mayLinkGuardian}
                     title={t('backfillEnrolled.title')}
                     description={t('backfillEnrolled.description')}
                     pendingUrl={PENDING_URL}
@@ -526,7 +527,7 @@ export default function GuardianSettings() {
 
                 {/* ── Backfill Leads' Guardians ── */}
                 <BackfillSection
-                    settingsEnabled={settings.enabled}
+                    settingsEnabled={settings.enabled && mayLinkGuardian}
                     title={t('backfillLeads.title')}
                     description={t('backfillLeads.description')}
                     pendingUrl={LEADS_PENDING_URL}

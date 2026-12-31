@@ -86,6 +86,15 @@ export const loginsWithheld = (rights: LearnerLoginRights | null | undefined): b
 export const contactLocked = (rights: LearnerLoginRights | null | undefined): boolean =>
     !!rights?.enforced && !rights.edit;
 
+/**
+ * Whether to offer linking a guardian and a learner: a guardian sees what the learner sees, so it goes
+ * with the right to change the login. Not offered until the server has answered.
+ */
+export const useMayLinkGuardian = (): boolean => {
+    const rights = useLearnerLoginRights();
+    return !rights.isLoading && !contactLocked(rights.data);
+};
+
 /** {@link loginsWithheld} for the signed-in person; `true` until the server has answered. */
 export const useLoginsWithheld = (): boolean => {
     const rights = useLearnerLoginRights();

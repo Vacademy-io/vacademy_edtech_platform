@@ -40,7 +40,11 @@ import {
 import { Users, Plus, ArrowLeft, Key, PaperPlaneTilt } from '@phosphor-icons/react';
 import { useStudentCredentails } from '@/services/student-list-section/getStudentCredentails';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
-import { useLearnerLoginAccess, useLoginsWithheld } from '@/services/learner-login-rights';
+import {
+    useLearnerLoginAccess,
+    useLoginsWithheld,
+    useMayLinkGuardian,
+} from '@/services/learner-login-rights';
 import { useParentSettings } from '@/hooks/use-parent-settings';
 import { useParentLink } from '../../../../-hooks/useParentLink';
 import { GuardianLinkPanel } from '../../../../-components/enroll-bulk/components/GuardianLinkPanel';
@@ -91,8 +95,9 @@ async function fetchChildren(parentUserId: string): Promise<GuardianLinkedUser[]
 }
 
 function extractErrorMessage(err: unknown, t: TFunction): string {
-    const e = err as { response?: { data?: { message?: string } }; message?: string };
-    return e?.response?.data?.message || e?.message || t('toast.linkGuardianFailedDefault');
+    const e = err as { response?: { data?: { message?: string; ex?: string } }; message?: string };
+    const body = e?.response?.data;
+    return body?.message || body?.ex || e?.message || t('toast.linkGuardianFailedDefault');
 }
 
 // ── Inline link form (shared by both directions) ───────────────────────────────
@@ -176,7 +181,8 @@ export function StudentParentProfile({ userId }: StudentParentProfileProps) {
     const [history, setHistory] = useState<ViewedPerson[]>([]);
     const queryClient = useQueryClient();
     const instituteId = getCurrentInstituteId() ?? '';
-    const { enabled: guardianLinkingEnabled } = useParentSettings();
+    const { enabled: linkingSwitchedOn } = useParentSettings();
+    const guardianLinkingEnabled = useMayLinkGuardian() && linkingSwitchedOn;
     const { mutateAsync: linkGuardian, isPending: isLinking } = useParentLink();
     const { canView: canViewLogins, isLoading: isAccessLoading } = useLearnerLoginAccess();
     const hideGuardianLogin = useLoginsWithheld();
